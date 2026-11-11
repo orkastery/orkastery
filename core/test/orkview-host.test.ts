@@ -35,7 +35,7 @@ test('orkview recusa --thread e --dispatch', () => {
 
 test('validarCanal aceita orkview', () => {
   assert.equal(validarCanal('orkview'),'orkview');
-  assert.equal(CANAIS_DE_CONDUCAO.orkview.origem,'OrkView, interface web local do dono');
+  assert.equal(CANAIS_DE_CONDUCAO.orkview.origem,'cliente MCP local do dono (orkview)');
 });
 
 test('CLI mcp install recusa orkview', () => {

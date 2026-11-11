@@ -337,14 +337,14 @@ não configuração.
 | `codex` | mcp-local | `elicitInput` (`core/src/mcp-server.ts`) | `mcp-local:codex` + `connectionId` |
 | `orkview` | mcp-local | `elicitInput` (`core/src/mcp-server.ts`) | `mcp-local:orkview` + `connectionId` |
 
-O `orkview` é a UI local do dono (`ork mcp serve --host orkview`). Ele não é um `Host` (não tem runtime nem adapter): o canal registra **onde o humano respondeu**, com as mesmas correlação e recibo do `codex`, e o modelo de cada fase continua no `phase_dispatch`. A tabela vale para o gate e para a nota do MASTER; o canal vem da conexão, nunca de argumento.
+O `orkview` é um cliente MCP local do dono (`ork mcp serve --host orkview`). Ele não é um `Host` (não tem runtime nem adapter): o canal registra **onde o humano respondeu**, com as mesmas correlação e recibo do `codex`, e o modelo de cada fase continua no `phase_dispatch`. A tabela vale para o gate e para a nota do MASTER; o canal vem da conexão, nunca de argumento.
 
 Os canais Telegram so aparecem como disponiveis quando suas pre-condicoes reais estao
 completas. Ambos exigem `ORK_HITL_ROOT`, `ORK_HITL_TELEGRAM_BOT_ID`,
 `ORK_HITL_TELEGRAM_USERS` e `ORK_HITL_TELEGRAM_CHATS`. O Hermes acrescenta sua chave
 exclusiva `ORK_HITL_INGRESS_KEY_HERMES`; o OpenClaw acrescenta
 `ORK_HITL_INGRESS_KEY_OPENCLAW` e a conta homologada `ORK_HITL_OPENCLAW_ACCOUNT`.
-Claude Code e Codex autenticam pela conexao MCP local e, por isso, nao exigem segredo de
+Claude Code, Codex e o cliente MCP local do dono (`orkview`) autenticam pela conexao MCP local e, por isso, nao exigem segredo de
 ingresso em variavel de ambiente. A oferta de canais declara indisponibilidade e o motivo
 quando qualquer pre-condicao falta; ela nunca apresenta configuracao parcial como pronta.
 

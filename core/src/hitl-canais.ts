@@ -1,8 +1,8 @@
 /**
  * D12: domicilio unico dos canais HITL homologados.
  *
- * Um CANAL nao e um transporte. `telegram` e `mcp-local` sao dois transportes, e cada um
- * serve dois hosts; o canal e o par host + ingresso, porque e ele que o humano escolhe e e
+ * Um CANAL nao e um transporte. `telegram` e `mcp-local` sao dois transportes: o `telegram` serve
+ * dois hosts, e o `mcp-local` serve claude-code, codex e o cliente local orkview; o canal e o par host + ingresso, porque e ele que o humano escolhe e e
  * ele que precisa aparecer no recibo. Antes deste registro, uma decisao que entrava pelo
  * Telegram gravava `origem: 'telegram'` e nada mais: depois, ninguem sabia se ela tinha
  * vindo do Hermes ou do OpenClaw. O `mcp-local` ja distinguia (`mcp-local:claude-code` e
@@ -10,8 +10,8 @@
  *
  * Tres regras estruturais moram aqui, e so aqui:
  *
- *  1. **Sao cinco canais, e a lista e fechada.** Os quatro hosts mais o `orkview`, a UI local do
- *     dono, que entra por `elicitation-mcp` como o `codex` mas nao e um `Host` (nao tem runtime nem
+ *  1. **Sao cinco canais, e a lista e fechada.** Os quatro hosts mais o `orkview`, o cliente MCP local
+ *     do dono, que entra por `elicitation-mcp` como o `codex` mas nao e um `Host` (nao tem runtime nem
  *     adapter). Reduzir a lista e mudanca de contrato, nao configuracao: `CANAIS` cobre `Host`
  *     inteiro, entao um host novo sem canal nao compila, e um canal removido reprova em
  *     `conferirRegistro`.
@@ -60,7 +60,7 @@ export function conferirCanalSelecionado(eventos: EventoLedger[], pedidoId: stri
 export const CONTRATO_CANAIS = 'ork.hitl-canais/v1' as const;
 
 /**
- * Um canal homologado e um host homologado, mais o `orkview`: a UI local do dono nao e um host
+ * Um canal homologado e um host homologado, mais o `orkview`: o cliente MCP local do dono nao e um host
  * (nao tem runtime, adapter nem `Host`), mas e um ingresso humano com conexao MCP propria.
  */
 export type Canal = Host | 'orkview';
@@ -195,8 +195,8 @@ export const CANAIS: Readonly<Record<Canal, DefinicaoDeCanal>> = {
 
 /** A ordem de apresentacao e a dos hosts, com o `orkview` por ultimo: o humano ve sempre a mesma fila. */
 // Literal, nao `[...ORDEM_DOS_HOSTS, 'orkview']`: `hosts` -> ... -> `hitl-ingress-receipt` -> este modulo fecha um ciclo de
-// import, e ler `ORDEM_DOS_HOSTS` na carga quebra quando `hosts` e o primeiro a carregar. `conferirRegistro` confere
-// a paridade com `ORDEM_DOS_HOSTS` em tempo de uso, ja com o ciclo resolvido.
+// import, e ler `ORDEM_DOS_HOSTS` na carga quebra quando `hosts` e o primeiro a carregar. O guarda contra divergencia e o
+// teste `test/hitl-canais.test.ts` (`deepEqual(ORDEM_DOS_CANAIS, [...ORDEM_DOS_HOSTS,'orkview'])`), nao `conferirRegistro`.
 export const ORDEM_DOS_CANAIS: readonly Canal[] = ['claude-code', 'codex', 'hermes', 'openclaw', 'orkview'];
 
 export function canaisHomologados(): readonly DefinicaoDeCanal[] {

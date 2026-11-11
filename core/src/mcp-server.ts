@@ -387,7 +387,7 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
   registrarConsultasDoConhecimento(registrarTool, carregar);
   registerMaestro(registrarTool,{root:raiz,threadId:opcoes.threadId,load:carregar,checkThread:thread,tools:()=>[...ferramentas.keys()]});
   // RM-058 N6 (D12): o arco #Noctum no host do dono, com o dialogo nativo deste servidor; nunca na sessao de fase.
-  // O OrkView nao tem dialogo nativo (elicitation), entao nao oferece o arco #Noctum.
+  // O #Noctum fica fora do canal orkview por decisao de escopo; o arco segue so para claude-code e codex.
   if(!opcoes.threadId && opcoes.host!=='orkview') registrarFerramentasDoNoctum(registrarTool,{raiz,carregar,host:opcoes.host as 'claude-code'|'codex',conexao:conexaoLocal,
     elicitar:async (a,signal) => {
       // RM-057 (resposta curta, D7 da ork-rm057respost): a pergunta no contrato curto e o envelope inteiro abaixo dela.
