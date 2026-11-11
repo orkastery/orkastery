@@ -102,7 +102,7 @@ const fase = daThread.extend({ fase: z.enum(['GOAL','PLAN','GO','CHECK','SHIP','
 const converterSchema=zodToJsonSchema as unknown as (schema:z.ZodTypeAny, opcoes:{$refStrategy:'none'})=>Record<string,unknown>;
 const resposta = (valor: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(valor) }] });
 
-export interface OpcoesServidorMcp { projeto: string; host: HostMcp;threadId?:string;
+export interface OpcoesServidorMcp { projeto: string; host: HostMcp|'orkview';threadId?:string;
   /** I-36 (D4): identidade do despacho da sessao filha; so com `threadId`. */
   dispatchId?:string;
   /** Exact trusted startup grants; not inferred from worktree/interactive. */
@@ -127,7 +127,10 @@ export function respostaDoStatusMcp(t:ReturnType<typeof lerThread>,c:ReturnType<
 /** Factory publica para compor transporte nativo ou testes; nao executa ferramentas no startup. */
 export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
   if (!path.isAbsolute(opcoes.projeto)) throw Error('mcp.project.invalid: raiz absoluta obrigatoria');
-  if (!['claude-code','codex','grok'].includes(opcoes.host)) throw Error('mcp.host.invalid');
+  if (!['claude-code','codex','grok','orkview'].includes(opcoes.host)) throw Error('mcp.host.invalid');
+  // OrkView e a sessao do dono, nunca uma sessao de fase: sem thread vinculada nem despacho.
+  if(opcoes.host==='orkview' && (opcoes.threadId!==undefined || opcoes.dispatchId!==undefined))
+    throw Error('mcp.host.orkview-sem-thread: --host orkview e a sessao do dono (OrkView), nao uma sessao de fase; --thread e --dispatch sao recusados');
   // RM-067 (F4b, G1): o servidor do grok so serve a sessao filha; o despacho grava --thread na config da worktree.
   if (opcoes.host==='grok' && opcoes.threadId===undefined)
     throw Error('mcp.host.child-only: --host grok serve so a sessao filha vinculada a uma thread (--thread), que o despacho do ork grava na config da worktree');
@@ -197,7 +200,7 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
       (e.pedido as {id?:string})?.id===p.id));
     const provaLocal=opcoes.host==='claude-code' && atuais.length>0 ? provarAcessoLocal(raiz).ok : undefined;
     return atuais.map(p=>({pedido:p!,estado:estadoDoPedido(p!),
-      canais:ofertaDoPedido(p!,opcoes.host==='grok'?[]:[opcoes.host],undefined,
+      canais:ofertaDoPedido(p!,opcoes.host==='grok'||opcoes.host==='orkview'?[]:[opcoes.host],undefined,
         provaLocal===undefined?undefined:{'claude-code':provaLocal}),prazoLocal:prazoLocalDoPedido(p!)}));
   };
   const fases = (id:string) => {
@@ -347,7 +350,8 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
   // a resposta a uma sessao claude-bg que entra pelo dialogo deste servidor sai por ela, e o texto nunca vai a disco.
   const caixa = opcoes.host==='claude-code' && !opcoes.threadId ? novaCaixaDeSaida() : null;
   // RM-067 (F4b, G5): o headless do grok nao tem dialogo, e a sessao filha nao pede decisao nem nota: sem ingresso local.
-  const ingresso = opcoes.host==='grok' ? null : criarIngressoLocal(raiz,{host:opcoes.host,connectionId:conexaoLocal},async (pedido,signal) => {
+  // Task 2 liga o ingresso do orkview; ate la, null como no grok.
+  const ingresso = opcoes.host==='grok'||opcoes.host==='orkview' ? null : criarIngressoLocal(raiz,{host:opcoes.host,connectionId:conexaoLocal},async (pedido,signal) => {
     carregar(); thread(pedido.thread);
     // D12: pergunta nativa que aceita texto NAO vira menu. Um menu sobre pergunta aberta
     // muda a pergunta, e a resposta que chega a sessao deixa de ser a do humano.
@@ -370,7 +374,7 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
   },{caixa});
   // RM-059 (fatia F8, T8.1): a nota do MASTER pelo mesmo ingresso local. O formulario e fixo (a nota de 0 a 5 e o
   // porque); sem a capacidade de formulario no cliente, a recusa vem antes de qualquer escrita.
-  const ingressoDaNota = opcoes.host==='grok' ? null : criarIngressoDaNota(raiz,{host:opcoes.host,connectionId:conexaoLocal},async (apresentacao,signal) => {
+  const ingressoDaNota = opcoes.host==='grok'||opcoes.host==='orkview' ? null : criarIngressoDaNota(raiz,{host:opcoes.host,connectionId:conexaoLocal},async (apresentacao,signal) => {
     carregar(); thread(apresentacao.thread);
     const r = await server.elicitInput({ mode:'form', message:apresentacao.mensagem,
       requestedSchema:apresentacao.esquema },{signal,timeout:300000});
@@ -383,7 +387,8 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
   registrarConsultasDoConhecimento(registrarTool, carregar);
   registerMaestro(registrarTool,{root:raiz,threadId:opcoes.threadId,load:carregar,checkThread:thread,tools:()=>[...ferramentas.keys()]});
   // RM-058 N6 (D12): o arco #Noctum no host do dono, com o dialogo nativo deste servidor; nunca na sessao de fase.
-  if(!opcoes.threadId) registrarFerramentasDoNoctum(registrarTool,{raiz,carregar,host:opcoes.host as 'claude-code'|'codex',conexao:conexaoLocal,
+  // O OrkView nao tem dialogo nativo (elicitation), entao nao oferece o arco #Noctum.
+  if(!opcoes.threadId && opcoes.host!=='orkview') registrarFerramentasDoNoctum(registrarTool,{raiz,carregar,host:opcoes.host as 'claude-code'|'codex',conexao:conexaoLocal,
     elicitar:async (a,signal) => {
       // RM-057 (resposta curta, D7 da ork-rm057respost): a pergunta no contrato curto e o envelope inteiro abaixo dela.
       const r = await server.elicitInput({ mode:'form', message:a.mensagem,

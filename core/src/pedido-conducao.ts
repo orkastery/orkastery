@@ -19,7 +19,7 @@ export interface EntradaDoPedidoAConducao {
   motivo: MotivoDoPedidoAConducao;
   detalhe: string;
   comando: string;
-  host: 'claude-code' | 'codex' | 'grok';
+  host: 'claude-code' | 'codex' | 'grok' | 'orkview';
 }
 
 export type FormaAutomaticaDoPedido =

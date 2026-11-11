@@ -65,7 +65,7 @@ interface LancamentoDoWorker {
   cancelar: () => void;
 }
 interface EstadoVerifyMcp extends Omit<EstadoVerifyMcpPublico, 'reutilizada'> {
-  host: HostMcp;
+  host: HostMcp | 'orkview';
   processo: ProcessoDaRodada | null;
   credencialWorkerSha256?: string;
   lease: Lease;
@@ -261,7 +261,7 @@ function lancarWorker(pedido: { worker: string; raiz: string; threadId: string; 
 }
 
 export function iniciarVerifyMcp(raiz: string, threadId: string,
-  vinculo: { host: HostMcp; despacho: string | null }, dep: DependenciasVerifyMcp = {}): EstadoVerifyMcpPublico {
+  vinculo: { host: HostMcp | 'orkview'; despacho: string | null }, dep: DependenciasVerifyMcp = {}): EstadoVerifyMcpPublico {
   const carregado = exigirManifesto(raiz);
   if (fs.realpathSync(carregado.raiz) !== fs.realpathSync(raiz)) throw Error('mcp.verify.project');
   validarArquivosEstadoMcp(raiz, threadId);
