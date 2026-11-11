@@ -16,15 +16,16 @@ const telegram = { ORK_HITL_INGRESS_KEY_HERMES: 'h'.repeat(48), ORK_HITL_INGRESS
   ORK_HITL_ROOT: '/tmp/ork-SIMULADO', ORK_HITL_TELEGRAM_BOT_ID: '99',
   ORK_HITL_OPENCLAW_ACCOUNT: 'conta-SIMULADA', ORK_HITL_TELEGRAM_USERS: '42', ORK_HITL_TELEGRAM_CHATS: '-7' };
 
-test('D12: sao quatro canais homologados, na ordem dos hosts, e o registro confere', () => {
+test('D12: sao cinco canais homologados (os hosts mais o orkview), e o registro confere', () => {
   const canais = canaisHomologados();
-  assert.equal(canais.length, 4);
-  assert.deepEqual(canais.map(c => c.canal), ['claude-code', 'codex', 'hermes', 'openclaw']);
-  assert.deepEqual([...ORDEM_DOS_CANAIS], [...ORDEM_DOS_HOSTS]);
-  assert.deepEqual(conferirRegistro(), { contrato: CONTRATO_CANAIS, canais: 4, transportes: 2, chaves: 2 });
+  assert.equal(canais.length, 5);
+  assert.deepEqual(canais.map(c => c.canal), ['claude-code', 'codex', 'hermes', 'openclaw', 'orkview']);
+  assert.deepEqual([...ORDEM_DOS_CANAIS], [...ORDEM_DOS_HOSTS, 'orkview']);
+  assert.deepEqual(conferirRegistro(), { contrato: CONTRATO_CANAIS, canais: 5, transportes: 2, chaves: 2 });
   // Os dois transportes preservados: reduzir qualquer um deles reduz canais.
   assert.deepEqual([...canaisDoTransporte('telegram')], ['hermes', 'openclaw']);
-  assert.deepEqual([...canaisDoTransporte('mcp-local')], ['claude-code', 'codex']);
+  assert.deepEqual([...canaisDoTransporte('mcp-local')], ['claude-code', 'codex', 'orkview']);
+  assert.equal(transporteDoCanal('orkview'), 'mcp-local');
   assert.equal(transporteDoCanal('claude'), 'mcp-local');
   assert.equal(transporteDoCanal('open-claw'), 'telegram');
 });
@@ -41,7 +42,7 @@ test('D12: nenhum canal entra sem identidade, correlacao e recibo, e as identida
     identidades.add(e.identidade);
     assert.ok(e.identidade.includes(canal), `${canal} precisa aparecer na identidade do recibo`);
   }
-  assert.equal(identidades.size, 4);
+  assert.equal(identidades.size, 5);
 });
 
 test('D12: o adaptador de ingresso de cada canal existe em disco e nao e texto de tool', () => {
@@ -59,11 +60,11 @@ test('D12: o adaptador de ingresso de cada canal existe em disco e nao e texto d
 
 test('D12: a oferta diz por quais canais da para responder e por que os outros nao servem', () => {
   const semNada = ofertaDeCanais({});
-  assert.deepEqual(semNada.map(o => o.estado), ['indisponivel', 'indisponivel', 'indisponivel', 'indisponivel']);
+  assert.deepEqual(semNada.map(o => o.estado), ['indisponivel', 'indisponivel', 'indisponivel', 'indisponivel', 'indisponivel']);
   assert.ok(semNada.filter(o => o.transporte === 'telegram').every(o => o.motivo.startsWith('hitl.credencial:')));
   assert.ok(semNada.filter(o => o.transporte === 'mcp-local').every(o => o.motivo.startsWith('hitl.canal.sem-conexao')));
 
-  const comTudo = ofertaDeCanais({ env: telegram, conexoesMcp: ['claude-code', 'codex'],
+  const comTudo = ofertaDeCanais({ env: telegram, conexoesMcp: ['claude-code', 'codex', 'orkview'],
     provaLocal: { 'claude-code': true } });
   assert.deepEqual(comTudo.map(o => o.canal), [...ORDEM_DOS_CANAIS]);
   assert.ok(comTudo.every(o => o.estado === 'disponivel' && o.motivo === ''));
@@ -110,7 +111,7 @@ test('FX1: cada canal de telegram tem a sua variavel de chave, e nenhuma e a glo
   assert.equal(variavelDaChaveDoCanal('hermes'), 'ORK_HITL_INGRESS_KEY_HERMES');
   assert.equal(variavelDaChaveDoCanal('openclaw'), 'ORK_HITL_INGRESS_KEY_OPENCLAW');
   assert.notEqual(variavelDaChaveDoCanal('hermes'), variavelDaChaveDoCanal('openclaw'));
-  for (const canal of ['claude-code', 'codex'] as const) {
+  for (const canal of ['claude-code', 'codex', 'orkview'] as const) {
     assert.equal(VARIAVEL_DA_CHAVE[canal], null);
     assert.throws(() => variavelDaChaveDoCanal(canal), /sem-chave-de-ingresso/);
   }
@@ -119,6 +120,11 @@ test('FX1: cada canal de telegram tem a sua variavel de chave, e nenhuma e a glo
     assert.ok(CANAIS[canal].exigencias.includes(variavelDaChaveDoCanal(canal)));
     assert.equal(CANAIS[canal].exigencias.includes(VARIAVEL_DA_CHAVE_V1), false);
   }
+});
+
+for (const host of ['codex', 'orkview'] as const) test(`D12: recibo mcp-local:${host} nomeia o canal pela identidade`, () => {
+  assert.deepEqual(canalDaResposta({ origem: 'mcp-local', autorizadoPor: `mcp-local:${host}` }),
+    { canal: host, equivalencia: 'completa', motivo: '' });
 });
 
 test('D12: recibo legado nao ganha canal por inferencia', () => {
@@ -137,7 +143,7 @@ test('D12: recibo legado nao ganha canal por inferencia', () => {
   assert.equal(canalDaResposta({ canal: 'inventado', origem: 'telegram' }).equivalencia, 'legado');
 });
 
-test('D12: o registro cobre exatamente os hosts homologados, sem sobra nem falta', () => {
-  assert.deepEqual(Object.keys(CANAIS).sort(), [...ORDEM_DOS_HOSTS].sort());
-  for (const host of ORDEM_DOS_HOSTS) assert.equal(CANAIS[host].canal, host);
+test('D12: o registro cobre exatamente os hosts homologados mais o orkview, sem sobra nem falta', () => {
+  assert.deepEqual(Object.keys(CANAIS).sort(), [...ORDEM_DOS_HOSTS, 'orkview'].sort());
+  for (const host of ORDEM_DOS_CANAIS) assert.equal(CANAIS[host].canal, host);
 });

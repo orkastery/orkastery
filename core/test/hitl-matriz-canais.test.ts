@@ -92,7 +92,7 @@ function envelopeTelegram(canal: Canal, thread: string, pedido: string, resposta
 /** Uma celula da matriz: o canal respondeu o alvo e deixou recibo revalidavel. */
 interface Celula { canal: Canal; alvo: Alvo; evento: EventoLedger; ledger: string; revalidou: boolean }
 
-test('FX7: os quatro canais respondem os DOIS alvos, e cada recibo revalida', async () => {
+test('FX7: os cinco canais respondem os DOIS alvos, e cada recibo revalida', async () => {
   const p = projetoTemporario('matriz-canais'), restaurar = ambiente();
   try {
     const celulas: Celula[] = [];
@@ -118,7 +118,7 @@ test('FX7: os quatro canais respondem os DOIS alvos, e cada recibo revalida', as
           continue;
         }
         // Canal MCP local: o ingresso e assincrono e o caso inteiro aguarda de verdade.
-        const host = canal as 'claude-code' | 'codex';
+        const host = canal as 'claude-code' | 'codex' | 'orkview';
         if (alvo === 'gate') {
           const { t, pedido } = threadDeGate(p, rotulo);
           const i = criarIngressoLocal(p.dir, { host, connectionId: `conn-${rotulo}` },
@@ -139,9 +139,9 @@ test('FX7: os quatro canais respondem os DOIS alvos, e cada recibo revalida', as
         }
       }
     }
-    // As OITO celulas existem, e nenhuma e uma simplificacao da outra.
-    assert.equal(celulas.length, 8);
-    assert.equal(new Set(celulas.map(c => `${c.canal}:${c.alvo}`)).size, 8);
+    // As DEZ celulas existem, e nenhuma e uma simplificacao da outra.
+    assert.equal(celulas.length, 10);
+    assert.equal(new Set(celulas.map(c => `${c.canal}:${c.alvo}`)).size, 10);
     for (const c of celulas) {
       const onde = `${c.canal}/${c.alvo}`;
       assert.ok(c.evento, `${onde}: a resposta virou evento no ledger`);
@@ -149,15 +149,15 @@ test('FX7: os quatro canais respondem os DOIS alvos, e cada recibo revalida', as
       assert.equal(canalDaResposta(c.evento).equivalencia, 'completa', `${onde}: equivalencia completa`);
       // FX4: o recibo duravel revalida nos DOIS alvos, e nao so no gate.
       assert.equal(c.revalidou, true, `${onde}: a evidencia duravel revalida`);
-      // O corpo respondido nunca e persistido, em nenhuma das oito celulas.
+      // O corpo respondido nunca e persistido, em nenhuma das dez celulas.
       assert.equal(fs.readFileSync(c.ledger, 'utf8').includes(TEXTO), false, `${onde}: corpo fora do ledger`);
     }
-    // Os quatro canais continuam distinguiveis dentro de cada alvo.
+    // Os cinco canais continuam distinguiveis dentro de cada alvo.
     for (const alvo of ['gate', 'session'] as const) {
       const canais = celulas.filter(c => c.alvo === alvo).map(c => c.evento.canal);
-      assert.equal(new Set(canais).size, 4, `${alvo}: quatro canais distinguiveis`);
+      assert.equal(new Set(canais).size, 5, `${alvo}: cinco canais distinguiveis`);
     }
-    // Diagnostico de execucao: esta linha so existe se as oito celulas rodaram de verdade.
+    // Diagnostico de execucao: esta linha so existe se as dez celulas rodaram de verdade.
     // O verificador dedicado le a SAIDA, nao o codigo-fonte, para contar a matriz.
     console.log('matriz-4x2 celulas: ' + celulas.map(c => `${c.canal}/${c.alvo}`).sort().join(' '));
   } finally { restaurar(); p.limpar(); }

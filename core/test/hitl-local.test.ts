@@ -7,7 +7,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { criarIngressoLocal, RespostaElicitation } from '../src/hitl-local';
 import { abrirPedidoGate, responderGateLocal } from '../src/hitl-gates';
-import { aprovacoesHumanas } from '../src/gates';
+import { aprovacaoHumanaProvada, aprovacoesHumanas } from '../src/gates';
 import { novaThread, dirThread, gravarThread } from '../src/thread';
 import { registrar, lerLedger } from '../src/ledger';
 import { projetoTemporario } from './apoio';
@@ -23,9 +23,11 @@ function fixture(motivo = 'human.pending', quando?: string, fase: Fase = 'GOAL')
   const pedido = abrirPedidoGate(p.dir, thread.id, motivo, quando);
   return { p, thread, pedido };
 }
-const origem = { host: 'codex' as const, connectionId: 'FIXTURE_CLIENT_CONNECTION' };
+const origemBase = { host: 'codex' as const, connectionId: 'FIXTURE_CLIENT_CONNECTION' };
 
-test('cliente sintético: elicitation exata registra origem local e repetição apenas consulta', async () => {
+const origem = origemBase;
+for (const host of ['codex', 'orkview'] as const) test(`cliente sintético: elicitation exata registra origem local e repetição apenas consulta (${host})`, async () => {
+  const origem = { ...origemBase, host };
   const { p, thread, pedido } = fixture(); let chamadas = 0;
   const ingresso = criarIngressoLocal(p.dir, origem, async recebido => {
     chamadas++; assert.deepEqual(recebido, pedido);
@@ -41,7 +43,7 @@ test('cliente sintético: elicitation exata registra origem local e repetição 
     const gates = aprovacoesHumanas(p.dir, thread.id);
     assert.equal(gates.length, 1); assert.equal(chamadas, 1);
     assert.equal(gates[0].origem, 'mcp-local'); assert.equal(gates[0].source, 'human');
-    assert.equal(gates[0].autorizadoPor, 'mcp-local:codex'); assert.equal(gates[0].conexao, origem.connectionId);
+    assert.equal(gates[0].autorizadoPor, `mcp-local:${host}`); assert.equal(gates[0].conexao, origem.connectionId);
     assert.equal(gates[0].prova, undefined); assert.equal(gates[0].resposta, undefined);
     assert.match(String(gates[0].recibo), /^[a-f0-9]{64}$/);
     assert.match(String(gates[0].evidencia),/hitl-ingress-local/);assert.match(String(gates[0].evidenciaSha256),/^[a-f0-9]{64}$/);
@@ -54,6 +56,21 @@ test('cliente sintético: elicitation exata registra origem local e repetição 
     const inventario=inventariarGatesHumanos(p.carregado,thread.id);
     assert.equal(inventario.length,2);assert.equal(inventario.filter(g=>g.elegivel).length,1,
       'reutilizar recibo assinado em evento forjado não autentica outra decisão');
+  } finally { ingresso.fechar(); p.limpar(); }
+});
+
+test('recibo orkview reconfere no gate; identidade com letra a mais reprova', async () => {
+  const { p, thread, pedido } = fixture();
+  const origemOrk = { host: 'orkview' as const, connectionId: 'FIXTURE_ORKVIEW_CONNECTION' };
+  const ingresso = criarIngressoLocal(p.dir, origemOrk, async () => ({ action: 'accept', content: { opcao: '1' } }));
+  try {
+    await ingresso.solicitar(thread.id, pedido.id);
+    const ledger = lerLedger(dirThread(p.dir, thread.id));
+    const gate = ledger.find(e => e.tipo === 'human_gate')!;
+    assert.equal(gate.autorizadoPor, 'mcp-local:orkview');
+    assert.equal(gate.canal, 'orkview');
+    assert.equal(aprovacaoHumanaProvada(p.dir, thread.id, gate), true);
+    assert.equal(aprovacaoHumanaProvada(p.dir, thread.id, { ...gate, autorizadoPor: 'mcp-local:orkvieww' }), false);
   } finally { ingresso.fechar(); p.limpar(); }
 });
 

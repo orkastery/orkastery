@@ -10,9 +10,11 @@
  *
  * Tres regras estruturais moram aqui, e so aqui:
  *
- *  1. **Sao quatro canais, e a lista e fechada.** Reduzir a lista e mudanca de contrato, nao
- *     configuracao: `CANAIS` cobre `Host` inteiro, entao um host novo sem canal nao compila,
- *     e um canal removido reprova em `conferirRegistro`.
+ *  1. **Sao cinco canais, e a lista e fechada.** Os quatro hosts mais o `orkview`, a UI local do
+ *     dono, que entra por `elicitation-mcp` como o `codex` mas nao e um `Host` (nao tem runtime nem
+ *     adapter). Reduzir a lista e mudanca de contrato, nao configuracao: `CANAIS` cobre `Host`
+ *     inteiro, entao um host novo sem canal nao compila, e um canal removido reprova em
+ *     `conferirRegistro`.
  *  2. **Canal sem os tres atributos nao entra.** Identidade, correlacao e recibo sao o que
  *     torna dois canais equivalentes. Um canal que so tenha dois deles nao e um canal mais
  *     fraco: e um canal que nao pode responder, e `conferirRegistro` diz isso com nome.
@@ -57,8 +59,11 @@ export function conferirCanalSelecionado(eventos: EventoLedger[], pedidoId: stri
 
 export const CONTRATO_CANAIS = 'ork.hitl-canais/v1' as const;
 
-/** Um canal homologado e exatamente um host homologado. Os dois conjuntos nao divergem. */
-export type Canal = Host;
+/**
+ * Um canal homologado e um host homologado, mais o `orkview`: a UI local do dono nao e um host
+ * (nao tem runtime, adapter nem `Host`), mas e um ingresso humano com conexao MCP propria.
+ */
+export type Canal = Host | 'orkview';
 
 /** O meio fisico. Dois canais podem compartilhar transporte sem deixar de ser dois canais. */
 export type Transporte = 'telegram' | 'mcp-local' | 'native';
@@ -84,6 +89,7 @@ export const VARIAVEL_DA_CHAVE: Readonly<Record<Canal, string | null>> = {
   hermes: 'ORK_HITL_INGRESS_KEY_HERMES',
   'claude-code': null,
   codex: null,
+  orkview: null,
 };
 
 /**
@@ -101,6 +107,7 @@ export const VARIAVEL_DA_CONTA: Readonly<Record<Canal, string | null>> = {
   hermes: null,
   'claude-code': null,
   codex: null,
+  orkview: null,
 };
 
 /** Nome da variavel que autentica este canal. `null` (v1 legado) usa a chave global. */
@@ -128,7 +135,7 @@ export interface DefinicaoDeCanal {
 }
 
 /**
- * Os quatro canais. `Record<Canal, ...>` e o que impede a lista de encolher em silencio:
+ * Os cinco canais. `Record<Canal, ...>` e o que impede a lista de encolher em silencio:
  * apagar uma entrada aqui e erro de tipo, nao um canal a menos descoberto em producao.
  */
 export const CANAIS: Readonly<Record<Canal, DefinicaoDeCanal>> = {
@@ -174,10 +181,20 @@ export const CANAIS: Readonly<Record<Canal, DefinicaoDeCanal>> = {
     recibo: 'evidencia local em .orkastery/threads/<t>/hitl-ingress-local/<sha>.json, com sha256 no ledger',
     exigencias: [],
   },
+  orkview: {
+    canal: 'orkview',
+    transporte: 'mcp-local',
+    ingresso: 'elicitation-mcp',
+    adaptador: 'core/src/mcp-server.ts',
+    identidade: 'mcp-local:orkview, com o connectionId da conexao que elicitou',
+    correlacao: 'requestId da elicitation, contexto da thread e pedidoSha256 conferidos sob lock',
+    recibo: 'evidencia local em .orkastery/threads/<t>/hitl-ingress-local/<sha>.json, com sha256 no ledger',
+    exigencias: [],
+  },
 };
 
-/** A ordem de apresentacao e a mesma dos hosts: o humano ve sempre a mesma fila. */
-export const ORDEM_DOS_CANAIS: readonly Canal[] = ORDEM_DOS_HOSTS;
+/** A ordem de apresentacao e a dos hosts, com o `orkview` por ultimo: o humano ve sempre a mesma fila. */
+export const ORDEM_DOS_CANAIS: readonly Canal[] = [...ORDEM_DOS_HOSTS, 'orkview'];
 
 export function canaisHomologados(): readonly DefinicaoDeCanal[] {
   return ORDEM_DOS_CANAIS.map((c) => CANAIS[c]);
@@ -185,6 +202,7 @@ export function canaisHomologados(): readonly DefinicaoDeCanal[] {
 
 /** Reconhece o canal com os mesmos apelidos que o builder ja digita para o host. */
 export function parseCanal(bruto: string | undefined | null): Canal | null {
+  if (typeof bruto === 'string' && bruto.trim().toLowerCase() === 'orkview') return 'orkview';
   return parseHost(bruto);
 }
 
@@ -229,8 +247,8 @@ export function recusarIngressoNaoHomologado(ingresso: unknown): Ingresso {
 /** Invariantes do registro. O teste chama isto; o produto tambem, no cenario. */
 export function conferirRegistro(): { contrato: typeof CONTRATO_CANAIS; canais: number; transportes: number; chaves: number } {
   const canais = canaisHomologados();
-  if (canais.length !== ORDEM_DOS_HOSTS.length || canais.length !== 4) {
-    throw new Error('hitl.canal.registro-incompleto: os quatro canais homologados sao obrigatorios');
+  if (canais.length !== ORDEM_DOS_HOSTS.length + 1 || canais.length !== 5) {
+    throw new Error('hitl.canal.registro-incompleto: os cinco canais homologados sao obrigatorios');
   }
   const vistos = new Set<string>(), chaves = new Set<string>();
   for (const d of canais) {

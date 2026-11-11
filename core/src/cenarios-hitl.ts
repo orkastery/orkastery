@@ -79,7 +79,7 @@ export const CENARIOS_HITL: readonly Cenario[] = [
         responderGate(s.dir, t.id, pedido.id, { ...base, prova: assinaturaDaResposta(t.id, pedido.id, base, chaves[canal]) });
         recibos[canal] = lerLedger(dirThread(s.dir, t.id)).find(e => e.tipo === 'human_gate');
       }
-      for (const canal of ['claude-code', 'codex'] as const) {
+      for (const canal of ['claude-code', 'codex', 'orkview'] as const) {
         const { t, pedido } = gate(canal);
         // Atestado da conexao, como o servidor MCP emite depois de uma elicitation viva.
         const token = Object.freeze({});
@@ -90,7 +90,7 @@ export const CENARIOS_HITL: readonly Cenario[] = [
         responderGateLocal(s.dir, t.id, pedido.id, token);
         recibos[canal] = lerLedger(dirThread(s.dir, t.id)).find(e => e.tipo === 'human_gate');
       }
-      // Os quatro responderam, e o recibo de cada um nomeia o seu canal.
+      // Os cinco responderam, e o recibo de cada um nomeia o seu canal.
       const canais = canaisHomologados().map(c => c.canal);
       const aprovados = canais.filter(c => (recibos[c] as { estado?: string } | undefined)?.estado === 'aprovado');
       const lidos = canais.map(c => canalDaResposta((recibos[c] ?? {}) as Record<string, unknown>).canal);
@@ -110,9 +110,9 @@ export const CENARIOS_HITL: readonly Cenario[] = [
       const outraConta = { ...cruzado, conta: 'conta-nao-autorizada', mensagem: 'telegram:-7:conta' };
       try { responderGate(s.dir, tr.id, pr.id, { ...outraConta, prova: assinaturaDaResposta(tr.id, pr.id, outraConta, chaves.openclaw) }); } catch { recusas++; }
       const semIngresso = lerLedger(dirThread(s.dir, tr.id)).filter(e => e.tipo === 'human_gate').length;
-      // Oferta ao humano: com credencial e conexoes, os quatro ficam disponiveis.
+      // Oferta ao humano: com credencial e conexoes, os cinco ficam disponiveis.
       const oferta = ofertaDeCanais({ env: process.env as Record<string, string | undefined>,
-        conexoesMcp: ['claude-code', 'codex'], provaLocal: { 'claude-code': true } });
+        conexoesMcp: ['claude-code', 'codex', 'orkview'], provaLocal: { 'claude-code': true } });
       return { simulado: true, canaisRegistrados: registro.canais, transportes: registro.transportes,
         chavesIndependentes: registro.chaves,
         aprovados: aprovados.length, canaisDistinguiveis: new Set(lidos).size,

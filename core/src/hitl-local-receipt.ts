@@ -13,7 +13,7 @@ import { comDiretorioValidado, InjecaoDoAcessoRelativo } from './acesso-diretori
 
 export interface AtestacaoLocal {
   raiz: string; thread: string; pedidoId: string; contexto: string; pedidoSha256: string;
-  host: 'claude-code' | 'codex'; connectionId: string; requestId: string;
+  host: 'claude-code' | 'codex' | 'orkview'; connectionId: string; requestId: string;
   /** A resposta literal do humano: numero de opcao OU texto livre de uma pergunta nativa. */
   opcao: string; recebidoEm: string;
   /** D12: `gate` decide o bloco; `session` responde a pergunta nativa de uma sessao. */
@@ -23,7 +23,7 @@ export interface AtestacaoLocal {
 /** D12: o recibo de uma resposta de sessao entregue pelo canal MCP local. */
 interface DadosReciboLocalSessao {
   contrato: 'ork.hitl-local-session/v1'; thread: string; pedidoId: string;
-  contexto: string; pedidoSha256: string; host: 'claude-code' | 'codex';
+  contexto: string; pedidoSha256: string; host: 'claude-code' | 'codex' | 'orkview';
   connectionId: string; requestId: string; recebidoEm: string;
   fase: string; sessionId: string; runtime: string; instancia: string; bloqueio: string;
   envioId: string; estado: 'entregue';
@@ -42,7 +42,7 @@ interface DadosIngressoLocalSessao {
 
 interface DadosReciboLocal {
   contrato: 'ork.hitl-local-ingress/v1'; thread: string; pedidoId: string;
-  contexto: string; pedidoSha256: string; host: 'claude-code' | 'codex';
+  contexto: string; pedidoSha256: string; host: 'claude-code' | 'codex' | 'orkview';
   connectionId: string; requestId: string; recebidoEm: string;
   fase: VereditoGate['fase']; sobre: string; estado: VereditoGate['estado']; opcao: number | null;
 }
@@ -59,7 +59,7 @@ export const CONTRATO_RECIBO_DA_NOTA = 'ork.hitl-local-master-note/v1' as const;
 export const IDENTIDADE_DA_NOTA_NATIVA = 'dono (dialogo nativo)' as const;
 interface DadosReciboLocalNota {
   contrato: typeof CONTRATO_RECIBO_DA_NOTA; thread: string; pedidoId: string;
-  host: 'claude-code' | 'codex'; connectionId: string; requestId: string; recebidoEm: string;
+  host: 'claude-code' | 'codex' | 'orkview'; connectionId: string; requestId: string; recebidoEm: string;
   score: number; justificativaSha256: string;
 }
 
@@ -238,7 +238,7 @@ export function gravarEvidenciaLocalNota(raiz: string, dados: Omit<DadosReciboLo
 export function conferirReciboLocalNota(raiz: string, thread: string, campos: Record<string, unknown>): boolean {
   try {
     if (campos.por !== IDENTIDADE_DA_NOTA_NATIVA || campos.origem !== 'mcp-local' ||
-        (campos.canal !== 'claude-code' && campos.canal !== 'codex')) return false;
+        (campos.canal !== 'claude-code' && campos.canal !== 'codex' && campos.canal !== 'orkview')) return false;
     const host = campos.canal;
     const pedidoId = (campos.notaPedida as { pedidoId?: unknown } | undefined)?.pedidoId;
     if (campos.contratoResposta !== CONTRATO_RECIBO_DA_NOTA || typeof pedidoId !== 'string' ||
@@ -343,13 +343,13 @@ export function gravarEvidenciaLocalSessao(atestado: AtestacaoLocal, entrega: En
 export function validarEvidenciaLocalSessao(raiz: string, thread: string, evento: EventoLedger): boolean {
   try {
     if (evento.tipo !== 'session_answered' || evento.origem !== 'mcp-local' ||
-        !['mcp-local:codex', 'mcp-local:claude-code'].includes(String(evento.autorizadoPor)) ||
+        !['mcp-local:codex', 'mcp-local:claude-code', 'mcp-local:orkview'].includes(String(evento.autorizadoPor)) ||
         typeof evento.pedidoId !== 'string' || typeof evento.contexto !== 'string' ||
         typeof evento.pedidoSha256 !== 'string' || typeof evento.conexao !== 'string' ||
         typeof evento.solicitacao !== 'string' || typeof evento.recebidoEm !== 'string' ||
         typeof evento.envioId !== 'string' || typeof evento.evidencia !== 'string' ||
         !/^[a-f0-9]{64}$/.test(String(evento.evidenciaSha256 ?? ''))) return false;
-    const host = String(evento.autorizadoPor).slice('mcp-local:'.length) as 'claude-code' | 'codex';
+    const host = String(evento.autorizadoPor).slice('mcp-local:'.length) as 'claude-code' | 'codex' | 'orkview';
     // `canal` e `contratoResposta` sao campos publicos do evento: se nao forem conferidos
     // contra o host que assinou, da para adulterar o canal do recibo sem reprovar nada.
     if (evento.canal !== host || evento.contratoResposta !== 'ork.hitl-local-session/v1') return false;
@@ -389,14 +389,14 @@ export function validarEvidenciaLocalSessao(raiz: string, thread: string, evento
 export function validarEvidenciaLocal(raiz: string, thread: string, evento: EventoLedger): boolean {
   try {
     if (evento.origem !== 'mcp-local' || evento.proveniencia !== 'ork.mcp-elicitation/v1' ||
-        !['mcp-local:codex', 'mcp-local:claude-code'].includes(String(evento.autorizadoPor)) ||
+        !['mcp-local:codex', 'mcp-local:claude-code', 'mcp-local:orkview'].includes(String(evento.autorizadoPor)) ||
         typeof evento.pedidoId !== 'string' || typeof evento.contexto !== 'string' ||
         typeof evento.pedidoSha256 !== 'string' || typeof evento.conexao !== 'string' ||
         typeof evento.solicitacao !== 'string' || typeof evento.recebidoEm !== 'string' ||
         !Number.isInteger(evento.opcao) || typeof evento.evidencia !== 'string' ||
         !/^[a-f0-9]{64}$/.test(String(evento.evidenciaSha256 ?? '')) ||
         !/^[a-f0-9]{64}$/.test(String(evento.recibo ?? ''))) return false;
-    const host = String(evento.autorizadoPor).slice('mcp-local:'.length) as 'claude-code' | 'codex';
+    const host = String(evento.autorizadoPor).slice('mcp-local:'.length) as 'claude-code' | 'codex' | 'orkview';
     if (evento.canal !== host || evento.contratoResposta !== 'ork.mcp-elicitation/v1') return false;
     const nome = sha(JSON.stringify([evento.conexao, evento.solicitacao])) + '.json';
     if (evento.evidencia !== referencia(thread, nome)) return false;

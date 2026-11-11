@@ -238,7 +238,7 @@ test('MCP elicitation sintetica separa tool args da resposta protocolar e cancel
   assert.equal(pendencia.pedido.id,q.id);
   // FX6: a oferta de canais acompanha o pedido REAL, com pre-condicoes lidas do ambiente.
   // A conexao viva e ESTA sessao MCP: `codex` pode sair disponivel, `claude-code` nao.
-  assert.deepEqual(pendencia.canais.map((o:{canal:string})=>o.canal),['claude-code','codex','hermes','openclaw']);
+  assert.deepEqual(pendencia.canais.map((o:{canal:string})=>o.canal),['claude-code','codex','hermes','openclaw','orkview']);
   assert.equal(pendencia.canais.find((o:{canal:string})=>o.canal==='claude-code').estado,'indisponivel');
   assert.match(pendencia.canais.find((o:{canal:string})=>o.canal==='claude-code').motivo,/sem-conexao/);
   for(const o of pendencia.canais) assert.ok(o.estado==='disponivel'||o.motivo.length>0,'motivo tipado obrigatorio');

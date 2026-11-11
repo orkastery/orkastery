@@ -200,7 +200,7 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
       (e.pedido as {id?:string})?.id===p.id));
     const provaLocal=opcoes.host==='claude-code' && atuais.length>0 ? provarAcessoLocal(raiz).ok : undefined;
     return atuais.map(p=>({pedido:p!,estado:estadoDoPedido(p!),
-      canais:ofertaDoPedido(p!,opcoes.host==='grok'||opcoes.host==='orkview'?[]:[opcoes.host],undefined,
+      canais:ofertaDoPedido(p!,opcoes.host==='grok'?[]:[opcoes.host],undefined,
         provaLocal===undefined?undefined:{'claude-code':provaLocal}),prazoLocal:prazoLocalDoPedido(p!)}));
   };
   const fases = (id:string) => {
@@ -350,8 +350,8 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
   // a resposta a uma sessao claude-bg que entra pelo dialogo deste servidor sai por ela, e o texto nunca vai a disco.
   const caixa = opcoes.host==='claude-code' && !opcoes.threadId ? novaCaixaDeSaida() : null;
   // RM-067 (F4b, G5): o headless do grok nao tem dialogo, e a sessao filha nao pede decisao nem nota: sem ingresso local.
-  // Task 2 liga o ingresso do orkview; ate la, null como no grok.
-  const ingresso = opcoes.host==='grok'||opcoes.host==='orkview' ? null : criarIngressoLocal(raiz,{host:opcoes.host,connectionId:conexaoLocal},async (pedido,signal) => {
+  // O orkview tem dialogo proprio (elicitation) e liga os ingressos como claude-code e codex; so o grok fica sem.
+  const ingresso = opcoes.host==='grok' ? null : criarIngressoLocal(raiz,{host:opcoes.host,connectionId:conexaoLocal},async (pedido,signal) => {
     carregar(); thread(pedido.thread);
     // D12: pergunta nativa que aceita texto NAO vira menu. Um menu sobre pergunta aberta
     // muda a pergunta, e a resposta que chega a sessao deixa de ser a do humano.
@@ -374,7 +374,7 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
   },{caixa});
   // RM-059 (fatia F8, T8.1): a nota do MASTER pelo mesmo ingresso local. O formulario e fixo (a nota de 0 a 5 e o
   // porque); sem a capacidade de formulario no cliente, a recusa vem antes de qualquer escrita.
-  const ingressoDaNota = opcoes.host==='grok'||opcoes.host==='orkview' ? null : criarIngressoDaNota(raiz,{host:opcoes.host,connectionId:conexaoLocal},async (apresentacao,signal) => {
+  const ingressoDaNota = opcoes.host==='grok' ? null : criarIngressoDaNota(raiz,{host:opcoes.host,connectionId:conexaoLocal},async (apresentacao,signal) => {
     carregar(); thread(apresentacao.thread);
     const r = await server.elicitInput({ mode:'form', message:apresentacao.mensagem,
       requestedSchema:apresentacao.esquema },{signal,timeout:300000});
