@@ -128,9 +128,9 @@ export function respostaDoStatusMcp(t:ReturnType<typeof lerThread>,c:ReturnType<
 export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
   if (!path.isAbsolute(opcoes.projeto)) throw Error('mcp.project.invalid: raiz absoluta obrigatoria');
   if (!['claude-code','codex','grok','orkview'].includes(opcoes.host)) throw Error('mcp.host.invalid');
-  // OrkView e a sessao do dono, nunca uma sessao de fase: sem thread vinculada nem despacho.
+  // o cliente MCP local do dono (orkview) e a sessao do dono, nunca uma sessao de fase: sem thread vinculada nem despacho.
   if(opcoes.host==='orkview' && (opcoes.threadId!==undefined || opcoes.dispatchId!==undefined))
-    throw Error('mcp.host.orkview-sem-thread: --host orkview e a sessao do dono (OrkView), nao uma sessao de fase; --thread e --dispatch sao recusados');
+    throw Error('mcp.host.orkview-sem-thread: --host orkview e a sessao do dono (cliente MCP local do dono), nao uma sessao de fase; --thread e --dispatch sao recusados');
   // RM-067 (F4b, G1): o servidor do grok so serve a sessao filha; o despacho grava --thread na config da worktree.
   if (opcoes.host==='grok' && opcoes.threadId===undefined)
     throw Error('mcp.host.child-only: --host grok serve so a sessao filha vinculada a uma thread (--thread), que o despacho do ork grava na config da worktree');
