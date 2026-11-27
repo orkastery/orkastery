@@ -364,9 +364,21 @@ export function mapearResultadoDoFluxo(resultado: ResultadoDoFluxo,
   adicionar(attributes, attrInt(A.donoMs, resultado.porMotivoMs.dono));
   adicionar(attributes, attrInt(A.cotaMs, resultado.porMotivoMs.cota));
   adicionar(attributes, attrInt(A.vagaPesadaMs, resultado.porMotivoMs['vaga pesada']));
-  adicionar(attributes, attrInt(A.ciMs, resultado.porMotivoMs.CI));
-  adicionar(attributes, attrInt(A.maquinaForaMs, resultado.porMotivoMs['máquina fora']));
+  if (resultado.cobertura.porMotivo.CI.estado !== 'desconhecida') {
+    adicionar(attributes, attrInt(A.ciMs, resultado.porMotivoMs.CI));
+  }
+  if (resultado.cobertura.porMotivo['máquina fora'].estado !== 'desconhecida') {
+    adicionar(attributes, attrInt(A.maquinaForaMs, resultado.porMotivoMs['máquina fora']));
+  }
   adicionar(attributes, attrString(A.coberturaEstado, resultado.cobertura.total.estado));
+  adicionar(attributes, attrString(A.coberturaDonoEstado, resultado.cobertura.porMotivo.dono.estado));
+  adicionar(attributes, attrString(A.coberturaCotaEstado, resultado.cobertura.porMotivo.cota.estado));
+  adicionar(attributes, attrString(A.coberturaVagaPesadaEstado, resultado.cobertura.porMotivo['vaga pesada'].estado));
+  adicionar(attributes, attrString(A.coberturaCiEstado, resultado.cobertura.porMotivo.CI.estado));
+  adicionar(attributes, attrString(A.coberturaMaquinaForaEstado,
+    resultado.cobertura.porMotivo['máquina fora'].estado));
+  adicionar(attributes, attrString(A.coberturaMotivosDesconhecidos,
+    JSON.stringify(resultado.cobertura.motivosDesconhecidos)));
   adicionar(attributes, attrInt(A.coberturaElegiveis, resultado.cobertura.total.elegiveis));
   adicionar(attributes, attrInt(A.coberturaUsados, resultado.cobertura.total.usados));
   adicionar(attributes, attrDouble(A.coberturaRazao, resultado.cobertura.total.razao));

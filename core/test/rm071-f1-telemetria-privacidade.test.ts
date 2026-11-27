@@ -24,6 +24,10 @@ function inteiro(valor: OtlpAnyValue | undefined): number | null {
   return valor && 'intValue' in valor ? Number(valor.intValue) : null;
 }
 
+function cadeia(valor: OtlpAnyValue | undefined): string | null {
+  return valor && 'stringValue' in valor ? valor.stringValue : null;
+}
+
 function resultadoComSentinela(): ResultadoDoFluxo {
   const eventos: EventoLedger[] = [
     { tipo: 'gate_blocked', ts: '2026-11-23T10:00:00.000Z', thread: 'ork-fluxo', eventId: 'cota-abre',
@@ -51,13 +55,21 @@ test('RM-071 F1: a projeção preserva o total sentinela sem recalcular segmento
   assert.equal(registro.eventName, C.eventos.resultado);
   assert.deepEqual(atributos[C.atributosFluxo.item], { stringValue: resultado.item });
   assert.deepEqual(atributos[C.atributos.userHash], { stringValue: contexto.pseudonimo });
+  assert.equal(atributos[C.atributosFluxo.ciMs], undefined);
+  assert.equal(atributos[C.atributosFluxo.maquinaForaMs], undefined);
+  assert.equal(cadeia(atributos[C.atributosFluxo.coberturaCiEstado]), 'desconhecida');
+  assert.equal(cadeia(atributos[C.atributosFluxo.coberturaMaquinaForaEstado]), 'desconhecida');
+  assert.equal(cadeia(atributos[C.atributosFluxo.coberturaMotivosDesconhecidos]),
+    JSON.stringify(['CI', 'máquina fora']));
 });
 
 test('RM-071 F1: a projeção usa allowlist e não publica campos operacionais', () => {
   const resultado = resultadoComSentinela();
   const registro = mapearResultadoDoFluxo(resultado, contexto);
   const chaves = new Set<string>(registro.attributes.map((atributo) => atributo.key));
-  assert.deepEqual(chaves, new Set([C.atributos.uid, C.atributos.userHash, ...Object.values(C.atributosFluxo)]));
+  const omitidas: readonly string[] = [C.atributosFluxo.ciMs, C.atributosFluxo.maquinaForaMs];
+  const esperadas = Object.values(C.atributosFluxo).filter((atributo) => !omitidas.includes(atributo));
+  assert.deepEqual(chaves, new Set([C.atributos.uid, C.atributos.userHash, ...esperadas]));
   assert.equal(registro.attributes.some((atributo) => atributo.key === C.atributos.threadId), false);
   const payload = montarExportLogsServiceRequest([registro], contexto);
   const serializado = JSON.stringify(payload);
@@ -90,8 +102,8 @@ test('RM-071 F1: o contrato mantém atributos de resultado e separa atributos de
 });
 
 test('RM-071 F1: dois envios na mesma semana usam a última semana encerrada e preservam UID e valores', async () => {
-  const agora = Date.parse('2026-11-27T15:00:00.000Z');
-  const janela = janelaDaUltimaSemanaEncerrada(agora, FUSO_DE_BRASILIA);
+  const agoras = [Date.parse('2026-11-24T15:00:00.000Z'), Date.parse('2026-11-27T15:00:00.000Z')];
+  const janela = janelaDaUltimaSemanaEncerrada(agoras[0], FUSO_DE_BRASILIA);
   assert.deepEqual(janela,
     { inicio: '2026-11-16T03:00:00.000Z', fim: '2026-11-23T03:00:00.000Z' });
   const consultas: typeof janela[] = [], enviados: ReturnType<typeof mapearResultadoDoFluxo>[][] = [];
@@ -101,7 +113,7 @@ test('RM-071 F1: dois envios na mesma semana usam a última semana encerrada e p
       motivo: 'ativada', pseudonimo: contexto.pseudonimo }),
     fontes: () => [],
     contexto: () => contexto,
-    agoraMs: () => agora,
+    agoraMs: () => agoras.shift()!,
     consultarFluxo: (_raiz: string, opcoes?: { janela?: typeof janela }): ConsultaDoFluxo => {
       consultas.push(opcoes!.janela!);
       return { contrato: 'ork.consulta-fluxo/v1', versao: 1, janela: opcoes!.janela!,
@@ -127,11 +139,44 @@ test('RM-071 F1: dois envios na mesma semana usam a última semana encerrada e p
 
 test('RM-071 F1: os dois modelos aceitam o resultado sem thread e preservam atributosFluxo', () => {
   const raiz = path.resolve(__dirname, '../../..');
+  const registro = mapearResultadoDoFluxo(resultadoComSentinela(), contexto);
+  const atributos = attrs(registro);
+  const rejeicoes = [
+    ([C.eventos.deployment, C.eventos.incident] as readonly string[]).includes(registro.eventName),
+    'orkastery' !== 'orkastery',
+    'orkastery.telemetria' !== 'orkastery.telemetria',
+    atributos[C.atributos.uid] === undefined,
+    registro.eventName !== C.eventos.resultado && atributos[C.atributos.threadId] === undefined,
+    (/^orkastery\.ledger\.phase_/.test(registro.eventName) ||
+      registro.eventName === 'gen_ai.client.inference.operation.details') &&
+      atributos['orkastery.phase.name'] === undefined,
+    cadeia(atributos['orkastery.prompt.content.state']) === 'gap' &&
+      atributos['orkastery.prompt.gap.reason'] === undefined,
+    cadeia(atributos['orkastery.prompt.content.state']) === 'gap' &&
+      atributos['gen_ai.input.messages'] !== undefined,
+    registro.eventName === 'gen_ai.client.inference.operation.details' &&
+      atributos['gen_ai.input.messages'] === undefined &&
+      cadeia(atributos['orkastery.prompt.content.state']) !== 'gap',
+  ];
+  assert.deepEqual(rejeicoes, Array(rejeicoes.length).fill(false));
   for (const arquivo of ['collector-otlp.yaml', 'collector-loki.yaml']) {
     const yaml = fs.readFileSync(path.join(raiz, 'templates', 'telemetria', arquivo), 'utf8');
-    assert.match(yaml,
-      /log\.event_name != "orkastery\.sdlc\.analytics\.result\.v1" and log\.attributes\["orkastery\.thread\.id"\] == nil/);
-    const linha = yaml.split('\n').find((item) => item.includes('keep_keys(log.attributes'))!;
+    const linhas = yaml.split('\n');
+    const inicio = linhas.findIndex((linha) => linha.trim() === 'log_conditions:');
+    const condicoes = linhas.slice(inicio + 1).filter((linha) => /^\s+- '/.test(linha))
+      .slice(0, 9).map((linha) => linha.trim().slice(3, -1));
+    assert.deepEqual(condicoes, [
+      'log.event_name == "orkastery.sdlc.deployment.v1" or log.event_name == "orkastery.sdlc.incident.v1"',
+      'resource.attributes["service.name"] != "orkastery"',
+      'scope.name != "orkastery.telemetria"',
+      'log.attributes["log.record.uid"] == nil',
+      'log.event_name != "orkastery.sdlc.analytics.result.v1" and log.attributes["orkastery.thread.id"] == nil',
+      '(IsMatch(log.event_name, "^orkastery\\\\.ledger\\\\.phase_") or log.event_name == "gen_ai.client.inference.operation.details") and log.attributes["orkastery.phase.name"] == nil',
+      'log.attributes["orkastery.prompt.content.state"] == "gap" and log.attributes["orkastery.prompt.gap.reason"] == nil',
+      'log.attributes["orkastery.prompt.content.state"] == "gap" and log.attributes["gen_ai.input.messages"] != nil',
+      'log.event_name == "gen_ai.client.inference.operation.details" and log.attributes["gen_ai.input.messages"] == nil and log.attributes["orkastery.prompt.content.state"] != "gap"',
+    ], arquivo);
+    const linha = linhas.find((item) => item.includes('keep_keys(log.attributes'))!;
     const permitidos = new Set(JSON.parse(linha.slice(linha.indexOf('['), linha.lastIndexOf(']') + 1)) as string[]);
     for (const atributo of [C.atributos.uid, C.atributos.userHash, ...Object.values(C.atributosFluxo)]) {
       assert.equal(permitidos.has(atributo), true, `${arquivo}: ${atributo}`);
