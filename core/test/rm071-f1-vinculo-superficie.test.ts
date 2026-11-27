@@ -67,6 +67,9 @@ test('RM-071 F1: o adaptador usa vínculo durável e separa lacunas globais', (t
     ['item_divergente', 'reserva_sem_item', 'thread_sem_item']);
   assert.equal(consulta.lacunasGlobais.filter((lacuna) => lacuna.codigo === 'thread_sem_item').length, 1);
   assert.equal(consulta.lacunasGlobais.some((lacuna) => lacuna.thread === 'ork-so-limite'), false);
+
+  const explicita = { inicio: '2026-11-16T03:00:00.000Z', fim: '2026-11-23T03:00:00.000Z' };
+  assert.deepEqual(consultarFluxoDosItens(raiz, { janela: explicita }).janela, explicita);
 });
 
 test('RM-071 F1: texto e JSON representam o mesmo resultado sem campos operacionais', (t) => {

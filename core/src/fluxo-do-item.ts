@@ -123,6 +123,7 @@ export interface ConsultaDoFluxo {
 export interface OpcoesDaConsultaDoFluxo {
   agora?: string | number | Date;
   fuso?: string;
+  janela?: JanelaDoFluxo;
 }
 
 export type DestinoDaRegra = 'cota' | 'dono' | 'ci_incompleta' | 'maquina_incompleta'
@@ -897,7 +898,9 @@ function lacunaGlobal(thread: string, codigo: CodigoDeVinculo, fonte: string, fa
  * de thread.json e, como fallback, dos eventos duráveis no ledger da própria thread.
  */
 export function consultarFluxoDosItens(raiz: string, opcoes: OpcoesDaConsultaDoFluxo = {}): ConsultaDoFluxo {
-  const janela = janelaDaSemanaCorrente(opcoes);
+  const janela = opcoes.janela ? { ...opcoes.janela } : janelaDaSemanaCorrente(opcoes);
+  const inicio = instante(janela.inicio), fim = instante(janela.fim);
+  if (inicio === null || fim === null || fim <= inicio) throw new Error('fluxo-do-item: janela inválida');
   const porItem = new Map<string, FonteDoFluxo[]>();
   const lacunasGlobais: LacunaDoFluxo[] = [];
   for (const id of listarIds(raiz)) {
