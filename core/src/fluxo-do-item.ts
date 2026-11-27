@@ -7,7 +7,7 @@
  */
 import { DESCRICAO_DO_MOTIVO } from './gates';
 import { esperasDeHitl } from './hitl-tempo-parado';
-import { fusoDoDono, instanteNoFuso, partesLocais } from './horario';
+import { duracaoCurta, formatarDataHora, fusoDoDono, instanteNoFuso, legendaDoFuso, partesLocais } from './horario';
 import { ehEnsaio, TIPOS_DE_EVENTO } from './ledger';
 import { msg } from './locale';
 import { dirThread, lerThread, listarIds } from './thread';
@@ -22,6 +22,7 @@ export interface JanelaDoFluxo { inicio: string; fim: string }
 export interface FonteDoFluxo {
   thread: string;
   eventos: readonly EventoLedger[];
+  vinculo?: string;
 }
 
 export interface EntradaDoFluxo {
@@ -111,6 +112,7 @@ export interface ResultadoDoFluxo {
   exclusoes: ExclusaoDoFluxo[];
   cobertura: CoberturaDoFluxo;
   threads: string[];
+  vinculos: Array<{ thread: string; fonte: string }>;
   funcoes: Record<'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F7' | 'F8', 'indisponível'>;
 }
 
@@ -345,7 +347,7 @@ function sobrepoe(inicio: number, fim: number, janelaInicio: number, janelaFim: 
 
 function conferirEntrada(entrada: EntradaDoFluxo): { inicio: number; fim: number } {
   const inicio = instante(entrada.janela.inicio), fim = instante(entrada.janela.fim);
-  if (inicio === null || fim === null || fim <= inicio) throw new Error('fluxo-do-item: janela inválida');
+  if (inicio === null || fim === null || fim < inicio) throw new Error('fluxo-do-item: janela inválida');
   if (!entrada.item.trim()) throw new Error('fluxo-do-item: item ausente');
   return { inicio, fim };
 }
@@ -771,7 +773,7 @@ function ordenarDestinos(destinos: Destinos): void {
 /** Segmenta intervalos normalizados sem contar sobreposicao duas vezes. */
 export function segmentarIntervalos(intervalos: readonly IntervaloConfirmado[], janela: JanelaDoFluxo): SegmentoDoFluxo[] {
   const inicio = instante(janela.inicio), fim = instante(janela.fim);
-  if (inicio === null || fim === null || fim <= inicio) throw new Error('fluxo-do-item: janela inválida');
+  if (inicio === null || fim === null || fim < inicio) throw new Error('fluxo-do-item: janela inválida');
   const validos = intervalos.map((intervalo) => ({ intervalo, abertura: instante(intervalo.abertura),
     inicio: instante(intervalo.inicio), fim: instante(intervalo.fim) }))
     .filter((x): x is { intervalo: IntervaloConfirmado; abertura: number; inicio: number; fim: number } =>
@@ -830,6 +832,8 @@ export function derivarFluxoDoItem(entrada: EntradaDoFluxo): ResultadoDoFluxo {
   const { inicio, fim } = conferirEntrada(entrada);
   const destinos: Destinos = { intervalos: [], fatosSemIntervalo: [], lacunas: [], exclusoes: [] };
   const threads = [...new Set(entrada.fontes.map((f) => f.thread))].sort();
+  const vinculos = entrada.fontes.map((fonte) => ({ thread: fonte.thread,
+    fonte: fonte.vinculo ?? 'entrada:direta' })).sort((a, b) => a.thread.localeCompare(b.thread));
   for (const fonte of [...entrada.fontes].sort((a, b) => a.thread.localeCompare(b.thread))) {
     const eventos = fonte.eventos.map((e) => e.thread ? e : { ...e, thread: fonte.thread }).sort(compararEventos);
     const consumidos = new Set<EventoLedger>();
@@ -855,7 +859,7 @@ export function derivarFluxoDoItem(entrada: EntradaDoFluxo): ResultadoDoFluxo {
   return {
     contrato: 'ork.fluxo-do-item/v1', versao: 1, item: entrada.item, janela: { ...entrada.janela },
     totalMs: segmentos.reduce((soma, segmento) => soma + segmento.duracaoMs, 0), porMotivoMs, segmentos,
-    ...destinos, cobertura: cobertura(destinos), threads,
+    ...destinos, cobertura: cobertura(destinos), threads, vinculos,
     funcoes: { F2: 'indisponível', F3: 'indisponível', F4: 'indisponível', F5: 'indisponível',
       F6: 'indisponível', F7: 'indisponível', F8: 'indisponível' },
   };
@@ -864,7 +868,7 @@ export function derivarFluxoDoItem(entrada: EntradaDoFluxo): ResultadoDoFluxo {
 const TIPOS_DE_ABERTURA_OU_FECHO = new Set([
   'hitl_requested', 'human_gate', 'session_answered', 'sessao_bloqueada', 'sessao_destravada',
   'gate_blocked', 'slot_refused', 'rate_limit_queued', 'rate_limit_resumed', 'verify_run',
-  'baseline_recorded', 'phase_wait', 'lease_queued',
+  'baseline_recorded', 'phase_wait', 'lease_queued', 'ship_blocked', 'runtime_account_exhausted',
 ]);
 const TIPOS_DE_RESERVA = new Set(['roadmap_reserva_liberada', 'roadmap_reserva_pendente']);
 
@@ -885,13 +889,13 @@ export function janelaDaSemanaCorrente(opcoes: OpcoesDaConsultaDoFluxo = {}): Ja
   diaLocal.setUTCDate(diaLocal.getUTCDate() - distanciaDaSegunda);
   const inicio = instanteNoFuso(diaLocal.getUTCFullYear(), diaLocal.getUTCMonth() + 1,
     diaLocal.getUTCDate(), 0, 0, fuso);
-  if (!Number.isFinite(inicio) || inicio >= fim) throw new Error('fluxo-do-item: janela semanal inválida');
+  if (!Number.isFinite(inicio) || inicio > fim) throw new Error('fluxo-do-item: janela semanal inválida');
   return { inicio: iso(inicio), fim: iso(fim) };
 }
 
 function fatoDeAberturaOuFechoNaJanela(eventos: readonly EventoLedger[], janela: JanelaDoFluxo): EventoLedger | null {
   const inicio = instante(janela.inicio)!, fim = instante(janela.fim)!;
-  return eventos.filter((evento) => TIPOS_DE_ABERTURA_OU_FECHO.has(evento.tipo) &&
+  return eventos.filter((evento) => !ehEnsaio(evento) && TIPOS_DE_ABERTURA_OU_FECHO.has(evento.tipo) &&
     naJanela(instante(evento.ts), inicio, fim)).sort(compararEventos)[0] ?? null;
 }
 
@@ -929,6 +933,14 @@ function lacunaGlobal(thread: string, codigo: CodigoDeVinculo, fonte: string, fa
   };
 }
 
+function lacunaGlobalDeLedger(thread: string, fato: EventoLedger): LacunaDoFluxo {
+  return {
+    id: `lacuna:${thread}:ledger-corrompido:${String(fato.linha ?? 'sem-linha')}`,
+    codigo: 'ledger_corrompido_sem_classificacao', motivo: null, thread,
+    fonte: 'ledger:ledger_corrupted', inicio: null, fim: null, tipoOriginal: 'ledger_corrupted',
+  };
+}
+
 /**
  * Adaptador de leitura da F1. A ponta atual das reservas não participa: o vínculo vem
  * de thread.json e, como fallback, dos eventos duráveis no ledger da própria thread.
@@ -936,16 +948,19 @@ function lacunaGlobal(thread: string, codigo: CodigoDeVinculo, fonte: string, fa
 export function consultarFluxoDosItens(raiz: string, opcoes: OpcoesDaConsultaDoFluxo = {}): ConsultaDoFluxo {
   const janela = opcoes.janela ? { ...opcoes.janela } : janelaDaSemanaCorrente(opcoes);
   const inicio = instante(janela.inicio), fim = instante(janela.fim);
-  if (inicio === null || fim === null || fim <= inicio) throw new Error('fluxo-do-item: janela inválida');
+  if (inicio === null || fim === null || fim < inicio) throw new Error('fluxo-do-item: janela inválida');
   const porItem = new Map<string, FonteDoFluxo[]>();
   const lacunasGlobais: LacunaDoFluxo[] = [];
   for (const id of listarIds(raiz)) {
     const thread = lerThread(raiz, id);
-    const eventos = lerLedger(dirThread(raiz, id));
+    const lidos = lerLedger(dirThread(raiz, id));
+    const corrompidos = lidos.filter((evento) => evento.tipo === 'ledger_corrupted');
+    for (const evento of corrompidos) lacunasGlobais.push(lacunaGlobalDeLedger(id, evento));
+    const eventos = lidos.filter((evento) => evento.tipo !== 'ledger_corrupted');
     const vinculo = resolverVinculo(thread, eventos);
     if (vinculo.item) {
       const fontes = porItem.get(vinculo.item) ?? [];
-      fontes.push({ thread: id, eventos });
+      fontes.push({ thread: id, eventos, vinculo: vinculo.fonte });
       porItem.set(vinculo.item, fontes);
       continue;
     }
@@ -965,13 +980,18 @@ export function representarConsultaDoFluxoJson(consulta: ConsultaDoFluxo): strin
 
 export function representarConsultaDoFluxoTexto(consulta: ConsultaDoFluxo): string {
   const l = msg().roadmap.fluxo;
-  const linhas = [l.titulo, l.janela(consulta.janela.inicio, consulta.janela.fim)];
+  const fuso = fusoDoDono().fuso;
+  const horario = (valor: string) => formatarDataHora(valor, { fuso });
+  const duracao = (ms: number) => duracaoCurta(Math.ceil(ms / 60_000));
+  const linhas = [l.titulo, l.janela(horario(consulta.janela.inicio), horario(consulta.janela.fim)),
+    legendaDoFuso(fuso, consulta.janela.fim)];
   if (!consulta.itens.length) linhas.push(l.semItens);
   for (const item of consulta.itens) {
-    linhas.push('', l.item(item.item), l.total(item.totalMs));
-    for (const motivo of MOTIVOS_DE_ESPERA) linhas.push(l.motivo(motivo, item.porMotivoMs[motivo]));
+    linhas.push('', l.item(item.item), l.total(duracao(item.totalMs)));
+    for (const motivo of MOTIVOS_DE_ESPERA) linhas.push(l.motivo(motivo, duracao(item.porMotivoMs[motivo])));
     for (const segmento of item.segmentos) {
-      linhas.push(l.segmento(segmento.inicio, segmento.fim, segmento.motivoPrimario, segmento.motivos.join(', ')));
+      linhas.push(l.segmento(horario(segmento.inicio), horario(segmento.fim), duracao(segmento.duracaoMs),
+        segmento.motivoPrimario, segmento.motivos.join(', ') || 'nenhum'));
     }
     for (const motivo of MOTIVOS_DE_ESPERA) {
       const coberturaDoMotivo = item.cobertura.porMotivo[motivo];
@@ -980,6 +1000,7 @@ export function representarConsultaDoFluxoTexto(consulta: ConsultaDoFluxo): stri
     }
     for (const lacuna of item.lacunas) linhas.push(l.lacuna(lacuna.codigo, lacuna.fonte));
     linhas.push(l.threads(item.threads.join(', ')));
+    for (const vinculo of item.vinculos) linhas.push(l.vinculo(vinculo.thread, vinculo.fonte));
     linhas.push(l.indisponiveis(Object.entries(item.funcoes).map(([funcao, estado]) => `${funcao}: ${estado}`).join(', ')));
   }
   if (consulta.lacunasGlobais.length) {

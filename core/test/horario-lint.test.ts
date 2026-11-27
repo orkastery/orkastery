@@ -32,8 +32,8 @@ function fontes(): { arquivo: string; linhas: string[] }[] {
   return saida;
 }
 
-/** Campo ISO (`...Em`, `...At`, `...Ate`, `.ts`, `.prazo`) lido como valor, não chamado. */
-const CAMPO_ISO = /\.(?:[A-Za-z0-9_]*Em|[A-Za-z0-9_]*At|[A-Za-z0-9_]*Ate|ts|prazo)\b(?!\s*\()/;
+/** Campo ISO geral ou os limites da janela e do segmento da F1, lido como valor, não chamado. */
+const CAMPO_ISO = /(?:\.(?:[A-Za-z0-9_]*Em|[A-Za-z0-9_]*At|[A-Za-z0-9_]*Ate|ts|prazo)|(?:consulta\.janela|segmento)\.(?:inicio|fim))\b(?!\s*\()/;
 const PASSA_PELO_FORMATADOR = /formatar|localizar|legendaDoFuso|rotuloDoFuso|minutos\(|Date\.parse|\.slice\(0,\s*8\)/;
 const INTERPOLACAO = /\$\{([^{}]*)\}/g;
 const ASPAS = '\'"`';
@@ -204,6 +204,7 @@ test('lint: o lint pega cada forma proibida e deixa passar a formatada (controle
     ['const quando = e.ts ?? agora;', "linhas.push('evento de ' + quando);"],
     ['const carimbo = new Date().toISOString();', 'console.error(carimbo);'],
     ["console.log('quando', e.ts);"],
+    ['linhas.push(`janela ${consulta.janela.inicio} até ${consulta.janela.fim}`);'],
   ];
   for (const linhas of proibidas) assert.notDeepEqual(linhasCruas(linhas), [], linhas.join(' / '));
   assert.ok(/\.replace\(\s*(['"`])T\1\s*,\s*(['"`]) \2\s*\)/.test(proibidas[0][0]));

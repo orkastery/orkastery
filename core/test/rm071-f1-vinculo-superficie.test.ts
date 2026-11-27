@@ -5,10 +5,11 @@ import * as path from 'node:path';
 import { test } from 'node:test';
 import {
   consultarFluxoDosItens,
+  janelaDaSemanaCorrente,
   representarConsultaDoFluxoJson,
   representarConsultaDoFluxoTexto,
 } from '../src/fluxo-do-item';
-import { FUSO_DE_BRASILIA } from '../src/horario';
+import { definirFusoDoDono, FUSO_DE_BRASILIA } from '../src/horario';
 import { EventoLedger } from '../src/types';
 
 const AGORA = '2026-11-27T15:00:00.000Z';
@@ -58,15 +59,25 @@ test('RM-071 F1: o adaptador usa vínculo durável e separa lacunas globais', (t
   gravarThread(raiz, 'ork-so-limite', [
     evento('ork-so-limite', 'phase_dispatch', '2026-11-23T14:00:00.000Z', { fase: 'GO' }),
   ]);
+  gravarThread(raiz, 'ork-ledger-corrompido', [], 'RM-A');
+  fs.appendFileSync(path.join(raiz, '.orkastery', 'threads', 'ork-ledger-corrompido', 'ledger.jsonl'),
+    'linha-ilegivel-nao-publicar\n');
 
   const consulta = consultarFluxoDosItens(raiz, { agora: AGORA, fuso: FUSO_DE_BRASILIA });
   assert.deepEqual(consulta.janela,
     { inicio: '2026-11-23T03:00:00.000Z', fim: AGORA });
   assert.deepEqual(consulta.itens.map((item) => item.item), ['RM-A', 'RM-B']);
   assert.deepEqual(consulta.lacunasGlobais.map((lacuna) => lacuna.codigo),
-    ['item_divergente', 'reserva_sem_item', 'thread_sem_item']);
+    ['item_divergente', 'ledger_corrompido_sem_classificacao', 'reserva_sem_item', 'thread_sem_item']);
   assert.equal(consulta.lacunasGlobais.filter((lacuna) => lacuna.codigo === 'thread_sem_item').length, 1);
   assert.equal(consulta.lacunasGlobais.some((lacuna) => lacuna.thread === 'ork-so-limite'), false);
+  assert.equal(JSON.stringify(consulta).includes('linha-ilegivel-nao-publicar'), false);
+  assert.deepEqual(consulta.itens.find((item) => item.item === 'RM-A')?.vinculos, [
+    { thread: 'ork-com-campo', fonte: 'thread:roadmap' },
+    { thread: 'ork-ledger-corrompido', fonte: 'thread:roadmap' },
+  ]);
+  assert.deepEqual(consulta.itens.find((item) => item.item === 'RM-B')?.vinculos,
+    [{ thread: 'ork-com-reserva', fonte: 'ledger:reserva' }]);
 
   const explicita = { inicio: '2026-11-16T03:00:00.000Z', fim: '2026-11-23T03:00:00.000Z' };
   assert.deepEqual(consultarFluxoDosItens(raiz, { janela: explicita }).janela, explicita);
@@ -84,14 +95,19 @@ test('RM-071 F1: texto e JSON representam o mesmo resultado sem campos operacion
   ], 'RM-SUPERFICIE');
 
   const consulta = consultarFluxoDosItens(raiz, { agora: AGORA, fuso: FUSO_DE_BRASILIA });
+  definirFusoDoDono(FUSO_DE_BRASILIA);
+  t.after(() => definirFusoDoDono(undefined));
   const texto = representarConsultaDoFluxoTexto(consulta);
   const json = representarConsultaDoFluxoJson(consulta);
   assert.deepEqual(JSON.parse(json), consulta);
-  for (const esperado of ['RM-SUPERFICIE', consulta.janela.inicio, consulta.janela.fim,
-    String(consulta.itens[0].totalMs), 'dono', 'cota', 'vaga pesada', 'CI', 'máquina fora']) {
+  for (const esperado of ['RM-SUPERFICIE', '23/11 00:00', '27/11 12:00', 'Brasília',
+    'thread:roadmap', 'dono', 'cota', 'vaga pesada', 'CI', 'máquina fora']) {
     assert.equal(texto.includes(esperado), true, esperado);
-    assert.equal(json.includes(esperado), true, esperado);
   }
+  assert.equal(texto.includes(consulta.janela.inicio), false);
+  assert.equal(texto.includes(consulta.janela.fim), false);
+  assert.equal(json.includes(consulta.janela.inicio), true);
+  assert.equal(json.includes(consulta.janela.fim), true);
   for (const funcao of ['F2', 'F8']) {
     assert.equal(texto.includes(`${funcao}: indisponível`), true, funcao);
     assert.equal(consulta.itens[0].funcoes[funcao as 'F2' | 'F8'], 'indisponível');
@@ -101,4 +117,9 @@ test('RM-071 F1: texto e JSON representam o mesmo resultado sem campos operacion
     assert.equal(texto.includes(proibido), false, proibido);
     assert.equal(json.includes(proibido), false, proibido);
   }
+});
+
+test('RM-071 F1: a semana corrente pode estar vazia no instante exato de abertura', () => {
+  assert.deepEqual(janelaDaSemanaCorrente({ agora: '2026-11-23T03:00:00.000Z', fuso: FUSO_DE_BRASILIA }),
+    { inicio: '2026-11-23T03:00:00.000Z', fim: '2026-11-23T03:00:00.000Z' });
 });
