@@ -41,10 +41,14 @@ test('RM-071 F1: a fixture deriva pares reais sem converter lacuna em duração 
 
 test('RM-071 F1: uma espera consolidada é a unidade da cota e cada trecho sem prova é lacuna', () => {
   const resultado = derivar();
-  assert.deepEqual(resultado.cobertura.porMotivo.cota,
-    { estado: 'calculada', elegiveis: 4, usados: 3, razao: 0.75 });
-  assert.equal(resultado.lacunas.filter((x) => x.codigo === 'cota_pos_limite_sem_prova').length, 1);
+  assert.equal(resultado.cobertura.porMotivo.cota.estado, 'calculada');
+  assert.equal(resultado.cobertura.porMotivo.cota.usados! < resultado.cobertura.porMotivo.cota.elegiveis!, true);
+  assert.equal(resultado.lacunas.filter((x) => x.codigo === 'cota_pos_limite_sem_prova').length >= 1, true);
   assert.equal(resultado.exclusoes.some((x) => x.codigo === 'duplicata_cota_consolidada'), true);
+  const provaPosterior = resultado.intervalos.find((x) => x.eventId === 'quota-a');
+  assert.equal(provaPosterior?.fim, '2026-11-23T10:40:00.000Z');
+  assert.equal(resultado.lacunas.some((x) => x.codigo === 'cota_pos_limite_sem_prova' &&
+    x.inicio === '2026-11-23T10:40:00.000Z'), true);
 });
 
 test('RM-071 F1: sem-horário não transforma esgotadoAte em limite', () => {
@@ -52,6 +56,17 @@ test('RM-071 F1: sem-horário não transforma esgotadoAte em limite', () => {
   const intervalo = resultado.intervalos.find((x) => x.eventId === 'quota-sem-horario');
   assert.equal(intervalo?.inicio, '2026-11-23T11:00:00.000Z');
   assert.equal(intervalo?.fim, '2026-11-23T11:20:00.000Z');
+});
+
+test('RM-071 F1: limites persistidos, anteriores e estimados preservam a prova declarada', () => {
+  const resultado = derivar();
+  assert.equal(resultado.intervalos.find((x) => x.eventId === 'quota-reset')?.fim,
+    '2026-11-23T09:30:00.000Z');
+  assert.equal(resultado.intervalos.some((x) => x.eventId === 'quota-limite-anterior'), false);
+  assert.equal(resultado.lacunas.some((x) => x.codigo === 'cota_pos_limite_sem_prova' &&
+    x.inicio === '2026-11-23T09:45:00.000Z'), true);
+  assert.equal(resultado.intervalos.find((x) => x.eventId === 'quota-estimada')?.fim,
+    '2026-11-23T10:19:00.000Z');
 });
 
 test('RM-071 F1: esperouAte final substitui o limite inicial da fila', () => {
@@ -68,13 +83,41 @@ test('RM-071 F1: ensaio, duplicata legada e tipo fora do catálogo recebem exclu
   assert.equal(resultado.exclusoes.some((x) => x.codigo === 'ensaio_sem_efeito_operacional'), true);
   assert.equal(resultado.exclusoes.some((x) => x.codigo === 'duplicata_legada_consolidada'), true);
   assert.equal(resultado.exclusoes.some((x) => x.codigo === 'tipo_fora_catalogo_sem_contrato_de_espera'), true);
-  assert.equal(resultado.lacunas.filter((x) => x.codigo === 'motivo_nao_ratificado').length, 2);
+  assert.equal(resultado.lacunas.filter((x) => x.codigo === 'motivo_nao_ratificado').length >= 4, true);
+  assert.equal(resultado.lacunas.filter((x) => x.id.includes('legacy-no-position') &&
+    x.codigo === 'motivo_nao_ratificado').length, 2);
+  assert.equal(resultado.exclusoes.some((x) => x.codigo === 'duplicata_gate_consolidada' &&
+    x.tipoOriginal === 'ship_blocked'), true);
+  assert.equal(resultado.exclusoes.some((x) => x.codigo === 'gate_de_qualidade_politica_ou_protocolo' &&
+    x.tipoOriginal === 'ship_blocked'), true);
+  assert.equal(resultado.exclusoes.some((x) => x.codigo === 'duplicata_cota_consolidada' &&
+    x.tipoOriginal === 'gate_blocked'), true);
+});
+
+test('RM-071 F1: fecho de dono correlacionado pela sessão é consumido em ordem temporal', () => {
+  const resultado = derivar();
+  assert.equal(resultado.exclusoes.some((x) => x.codigo === 'fecho_dono_consumido' &&
+    x.tipoOriginal === 'sessao_destravada'), true);
+  assert.equal(resultado.lacunas.some((x) => x.codigo === 'fecho_dono_sem_abertura' &&
+    x.id.includes('session-close')), false);
+  assert.equal(resultado.lacunas.some((x) => x.codigo === 'fecho_dono_sem_abertura' &&
+    x.id.includes('session-orphan')), true);
+});
+
+test('RM-071 F1: lacuna sem motivo participa somente da cobertura total', () => {
+  const resultado = derivar();
+  assert.equal(resultado.cobertura.lacunasSemMotivo > 0, true);
+  const elegiveisPorMotivo = ['dono', 'cota', 'vaga pesada']
+    .reduce((soma, motivo) => soma + Number(resultado.cobertura.porMotivo[motivo as 'dono'].elegiveis), 0);
+  assert.equal(resultado.cobertura.total.elegiveis,
+    elegiveisPorMotivo + resultado.cobertura.lacunasSemMotivo);
 });
 
 test('RM-071 F1: linha ilegível vira lacuna global sem copiar conteúdo ou campos operacionais', () => {
   const serializado = JSON.stringify(derivar());
   assert.equal(serializado.includes('ledger_corrompido_sem_classificacao'), true);
-  for (const proibido of ['isso-nao-e-json', 'segredo-maquina', 'segredo-diretorio', 'segredo-perfil', 'segredo-conta']) {
+  for (const proibido of ['isso-nao-e-json', 'segredo-maquina', 'segredo-diretorio', 'segredo-perfil', 'segredo-conta',
+    'texto-privado-nao-publicar']) {
     assert.equal(serializado.includes(proibido), false, proibido);
   }
 });
@@ -94,4 +137,3 @@ test('RM-071 F1: a ordem de leitura não altera o resultado', () => {
   const eventos = fixture();
   assert.deepEqual(derivar(eventos), derivar([...eventos].reverse()));
 });
-

@@ -35,6 +35,7 @@ export interface IntervaloConfirmado {
   unidade: string;
   thread: string;
   motivo: MotivoDeEspera;
+  abertura: string;
   inicio: string;
   fim: string;
   fonte: string;
@@ -68,6 +69,7 @@ export interface ExclusaoDoFluxo {
   fonte: string;
   tipoOriginal: string;
   categoria: CategoriaDoFato;
+  quantidade: number;
 }
 
 export interface SegmentoDoFluxo {
@@ -320,7 +322,11 @@ function chaveEstavel(e: EventoLedger): string {
   if (id) return id;
   const campos = ['tipo', 'thread', 'ts', 'fase', 'sessionId', 'despachoEm', 'pedidoId', 'pedido', 'motivo',
     'estado', 'quotaEpisodeId', 'posicaoNaFila', 'posicao', 'lease', 'nome'];
-  const partes = campos.map((campo) => [campo, e[campo]]).filter(([, valor]) => valor !== undefined);
+  const partes = campos.map((campo) => {
+    const valor = e[campo];
+    if (campo !== 'pedido' || !objeto(valor)) return [campo, valor];
+    return [campo, texto(objeto(valor)?.id)];
+  }).filter(([, valor]) => valor !== undefined && valor !== null);
   return JSON.stringify(partes);
 }
 
@@ -375,8 +381,9 @@ function parLegado(a: EventoLedger, b: EventoLedger): boolean {
   const posicao = posicaoDaFila(a);
   if (!posicao || posicao !== posicaoDaFila(b) || texto(a.fase) !== texto(b.fase) || a.thread !== b.thread) return false;
   if (a.ts === b.ts) return true;
-  return regiaoDaFila(a) !== null && regiaoDaFila(a) === regiaoDaFila(b) &&
-    (texto(a.bloqueador) ?? texto(a.evidencia)) === (texto(b.bloqueador) ?? texto(b.evidencia));
+  const sinal = texto(a.bloqueador) ?? texto(a.evidencia);
+  return regiaoDaFila(a) !== null && regiaoDaFila(a) === regiaoDaFila(b) && sinal !== null &&
+    sinal === (texto(b.bloqueador) ?? texto(b.evidencia));
 }
 
 interface IntervaloNumerico { inicio: number; fim: number }
@@ -415,11 +422,11 @@ function idDoDestino(prefixo: string, thread: string, chave: string, sufixo = ''
   return [prefixo, thread, chave, sufixo].filter(Boolean).join(':');
 }
 
-function adicionarIntervalo(destinos: Destinos, dados: Omit<IntervaloConfirmado, 'inicio' | 'fim'>,
+function adicionarIntervalo(destinos: Destinos, dados: Omit<IntervaloConfirmado, 'abertura' | 'inicio' | 'fim'>,
   inicio: number, fim: number, janelaInicio: number, janelaFim: number): void {
   const a = Math.max(inicio, janelaInicio), b = Math.min(fim, janelaFim);
   if (b <= a) return;
-  destinos.intervalos.push({ ...dados, inicio: iso(a), fim: iso(b) });
+  destinos.intervalos.push({ ...dados, abertura: iso(inicio), inicio: iso(a), fim: iso(b) });
 }
 
 function adicionarLacuna(destinos: Destinos, dados: Omit<LacunaDoFluxo, 'inicio' | 'fim'>,
@@ -445,7 +452,7 @@ function adicionarExclusao(destinos: Destinos, evento: EventoLedger, codigo: str
   categoria: CategoriaDoFato, inicio: number, fim: number): void {
   if (!naJanela(instante(evento.ts), inicio, fim)) return;
   destinos.exclusoes.push({ id: idDoDestino('exclusao', evento.thread, chaveEstavel(evento), codigo), codigo,
-    thread: evento.thread, fonte: `ledger:${evento.tipo}`, tipoOriginal: evento.tipo, categoria });
+    thread: evento.thread, fonte: `ledger:${evento.tipo}`, tipoOriginal: evento.tipo, categoria, quantidade: 1 });
 }
 
 interface LimiteDoBloqueio { limite: number | null; invalido: boolean }
@@ -462,10 +469,11 @@ function limiteDoBloqueio(e: EventoLedger): LimiteDoBloqueio {
 }
 
 function primeiroFecho(eventos: readonly EventoLedger[], depoisDe: number, fimDaJanela: number): number {
-  return eventos.map((e) => ({ e, t: instante(e.ts) }))
-    .filter((x): x is { e: EventoLedger; t: number } => x.t !== null && x.t >= depoisDe &&
-      (x.e.tipo === 'phase_dispatch' || FECHOS_DA_THREAD.has(x.e.tipo)))
-    .sort((a, b) => a.t - b.t || chaveEstavel(a.e).localeCompare(chaveEstavel(b.e)))[0]?.t ?? fimDaJanela;
+  const fecho = eventos.find((e) => {
+    const t = instante(e.ts);
+    return t !== null && t >= depoisDe && (e.tipo === 'phase_dispatch' || FECHOS_DA_THREAD.has(e.tipo));
+  });
+  return instante(fecho?.ts) ?? fimDaJanela;
 }
 
 function processarCotaDaConta(eventos: readonly EventoLedger[], consumidos: Set<EventoLedger>, destinos: Destinos,
@@ -543,6 +551,12 @@ function processarFilaDeCota(eventos: readonly EventoLedger[], consumidos: Set<E
     }
     const fecho = retomadas.find((e) => e.pedido === pedido && (instante(e.ts) ?? -Infinity) >= inicio);
     if (fecho) consumidos.add(fecho);
+    for (const gate of eventos.filter((e) => e.tipo === 'gate_blocked' && e.motivo === 'runtime.rate-limited' &&
+      texto(e.pedido) === pedido && (instante(e.ts) ?? -Infinity) >= inicio &&
+      (instante(e.ts) ?? Infinity) <= (instante(fecho?.ts) ?? janelaFim))) {
+      consumidos.add(gate);
+      adicionarExclusao(destinos, gate, 'duplicata_cota_consolidada', 'ciclo', janelaInicio, janelaFim);
+    }
     const fimOperacional = fecho ? instante(fecho.ts)! : primeiroFecho(eventos, inicio, janelaFim);
     const limite = limiteDaFila(abertura, fecho);
     if (limite.invalido) adicionarLacunaPontual(destinos, fecho ?? abertura, 'cota_limite_invalido', 'cota', janelaInicio, janelaFim);
@@ -563,6 +577,8 @@ function processarDono(eventos: readonly EventoLedger[], consumidos: Set<EventoL
   janelaInicio: number, janelaFim: number): void {
   const esperas = esperasDeHitl(eventos[0]?.thread ?? '', eventos);
   const pedidos = new Set(esperas.map((e) => e.pedidoId));
+  const aberturasPorSessao = eventos.filter((e) => (e.tipo === 'sessao_bloqueada' ||
+    e.tipo === 'human_gate' && e.estado === 'prevista ao fim do bloco') && texto(e.sessionId) && instante(e.ts) !== null);
   for (const espera of esperas) {
     const abertura = eventos.find((e) => e.tipo === 'hitl_requested' && objeto(e.pedido)?.id === espera.pedidoId);
     if (!abertura) continue;
@@ -598,7 +614,11 @@ function processarDono(eventos: readonly EventoLedger[], consumidos: Set<EventoL
     if (['session_answered', 'sessao_destravada'].includes(e.tipo) || e.tipo === 'human_gate' &&
       ['aprovado', 'recusado', 'aguardando'].includes(String(e.estado))) {
       consumidos.add(e);
-      const correlacionado = texto(e.pedidoId) && pedidos.has(String(e.pedidoId));
+      const fechamento = instante(e.ts);
+      const sessao = texto(e.sessionId);
+      const correlacionado = Boolean(texto(e.pedidoId) && pedidos.has(String(e.pedidoId)) || sessao &&
+        fechamento !== null && aberturasPorSessao.some((abertura) => texto(abertura.sessionId) === sessao &&
+          instante(abertura.ts)! <= fechamento));
       if (correlacionado) adicionarExclusao(destinos, e, 'fecho_dono_consumido', 'ciclo', janelaInicio, janelaFim);
       else adicionarLacunaPontual(destinos, e, 'fecho_dono_sem_abertura', 'dono', janelaInicio, janelaFim);
       continue;
@@ -697,8 +717,11 @@ function processarRestante(eventos: readonly EventoLedger[], consumidos: Set<Eve
     }
     if (e.tipo === 'ship_blocked') {
       consumidos.add(e);
-      const gemeo = gates.some((g) => g.motivo === e.motivo &&
-        (texto(g.tentativa) === texto(e.tentativa) || texto(g.eventId) === texto(e.gateEventId)));
+      const gemeo = gates.some((g) => {
+        const tentativa = texto(e.tentativa), gateEventId = texto(e.gateEventId);
+        return g.motivo === e.motivo && (tentativa !== null && texto(g.tentativa) === tentativa ||
+          gateEventId !== null && texto(g.eventId) === gateEventId);
+      });
       if (gemeo) adicionarExclusao(destinos, e, 'duplicata_gate_consolidada', 'ciclo', inicio, fim);
       else processarGate(e, destinos, inicio, fim);
       continue;
@@ -733,25 +756,38 @@ function ordenarDestinos(destinos: Destinos): void {
   destinos.intervalos.sort((a, b) => a.inicio.localeCompare(b.inicio) || a.fim.localeCompare(b.fim) || a.id.localeCompare(b.id));
   destinos.fatosSemIntervalo.sort((a, b) => a.em.localeCompare(b.em) || a.id.localeCompare(b.id));
   destinos.lacunas.sort((a, b) => (a.inicio ?? '').localeCompare(b.inicio ?? '') || a.id.localeCompare(b.id));
-  destinos.exclusoes.sort((a, b) => a.id.localeCompare(b.id));
+  const agrupadas = new Map<string, ExclusaoDoFluxo>();
+  for (const exclusao of destinos.exclusoes) {
+    const chave = JSON.stringify([exclusao.thread, exclusao.codigo, exclusao.fonte,
+      exclusao.tipoOriginal, exclusao.categoria]);
+    const atual = agrupadas.get(chave);
+    if (atual) atual.quantidade += exclusao.quantidade;
+    else agrupadas.set(chave, { ...exclusao,
+      id: idDoDestino('exclusao', exclusao.thread, exclusao.tipoOriginal, exclusao.codigo) });
+  }
+  destinos.exclusoes = [...agrupadas.values()].sort((a, b) => a.id.localeCompare(b.id));
 }
 
 /** Segmenta intervalos normalizados sem contar sobreposicao duas vezes. */
 export function segmentarIntervalos(intervalos: readonly IntervaloConfirmado[], janela: JanelaDoFluxo): SegmentoDoFluxo[] {
   const inicio = instante(janela.inicio), fim = instante(janela.fim);
   if (inicio === null || fim === null || fim <= inicio) throw new Error('fluxo-do-item: janela inválida');
-  const validos = intervalos.map((intervalo) => ({ intervalo, inicio: instante(intervalo.inicio), fim: instante(intervalo.fim) }))
-    .filter((x): x is { intervalo: IntervaloConfirmado; inicio: number; fim: number } =>
-      x.inicio !== null && x.fim !== null && x.fim > x.inicio && sobrepoe(x.inicio, x.fim, inicio, fim));
+  const validos = intervalos.map((intervalo) => ({ intervalo, abertura: instante(intervalo.abertura),
+    inicio: instante(intervalo.inicio), fim: instante(intervalo.fim) }))
+    .filter((x): x is { intervalo: IntervaloConfirmado; abertura: number; inicio: number; fim: number } =>
+      x.abertura !== null && x.inicio !== null && x.fim !== null && x.fim > x.inicio &&
+      sobrepoe(x.inicio, x.fim, inicio, fim));
   const limites = [...new Set(validos.flatMap((x) => [Math.max(inicio, x.inicio), Math.min(fim, x.fim)]))].sort((a, b) => a - b);
   const segmentos: SegmentoDoFluxo[] = [];
   for (let i = 0; i < limites.length - 1; i++) {
     const a = limites[i], b = limites[i + 1];
     const ativos = validos.filter((x) => x.inicio <= a && x.fim >= b).sort((x, y) =>
-      x.inicio - y.inicio || PRIORIDADE[x.intervalo.motivo] - PRIORIDADE[y.intervalo.motivo] ||
+      x.abertura - y.abertura || PRIORIDADE[x.intervalo.motivo] - PRIORIDADE[y.intervalo.motivo] ||
       (x.intervalo.eventId ?? x.intervalo.id).localeCompare(y.intervalo.eventId ?? y.intervalo.id));
     if (!ativos.length || b <= a) continue;
-    const motivos = [...new Set(ativos.map((x) => x.intervalo.motivo))].sort((x, y) => PRIORIDADE[x] - PRIORIDADE[y]);
+    const primario = ativos[0].intervalo.motivo;
+    const motivos = [...new Set(ativos.map((x) => x.intervalo.motivo).filter((motivo) => motivo !== primario))]
+      .sort((x, y) => PRIORIDADE[x] - PRIORIDADE[y]);
     segmentos.push({ inicio: iso(a), fim: iso(b), duracaoMs: b - a, motivoPrimario: ativos[0].intervalo.motivo,
       intervaloPrimario: ativos[0].intervalo.id,
       motivos, intervalos: ativos.map((x) => x.intervalo.id).sort() });

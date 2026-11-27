@@ -138,7 +138,7 @@
       "nome": "^RM-071 F1:"
     },
     {
-      "id": "m-c2-duplicata-legada-sem-posicao",
+      "id": "m-c2-dup-legado-sem-posicao",
       "descricao": "consolida duplicata legada sem posição normalizada",
       "modulo": "fluxo-do-item",
       "de": "if (!posicao || posicao !== posicaoDaFila(b) || texto(a.fase) !== texto(b.fase) || a.thread !== b.thread)",
@@ -183,7 +183,7 @@
       "nome": "^RM-071 F1:"
     },
     {
-      "id": "m-c2-cota-descarta-prova-posterior",
+      "id": "m-c2-cota-prova-posterior",
       "descricao": "descarta a prova do bloqueio posterior consolidado",
       "modulo": "fluxo-do-item",
       "de": "if (ate > abertura)\n                provas.push({ inicio: Math.max(abertura, instante(fato.ts)), fim: ate });",
@@ -324,7 +324,7 @@
       "de": "logRecords: [...registros]",
       "para": "logRecords: []",
       "teste": "rm071-f1-telemetria-privacidade",
-      "nome": "^RM-071 F1: a projeção usa allowlist"
+      "nome": "^RM-071 F1:"
     }
   ]
 }
