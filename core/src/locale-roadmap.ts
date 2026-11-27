@@ -60,6 +60,22 @@ export const ROADMAP_PT_BR = {
     ? `esta máquina publicou nela por último em ${ultimo}` : 'esta máquina não aparece nela'}); não dá para dizer quem está sem batida.`,
   semBatida: (maquina: string, idade: string, retrato: string) => `${maquina} sem batida há ${idade} (último retrato ${retrato})`,
   fabricaSemBatida: (maquinas: string, branch: string) => `Fábrica: ${maquinas}, pela cópia local de ${branch}.`,
+  fluxo: {
+    titulo: 'Fluxo dos itens do roadmap',
+    janela: (inicio: string, fim: string) => `Janela: ${inicio} até ${fim}`,
+    item: (item: string) => `Item: ${item}`,
+    total: (totalMs: number) => `Total único: ${totalMs} ms`,
+    motivo: (motivo: string, totalMs: number) => `• ${motivo}: ${totalMs} ms`,
+    segmento: (inicio: string, fim: string, principal: string, concorrentes: string) =>
+      `• ${inicio} até ${fim}: ${principal}; concorrentes: ${concorrentes}`,
+    cobertura: (motivo: string, estado: string, usados: number | null, elegiveis: number | null) =>
+      `• cobertura ${motivo}: ${estado}; usados ${usados ?? 'indisponível'} de ${elegiveis ?? 'indisponível'}`,
+    lacuna: (codigo: string, fonte: string) => `• lacuna ${codigo}; fonte ${fonte}`,
+    threads: (threads: string) => `Threads consideradas: ${threads || 'nenhuma'}`,
+    indisponiveis: (funcoes: string) => `Funções indisponíveis: ${funcoes}`,
+    lacunasGlobais: 'Lacunas globais de vínculo',
+    semItens: 'Nenhum item com vínculo inequívoco na janela.',
+  },
 };
 
 export const ROADMAP_EN: typeof ROADMAP_PT_BR = {
@@ -105,4 +121,20 @@ export const ROADMAP_EN: typeof ROADMAP_PT_BR = {
     ? `this machine last published to it at ${ultimo}` : 'this machine does not appear in it'}); there is no telling which machine has no heartbeat.`,
   semBatida: (maquina, idade, retrato) => `${maquina} with no heartbeat for ${idade} (last snapshot ${retrato})`,
   fabricaSemBatida: (maquinas, branch) => `Factory: ${maquinas}, from the local copy of ${branch}.`,
+  fluxo: {
+    titulo: 'Roadmap item flow',
+    janela: (inicio, fim) => `Window: ${inicio} to ${fim}`,
+    item: (item) => `Item: ${item}`,
+    total: (totalMs) => `Unique total: ${totalMs} ms`,
+    motivo: (motivo, totalMs) => `• ${motivo}: ${totalMs} ms`,
+    segmento: (inicio, fim, principal, concorrentes) =>
+      `• ${inicio} to ${fim}: ${principal}; concurrent: ${concorrentes}`,
+    cobertura: (motivo, estado, usados, elegiveis) =>
+      `• ${motivo} coverage: ${estado}; used ${usados ?? 'unavailable'} of ${elegiveis ?? 'unavailable'}`,
+    lacuna: (codigo, fonte) => `• gap ${codigo}; source ${fonte}`,
+    threads: (threads) => `Threads considered: ${threads || 'none'}`,
+    indisponiveis: (funcoes) => `Unavailable functions: ${funcoes}`,
+    lacunasGlobais: 'Global linkage gaps',
+    semItens: 'No item has an unambiguous link in the window.',
+  },
 };

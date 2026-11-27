@@ -1,0 +1,101 @@
+import { strict as assert } from 'node:assert';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { test } from 'node:test';
+import {
+  consultarFluxoDosItens,
+  representarConsultaDoFluxoJson,
+  representarConsultaDoFluxoTexto,
+} from '../src/fluxo-do-item';
+import { FUSO_DE_BRASILIA } from '../src/horario';
+import { EventoLedger } from '../src/types';
+
+const AGORA = '2026-11-27T15:00:00.000Z';
+
+function gravarThread(raiz: string, id: string, eventos: readonly EventoLedger[], roadmap?: string): void {
+  const dir = path.join(raiz, '.orkastery', 'threads', id);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'thread.json'), JSON.stringify({ id, roadmap }));
+  fs.writeFileSync(path.join(dir, 'ledger.jsonl'), eventos.map((evento) => JSON.stringify(evento)).join('\n') + '\n');
+}
+
+function evento(thread: string, tipo: string, ts: string, dados: Record<string, unknown> = {}): EventoLedger {
+  return { thread, tipo, ts, eventId: `${thread}-${tipo}-${ts}`, ...dados } as EventoLedger;
+}
+
+test('RM-071 F1: o adaptador usa vínculo durável e separa lacunas globais', (t) => {
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm071-vinculo-'));
+  t.after(() => fs.rmSync(raiz, { recursive: true, force: true }));
+
+  gravarThread(raiz, 'ork-com-campo', [
+    evento('ork-com-campo', 'gate_blocked', '2026-11-23T10:00:00.000Z', {
+      fase: 'GO', motivo: 'runtime.quota-exhausted', maquina: 'nao-publicar-maquina',
+      cwd: 'nao-publicar-diretorio', perfil: 'nao-publicar-perfil', conta: 'nao-publicar-conta',
+    }),
+    evento('ork-com-campo', 'phase_dispatch', '2026-11-23T11:00:00.000Z', { fase: 'CHECK' }),
+  ], 'RM-A');
+
+  gravarThread(raiz, 'ork-com-reserva', [
+    evento('ork-com-reserva', 'roadmap_reserva_liberada', '2026-11-23T09:00:00.000Z', { item: 'RM-B' }),
+    evento('ork-com-reserva', 'gate_blocked', '2026-11-23T12:00:00.000Z',
+      { fase: 'GO', motivo: 'runtime.quota-exhausted' }),
+    evento('ork-com-reserva', 'phase_dispatch', '2026-11-23T12:30:00.000Z', { fase: 'PLAN' }),
+  ]);
+
+  gravarThread(raiz, 'ork-sem-item', [
+    evento('ork-sem-item', 'gate_blocked', '2026-11-23T13:00:00.000Z', { motivo: 'lease.busy' }),
+    evento('ork-sem-item', 'gate_blocked', '2026-11-23T13:05:00.000Z', { motivo: 'tree.blocked' }),
+  ]);
+  gravarThread(raiz, 'ork-reserva-incompleta', [
+    evento('ork-reserva-incompleta', 'roadmap_reserva_pendente', '2026-11-23T09:00:00.000Z'),
+    evento('ork-reserva-incompleta', 'slot_refused', '2026-11-23T13:10:00.000Z', { motivo: 'lease.busy' }),
+  ]);
+  gravarThread(raiz, 'ork-divergente', [
+    evento('ork-divergente', 'roadmap_reserva_liberada', '2026-11-23T09:00:00.000Z', { item: 'RM-OUTRO' }),
+    evento('ork-divergente', 'gate_blocked', '2026-11-23T13:20:00.000Z', { motivo: 'lease.busy' }),
+  ], 'RM-C');
+  gravarThread(raiz, 'ork-so-limite', [
+    evento('ork-so-limite', 'phase_dispatch', '2026-11-23T14:00:00.000Z', { fase: 'GO' }),
+  ]);
+
+  const consulta = consultarFluxoDosItens(raiz, { agora: AGORA, fuso: FUSO_DE_BRASILIA });
+  assert.deepEqual(consulta.janela,
+    { inicio: '2026-11-23T03:00:00.000Z', fim: AGORA });
+  assert.deepEqual(consulta.itens.map((item) => item.item), ['RM-A', 'RM-B']);
+  assert.deepEqual(consulta.lacunasGlobais.map((lacuna) => lacuna.codigo),
+    ['item_divergente', 'reserva_sem_item', 'thread_sem_item']);
+  assert.equal(consulta.lacunasGlobais.filter((lacuna) => lacuna.codigo === 'thread_sem_item').length, 1);
+  assert.equal(consulta.lacunasGlobais.some((lacuna) => lacuna.thread === 'ork-so-limite'), false);
+});
+
+test('RM-071 F1: texto e JSON representam o mesmo resultado sem campos operacionais', (t) => {
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm071-superficie-'));
+  t.after(() => fs.rmSync(raiz, { recursive: true, force: true }));
+  gravarThread(raiz, 'ork-superficie', [
+    evento('ork-superficie', 'gate_blocked', '2026-11-23T10:00:00.000Z', {
+      fase: 'GO', motivo: 'runtime.quota-exhausted', maquina: 'nao-publicar-maquina',
+      cwd: 'nao-publicar-diretorio', perfil: 'nao-publicar-perfil', conta: 'nao-publicar-conta',
+    }),
+    evento('ork-superficie', 'phase_dispatch', '2026-11-23T11:00:00.000Z', { fase: 'CHECK' }),
+  ], 'RM-SUPERFICIE');
+
+  const consulta = consultarFluxoDosItens(raiz, { agora: AGORA, fuso: FUSO_DE_BRASILIA });
+  const texto = representarConsultaDoFluxoTexto(consulta);
+  const json = representarConsultaDoFluxoJson(consulta);
+  assert.deepEqual(JSON.parse(json), consulta);
+  for (const esperado of ['RM-SUPERFICIE', consulta.janela.inicio, consulta.janela.fim,
+    String(consulta.itens[0].totalMs), 'dono', 'cota', 'vaga pesada', 'CI', 'máquina fora']) {
+    assert.equal(texto.includes(esperado), true, esperado);
+    assert.equal(json.includes(esperado), true, esperado);
+  }
+  for (const funcao of ['F2', 'F8']) {
+    assert.equal(texto.includes(`${funcao}: indisponível`), true, funcao);
+    assert.equal(consulta.itens[0].funcoes[funcao as 'F2' | 'F8'], 'indisponível');
+  }
+  for (const proibido of ['nao-publicar-maquina', 'nao-publicar-diretorio',
+    'nao-publicar-perfil', 'nao-publicar-conta']) {
+    assert.equal(texto.includes(proibido), false, proibido);
+    assert.equal(json.includes(proibido), false, proibido);
+  }
+});
