@@ -5,6 +5,7 @@
  * relógio e redator por injeção, para que testes herméticos não dependam de rede, disco ou relógio.
  */
 import type { EventoLedger } from './types';
+import type { ResultadoDoFluxo } from './fluxo-do-item';
 import type { MotivoRetentavelDoPrompt, ResultadoDoPrompt } from './telemetria-prompt';
 import type { ResultadoDaMaturidade, ResultadoDeIndicador } from './telemetria-maturidade';
 import { CONTRATO_SDLC_ANALYTICS, definicaoDoIndicador } from './telemetria-maturidade-registro';
@@ -341,6 +342,44 @@ export function mapearResultadoDaMaturidade(resultado: ResultadoDaMaturidade,
         body: { stringValue: `${indicador.id}/${indicador.versao}:${serie.id}` }, attributes };
     }));
   });
+}
+
+/** Projeta o resultado já derivado da F1 sem reler fatos nem recalcular intervalos. */
+export function mapearResultadoDoFluxo(resultado: ResultadoDoFluxo,
+  contexto: ContextoDoMapeamento): OtlpLogRecord {
+  const A = CONTRATO_SDLC_ANALYTICS.atributosFluxo;
+  const eventName = CONTRATO_SDLC_ANALYTICS.eventos.resultado;
+  const timeUnixNano = nanos(resultado.janela.fim);
+  if (!timeUnixNano) throw new Error('telemetria.fluxo: janela final inválida');
+  const uid = [eventName, contexto.pseudonimo, resultado.item, resultado.janela.inicio,
+    resultado.janela.fim, String(resultado.versao)].join(':');
+  const attributes: OtlpKeyValue[] = [];
+  adicionar(attributes, attrString(CONTRATO_SDLC_ANALYTICS.atributos.uid, uid));
+  adicionar(attributes, attrString(CONTRATO_SDLC_ANALYTICS.atributos.userHash, contexto.pseudonimo));
+  adicionar(attributes, attrInt(A.versao, resultado.versao));
+  adicionar(attributes, attrString(A.item, resultado.item));
+  adicionar(attributes, attrString(A.janelaInicio, resultado.janela.inicio));
+  adicionar(attributes, attrString(A.janelaFim, resultado.janela.fim));
+  adicionar(attributes, attrInt(A.totalMs, resultado.totalMs));
+  adicionar(attributes, attrInt(A.donoMs, resultado.porMotivoMs.dono));
+  adicionar(attributes, attrInt(A.cotaMs, resultado.porMotivoMs.cota));
+  adicionar(attributes, attrInt(A.vagaPesadaMs, resultado.porMotivoMs['vaga pesada']));
+  adicionar(attributes, attrInt(A.ciMs, resultado.porMotivoMs.CI));
+  adicionar(attributes, attrInt(A.maquinaForaMs, resultado.porMotivoMs['máquina fora']));
+  adicionar(attributes, attrString(A.coberturaEstado, resultado.cobertura.total.estado));
+  adicionar(attributes, attrInt(A.coberturaElegiveis, resultado.cobertura.total.elegiveis));
+  adicionar(attributes, attrInt(A.coberturaUsados, resultado.cobertura.total.usados));
+  adicionar(attributes, attrDouble(A.coberturaRazao, resultado.cobertura.total.razao));
+  adicionar(attributes, attrInt(A.lacunas, resultado.lacunas.length));
+  return {
+    timeUnixNano,
+    observedTimeUnixNano: contexto.observadoEmNano().toString(),
+    severityNumber: 9,
+    severityText: 'INFO',
+    eventName,
+    body: { stringValue: `fluxo:${resultado.item}/v${resultado.versao}` },
+    attributes,
+  };
 }
 
 export function montarExportLogsServiceRequest(registros: readonly OtlpLogRecord[],
