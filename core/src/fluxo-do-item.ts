@@ -988,10 +988,14 @@ export function representarConsultaDoFluxoTexto(consulta: ConsultaDoFluxo): stri
   if (!consulta.itens.length) linhas.push(l.semItens);
   for (const item of consulta.itens) {
     linhas.push('', l.item(item.item), l.total(duracao(item.totalMs)));
-    for (const motivo of MOTIVOS_DE_ESPERA) linhas.push(l.motivo(motivo, duracao(item.porMotivoMs[motivo])));
+    for (const motivo of MOTIVOS_DE_ESPERA) {
+      const valor = item.cobertura.porMotivo[motivo].estado === 'desconhecida'
+        ? l.semDenominador : duracao(item.porMotivoMs[motivo]);
+      linhas.push(l.motivo(motivo, valor));
+    }
     for (const segmento of item.segmentos) {
       linhas.push(l.segmento(horario(segmento.inicio), horario(segmento.fim), duracao(segmento.duracaoMs),
-        segmento.motivoPrimario, segmento.motivos.join(', ') || 'nenhum'));
+        segmento.motivoPrimario, segmento.motivos.join(', ') || l.semConcorrentes));
     }
     for (const motivo of MOTIVOS_DE_ESPERA) {
       const coberturaDoMotivo = item.cobertura.porMotivo[motivo];

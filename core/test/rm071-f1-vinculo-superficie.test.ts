@@ -10,6 +10,7 @@ import {
   representarConsultaDoFluxoTexto,
 } from '../src/fluxo-do-item';
 import { definirFusoDoDono, FUSO_DE_BRASILIA } from '../src/horario';
+import { ativarLocale } from '../src/locale';
 import { EventoLedger } from '../src/types';
 
 const AGORA = '2026-11-27T15:00:00.000Z';
@@ -96,7 +97,8 @@ test('RM-071 F1: texto e JSON representam o mesmo resultado sem campos operacion
 
   const consulta = consultarFluxoDosItens(raiz, { agora: AGORA, fuso: FUSO_DE_BRASILIA });
   definirFusoDoDono(FUSO_DE_BRASILIA);
-  t.after(() => definirFusoDoDono(undefined));
+  ativarLocale('pt-BR');
+  t.after(() => { definirFusoDoDono(undefined); ativarLocale(undefined); });
   const texto = representarConsultaDoFluxoTexto(consulta);
   const json = representarConsultaDoFluxoJson(consulta);
   assert.deepEqual(JSON.parse(json), consulta);
@@ -117,6 +119,14 @@ test('RM-071 F1: texto e JSON representam o mesmo resultado sem campos operacion
     assert.equal(texto.includes(proibido), false, proibido);
     assert.equal(json.includes(proibido), false, proibido);
   }
+  assert.equal(texto.includes('CI: sem denominador'), true);
+  assert.equal(texto.includes('máquina fora: sem denominador'), true);
+  assert.equal(texto.includes('CI: 0min'), false);
+  ativarLocale('en');
+  const textoEn = representarConsultaDoFluxoTexto(consulta);
+  assert.equal(textoEn.includes('concurrent: none'), true);
+  assert.equal(textoEn.includes('concurrent: nenhum'), false);
+  assert.equal(textoEn.includes('CI: no denominator'), true);
 });
 
 test('RM-071 F1: a semana corrente pode estar vazia no instante exato de abertura', () => {

@@ -66,6 +66,8 @@ export const ROADMAP_PT_BR = {
     item: (item: string) => `Item: ${item}`,
     total: (duracao: string) => `Total único: ${duracao}`,
     motivo: (motivo: string, duracao: string) => `• ${motivo}: ${duracao}`,
+    semDenominador: 'sem denominador',
+    semConcorrentes: 'nenhum',
     segmento: (inicio: string, fim: string, duracao: string, principal: string, concorrentes: string) =>
       `• ${inicio} até ${fim} (${duracao}): ${principal}; concorrentes: ${concorrentes}`,
     cobertura: (motivo: string, estado: string, usados: number | null, elegiveis: number | null) =>
@@ -128,6 +130,8 @@ export const ROADMAP_EN: typeof ROADMAP_PT_BR = {
     item: (item) => `Item: ${item}`,
     total: (duracao) => `Unique total: ${duracao}`,
     motivo: (motivo, duracao) => `• ${motivo}: ${duracao}`,
+    semDenominador: 'no denominator',
+    semConcorrentes: 'none',
     segmento: (inicio, fim, duracao, principal, concorrentes) =>
       `• ${inicio} to ${fim} (${duracao}): ${principal}; concurrent: ${concorrentes}`,
     cobertura: (motivo, estado, usados, elegiveis) =>
