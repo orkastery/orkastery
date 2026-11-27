@@ -87,8 +87,8 @@
       "id": "m-c2-cota-prompt",
       "descricao": "exige hash de prompt no fechamento da cota",
       "modulo": "fluxo-do-item",
-      "de": "(x.e.tipo === 'phase_dispatch' || FECHOS_DA_THREAD.has(x.e.tipo))",
-      "para": "(x.e.tipo === 'phase_dispatch' && texto(x.e.promptSha256) !== null || FECHOS_DA_THREAD.has(x.e.tipo))",
+      "de": "(e.tipo === 'phase_dispatch' || FECHOS_DA_THREAD.has(e.tipo))",
+      "para": "(e.tipo === 'phase_dispatch' && texto(e.promptSha256) !== null || FECHOS_DA_THREAD.has(e.tipo))",
       "teste": "rm071-f1-lacunas",
       "nome": "^RM-071 F1:"
     },
@@ -96,8 +96,8 @@
       "id": "m-c2-cota-so-mesma-fase",
       "descricao": "aceita somente despacho da mesma fase como fecho",
       "modulo": "fluxo-do-item",
-      "de": "(x.e.tipo === 'phase_dispatch' || FECHOS_DA_THREAD.has(x.e.tipo))",
-      "para": "(x.e.tipo === 'phase_dispatch' && x.e.fase === eventos[0]?.fase || FECHOS_DA_THREAD.has(x.e.tipo))",
+      "de": "(e.tipo === 'phase_dispatch' || FECHOS_DA_THREAD.has(e.tipo))",
+      "para": "(e.tipo === 'phase_dispatch' && e.fase === eventos[0]?.fase || FECHOS_DA_THREAD.has(e.tipo))",
       "teste": "rm071-f1-lacunas",
       "nome": "^RM-071 F1:"
     },
@@ -169,7 +169,7 @@
       "descricao": "inicia a lacuna no limite anterior à abertura",
       "modulo": "fluxo-do-item",
       "de": "for (const [indice, falta] of trechosSemProva(abertura, fecho, unidas).entries()) {",
-      "para": "for (const [indice, falta] of trechosSemProva(Math.min(abertura, ...provas.map((p) => p.fim)), fecho, unidas).entries()) {",
+      "para": "for (const [indice, falta] of trechosSemProva(Math.min(abertura, ...fatos.map((fato) => limiteDoBloqueio(fato).limite ?? abertura)), fecho, unidas).entries()) {",
       "teste": "rm071-f1-lacunas",
       "nome": "^RM-071 F1:"
     },
@@ -204,10 +204,10 @@
       "id": "m-c2-vaza-ledger-corrompido",
       "descricao": "copia o trecho ilegível para a fonte pública",
       "modulo": "fluxo-do-item",
-      "de": "fonte: 'ledger:ledger_corrupted', inicio: null, fim: null, tipoOriginal: 'ledger_corrupted'",
-      "para": "fonte: String(e.conteudo), inicio: null, fim: null, tipoOriginal: 'ledger_corrupted'",
-      "teste": "rm071-f1-lacunas",
-      "nome": "^RM-071 F1:"
+      "de": "codigo: 'ledger_corrompido_sem_classificacao', motivo: null, thread,\n        fonte: 'ledger:ledger_corrupted', inicio: null, fim: null, tipoOriginal: 'ledger_corrupted'",
+      "para": "codigo: 'ledger_corrompido_sem_classificacao', motivo: null, thread,\n        fonte: String(fato.conteudo), inicio: null, fim: null, tipoOriginal: 'ledger_corrupted'",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: o adaptador"
     },
     {
       "id": "m-c2-cota-por-bloqueio",

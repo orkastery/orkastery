@@ -84,6 +84,10 @@ test('RM-071 F1: ensaio, duplicata legada e tipo fora do catálogo recebem exclu
   assert.equal(resultado.exclusoes.some((x) => x.codigo === 'duplicata_legada_consolidada'), true);
   assert.equal(resultado.exclusoes.some((x) => x.codigo === 'tipo_fora_catalogo_sem_contrato_de_espera'), true);
   assert.equal(resultado.lacunas.filter((x) => x.codigo === 'motivo_nao_ratificado').length >= 4, true);
+  assert.equal(resultado.lacunas.some((x) => x.id.includes('reason-null') &&
+    x.codigo === 'motivo_nao_ratificado'), true);
+  assert.equal(resultado.lacunas.some((x) => x.id.includes('reason-outside') &&
+    x.codigo === 'motivo_nao_ratificado'), true);
   assert.equal(resultado.lacunas.filter((x) => x.id.includes('legacy-no-position') &&
     x.codigo === 'motivo_nao_ratificado').length, 2);
   assert.equal(resultado.exclusoes.some((x) => x.codigo === 'duplicata_gate_consolidada' &&
