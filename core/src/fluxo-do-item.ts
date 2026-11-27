@@ -482,7 +482,7 @@ function processarCotaDaConta(eventos: readonly EventoLedger[], consumidos: Set<
     const completa = texto(e.sessionId) && texto(e.despachoEm);
     const fecho = primeiroFecho(eventos, t, janelaFim);
     const chave = completa
-      ? `completa:${e.thread}:${String(e.fase)}:${String(e.sessionId)}:${String(e.despachoEm)}`
+      ? JSON.stringify(['completa', e.thread, String(e.fase), String(e.sessionId), String(e.despachoEm)])
       : `fecho:${e.thread}:${String(e.fase)}:${iso(fecho)}`;
     const atual = grupos.get(chave) ?? [];
     atual.push(e); grupos.set(chave, atual);

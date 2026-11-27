@@ -105,8 +105,8 @@
       "id": "m-c2-cota-por-episodio",
       "descricao": "separa a espera consolidada pelo episódio de cota",
       "modulo": "fluxo-do-item",
-      "de": "`completa:${e.thread}:${String(e.fase)}:${String(e.sessionId)}:${String(e.despachoEm)}`",
-      "para": "`completa:${e.thread}:${String(e.fase)}:${String(e.sessionId)}:${String(e.despachoEm)}:${String(e.quotaEpisodeId)}`",
+      "de": "JSON.stringify(['completa', e.thread, String(e.fase), String(e.sessionId), String(e.despachoEm)])",
+      "para": "JSON.stringify(['completa', e.thread, String(e.fase), String(e.sessionId), String(e.despachoEm), String(e.quotaEpisodeId)])",
       "teste": "rm071-f1-lacunas",
       "nome": "^RM-071 F1:"
     },
