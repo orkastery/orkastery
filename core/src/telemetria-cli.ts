@@ -14,7 +14,7 @@ import { prepararPrompt } from './telemetria-prompt';
 import { dirThread, listarIds } from './thread';
 import { VERSAO_DO_ORK } from './versao';
 import { comandoMaturidade } from './telemetria-maturidade-cli';
-import { consultarFluxoDosItens, JanelaDoFluxo, janelaDaSemanaCorrente } from './fluxo-do-item';
+import { ConsultaDoFluxo, consultarFluxoDosItens, JanelaDoFluxo, janelaDaSemanaCorrente } from './fluxo-do-item';
 import { fusoDoDono, instanteNoFuso, partesLocais } from './horario';
 
 export const CONTRATO_CLI_TELEMETRIA = 'ork.telemetria-cli/v1' as const;
@@ -212,13 +212,16 @@ export async function comandoTelemetria(entrada: EntradaTelemetriaCli): Promise<
     { window: JanelaDoFluxo; items: []; lacuna: 'consulta_fluxo_indisponivel'; result?: never } | null = null;
   if (incluirFluxo) {
     const window = janelaDaUltimaSemanaEncerrada(d.agoraMs(), fusoDoDono().fuso);
+    let consulta: ConsultaDoFluxo | null = null;
     try {
-      const consulta = d.consultarFluxo(entrada.raiz, { janela: window });
+      consulta = d.consultarFluxo(entrada.raiz, { janela: window });
+    } catch {
+      fluxo = { window, items: [], lacuna: 'consulta_fluxo_indisponivel' };
+    }
+    if (consulta !== null) {
       const registros = consulta.itens.map((item) => mapearResultadoDoFluxo(item, contexto));
       const result = await d.exportarFluxo({ registros, contexto, env, dryRun: entrada.dryRun === true });
       fluxo = { window, items: consulta.itens.map((item) => item.item), result };
-    } catch {
-      fluxo = { window, items: [], lacuna: 'consulta_fluxo_indisponivel' };
     }
   }
   const serializados = resultados.map(({ thread, result }) => ({ thread, state: result.estado,

@@ -98,6 +98,18 @@ test('envio preserva os ledgers quando a consulta do fluxo encontra thread invá
   });
 });
 
+test('envio preserva o erro próprio do exportador do fluxo', async () => {
+  await assert.rejects(() => comandoTelemetria({
+    raiz: '/projeto', subcomando: 'enviar', json: true, escrever: () => {},
+    dependencias: deps({
+      consultarFluxo: (_raiz, opcoes) => ({
+        contrato: 'ork.consulta-fluxo/v1', versao: 1, janela: opcoes!.janela!, itens: [], lacunasGlobais: [],
+      }),
+      exportarFluxo: async () => { throw new Error('telemetria.lote: requisição excede o limite'); },
+    }),
+  }), /telemetria\.lote: requisição excede o limite/);
+});
+
 test('contexto padrão prepara o arquivo carimbado com remoção antes do mapeamento', (t) => {
   const projeto = projetoTemporario('telemetria-cli-prompt');
   t.after(() => projeto.limpar());

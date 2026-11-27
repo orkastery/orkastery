@@ -141,10 +141,13 @@ test('RM-071 F1: os dois modelos aceitam o resultado sem thread e preservam atri
   const raiz = path.resolve(__dirname, '../../..');
   const registro = mapearResultadoDoFluxo(resultadoComSentinela(), contexto);
   const atributos = attrs(registro);
+  const payload = montarExportLogsServiceRequest([registro], contexto);
+  const recurso = attrs(payload.resourceLogs[0].resource);
+  const escopo = payload.resourceLogs[0].scopeLogs[0].scope;
   const rejeicoes = [
     ([C.eventos.deployment, C.eventos.incident] as readonly string[]).includes(registro.eventName),
-    'orkastery' !== 'orkastery',
-    'orkastery.telemetria' !== 'orkastery.telemetria',
+    cadeia(recurso['service.name']) !== 'orkastery',
+    escopo.name !== 'orkastery.telemetria',
     atributos[C.atributos.uid] === undefined,
     registro.eventName !== C.eventos.resultado && atributos[C.atributos.threadId] === undefined,
     (/^orkastery\.ledger\.phase_/.test(registro.eventName) ||
