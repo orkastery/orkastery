@@ -81,6 +81,23 @@ test('dry-run encaminha a opção sem transporte e expõe somente o payload mape
   assert.deepEqual((r.resposta.results as Array<Record<string, unknown>>)[0].payload, payload);
 });
 
+test('envio preserva os ledgers quando a consulta do fluxo encontra thread inválida', async () => {
+  let ledgers = 0, fluxo = 0;
+  const r = await comandoTelemetria({ raiz: '/projeto', subcomando: 'enviar', json: true, escrever: () => {},
+    dependencias: deps({
+      exportar: async () => { ledgers += 1; return { estado: 'enviado', registros: 1, uids: ['uid'] }; },
+      consultarFluxo: () => { throw new Error('thread inválida'); },
+      exportarFluxo: async () => { fluxo += 1; return { estado: 'enviado', registros: 0, uids: [] }; },
+    }) });
+  assert.equal(r.codigo, 0);
+  assert.equal(ledgers, 1);
+  assert.equal(fluxo, 0);
+  assert.deepEqual(r.resposta.flow, {
+    window: (r.resposta.flow as { window: unknown }).window,
+    items: [], state: 'lacuna', records: 0, gap: 'consulta_fluxo_indisponivel',
+  });
+});
+
 test('contexto padrão prepara o arquivo carimbado com remoção antes do mapeamento', (t) => {
   const projeto = projetoTemporario('telemetria-cli-prompt');
   t.after(() => projeto.limpar());

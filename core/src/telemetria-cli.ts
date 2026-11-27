@@ -208,13 +208,18 @@ export async function comandoTelemetria(entrada: EntradaTelemetriaCli): Promise<
   }
   const incluirFluxo = entrada.dependencias === undefined ||
     entrada.dependencias.consultarFluxo !== undefined || entrada.dependencias.exportarFluxo !== undefined;
-  let fluxo: { window: JanelaDoFluxo; items: string[]; result: ResultadoDaExportacao } | null = null;
+  let fluxo: { window: JanelaDoFluxo; items: string[]; result: ResultadoDaExportacao; lacuna?: never } |
+    { window: JanelaDoFluxo; items: []; lacuna: 'consulta_fluxo_indisponivel'; result?: never } | null = null;
   if (incluirFluxo) {
     const window = janelaDaUltimaSemanaEncerrada(d.agoraMs(), fusoDoDono().fuso);
-    const consulta = d.consultarFluxo(entrada.raiz, { janela: window });
-    const registros = consulta.itens.map((item) => mapearResultadoDoFluxo(item, contexto));
-    const result = await d.exportarFluxo({ registros, contexto, env, dryRun: entrada.dryRun === true });
-    fluxo = { window, items: consulta.itens.map((item) => item.item), result };
+    try {
+      const consulta = d.consultarFluxo(entrada.raiz, { janela: window });
+      const registros = consulta.itens.map((item) => mapearResultadoDoFluxo(item, contexto));
+      const result = await d.exportarFluxo({ registros, contexto, env, dryRun: entrada.dryRun === true });
+      fluxo = { window, items: consulta.itens.map((item) => item.item), result };
+    } catch {
+      fluxo = { window, items: [], lacuna: 'consulta_fluxo_indisponivel' };
+    }
   }
   const serializados = resultados.map(({ thread, result }) => ({ thread, state: result.estado,
     records: result.registros, ...(result.bloqueio ? { block: result.bloqueio } : {}),
@@ -222,18 +227,22 @@ export async function comandoTelemetria(entrada: EntradaTelemetriaCli): Promise<
     ...(entrada.dryRun === true ? { payload: result.payload } : {}) }));
   const resposta = { schema: CONTRATO_CLI_TELEMETRIA, command: sub, enabled: true,
     source: ativacao.origem, dryRun: entrada.dryRun === true, results: serializados,
-    ...(fluxo ? { flow: { window: fluxo.window, items: fluxo.items, state: fluxo.result.estado,
-      records: fluxo.result.registros, ...(fluxo.result.rejeicao ? { rejection: fluxo.result.rejeicao } : {}),
-      ...(entrada.dryRun === true ? { payload: fluxo.result.payload } : {}) } } : {}) };
+    ...(fluxo ? { flow: 'lacuna' in fluxo
+      ? { window: fluxo.window, items: fluxo.items, state: 'lacuna', records: 0, gap: fluxo.lacuna }
+      : { window: fluxo.window, items: fluxo.items, state: fluxo.result.estado,
+        records: fluxo.result.registros, ...(fluxo.result.rejeicao ? { rejection: fluxo.result.rejeicao } : {}),
+        ...(entrada.dryRun === true ? { payload: fluxo.result.payload } : {}) } } : {}) };
   const linhas = resultados.flatMap(({ thread, result }) => [msg().telemetria.resultado(thread, result.estado, result.registros),
     ...(result.bloqueio ? [msg().telemetria.bloqueio(thread, result.bloqueio.motivo)] : []),
     ...(entrada.dryRun === true && result.payload
       ? [msg().telemetria.payload(thread), JSON.stringify(result.payload, null, 2)] : [])]);
-  if (fluxo) linhas.push(msg().telemetria.resultado('fluxo', fluxo.result.estado, fluxo.result.registros),
-    ...(entrada.dryRun === true && fluxo.result.payload
-      ? [msg().telemetria.payload('fluxo'), JSON.stringify(fluxo.result.payload, null, 2)] : []));
+  if (fluxo) linhas.push('lacuna' in fluxo
+    ? msg().telemetria.resultado('fluxo', 'lacuna', 0)
+    : msg().telemetria.resultado('fluxo', fluxo.result.estado, fluxo.result.registros),
+  ...(!('lacuna' in fluxo) && entrada.dryRun === true && fluxo.result.payload
+    ? [msg().telemetria.payload('fluxo'), JSON.stringify(fluxo.result.payload, null, 2)] : []));
   imprimir(resposta, entrada, linhas);
   const verdes = new Set(['vazio', 'dry-run', 'enviado']);
   return { codigo: resultados.every(({ result }) => verdes.has(result.estado)) &&
-    (!fluxo || verdes.has(fluxo.result.estado)) ? 0 : 1, resposta };
+    (!fluxo || 'lacuna' in fluxo || verdes.has(fluxo.result.estado)) ? 0 : 1, resposta };
 }
