@@ -435,6 +435,58 @@ export interface ResultadoDaExportacao {
   rejeicao?: RejeicaoTerminal;
 }
 
+/** Envia registros derivados que não pertencem a um ledger nem avançam cursor. */
+export async function exportarRegistros(opcoes: {
+  registros: readonly OtlpLogRecord[];
+  contexto: ContextoDoMapeamento;
+  env?: NodeJS.ProcessEnv;
+  transporte?: TransporteOtlp;
+  dryRun?: boolean;
+  agoraMs?: () => number;
+  dormir?: (ms: number) => Promise<void>;
+  aleatorio?: () => number;
+  serializarPayload?: SerializadorDoPayload;
+}): Promise<ResultadoDaExportacao> {
+  const payload = montarExportLogsServiceRequest(opcoes.registros, opcoes.contexto);
+  const uids = opcoes.registros.flatMap((registro) => {
+    const valor = atributo(registro, 'log.record.uid')?.value;
+    return valor && 'stringValue' in valor ? [valor.stringValue] : [];
+  });
+  if (opcoes.dryRun) return { estado: 'dry-run', registros: opcoes.registros.length, uids, payload };
+  if (!opcoes.registros.length) return { estado: 'vazio', registros: 0, uids: [] };
+  const destino = resolverDestinoOtlp(opcoes.env ?? process.env);
+  const body = (opcoes.serializarPayload ?? JSON.stringify)(payload);
+  if (Buffer.byteLength(body) > MAXIMO_DA_REQUISICAO) throw new Error('telemetria.lote: requisição excede o limite');
+  const transporte = opcoes.transporte ?? transporteHttp;
+  const agoraMs = opcoes.agoraMs ?? Date.now;
+  const dormir = opcoes.dormir ?? ((ms: number) => new Promise(resolve => setTimeout(resolve, ms)));
+  const aleatorio = opcoes.aleatorio ?? Math.random;
+  const limite = agoraMs() + destino.timeoutMs;
+  let resposta: RespostaTransporte | null = null, falhaDeConexao = false;
+  for (let tentativa = 0; tentativa < 2; tentativa += 1) {
+    const restante = Math.floor(limite - agoraMs());
+    if (restante <= 0) { falhaDeConexao = true; resposta = null; break; }
+    falhaDeConexao = false;
+    try { resposta = await transporte({ ...destino, timeoutMs: restante, body }); }
+    catch { falhaDeConexao = true; resposta = null; }
+    const retentar = falhaDeConexao || (resposta !== null && RETENTAVEIS.has(resposta.status));
+    if (!retentar || tentativa === 1) break;
+    const porHeader = resposta ? retryAfterMs(resposta, agoraMs()) : null;
+    const espera = porHeader ?? backoffMs(tentativa, aleatorio);
+    if (espera >= Math.floor(limite - agoraMs())) break;
+    if (espera > 0) await dormir(espera);
+  }
+  if (falhaDeConexao || resposta === null || RETENTAVEIS.has(resposta.status)) {
+    return { estado: 'pendente', registros: opcoes.registros.length, uids };
+  }
+  const rejeicao = resposta.status === 200
+    ? parcial(resposta.body, opcoes.contexto.redigir)
+    : { contrato: CONTRATO_REJEICAO_TELEMETRIA, tipo: 'nao-retentavel' as const, status: resposta.status };
+  return rejeicao
+    ? { estado: 'rejeitado', registros: opcoes.registros.length, uids, rejeicao }
+    : { estado: 'enviado', registros: opcoes.registros.length, uids };
+}
+
 export async function exportarLedger(opcoes: {
   arquivoLedger: string; arquivoCursor: string; arquivoLock: string; thread: string;
   contexto: ContextoDoMapeamento; env?: NodeJS.ProcessEnv; arquivos?: ArquivosTelemetria;
