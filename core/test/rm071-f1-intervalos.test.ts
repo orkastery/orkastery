@@ -1,6 +1,13 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { IntervaloConfirmado, JanelaDoFluxo, MotivoDeEspera, segmentarIntervalos } from '../src/fluxo-do-item';
+import {
+  derivarFluxoDoItem,
+  IntervaloConfirmado,
+  JanelaDoFluxo,
+  MotivoDeEspera,
+  segmentarIntervalos,
+} from '../src/fluxo-do-item';
+import { EventoLedger } from '../src/types';
 
 const JANELA: JanelaDoFluxo = { inicio: '2026-11-23T10:00:00.000Z', fim: '2026-11-23T11:00:00.000Z' };
 
@@ -67,6 +74,33 @@ test('RM-071 F1: o primário usa a abertura real ao dividir a mesma espera em ja
     ...segmentarIntervalos(recortados(segunda), segunda)];
   assert.equal(total(longa, 'cota'), total(partidas, 'cota'));
   assert.equal(total(longa, 'dono'), total(partidas, 'dono'));
+});
+
+test('RM-071 F1: a derivação preserva a abertura anterior ao recorte da janela', () => {
+  const thread = 'ork-fixture';
+  const eventos: EventoLedger[] = [
+    { thread, tipo: 'gate_blocked', ts: '2026-11-23T08:00:00.000Z', eventId: 'cota-abre',
+      fase: 'GO', motivo: 'runtime.quota-exhausted' },
+    { thread, tipo: 'hitl_requested', ts: '2026-11-23T08:30:00.000Z', eventId: 'dono-abre',
+      pedido: { contrato: 'ork.hitl/v2', classe: 'pergunta', id: 'pedido', fase: 'GO',
+        criadoEm: '2026-11-23T08:30:00.000Z', prazo: '2026-11-24T00:00:00.000Z',
+        acaoPadraoAoExpirar: 'esperar', tipoDeResposta: 'selecao', respostaAceita: { tipo: 'opcao' },
+        alvo: { tipo: 'gate', sobre: 'fixture' } } },
+    { thread, tipo: 'session_answered', ts: '2026-11-23T09:40:00.000Z', eventId: 'dono-fecha',
+      pedidoId: 'pedido' },
+    { thread, tipo: 'phase_dispatch', ts: '2026-11-23T09:50:00.000Z', eventId: 'cota-fecha', fase: 'GO' },
+  ];
+  const derivar = (janela: JanelaDoFluxo) => derivarFluxoDoItem({
+    item: 'RM-FIXTURE', janela, fontes: [{ thread, eventos }],
+  });
+  const longa = derivar({ inicio: '2026-11-23T08:00:00.000Z', fim: '2026-11-23T10:00:00.000Z' });
+  const primeira = derivar({ inicio: '2026-11-23T08:00:00.000Z', fim: '2026-11-23T09:00:00.000Z' });
+  const segunda = derivar({ inicio: '2026-11-23T09:00:00.000Z', fim: '2026-11-23T10:00:00.000Z' });
+  for (const motivo of ['dono', 'cota'] as const) {
+    assert.equal(longa.porMotivoMs[motivo], primeira.porMotivoMs[motivo] + segunda.porMotivoMs[motivo]);
+  }
+  assert.equal(longa.porMotivoMs.cota, 110 * 60_000);
+  assert.equal(longa.porMotivoMs.dono, 0);
 });
 
 test('RM-071 F1: a chave estável decide o empate e a permutação preserva a saída', () => {

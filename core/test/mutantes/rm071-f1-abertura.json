@@ -1,0 +1,15 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "descricao": "RM-071 F1: a abertura anterior ao recorte participa da escolha do motivo primário.",
+  "mutantes": [
+    {
+      "id": "m-c1-abertura-antes-recorte",
+      "descricao": "grava o início recortado como abertura do intervalo",
+      "modulo": "fluxo-do-item",
+      "de": "destinos.intervalos.push({ ...dados, abertura: iso(inicio), inicio: iso(a), fim: iso(b) });",
+      "para": "destinos.intervalos.push({ ...dados, abertura: iso(a), inicio: iso(a), fim: iso(b) });",
+      "teste": "rm071-f1-intervalos",
+      "nome": "^RM-071 F1: a derivação preserva a abertura anterior ao recorte da janela$"
+    }
+  ]
+}
