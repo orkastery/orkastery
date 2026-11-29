@@ -1,7 +1,6 @@
 /** Commit estreito no núcleo instalado. Repositórios com hooks/helpers que as operações
  * executariam ficam explicitamente indisponíveis; nenhum hook ou configuração é desativado. */
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
@@ -42,7 +41,7 @@ export interface ResultadoCommitMcp {
 export interface GanchosDeTesteCommitMcp {
   depoisDoAdd: () => void | Promise<void>;
 }
-const GIT = '/usr/bin/git', LIMITE = 262144, TTL = 120000;
+const GIT = '/usr/bin/git', LIMITE = 262144, TTL = 120000, TMP_DO_WORKER = '/tmp';
 const LIMITE_BUNDLE = 16 * 1024 * 1024;
 const DIR_DO_BUNDLE = '.ork-ci';
 function falha(codigo: string): never { throw Error('mcp.git.' + codigo); }
@@ -91,7 +90,7 @@ function ambiente(env:NodeJS.ProcessEnv=process.env): NodeJS.ProcessEnv {
   // HOME preserva configurações efetivas do usuário; chaves desconhecidas recusam.
   // Variáveis GIT/SSH/GPG vindas do cliente não são transportadas ao worker.
   return { HOME: env.HOME, USER: env.USER, LOGNAME: env.LOGNAME,
-    XDG_CONFIG_HOME:env.XDG_CONFIG_HOME, PATH:'/usr/bin:/bin', LANG:'C.UTF-8', TMPDIR:'/tmp' };
+    XDG_CONFIG_HOME:env.XDG_CONFIG_HOME, PATH:'/usr/bin:/bin', LANG:'C.UTF-8', TMPDIR:TMP_DO_WORKER };
 }
 
 /** A dispensa de claim vale somente para os bytes que o nucleo acabou de derivar da ultima rodada verde. */
@@ -184,7 +183,7 @@ function git(wt: string, args: string[], input?: string): string {
 /** O worker só recebe este canal criado pelo processo pai; o cliente MCP nunca escolhe caminho nem sinal. */
 function esperarTesteDepoisDoAdd(diretorio?: string): void {
   if (!diretorio) return;
-  const real = fs.realpathSync(diretorio), tmp = fs.realpathSync(os.tmpdir());
+  const real = fs.realpathSync(diretorio), tmp = fs.realpathSync(TMP_DO_WORKER);
   if (path.dirname(real) !== tmp || !path.basename(real).startsWith('ork-mcp-git-teste-') || !fs.statSync(real).isDirectory())
     falha('worker.invalid');
   fs.writeFileSync(path.join(real, 'adicionado'), '', { flag: 'wx', mode: 0o600 });
@@ -516,7 +515,7 @@ export async function commitMcp(raiz: string,pedido: PedidoCommitMcp,signal?: Ab
   if(signal?.aborted) return {ok:false,commit:null,erro:'mcp.git.cancelled',estadoAuditado:false};
   return new Promise(resolve=>{
     const canalDeTeste=ganchosDeTeste
-      ? fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'ork-mcp-git-teste-'))) : undefined;
+      ? fs.realpathSync(fs.mkdtempSync(path.join(fs.realpathSync(TMP_DO_WORKER),'ork-mcp-git-teste-'))) : undefined;
     const child=spawn(process.execPath,[__filename,'--worker'],{env:ambiente(),detached:true,stdio:['pipe','pipe','pipe']});
     let stdout='',erro=false,fechou=false,inicio:string|undefined,ganchoExecutando=false;
     const identidade=()=>{try {const st=fs.readFileSync(`/proc/${child.pid}/stat`,'utf8');return st.slice(st.lastIndexOf(')')+2).split(' ')[19];}catch{return undefined;}};
