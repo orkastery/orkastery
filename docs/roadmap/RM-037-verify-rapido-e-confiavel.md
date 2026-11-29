@@ -25,8 +25,8 @@ evidencias:
   deploy:
     release: v0.6.0 (as esperas, a saída completa, os defeitos de 19 e 20/10 e os tipos do motor), v0.5.0 (PR
 sdlc:
-  thread: ork-rm037verifyc
-  modo: "#Fast"
+  thread: ork-rm037fusoaut
+  modo: "#Auto"
   fase: GO
   status: aberta
 ---
@@ -109,10 +109,29 @@ As fatias publicadas continuam registradas nesta página. Em 23/11/2026, as pend
 - **Incluído:** executar no verify local o mesmo markdownlint do CI de documentação; resolver a ponta atual da base para `checar-changelog` e `docs verificar --pr`; recusar com causa tipada quando a base local estiver atrás e a ponta remota não puder ser conferida; fazer o worker da RM-101 esperar, depois do `add`, o sinal que confirma a troca concluída; tratar como ausente o diretório `ledger.jsonl.hitl-lock` que some durante a listagem e o arquivo `pid` que some antes da leitura do GP2. Este acréscimo trata paridade de execução e de base e corrige as duas provas instáveis, sem entrar no diagnóstico já domiciliado na [RM-080](RM-080-saida-completa-e-causa-tipada-no-verify.md).
 - **Critérios de aceite:** o mesmo erro MD022 reprova o verify local e o CI de documentação; uma `main` local atrasada não produz falso negativo nem falso positivo, porque a checagem usa a ponta remota conferida ou recusa com causa tipada antes de comparar; a troca concorrente tem ordem explícita e reprova o mutante sem a conferência posterior ao `add`; a remoção da trava durante a listagem e antes da leitura é reproduzida sem relógio e reprova os mutantes que não tratam `ENOENT`.
 
+### Acréscimo de 29/11/2026, em verificação
+
+- **Evidências e fonte:**
+  - o verify local da `ork-rm071f1esper` no `edf4a68a` deu verdade sustentada no Agile, numa máquina em America/Sao_Paulo (`verify_run` do ledger da thread);
+  - a execução 46250488322 do CI, no `f9ab96b3` (o `edf4a68a` mais o commit do bundle), reprovou os jobs `nucleo ork (build, testes, cenarios) (20)` e `(22)` no teste "RM-071 F1: dois envios na mesma semana usam a última semana encerrada e preservam UID e valores", e o job `ork-verify` com `claims.failed` nas claims que rodam esse teste;
+  - o GO-FIX `2d6ee871` fixou o fuso do dono no teste: sem isso, o envio lia o fuso do sistema e o teste herdava o fuso da máquina.
+- **Incluído:** todo comando de verificação roda em UTC, o fuso do CI, qualquer que seja o fuso da máquina: o `verify.test` do Classic, as lanes do Agile, as claims da rodada (inclusive as que reaproveitam as lanes), a baseline e o executor confinado do `ork claims conferir` e do SHIP pelo MCP. O processo do `ork` não muda de fuso, e o que ele mostra ao dono segue no fuso do dono. A regra é a BR-004-11 da [FEAT-004](../produto/FEAT-004-claims-e-verify.md). Ficam de fora o CI (workflow, `core/scripts/test-ci.js` e o replay do `ork ci run`, que já recebe o fuso do runner) e os roteiros das lanes deste projeto.
+- **Efeito em threads abertas:** a claim ou o teste que só passa no fuso da máquina passa a reprovar no verify local, como já reprovava no CI.
+- **Critérios de aceite:** com quem chama o verify em America/Sao_Paulo, um teste que depende do fuso do processo, que passa rodado direto nesse fuso e reprova em UTC, reprova pelo nome no `verify.test` do Classic, na lane do Agile, numa claim e na baseline; o processo de quem chama segue no fuso dele; o executor confinado entrega `TZ=UTC` e nenhuma outra variável de quem chama. Morrem os mutantes `FUSO-DA-MAQUINA`, `FUSO-DO-PROCESSO`, `FUSO-DO-CONFINADO` e `CONFINADO-ABERTO` (`core/test/rm037-fuso-do-ci.test.ts`, `core/test/rm037-fuso-do-ci-confinado.test.ts` e `core/test/mutantes/rm037-fuso-do-ci.json`).
+- **Como reproduzir o CI e testar no fuso do dono:**
+  - no verify, os testes já rodam em UTC, como no CI;
+  - fora do verify, `TZ=UTC npm --prefix core run test:ci` reproduz o job de núcleo do CI (é o `ci.command` do manifesto), e `TZ=UTC node --test core/dist-test/test/<arquivo>.test.js` reproduz um arquivo;
+  - no fuso do dono, `TZ=America/Sao_Paulo node --test core/dist-test/test/<arquivo>.test.js`, ou a suíte com o mesmo prefixo; numa máquina nesse fuso, a suíte rodada direto já segue o fuso dela;
+  - pelo verify, no fuso do dono: a claim declara `TZ=America/Sao_Paulo` no próprio comando; a atribuição vence o ambiente, porque o comando roda por `bash -c`, e o verify e o CI a rodam nesse fuso.
+
 ## Plano e decisões
 
 - **Ordem acordada em 20/09/2026:** terceiro, depois de #Fast.
 - **Proposta posterior ao CHECK de 29/11/2026:** tornar `adquirirLock` tolerante ao desaparecimento de `ledger.jsonl.hitl-lock/pid` entre `existsSync`, leitura e `statSync`. A mudança é de produto, fica fora deste GO corretivo e requer tarefa própria com reprodução antes do código.
+- **Fica para depois do acréscimo de 29/11/2026 (thread `ork-rm037fusoaut`):**
+  - chave de manifesto para o fuso do CI, para projeto cujo CI não roda em UTC; é contrato do manifesto e pede a ratificação do dono;
+  - o teste que passa em UTC e cai no fuso do dono não aparece no verify nem no CI: pede uma rodada no fuso do dono ou um lint dos testes que leem o fuso do processo sem fixá-lo;
+  - o replay do CI (`ambienteDoReplayCi`) passa o fuso do runner como vem; fixá-lo também ali é mudança do CI.
 - **Fica para depois da fatia das esperas (thread `ork-rm037esperas`, D6):** o mínimo que resolveu foi o portão de vaga ouvir o runtime; o resto, descrito aqui:
   - marcar no `ork sessions hitl` ou no pulse a sessão cuja última ferramenta é uma espera sem processo vivo correspondente: exige ler o último `tool_use` da transcrição do Claude Code, que nenhum código lê hoje, e reconhecer a espera (`sleep`, `until`, `while`, `pgrep`, `tail --pid`) e o processo que ela espera;
   - recusar no `ork guard` o verify com `&` e o `pgrep -f` cujo padrão casa com o próprio comando: o guard lê o texto inteiro do comando e recusaria o heredoc ou a documentação que só cita a regra;
@@ -218,3 +237,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-11-27 | Escopo ampliado para paridade do markdownlint e comparação contra a ponta atual da base | Achados da condução de 26 e 27/11/2026: MD022 só no CI e checagens contra `main` local atrasada | sessão GO `ork-achadosdacon` (#Fast) |
 | 2026-11-27 | Dois testes instáveis entram no acréscimo: troca concorrente do bundle e trava HITL removida antes da leitura | Quedas observadas no CI hospedado em `rm101-bundle-mcp.test.ts` e no GP2 de `rm067-grok-perfis.test.ts` | thread `ork-rm037verifyc` (#Fast) |
 | 2026-11-29 | Correções pedidas pelo CHECK independente entram no GO | Ordem por sinal no worker, dois sentidos da base remota e ausência da trava durante listagem e leitura | sessão GO `ork-rm037verifyc` (#Fast) |
+| 2026-11-29 | Acréscimo: o verify local roda os comandos de verificação no fuso do CI, também no executor confinado | Teste dos dois envios verde no verify local e vermelho no CI (execução 46250488322); decisões no ledger da thread | thread `ork-rm037fusoaut` (#Auto) |

@@ -12,6 +12,8 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 - **Verify local e testes de corrida (RM-037):** o verify executa o markdownlint do CI, confere a ponta remota da base nas comparações de documentação e remove a intermitência das provas do bundle e da trava HITL.
 
+- **Fuso do CI no verify local (RM-037):** o verify roda todo comando de verificação em UTC, como o CI, qualquer que seja o fuso da máquina, inclusive no executor confinado do `ork claims conferir` e do SHIP pelo MCP; o processo do `ork` e o que ele mostra ao dono seguem no fuso do dono. A claim ou o teste que só passa no fuso da máquina passa a reprovar no verify local, como já reprovava no CI.
+
 - **Leases do commit MCP (RM-103):** `ork_git_commit` ignora leases `path:` vencidos e retoma,
   como o `ork lease acquire`, o arquivo `path:` corrompido sem escrita recente. A posse exata da
   própria thread só vale quando cobre o prazo do lease temporário do commit; mais curta, o commit
