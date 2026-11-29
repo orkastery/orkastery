@@ -6,24 +6,24 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Condução do roadmap
-atualizado_em: 2026-11-29T07:10:00-03:00
+atualizado_em: 2026-11-29T20:29:38-03:00
 estado:
   ciclo: Em validação
   documentacao: Em revisão
-  codigo: Branch criada
+  codigo: Mesclado
   testes: Em execução
   deploy: Não implantado
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
   codigo:
-    commit: e5e4cc2
-    pr: null
+    commit: "7845380"
+    pr: 316
 sdlc:
   thread: ork-rm103leases
   modo: Fast
   fase: GO
-  status: aberta
+  status: fechada
 ---
 
 # RM-103: Leases compatíveis com o commit da própria thread
@@ -34,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em validação | Branch criada | Em execução | Não implantado | Flag desligada |
+| Em validação | Mesclado | Em execução | Não implantado | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -57,14 +57,14 @@ sdlc:
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** proposta originada nos achados de 27/11/2026; sem prioridade atribuída nesta thread.
-- **Horizonte / alvo / previsão / confiança / marcos:** Em validação, sem previsão. Marcos: reprodução, contrato de compatibilidade, prova concorrente e piloto pelo MCP.
+- **Horizonte / alvo / previsão / confiança / marcos:** implementação mesclada na `main` pelo PR #316 (merge `78453808`); a entrega sai na 0.6.15. Marcos cumpridos: reprodução, contrato de compatibilidade e prova concorrente. O piloto pelo MCP segue sem previsão.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** famílias `path:*`, `ork_git_commit`, validade dos leases e orientação de PLAN; owner: Condução do roadmap; revisão quando o item for priorizado.
 - **Premissas / riscos / mitigação:** reentrada ampla pode esconder conflito entre sessões da mesma thread; a compatibilidade deve exigir thread, caminho, operação e posse equivalentes. Relógio divergente pode invalidar cedo ou tarde; a decisão usa a fonte temporal do núcleo e casos de fronteira na suíte.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** a sessão GO `ork-achadosdacon` separou o item da RM-101 porque o defeito atinge commits comuns e a orientação do PLAN, não apenas o bundle derivado. Decisão registrada no ledger da thread.
 
 ## Estado com evidências
 
-A implementação, a suíte dedicada e as correções pedidas pelo CHECK independente estão na branch da thread. O verify oficial, o deploy e a habilitação permanecem pendentes.
+A implementação, a suíte dedicada e as correções pedidas pelo CHECK independente foram mescladas na `main` pelo PR #316 (merge `78453808`), e a entrega sai na 0.6.15. O piloto pelo MCP, o deploy e a habilitação permanecem pendentes.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -74,7 +74,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Em validação | — | 2026-11-29 | Condução do roadmap |
 | Documentação | Em revisão | — | 2026-11-29 | Condução do roadmap |
-| Código | Branch criada | commit `e5e4cc2` | 2026-11-29 | Condução do roadmap |
+| Código | Mesclado | commit `7845380` · PR #316 | 2026-11-29 | Condução do roadmap |
 | Testes | Em execução | — | 2026-11-29 | Condução do roadmap |
 | Deploy | Não implantado | — | 2026-11-29 | Condução do roadmap |
 | Exposição | Flag desligada | — | 2026-11-29 | Condução do roadmap |
@@ -85,11 +85,12 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 ## Responsabilidades e histórico
 
 - **RACI (R / A / C / I):** R: futura thread do item; A: Condução do roadmap; C: manutenção de leases, MCP e Git; I: builders que fecham GO pelo MCP.
-- **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementou a compatibilidade e registrou a decisão autônoma no ledger; a validação independente permanece posterior ao GO.
-- **Próxima ação, responsável e prazo:** concluir o verify oficial; responsável: sessão GO `ork-rm103leases`; sem prazo declarado.
+- **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementou a compatibilidade e registrou a decisão autônoma no ledger; a validação independente veio depois do GO e pediu as correções registradas no histórico.
+- **Próxima ação, responsável e prazo:** publicar a 0.6.15 e pilotar o commit comum e o do bundle pelo MCP; responsável: Condução do roadmap; sem prazo declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-11-27 | Item criado em Discovery | Leases vencido e da própria thread bloquearam commits MCP sem conflito ativo de outra thread | sessão GO `ork-achadosdacon` (#Fast) |
 | 2026-11-29 | Implementação e prova dedicadas registradas na branch | Validade, posse própria, conflito alheio, orientação do PLAN e bundle de CI cobertos pela thread | sessão GO `ork-rm103leases` (#Fast) |
 | 2026-11-29 | Correções do CHECK independente registradas na branch | O CHECK pediu mudança porque a posse própria reaproveitada podia vencer no meio do commit; ela agora precisa cobrir o prazo do lease temporário, com dois commits intercalados na suíte e mutantes das correções | sessão GO `ork-rm103leases` (#Fast) |
+| 2026-11-29 | Implementação mesclada na `main` e incluída na 0.6.15 | PR #316, merge `78453808`; seção 0.6.15 do CHANGELOG | thread `ork-rm103leases` na entrega; thread `ork-versao06152` na versão |
