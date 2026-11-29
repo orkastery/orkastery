@@ -4,30 +4,8 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.13",
-  "publicadoEm": "2026-11-29T05:30:04.106Z",
+  "publicadoEm": "2026-11-29T05:44:59.542Z",
   "threads": [
-    {
-      "id": "ork-orkauditestr",
-      "nome": "ork-auditestrategv2",
-      "modo": "#Auto",
-      "fase": "GOAL",
-      "status": "aberta",
-      "roadmap": null,
-      "branch": "ork/ork-orkauditestr-full",
-      "atualizadaEm": "2026-11-13T15:53:28.177Z",
-      "entregue": null,
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
-      "runtime": "claude-bg",
-      "modelo": "claude-fable-5-2",
-      "esforco": "max",
-      "sessao": {
-        "viva": false,
-        "desdeEm": "2026-11-13T16:00:18.818Z",
-        "motivo": "sessão 53359ba0 encerrada (done)"
-      }
-    },
     {
       "id": "ork-rm071f1esper",
       "nome": "rm071f1esper",
