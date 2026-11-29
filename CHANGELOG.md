@@ -8,6 +8,8 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ### Corrigido
 
+- **Pendências da RM-101 e preparo do bundle pelo MCP (RM-101):** o `ork ci prepare` só deriva o bundle da rodada de verify que cobre os ids e comandos das claims ativas no HEAD; sem ela, grava o bundle para o CI sem derivação e avisa a causa. A ferramenta `ork_ci_prepare` prepara o bundle no worker do servidor MCP, para a sessão fechar o GO quando o sandbox não grava a raiz. O `ork_git_commit` devolve o commit efetivo no sucesso e grava no ledger a falha ao desfazer.
+
 - **Oferta de merge no resumo (RM-063):** o resumo só oferece merge para PR apto e mantém rascunho, CI não verde e CHECK sem aprovação do HEAD atual como bloqueios do condutor, fora das decisões do dono.
 
 - **Verify local e testes de corrida (RM-037):** o verify executa o markdownlint do CI, confere a ponta remota da base nas comparações de documentação e remove a intermitência das provas do bundle e da trava HITL.
