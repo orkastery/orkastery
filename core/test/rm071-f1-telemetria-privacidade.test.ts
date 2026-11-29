@@ -7,7 +7,7 @@ import { mapearResultadoDoFluxo, montarExportLogsServiceRequest, OtlpAnyValue } 
 import { comandoTelemetria, janelaDaUltimaSemanaEncerrada } from '../src/telemetria-cli';
 import { exportarRegistros } from '../src/telemetria-exportador';
 import { CONTRATO_SDLC_ANALYTICS as C } from '../src/telemetria-maturidade-registro';
-import { FUSO_DE_BRASILIA } from '../src/horario';
+import { definirFusoDoDono, FUSO_DE_BRASILIA } from '../src/horario';
 import { EventoLedger } from '../src/types';
 
 const contexto = {
@@ -101,7 +101,10 @@ test('RM-071 F1: o contrato mantém atributos de resultado e separa atributos de
     (Object.values(C.atributosResultado) as readonly string[]).includes(atributo)), false);
 });
 
-test('RM-071 F1: dois envios na mesma semana usam a última semana encerrada e preservam UID e valores', async () => {
+test('RM-071 F1: dois envios na mesma semana usam a última semana encerrada e preservam UID e valores', async (t) => {
+  // GO-FIX do CI: o envio lê o fuso por fusoDoDono(); sem o fuso fixo aqui, o teste herdava o fuso da máquina.
+  definirFusoDoDono(FUSO_DE_BRASILIA);
+  t.after(() => definirFusoDoDono(undefined));
   const agoras = [Date.parse('2026-11-24T15:00:00.000Z'), Date.parse('2026-11-27T15:00:00.000Z')];
   const janela = janelaDaUltimaSemanaEncerrada(agoras[0], FUSO_DE_BRASILIA);
   assert.deepEqual(janela,
