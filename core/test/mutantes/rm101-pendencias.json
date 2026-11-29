@@ -73,6 +73,60 @@
       "para": "return criado;",
       "teste": "rm101-pendencias",
       "nome": "^P4:"
+    },
+    {
+      "id": "P6-sem-rodada",
+      "descricao": "o worker chama o preparo sem a opção mcp",
+      "modulo": "mcp-ci",
+      "de": "mcp: { expectedHead: p.expectedHead, vinculo }, aoAvisar: (linha) => avisos.push(linha), aoInformar: (linha) => avisos.push(linha),",
+      "para": "aoAvisar: (linha) => avisos.push(linha), aoInformar: (linha) => avisos.push(linha),",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: recusa"
+    },
+    {
+      "id": "P6-link",
+      "descricao": "a conferência do caminho do bundle sempre aceita",
+      "modulo": "ci",
+      "de": "function conferirCaminhoDoBundle(destino, nome) {",
+      "para": "function conferirCaminhoDoBundle(destino, nome) { return;",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: escrita"
+    },
+    {
+      "id": "P6-concessao",
+      "descricao": "a lista do perfil worktree deixa de conceder ork_ci_prepare",
+      "modulo": "adapters/claude-bg",
+      "de": "'mcp__orkastery__ork_request_conduction', 'mcp__orkastery__ork_git_commit', 'mcp__orkastery__ork_ci_prepare', 'mcp__orkastery__ork_verify',",
+      "para": "'mcp__orkastery__ork_request_conduction', 'mcp__orkastery__ork_git_commit', 'mcp__orkastery__ork_verify',",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: perfil worktree"
+    },
+    {
+      "id": "P6-codex",
+      "descricao": "a lista do filho codex deixa de conceder ork_ci_prepare",
+      "modulo": "mcp-install",
+      "de": "'ork_git_commit', 'ork_ci_prepare', 'ork_verify', 'ork_verify_status', 'ork_ship'];",
+      "para": "'ork_git_commit', 'ork_verify', 'ork_verify_status', 'ork_ship'];",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: perfil worktree"
+    },
+    {
+      "id": "P6-fecho",
+      "descricao": "o fecho do GO em pt-BR volta a citar só o ork ci prepare",
+      "modulo": "locale-prompts",
+      "de": "`Com o veredito verde, gere o bundle com \\`ork_ci_prepare\\` e o \\`source.head\\` do \\`ork_git_status\\`; sem a ferramenta, rode \\`ork ci prepare ${t}\\`. Faça o commit atômico final \\`ci(${t}): bundle ...\\` e siga para CHECK e SHIP conforme os gates.`,",
+      "para": "`Com o veredito verde, gere o bundle com \\`ork ci prepare ${t}\\`, faça o commit atômico final \\`ci(${t}): bundle ...\\` e siga para CHECK e SHIP conforme os gates.`,",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: fecho"
+    },
+    {
+      "id": "P6-registro",
+      "descricao": "o registro do ork_ci_prepare não acontece",
+      "modulo": "mcp-server",
+      "de": "registrarTool('ork_ci_prepare',",
+      "para": "false && registrarTool('ork_ci_prepare',",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: equivalencia"
     }
   ]
 }
