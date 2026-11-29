@@ -261,13 +261,33 @@ test('RM079 retirada: transporte MCP aplica a guarda e devolve o pedido tipado',
       claimId: claim.id, motivoTipo: 'erro', motivo: 'a regra precisa de decisao do dono',
       autor: { tipo: 'sessao', id: 'dispatch-mcp' },
     });
-    assert.equal(resultado.estado, 'pendente-do-dono');
-    if (!('pedidoId' in resultado)) assert.fail('a retirada pendente precisa devolver o pedido tipado');
-    assert.match(resultado.pedidoId, /^[a-f0-9-]{36}$/);
-    assert.equal('verificar' in resultado.claim, false);
-    assert.equal(resultado.claim.verificarSha256, impressaoDosComandos(claim.verificar));
+    // Acréscimo de 29/11/2026: a recusa sem substituta volta como o objeto da recusa, com o pedido tipado.
+    if (!('ok' in resultado)) assert.fail('a retirada sem substituta precisa voltar como recusa');
+    assert.equal(resultado.ok, false);
+    assert.equal(resultado.motivo, 'claims.retirada-sem-substituta');
+    assert.match(String(resultado.pedidoId), /^[a-f0-9-]{36}$/);
+    assert.equal(resultado.verificarSha256, impressaoDosComandos(claim.verificar));
+    assert.equal('verificar' in resultado, false);
     assert.doesNotMatch(JSON.stringify(resultado), new RegExp(generica));
     assert.doesNotMatch(JSON.stringify(resultado), /segredo@/);
     assert.notEqual(lerClaims(p.dir, thread.id).find((c) => c.id === claim.id)?.estado, 'retirada');
+
+    // A retirada aceita segue com a projecao da claim, sem a lista verificar.
+    const nova = adicionarClaim(p.dir, thread.id, { arquivo: 'README.md', alegacao: 'regra nova',
+      verificar: ['node --version'], semProvaLocal: true });
+    registrar(dirThread(p.dir, thread.id), thread.id, TIPOS_DE_EVENTO.verificacao, {
+      commit: commitReal(p.dir), claims: [{ id: nova.id, verificarSha256: impressaoDosComandos(nova.verificar), verificado: true }],
+      motivos: [], veredito: 'verdade sustentada',
+    });
+    const aceita = retirarClaimMcp(p.dir, thread.id, {
+      claimId: claim.id, motivoTipo: 'substituicao', substituidaPor: nova.id, motivo: 'a regra nova substitui a antiga',
+      autor: { tipo: 'sessao', id: 'dispatch-mcp' },
+    });
+    if ('ok' in aceita) assert.fail('a retirada com substituta verde precisa ser aceita');
+    assert.equal(aceita.estado, 'retirada');
+    assert.equal('verificar' in aceita.claim, false);
+    assert.equal(aceita.claim.verificarSha256, impressaoDosComandos(claim.verificar));
+    assert.doesNotMatch(JSON.stringify(aceita), new RegExp(generica));
+    assert.doesNotMatch(JSON.stringify(aceita), /segredo@/);
   } finally { p.limpar(); }
 });
