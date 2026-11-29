@@ -299,6 +299,293 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/test/rm037-verify-local.test.ts",
+      "alegacao": "Sem supressão dependente do compilador, o teste passa no tsc e no tsgo e cobre falso positivo, falso negativo, docs e saída de indisponibilidade remota.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/rm037-verify-local.test.js",
+        "node core/node_modules/@typescript/native-preview/bin/tsgo -p core/tsconfig.tsgo.test.json --noEmit --incremental false --pretty false"
+      ],
+      "criadoEm": "2026-11-29T09:06:40.294Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/src/changelog-check.ts",
+      "alegacao": "A base atual recusa a local atrasada, prefere a descendente local conhecida e redige credenciais da linha de erro do fetch.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/rm037-verify-local.test.js"
+      ],
+      "criadoEm": "2026-11-29T09:06:40.396Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/src/docs.ts",
+      "alegacao": "A verificação de docs usa a ponta remota no caso bom e no falso negativo, com a indisponibilidade pelo catálogo de locale.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/rm037-verify-local.test.js"
+      ],
+      "criadoEm": "2026-11-29T09:06:40.487Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/src/locale-docs.ts",
+      "alegacao": "A mensagem e a correção de base remota indisponível têm versões coerentes em pt-BR e inglês.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/rm037-verify-local.test.js"
+      ],
+      "criadoEm": "2026-11-29T09:06:40.707Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "O verify mapeia a causa changelog.base-remota-indisponivel para o mesmo código de saída 2 do adaptador.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/rm037-verify-local.test.js"
+      ],
+      "criadoEm": "2026-11-29T09:06:40.818Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-git.ts",
+      "alegacao": "O worker pode pausar somente em prova, depois do add e antes da releitura, e só continua após o processo de teste liberar o canal interno.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/rm101-bundle-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T09:13:51.124Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/test/rm101-bundle-mcp.test.ts",
+      "alegacao": "A troca concorrente é concluída antes da releitura por sinal explícito e reprova por comportamento o mutante sem a conferência posterior ao add.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/rm101-bundle-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T09:13:51.176Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/test/rm067-grok-perfis.test.ts",
+      "alegacao": "A prova GP2 trata como ausentes tanto o diretório ledger.jsonl.hitl-lock removido durante a descida quanto o pid removido antes da leitura.",
+      "negativa": false,
+      "verificar": [
+        "node --test-name-pattern=\"GP2 corrida\" core/dist-test/test/rm067-grok-perfis.test.js"
+      ],
+      "criadoEm": "2026-11-29T09:15:41.425Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-037-verify-rapido-e-confiavel.md",
+      "alegacao": "A página cita a trava real e as execuções do CI, delimita a validade do markdownlint e registra S5 como proposta fora deste GO.",
+      "negativa": false,
+      "verificar": [
+        "core/node_modules/.bin/markdownlint-cli2 docs/roadmap/RM-037-verify-rapido-e-confiavel.md"
+      ],
+      "criadoEm": "2026-11-29T09:15:41.515Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-git.ts",
+      "alegacao": "O canal de teste é criado e validado no mesmo TMPDIR fixo imposto ao worker, inclusive quando a rodada usa outro TMPDIR.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/rm101-bundle-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T10:22:52.546Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/test/rm037-verify-local.test.ts",
+      "alegacao": "O comparador integral confirma paridade entre tsc e tsgo após a remoção da diretiva de supressão dependente do compilador.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/tsgo-paridade.cjs --resumo"
+      ],
+      "criadoEm": "2026-11-29T11:01:09.373Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [],
@@ -315,13 +602,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm037verifyc",
-    "head": "8a67a080c0dcacde35ec8620ee7ee37797f76dd6",
-    "verifyRun": "561ea435-4c4b-4c32-8acf-294b362235b5",
-    "claimsSha256": "c8d9c175aecec814561d35926aef47cfa5d6659146e50fb4a3241540f05c1061"
+    "head": "63616aabcf5405bd7fd2029b1512aef04d1cf107",
+    "verifyRun": "64fa2259-38ed-479d-b59f-7183bc66284e",
+    "claimsSha256": "d1726684310373e72238b806c5baf0f3aec29c97040e65694e396bc31283770e"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "8a67a080c0dcacde35ec8620ee7ee37797f76dd6",
-    "sha256": "a3abb1f4694bfd39bdf4468e6650c5d6fa82a22a9f9f96446c74677f3153225f"
+    "head": "63616aabcf5405bd7fd2029b1512aef04d1cf107",
+    "sha256": "86a6a93c3907dbb4a7fb707856050cd2a0736f8906ad11066ef973c7256497eb"
   }
 }
