@@ -161,32 +161,6 @@
       ]
     },
     {
-      "id": "C7",
-      "thread": "ork-rm063resumo",
-      "fase": "GO",
-      "arquivo": "core/src/conducao-batida.ts",
-      "alegacao": "CHECK só libera merge quando o resultado oficial PASSOU referencia o HEAD atual do PR. Mutante que derruba: aceitar o CHECK aprovado de outro HEAD.",
-      "negativa": false,
-      "verificar": [
-        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js"
-      ],
-      "criadoEm": "2026-11-29T11:39:11.720Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
       "id": "C8",
       "thread": "ork-rm063resumo",
       "fase": "GO",
@@ -422,6 +396,371 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/src/oferta-de-merge.ts",
+      "alegacao": "O CHECK PASSOU liga-se ao SHA revisado do resultado ou ao último verify integral verde anterior pela ordem do ledger; o HEAD atual só preserva a revisão com bundle da própria thread ou merge validado da base, e produto posterior bloqueia a oferta.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T15:50:33.529Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/src/conducao-batida.ts",
+      "alegacao": "CI vermelho ou CHECK diferente de PASSOU são avaliados antes de atualizar a base, ficam como espera do condutor fora da contagem humana e não exibem comando de merge; falha de leitura dos checks permanece estado-desconhecido tipado.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-conducao-batida.test.js"
+      ],
+      "criadoEm": "2026-11-29T15:50:33.598Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/src/parado-no-condutor.ts",
+      "alegacao": "Sem retrato da batida, PR sem checks obrigatórios, sem CHECK oficial ou com CHECK pedindo mudança vira merge-bloqueado e nunca oferta de merge; CHECK PASSOU ligado ao candidato preserva a oferta.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm037-fatia4-parado-no-condutor.test.js"
+      ],
+      "criadoEm": "2026-11-29T15:50:33.673Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/src/bloqueios-resumo-pr.ts",
+      "alegacao": "O retrato da batida é lido pela raiz canônica em linked worktree, e revisão obrigatória, PR instável e branch não publicada preservam a classificação humana anterior.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js core/dist-test/test/rm063-conducao-batida.test.js"
+      ],
+      "criadoEm": "2026-11-29T15:50:33.728Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/test/rm063-resumo-pr.test.ts",
+      "alegacao": "A prova hermética reproduz verify verde antes do CHECK, phase_result PASSOU com verify nulo, bundle posterior, merge da base e produto posterior; a fixture de mudança usa fase_concluida e ok verdadeiros, e o vocabulário tipado tem asserção mutante.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T15:50:33.789Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/rm063-resumo-pr.json",
+      "alegacao": "A fixture CHECK pedindo mudança usa veredito diferente de PASSOU na forma real do observador e continua bloqueando a oferta.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T15:50:33.851Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/test/rm063-conducao-batida.test.ts",
+      "alegacao": "As sondas herméticas provam CI vermelho e CHECK pedindo mudança atrás da base fora da contagem humana, texto sem comando de merge e falha de gh pr checks preservada como lacuna tipada.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-conducao-batida.test.js"
+      ],
+      "criadoEm": "2026-11-29T15:50:33.909Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/test/rm037-fatia4-parado-no-condutor.test.ts",
+      "alegacao": "O caso 3 prova sem retrato PR sem checks, PR sem CHECK e CHECK pedindo mudança como merge-bloqueado, além da contraprova CHECK PASSOU que mantém a oferta.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm037-fatia4-parado-no-condutor.test.js"
+      ],
+      "criadoEm": "2026-11-29T15:50:33.965Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/test/rm037-fatia4-pulse-condutor.test.ts",
+      "alegacao": "A fixture de PR verde do pulse inclui CHECK PASSOU ligado ao head antes de esperar a oferta de merge.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm037-fatia4-pulse-condutor.test.js"
+      ],
+      "criadoEm": "2026-11-29T15:50:34.044Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/test/rm037-fatia5-forja-sem-leitura.test.ts",
+      "alegacao": "A fixture do GitHub Enterprise inclui CHECK PASSOU ligado ao head antes de esperar a oferta de merge.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm037-fatia5-forja-sem-leitura.test.js"
+      ],
+      "criadoEm": "2026-11-29T15:50:34.106Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/src/oferta-de-merge.ts",
+      "alegacao": "Sem verify no resultado, o CHECK usa somente o último verify integral verde anterior ao despacho da própria sessão; apenas CHECK posterior a GO ou GO-FIX libera a oferta, sem GOAL ou PLAN no meio.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T16:52:00.283Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/test/rm063-resumo-pr.test.ts",
+      "alegacao": "As provas herméticas bloqueiam o incidente do CHECK de PLAN, o verify iniciado durante o CHECK, o verify parcial, a resolução de conflito em produto e a segunda ponta fora da base; cada caso contém a asserção que derruba seu mutante.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T16:52:00.508Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/src/oferta-de-merge.ts",
+      "alegacao": "PR em conflito sem checks informa que o CI obrigatório não rodou e não afirma que a base dispensa check.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-conducao-batida.test.js"
+      ],
+      "criadoEm": "2026-11-29T16:54:14.938Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-063-fabrica-que-nao-para.md",
+      "alegacao": "A RM-063 explica que threads Fast não gravam CHECK oficial, mostra o bloqueio esperado no resumo e aponta a RM-077 como caminho oficial.",
+      "negativa": false,
+      "verificar": [
+        "core/node_modules/.bin/markdownlint-cli2 docs/roadmap/RM-063-fabrica-que-nao-para.md",
+        "node core/dist/index.js docs verificar --pr"
+      ],
+      "criadoEm": "2026-11-29T16:54:59.598Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [],
@@ -438,13 +777,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm063resumo",
-    "head": "8e8f90db26526c7c610eacdfdc67a3a0046940e2",
-    "verifyRun": "68ee4f1e-81a2-4dfc-af32-31b92266b53b",
-    "claimsSha256": "8e4c24b3db1dbf25854ffd44778ed98fe8998a07a1c54cc0d5513d0926baaa02"
+    "head": "4368c18bbae0b8cdaf688cf507d3323ac00e3fdc",
+    "verifyRun": "eb803a58-5733-43ce-a488-20e8fbbb515f",
+    "claimsSha256": "1a70832ea0219747aea93af798825ca09a792d057dce5e096d2a41422ebf3317"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "8e8f90db26526c7c610eacdfdc67a3a0046940e2",
-    "sha256": "e203fb9c253fffe4d2cd0c667ec82e15abcef14246be0acc7c8a49d6dc396323"
+    "head": "4368c18bbae0b8cdaf688cf507d3323ac00e3fdc",
+    "sha256": "5d77ecce5f6e0ab5022233d4eaa79e56d8ca369d02a981f491f550a3b1c77ba4"
   }
 }
