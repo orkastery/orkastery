@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.14",
-  "publicadoEm": "2026-11-29T22:45:03.968Z",
+  "publicadoEm": "2026-11-29T22:49:43.773Z",
   "threads": [
     {
       "id": "ork-rm037fusoaut",
@@ -45,9 +45,9 @@
       "modelo": "opus",
       "esforco": "max",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-11-29T22:49:37.893Z",
+        "motivo": "sessão 6ea14be7 encerrada (done)"
       }
     },
     {
@@ -76,22 +76,22 @@
       "id": "ork-rm101pendaut",
       "nome": "rm101pendaut",
       "modo": "#Auto",
-      "fase": "CHECK",
+      "fase": "GO",
       "status": "aberta",
       "roadmap": "RM-101",
       "branch": "ork/ork-rm101pendaut-full",
-      "atualizadaEm": "2026-11-29T21:53:42.093Z",
+      "atualizadaEm": "2026-11-29T22:49:43.317Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": "claude-bg",
-      "modelo": "opus",
-      "esforco": "max",
+      "runtime": "codex",
+      "modelo": "gpt-5.6-sol",
+      "esforco": "xhigh",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-11-29T22:32:43.286Z",
-        "motivo": "sessão 35ef8c48 encerrada (done)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
