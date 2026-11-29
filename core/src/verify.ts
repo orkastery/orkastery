@@ -67,7 +67,8 @@ import type { MotivoDoChangelog } from './changelog-check';
 import { anexarRelatorioJUnit, caminhoJUnitDoComando, marcacaoDeRelogioDoComando, prepararRelatorioJUnit,
   RelatorioJUnitPreparado } from './junit';
 import { planejarSelecaoNativa } from './check-selecao';
-import { chaveDoReciboDeProva } from './recibo-prova';
+import { chaveDoReciboDeProva, impressaoDosComandos } from './recibo-prova';
+export { impressaoDosComandos } from './recibo-prova';
 import { ENV_TMPDIR_DA_RODADA, selecionarTemporario } from './temporario-das-lanes';
 import { ambienteFuncionalDosTestes, ENV_PATH_FUNCIONAL_DA_RODADA,
   transporteDoAmbienteFuncional } from './ambiente-funcional';
@@ -76,18 +77,6 @@ import { type Category } from './security-scan/types';
 
 /** Teto de tempo de um comando de verificacao (build e suite completa cabem). */
 export const TIMEOUT_VERIFY_MS = 10 * 60 * 1000;
-
-/**
- * RM-079 GO-FIX 2: identidade estável da lista `verificar` sem persistir o texto.
- * A ordem faz parte da prova; o prefixo permite trocar a forma canônica sem
- * confundir recibos produzidos por versões diferentes.
- */
-export function impressaoDosComandos(verificar: readonly string[]): string {
-  return createHash('sha256')
-    .update('ork.verify-command-list/v1\0')
-    .update(JSON.stringify(verificar))
-    .digest('hex');
-}
 
 /** RM-079 GO-FIX 4: identidade do comando executável, separada da sua projeção pública. */
 export function impressaoDoComando(comando: string): string {

@@ -26,6 +26,18 @@ export interface ChaveDoReciboDeProva {
 
 const sha256 = (valor: string | Buffer): string => createHash('sha256').update(valor).digest('hex');
 
+/**
+ * RM-079 GO-FIX 2: identidade estavel da lista `verificar` sem persistir o texto.
+ * A ordem faz parte da prova; o prefixo permite trocar a forma canonica sem
+ * confundir recibos produzidos por versoes diferentes.
+ */
+export function impressaoDosComandos(verificar: readonly string[]): string {
+  return createHash('sha256')
+    .update('ork.verify-command-list/v1\0')
+    .update(JSON.stringify(verificar))
+    .digest('hex');
+}
+
 /** Forma canonica das claims: id ordenado e ordem declarada dos comandos preservada. */
 export function materialDasClaims(claims: readonly Claim[]): {
   claims: Array<{ id: string; verificar: string[] }>;
@@ -39,6 +51,11 @@ export function materialDasClaims(claims: readonly Claim[]): {
   };
 }
 
+/** Hash dos ids e comandos das claims ativas, na forma canonica do recibo. */
+export function claimsSha256DasAtivas(claims: readonly Claim[]): string {
+  return sha256(JSON.stringify(materialDasClaims(claims).claims));
+}
+
 /** A chave atual. Plano ausente fica explicito e nunca compara como recibo valido. */
 export function chaveDoReciboDeProva(raiz: string, threadId: string, head: string): ChaveDoReciboDeProva {
   const dir = dirThread(raiz, threadId);
@@ -49,7 +66,7 @@ export function chaveDoReciboDeProva(raiz: string, threadId: string, head: strin
   const base = {
     contrato: CONTRATO_DO_RECIBO_DE_PROVA,
     head,
-    claimsSha256: sha256(JSON.stringify(material.claims)),
+    claimsSha256: claimsSha256DasAtivas(claims),
     planoSha256,
     dependenciasExternas: material.dependenciasExternas,
   };
