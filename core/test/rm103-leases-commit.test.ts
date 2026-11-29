@@ -1,12 +1,16 @@
 /** RM-103: leases de caminho compatíveis com o commit da própria thread. */
 import { strict as assert } from 'node:assert';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { projetoTemporario, isolarConfiguracaoGlobalDoGit } from './apoio';
+import * as claimsDoNucleo from '../src/claims';
 import { adicionarClaim } from '../src/claims';
 import { prepararBundleCi } from '../src/ci';
-import { executarCommitMcpNoProcesso, situacaoDoLeaseNoCommit, type PedidoCommitMcp } from '../src/mcp-git';
+import {
+  executarCommitMcpNoProcesso, PRAZO_DO_LEASE_DO_COMMIT_MS, situacaoDoLeaseNoCommit,
+  type PedidoCommitMcp, type ResultadoCommitMcp,
+} from '../src/mcp-git';
 import type { ManifestoCarregado } from '../src/manifest';
 import { chaveDoReciboDeProva } from '../src/recibo-prova';
 import { adquirirRegiao, lerLease, regravarLease } from '../src/leases';
@@ -20,6 +24,9 @@ isolarConfiguracaoGlobalDoGit('rm103-leases-commit');
 const AGORA = '2020-01-01T12:00:00.000Z';
 const ANTES = '2020-01-01T11:59:59.999Z';
 const DEPOIS = '2020-01-01T12:00:00.001Z';
+/** O fim da janela do lease temporário do commit tomado em AGORA, e o instante anterior a ele. */
+const COBRE = new Date(Date.parse(AGORA) + PRAZO_DO_LEASE_DO_COMMIT_MS).toISOString();
+const CURTA = new Date(Date.parse(AGORA) + PRAZO_DO_LEASE_DO_COMMIT_MS - 1).toISOString();
 const ARQUIVO = 'docs/rm103-fixture.md';
 
 interface Fixture {
@@ -66,10 +73,56 @@ function leaseDe(thread: string, expiraEm: string): Lease {
   return { nome: `path:${ARQUIVO}`, thread, motivo: 'reserva anterior', pid: 1, adquiridoEm: ANTES, expiraEm };
 }
 
+interface OutraThread { id: string; wt: string; head: string; pedido: PedidoCommitMcp }
+
+/** Outra thread aberta, com worktree própria e o mesmo caminho pronto para commit. */
+function outraThreadQueCommita(f: Fixture): OutraThread {
+  const thread = novaThread(f.carregado, { nome: 'outra thread que commita', modo: 'auto', criarWorktree: true }).thread;
+  gravarThread(f.raiz, thread);
+  const wt = thread.worktree!;
+  fs.mkdirSync(path.join(wt, 'docs'), { recursive: true });
+  fs.writeFileSync(path.join(wt, ARQUIVO), 'conteudo da outra thread\n');
+  adicionarClaim(f.raiz, thread.id, { arquivo: ARQUIVO, alegacao: 'fixture RM-103', fase: 'GO', verificar: ['true'] });
+  const head = exec('/usr/bin/git', ['rev-parse', 'HEAD'], wt).stdout.trim();
+  return { id: thread.id, wt, head,
+    pedido: { threadId: thread.id, expectedHead: head, paths: [ARQUIVO], mensagem: 'fixture RM-103 da outra thread' } };
+}
+
+function headDe(wt: string): string {
+  return exec('/usr/bin/git', ['rev-parse', 'HEAD'], wt).stdout.trim();
+}
+
+/**
+ * B1 do CHECK: intercala o commit da outra thread dentro do commit da dona, sem relógio real nem espera.
+ * A segunda conferência de claims da dona roda depois do laço de leases e antes do `git add`, o trecho em
+ * que a escrita precisa estar coberta; a outra thread commita ali com o próprio instante de referência.
+ */
+function commitsIntercalados(t: TestContext, f: Fixture, outra: OutraThread, instanteDaOutra: string):
+  { dona: ResultadoCommitMcp; outra: ResultadoCommitMcp | null } {
+  const original = claimsDoNucleo.lerClaims;
+  let conferenciasDaDona = 0;
+  let daOutra: ResultadoCommitMcp | null = null;
+  t.mock.method(claimsDoNucleo, 'lerClaims', (raiz: string, threadId: string) => {
+    if (threadId === f.id && ++conferenciasDaDona === 2) {
+      daOutra = executarCommitMcpNoProcesso(f.raiz, outra.pedido, undefined, new Date(instanteDaOutra));
+    }
+    return original(raiz, threadId);
+  });
+  const dona = executarCommitMcpNoProcesso(f.raiz, f.pedido, undefined, new Date(AGORA));
+  return { dona, outra: daOutra };
+}
+
 test('lease path vale até o instante anterior ao prazo e vence no próprio prazo', () => {
   const lease = leaseDe('ork-outra', AGORA);
   assert.equal(situacaoDoLeaseNoCommit(lease, lease.nome, 'ork-atual', new Date(ANTES)), 'ocupado');
   assert.equal(situacaoDoLeaseNoCommit(lease, lease.nome, 'ork-atual', new Date(AGORA)), 'vencido');
+});
+
+test('posse própria só substitui o lease temporário quando cobre o prazo do commit', () => {
+  const referencia = new Date(AGORA);
+  assert.equal(situacaoDoLeaseNoCommit(leaseDe('ork-atual', COBRE), `path:${ARQUIVO}`, 'ork-atual', referencia), 'proprio');
+  assert.equal(situacaoDoLeaseNoCommit(leaseDe('ork-atual', CURTA), `path:${ARQUIVO}`, 'ork-atual', referencia), 'proprio-curto');
+  assert.equal(situacaoDoLeaseNoCommit(leaseDe('ork-outra', CURTA), `path:${ARQUIVO}`, 'ork-atual', referencia), 'ocupado');
 });
 
 test('lease path vencido não barra a aquisição temporária do commit', () => comFixture((f) => {
@@ -81,8 +134,8 @@ test('lease path vencido não barra a aquisição temporária do commit', () => 
   assert.equal(lerLease(f.raiz, `path:${ARQUIVO}`), null);
 }));
 
-test('lease path ativo da própria thread permite o commit e permanece com a dona', () => comFixture((f) => {
-  const antes = f.lease(`path:${ARQUIVO}`, f.id, DEPOIS);
+test('lease path ativo da própria thread que cobre o prazo permite o commit e permanece com a dona', () => comFixture((f) => {
+  const antes = f.lease(`path:${ARQUIVO}`, f.id, COBRE);
   const r = executarCommitMcpNoProcesso(f.raiz, f.pedido, undefined, new Date(AGORA));
   assert.equal(r.ok, true, r.erro ?? '');
   assert.deepEqual(lerLease(f.raiz, `path:${ARQUIVO}`), antes);
@@ -99,6 +152,40 @@ test('lease path ativo de outra thread recusa o commit com causa tipada', () => 
   assert.equal(f.git(['rev-parse', 'HEAD']).trim(), f.head);
 }));
 
+test('corrida: sem posse prévia, o lease temporário da dona recusa a outra thread dentro do commit', (t) => comFixture((f) => {
+  const outra = outraThreadQueCommita(f);
+  const r = commitsIntercalados(t, f, outra, CURTA);
+  assert.equal(r.dona.ok, true, r.dona.erro ?? '');
+  assert.equal(r.outra?.erro, 'mcp.git.lease.busy');
+  assert.equal(headDe(outra.wt), outra.head);
+  assert.equal(lerLease(f.raiz, `path:${ARQUIVO}`), null);
+}));
+
+test('corrida: posse própria que cobre o prazo do commit recusa a outra thread e fica com a dona', (t) => comFixture((f) => {
+  const outra = outraThreadQueCommita(f);
+  const posse = f.lease(`path:${ARQUIVO}`, f.id, COBRE);
+  const r = commitsIntercalados(t, f, outra, CURTA);
+  assert.equal(r.dona.ok, true, r.dona.erro ?? '');
+  assert.equal(r.outra?.erro, 'mcp.git.lease.busy');
+  assert.equal(headDe(outra.wt), outra.head);
+  assert.deepEqual(lerLease(f.raiz, `path:${ARQUIVO}`), posse);
+}));
+
+test('corrida: posse própria que vence antes do prazo do commit recusa a dona e a outra thread não commita junto', (t) => comFixture((f) => {
+  const outra = outraThreadQueCommita(f);
+  const posse = f.lease(`path:${ARQUIVO}`, f.id, CURTA);
+  const r = commitsIntercalados(t, f, outra, COBRE);
+  assert.equal(r.outra, null, 'a outra thread não commita o mesmo caminho dentro do commit da dona');
+  assert.equal(r.dona.ok, false);
+  assert.match(String(r.dona.erro),
+    /^mcp\.git\.lease\.busy: o lease path:docs\/rm103-fixture\.md desta thread vence antes do prazo do commit/);
+  assert.equal(f.git(['rev-parse', 'HEAD']).trim(), f.head);
+  assert.deepEqual(lerLease(f.raiz, `path:${ARQUIVO}`), posse);
+  // Fora do commit da dona e depois do prazo da posse, a outra thread retoma o vencido e commita sozinha.
+  const depois = executarCommitMcpNoProcesso(f.raiz, outra.pedido, undefined, new Date(COBRE));
+  assert.equal(depois.ok, true, depois.erro ?? '');
+}));
+
 test('bundle de CI usa a mesma compatibilidade com lease path da própria thread', () => comFixture((f) => {
   fs.unlinkSync(path.join(f.wt, ARQUIVO));
   const rodada = registrar(dirThread(f.raiz, f.id), f.id, TIPOS_DE_EVENTO.verificacao, {
@@ -110,7 +197,7 @@ test('bundle de CI usa a mesma compatibilidade com lease path da própria thread
   });
   const bundleAbsoluto = prepararBundleCi(f.carregado, f.id);
   const bundle = path.relative(f.wt, bundleAbsoluto).replaceAll(path.sep, '/');
-  const antes = f.lease(`path:${bundle}`, f.id, DEPOIS);
+  const antes = f.lease(`path:${bundle}`, f.id, COBRE);
   const r = executarCommitMcpNoProcesso(f.raiz, {
     threadId: f.id, expectedHead: f.head, paths: [bundle], mensagem: 'fixture bundle RM-103',
   }, undefined, new Date(AGORA));
