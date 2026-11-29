@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.14",
-  "publicadoEm": "2026-11-29T18:57:23.032Z",
+  "publicadoEm": "2026-11-29T18:58:08.253Z",
   "threads": [
     {
       "id": "ork-rm083estado",
@@ -29,6 +29,28 @@
       }
     },
     {
+      "id": "ork-rm101pendenc",
+      "nome": "rm101pendenc",
+      "modo": "#Fast",
+      "fase": "GO",
+      "status": "aberta",
+      "roadmap": "RM-101",
+      "branch": "ork/ork-rm101pendenc-go",
+      "atualizadaEm": "2026-11-29T18:58:00.591Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-11-29T18:58:04.536Z",
+        "motivo": "nenhuma sessão despachada na fase GO"
+      }
+    },
+    {
       "id": "ork-versao0615",
       "nome": "versao0615",
       "modo": "#Fast",
@@ -46,7 +68,7 @@
       "esforco": null,
       "sessao": {
         "viva": false,
-        "desdeEm": "2026-11-29T18:57:22.597Z",
+        "desdeEm": "2026-11-29T18:57:43.396Z",
         "motivo": "nenhuma sessão despachada na fase GO"
       }
     }
