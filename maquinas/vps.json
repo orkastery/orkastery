@@ -4,26 +4,8 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.14",
-  "publicadoEm": "2026-11-29T18:57:13.611Z",
+  "publicadoEm": "2026-11-29T18:57:23.032Z",
   "threads": [
-    {
-      "id": "ork-rm063resumo",
-      "nome": "rm063resumo",
-      "modo": "#Fast",
-      "fase": "GO",
-      "status": "aberta",
-      "roadmap": "RM-063",
-      "branch": "ork/ork-rm063resumo-go",
-      "atualizadaEm": "2026-11-29T18:35:28.375Z",
-      "entregue": "ae07465",
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "xhigh",
-      "sessao": null
-    },
     {
       "id": "ork-rm083estado",
       "nome": "rm083estado",
@@ -44,6 +26,28 @@
         "viva": false,
         "desdeEm": "2026-11-29T10:40:08.432Z",
         "motivo": "sessão 01a226d0 encerrada (completed)"
+      }
+    },
+    {
+      "id": "ork-versao0615",
+      "nome": "versao0615",
+      "modo": "#Fast",
+      "fase": "GO",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-versao0615-go",
+      "atualizadaEm": "2026-11-29T18:57:20.643Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-11-29T18:57:22.597Z",
+        "motivo": "nenhuma sessão despachada na fase GO"
       }
     }
   ]
