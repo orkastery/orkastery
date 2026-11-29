@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.14",
-  "publicadoEm": "2026-11-29T19:06:07.890Z",
+  "publicadoEm": "2026-11-29T19:06:17.293Z",
   "threads": [
     {
       "id": "ork-rm037fusoaut",
@@ -25,6 +25,28 @@
       "sessao": {
         "viva": false,
         "desdeEm": "2026-11-29T19:06:04.759Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
+      }
+    },
+    {
+      "id": "ork-rm079retiaut",
+      "nome": "rm079retiaut",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": "RM-079",
+      "branch": "ork/ork-rm079retiaut-full",
+      "atualizadaEm": "2026-11-29T19:06:12.196Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-11-29T19:06:14.293Z",
         "motivo": "nenhuma sessão despachada na fase GOAL"
       }
     },
