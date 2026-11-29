@@ -1,0 +1,439 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm037fusoaut",
+  "branch": "ork/ork-rm037fusoaut-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-rm037fusoaut",
+      "fase": "GOAL",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "Com o processo que chama o verify em America/Sao_Paulo, um teste que depende do fuso do processo, e que passa rodado direto em America/Sao_Paulo e reprova rodado direto em UTC, como no CI, reprova também no verify local: no `verify.test` do Classic, na lane do Agile que passa pelo `core/scripts/test-lanes.cjs` até o `node --test`, numa claim da rodada e na baseline. O `executar` do verify entrega `TZ=UTC` ao comando. O processo do `ork` segue no fuso de quem chamou: `process.env.TZ` e o fuso que o `Intl` resolve nele são os mesmos antes e depois da rodada. Morrem os mutantes `FUSO-DA-MAQUINA`, em que o comando herda o fuso de quem chama, e `FUSO-DO-PROCESSO`, em que o fuso do CI é fixado no próprio processo do `ork`.",
+      "negativa": false,
+      "verificar": [
+        "node --test core/dist-test/test/rm037-fuso-do-ci.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm037-fuso-do-ci.json FUSO-DA-MAQUINA",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm037-fuso-do-ci.json FUSO-DO-PROCESSO"
+      ],
+      "criadoEm": "2026-11-29T19:37:01.893Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-rm037fusoaut",
+      "fase": "GOAL",
+      "arquivo": "core/src/verify-sandbox.ts",
+      "alegacao": "O executor confinado (`criarExecutorSandbox`), que roda o `ork claims conferir` e o verify do SHIP pelo MCP, entrega `TZ=UTC` no ambiente fechado do comando qualquer que seja o fuso de quem chama, o comando lançado com esse ambiente vê UTC, e nenhuma outra variável de quem chama entra no ambiente fechado. Morre o mutante `FUSO-DO-CONFINADO`, em que o ambiente fechado sai sem o fuso do CI.",
+      "negativa": true,
+      "verificar": [
+        "node --test core/dist-test/test/rm037-fuso-do-ci-confinado.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm037-fuso-do-ci.json FUSO-DO-CONFINADO"
+      ],
+      "criadoEm": "2026-11-29T19:37:08.535Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-rm037fusoaut",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-037-verify-rapido-e-confiavel.md",
+      "alegacao": "A página da RM-037 traz o acréscimo de 29/11/2026: a evidência do teste dos dois envios, o fuso do CI no verify local, como reproduzir o CI (`TZ=UTC npm --prefix core run test:ci`) e como testar no fuso do dono (`TZ=America/Sao_Paulo node --test core/dist-test/test/<arquivo>.test.js`), com `sdlc.thread` desta thread. A FEAT-004 traz a regra BR-004-11 com `TZ=UTC`. O CHANGELOG traz a entrada `**Fuso do CI no verify local (RM-037):**` em `## Não publicado`, `### Corrigido`. O markdownlint passa na página, no índice, na FEAT-004 e no CHANGELOG, e o `docs verificar --pr --json` não acusa erro nem achado da RM-037, do índice ou do CHANGELOG.",
+      "negativa": false,
+      "verificar": [
+        "grep -F 'dois envios na mesma semana' docs/roadmap/RM-037-verify-rapido-e-confiavel.md",
+        "grep -F 'TZ=UTC npm --prefix core run test:ci' docs/roadmap/RM-037-verify-rapido-e-confiavel.md",
+        "grep -F 'TZ=America/Sao_Paulo node --test core/dist-test/test/' docs/roadmap/RM-037-verify-rapido-e-confiavel.md",
+        "grep -F 'thread: ork-rm037fusoaut' docs/roadmap/RM-037-verify-rapido-e-confiavel.md",
+        "grep -F '**BR-004-11:**' docs/produto/FEAT-004-claims-e-verify.md | grep -F 'TZ=UTC'",
+        "awk '/^## /{s=$0} /^### /{g=$0} index($0,\"**Fuso do CI no verify local (RM-037):**\"){ok=(s ~ /publicado/ && g==\"### Corrigido\")} END{exit ok?0:1}' CHANGELOG.md",
+        "core/node_modules/.bin/markdownlint-cli2 docs/roadmap/RM-037-verify-rapido-e-confiavel.md docs/roadmap/README.md docs/produto/FEAT-004-claims-e-verify.md CHANGELOG.md",
+        "node core/dist/index.js docs verificar --pr --json | node -e 'let s=\"\";process.stdin.on(\"data\",(d)=>{s+=d}).on(\"end\",()=>{const r=JSON.parse(s);const ruim=r.achados.some((a)=>a.gravidade===\"erro\"||a.id===\"RM-037\"||a.regra===\"docs.paridade.indice\"||String(a.regra).startsWith(\"changelog.\"));process.exit(ruim?1:0)})'"
+      ],
+      "criadoEm": "2026-11-29T19:37:15.420Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-rm037fusoaut",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm037-fuso-do-ci.test.ts",
+      "alegacao": "O teste hermético da C1 usa instante fixo e fuso injetado, restaura process.env.TZ e prova o comando direto, o verify.test do Classic, a lane do Agile, a claim e a baseline. Ele mata FUSO-DA-MAQUINA e FUSO-DO-PROCESSO sem depender do relógio nem do fuso do processo que executa a suíte.",
+      "negativa": false,
+      "verificar": [
+        "node --test core/dist-test/test/rm037-fuso-do-ci.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm037-fuso-do-ci.json FUSO-DA-MAQUINA",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm037-fuso-do-ci.json FUSO-DO-PROCESSO"
+      ],
+      "dependenciasExternas": [
+        "relogio"
+      ],
+      "criadoEm": "2026-11-29T20:10:09.600Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-rm037fusoaut",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm037-fuso-do-ci-confinado.test.ts",
+      "alegacao": "O teste hermético da C2 injeta supervisor e fuso America/Sao_Paulo, prova TZ=UTC no ambiente fechado e no comando, prova que nenhuma variável extra de quem chama entra e mata FUSO-DO-CONFINADO sem depender do relógio nem do fuso do processo que executa a suíte.",
+      "negativa": true,
+      "verificar": [
+        "node --test core/dist-test/test/rm037-fuso-do-ci-confinado.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm037-fuso-do-ci.json FUSO-DO-CONFINADO"
+      ],
+      "dependenciasExternas": [
+        "relogio"
+      ],
+      "criadoEm": "2026-11-29T20:10:09.667Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-rm037fusoaut",
+      "fase": "PLAN",
+      "arquivo": "core/test/mutantes/rm037-fuso-do-ci.json",
+      "alegacao": "O catálogo declara FUSO-DA-MAQUINA, FUSO-DO-PROCESSO e FUSO-DO-CONFINADO contra os módulos e testes focados da RM-037, e os três mutantes morrem.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm037-fuso-do-ci.json FUSO-DA-MAQUINA",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm037-fuso-do-ci.json FUSO-DO-PROCESSO",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm037-fuso-do-ci.json FUSO-DO-CONFINADO"
+      ],
+      "criadoEm": "2026-11-29T20:10:09.773Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-rm037fusoaut",
+      "fase": "PLAN",
+      "arquivo": "docs/produto/FEAT-004-claims-e-verify.md",
+      "alegacao": "A FEAT-004 contém BR-004-11 em português e registra TZ=UTC no verify local e no executor confinado, preservando o fuso do dono e o TZ declarado pelo comando. O mutante que remove o marcador ou TZ=UTC derruba o grep, o markdownlint passa e a verificação de documentação não traz achado aplicável.",
+      "negativa": false,
+      "verificar": [
+        "grep -F '**BR-004-11:**' docs/produto/FEAT-004-claims-e-verify.md | grep -F 'TZ=UTC'",
+        "core/node_modules/.bin/markdownlint-cli2 docs/produto/FEAT-004-claims-e-verify.md",
+        "node core/dist/index.js docs verificar --pr --json | node -e 'let s=\"\";process.stdin.on(\"data\",(d)=>{s+=d}).on(\"end\",()=>{const r=JSON.parse(s);const ruim=r.achados.some((a)=>a.gravidade===\"erro\"||a.id===\"RM-037\"||a.regra===\"docs.paridade.indice\"||String(a.regra).startsWith(\"changelog.\"));process.exit(ruim?1:0)})'"
+      ],
+      "dependenciasExternas": [
+        "rede"
+      ],
+      "criadoEm": "2026-11-29T20:10:09.865Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-rm037fusoaut",
+      "fase": "PLAN",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "O CHANGELOG contém **Fuso do CI no verify local (RM-037):** sob ## Não publicado e ### Corrigido. O mutante que remove ou move a entrada derruba o awk, o markdownlint passa e a verificação de documentação não traz achado aplicável.",
+      "negativa": false,
+      "verificar": [
+        "awk '/^## /{s=$0} /^### /{g=$0} index($0,\"**Fuso do CI no verify local (RM-037):**\"){ok=(s ~ /publicado/ && g==\"### Corrigido\")} END{exit ok?0:1}' CHANGELOG.md",
+        "core/node_modules/.bin/markdownlint-cli2 CHANGELOG.md",
+        "node core/dist/index.js docs verificar --pr --json | node -e 'let s=\"\";process.stdin.on(\"data\",(d)=>{s+=d}).on(\"end\",()=>{const r=JSON.parse(s);const ruim=r.achados.some((a)=>a.gravidade===\"erro\"||a.id===\"RM-037\"||a.regra===\"docs.paridade.indice\"||String(a.regra).startsWith(\"changelog.\"));process.exit(ruim?1:0)})'"
+      ],
+      "dependenciasExternas": [
+        "rede"
+      ],
+      "criadoEm": "2026-11-29T20:10:09.942Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-rm037fusoaut",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice do roadmap contém RM-037 e permanece sincronizado com o frontmatter da página. O mutante que remove a linha derruba o grep ou docs.paridade.indice, e o markdownlint passa.",
+      "negativa": false,
+      "verificar": [
+        "grep -F '[RM-037](RM-037-verify-rapido-e-confiavel.md)' docs/roadmap/README.md",
+        "core/node_modules/.bin/markdownlint-cli2 docs/roadmap/README.md",
+        "node core/dist/index.js docs verificar --pr --json | node -e 'let s=\"\";process.stdin.on(\"data\",(d)=>{s+=d}).on(\"end\",()=>{const r=JSON.parse(s);const ruim=r.achados.some((a)=>a.gravidade===\"erro\"||a.id===\"RM-037\"||a.regra===\"docs.paridade.indice\"||String(a.regra).startsWith(\"changelog.\"));process.exit(ruim?1:0)})'"
+      ],
+      "dependenciasExternas": [
+        "rede"
+      ],
+      "criadoEm": "2026-11-29T20:10:10.021Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-rm037fusoaut",
+      "fase": "GO",
+      "arquivo": "core/test/rm037-fuso-do-ci.test.ts",
+      "alegacao": "O teste da C1 não depende do fuso do processo que roda a suíte, porque fixa o fuso de quem chama no próprio processo: com a suíte em America/Sao_Paulo ou em Asia/Tokyo ele passa, e com a suíte em America/Sao_Paulo ele ainda mata o mutante FUSO-DA-MAQUINA, em que o comando herda o fuso de quem chama.",
+      "negativa": false,
+      "verificar": [
+        "TZ=America/Sao_Paulo node --test core/dist-test/test/rm037-fuso-do-ci.test.js",
+        "TZ=Asia/Tokyo node --test core/dist-test/test/rm037-fuso-do-ci.test.js",
+        "TZ=America/Sao_Paulo node core/scripts/mutante.cjs core/test/mutantes/rm037-fuso-do-ci.json FUSO-DA-MAQUINA"
+      ],
+      "criadoEm": "2026-11-29T21:36:49.522Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-rm037fusoaut",
+      "fase": "GO",
+      "arquivo": "core/test/rm037-fuso-do-ci-confinado.test.ts",
+      "alegacao": "O teste da C2 não depende do fuso do processo que roda a suíte, porque simula o sistema e quem chama no mesmo fuso fixo: com a suíte em America/Sao_Paulo ou em Asia/Tokyo ele passa, e com a suíte em America/Sao_Paulo ele ainda mata o mutante FUSO-DO-CONFINADO, em que o ambiente fechado sai sem o fuso do CI.",
+      "negativa": false,
+      "verificar": [
+        "TZ=America/Sao_Paulo node --test core/dist-test/test/rm037-fuso-do-ci-confinado.test.js",
+        "TZ=Asia/Tokyo node --test core/dist-test/test/rm037-fuso-do-ci-confinado.test.js",
+        "TZ=America/Sao_Paulo node core/scripts/mutante.cjs core/test/mutantes/rm037-fuso-do-ci.json FUSO-DO-CONFINADO"
+      ],
+      "criadoEm": "2026-11-29T21:36:52.612Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-rm037fusoaut",
+      "fase": "GO",
+      "arquivo": "core/src/verify-sandbox.ts",
+      "alegacao": "Nenhuma variável de quem chama entra no ambiente fechado do executor confinado além das chaves fixas e do fuso do CI: morre o mutante CONFINADO-ABERTO, que espalha o ambiente de quem chama por baixo das chaves fixas, pela sentinela e pela lista exata de chaves do teste da C2.",
+      "negativa": true,
+      "verificar": [
+        "node --test core/dist-test/test/rm037-fuso-do-ci-confinado.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm037-fuso-do-ci.json CONFINADO-ABERTO"
+      ],
+      "criadoEm": "2026-11-29T21:36:54.964Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-rm037fusoaut",
+      "fase": "GO",
+      "arquivo": "docs/produto/FEAT-004-claims-e-verify.md",
+      "alegacao": "A BR-004-11 da FEAT-004 diz, na própria linha, que o executor confinado também roda no fuso do CI, que o processo do ork segue no fuso do dono e que o comando que declara o próprio TZ roda nele. O mutante que tira um desses trechos da linha derruba o grep.",
+      "negativa": false,
+      "verificar": [
+        "grep -F '**BR-004-11:**' docs/produto/FEAT-004-claims-e-verify.md | grep -F 'executor confinado' | grep -F 'fuso do dono' | grep -F 'declara o próprio'"
+      ],
+      "criadoEm": "2026-11-29T21:36:57.271Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-rm037fusoaut",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-037-verify-rapido-e-confiavel.md",
+      "alegacao": "A página da RM-037 traz o título do acréscimo de 29/11/2026, em verificação, a linha do histórico desta entrega e a frase do efeito em threads abertas (a claim ou o teste que só passa no fuso da máquina passa a reprovar no verify local), que o CHANGELOG repete. O mutante que tira o título, a linha ou a frase derruba o grep correspondente.",
+      "negativa": false,
+      "verificar": [
+        "grep -F '### Acréscimo de 29/11/2026, em verificação' docs/roadmap/RM-037-verify-rapido-e-confiavel.md",
+        "grep -F 'Acréscimo: o verify local roda os comandos de verificação no fuso do CI' docs/roadmap/RM-037-verify-rapido-e-confiavel.md",
+        "grep -F 'passa a reprovar no verify local' docs/roadmap/RM-037-verify-rapido-e-confiavel.md",
+        "grep -F 'passa a reprovar no verify local' CHANGELOG.md"
+      ],
+      "criadoEm": "2026-11-29T21:37:00.311Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-rm037fusoaut",
+    "head": "9bf3dad49d562ea4284c6a0c47b688966f338297",
+    "verifyRun": "8d9b105f-de57-438f-82ca-4638193e2a9c",
+    "claimsSha256": "c63af371fb58da117f3fb118c04e8503c00e2f7c5e284b2231884ff475d7f130"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "9bf3dad49d562ea4284c6a0c47b688966f338297",
+    "sha256": "0eefdd2128f5ee3e4940ba664234e058b177c4f4409d0ffb551974af86e61357"
+  }
+}
