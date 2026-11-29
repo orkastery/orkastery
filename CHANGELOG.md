@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Adicionado
+
+- **Espera por motivo, F1 (RM-071):** `ork roadmap fluxo <RM-NNN> [--json]` mostra a espera do item na semana corrente, de segunda-feira à meia-noite até a consulta, no fuso do dono, por `dono`, `cota`, `vaga pesada`, `CI` e `máquina fora`: total único, segmentos com o motivo primário, cobertura por motivo e lacunas tipadas. A fonte de dono é parcial, `CI` e `máquina fora` saem com cobertura desconhecida, nunca zero, e F2 a F8 aparecem como indisponíveis. O `ork telemetria enviar` leva o resultado da última semana encerrada pelo canal da RM-090, sem agregado no ledger.
+
 ## [0.6.13] - 2026-11-27
 
 A 0.6.13 torna estável a impressão digital de uniões de tipos equivalentes e impede que o security scan estoure com relatório grande (RM-102). Sem claim artificial, o MCP passa a commitar somente o bundle de CI derivado da rodada verde, preso aos bytes conferidos; os demais arquivos seguem exigindo claim (RM-101).
