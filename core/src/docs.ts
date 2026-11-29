@@ -25,7 +25,7 @@ import { lerLedger } from './ledger';
 import { branchValida, shaValido } from './branch-de-estado';
 import { Locale, LOCALE_PADRAO, Mensagens, msg, remontar, textoDoCatalogo } from './locale';
 import { branchRegistradaDaEntrega, mergesDasEntregasNaBase } from './merge-da-entrega';
-import { CHANGELOG, checarChangelog } from './changelog-check';
+import { CHANGELOG, checarChangelog, resolverBaseAtual } from './changelog-check';
 
 export type TipoDoc = 'plataforma' | 'sistema' | 'modulo' | 'feature' | 'roadmap';
 
@@ -275,10 +275,16 @@ export function verificarDocs(raiz: string, opcoes: OpcoesDeVerificacao = {}): {
     }
   }
 
-  const base = opcoes.semGit ? null : resolverBase(raiz, opcoes.baseBranch);
+  const baseAtual = !opcoes.semGit && opcoes.pr ? resolverBaseAtual(raiz, opcoes.baseBranch ?? 'main') : null;
+  const base = opcoes.semGit ? null : baseAtual ? baseAtual.ref : resolverBase(raiz, opcoes.baseBranch);
   if (!opcoes.semGit && !base) {
-    achados.push(aviso('.', undefined, 'docs.git.base',
-      (m) => m.baseAusente(opcoes.baseBranch ?? 'main'), (m) => m.baseAusenteCorrecao));
+    if (opcoes.pr && baseAtual?.motivo === 'base.remota-indisponivel') {
+      achados.push(erro('.', undefined, 'docs.git.base-remota-indisponivel', () => baseAtual.detalhe,
+        () => 'confira o acesso ao remoto e atualize a referência da branch base antes de repetir'));
+    } else {
+      achados.push(aviso('.', undefined, 'docs.git.base',
+        (m) => m.baseAusente(opcoes.baseBranch ?? 'main'), (m) => m.baseAusenteCorrecao));
+    }
   }
   if (opcoes.pr && base) {
     const changelog = checarChangelog(raiz, { base, head: 'HEAD', baseCarimbada: opcoes.baseCarimbada });

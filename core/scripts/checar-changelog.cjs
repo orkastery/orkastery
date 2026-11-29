@@ -32,7 +32,7 @@ function main(argv = process.argv.slice(2)) {
   }
   console.log(`${r.motivo}: ${r.detalhe}`);
   console.log(`correcao: ${r.correcao}`);
-  return r.motivo === 'changelog.base-indisponivel' ? 2 : 1;
+  return r.motivo === 'changelog.base-indisponivel' || r.motivo === 'changelog.base-remota-indisponivel' ? 2 : 1;
 }
 
 module.exports = { ...regra, main };
