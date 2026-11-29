@@ -15,13 +15,19 @@ test('referências públicas descrevem o comando local nos dois idiomas', () => 
   }
 });
 
-test('changelog mantém a F5 em Não publicado e preserva RM-089', () => {
+test('changelog lê a F5 na 0.6.10 e as entregas da RM-089 na 0.6.9', () => {
   const texto = fs.readFileSync(path.join(raiz, 'CHANGELOG.md'), 'utf8');
-  const naoPublicado = texto.slice(texto.indexOf('## Não publicado'), texto.indexOf('## [0.6.8]'));
-  assert.match(naoPublicado, /SDLC Analytics por maestro e por time — F5 \(RM-090\)/);
-  assert.match(naoPublicado, /Inscrição na rede coletiva/);
-  assert.match(naoPublicado, /Reserva coletiva obrigatória — F2 \(RM-089\)/);
-  assert.match(naoPublicado, /sem nota, peso, ranking ou meta/);
+  const inicio0610 = texto.indexOf('## [0.6.10]');
+  const inicio0609 = texto.indexOf('## [0.6.9]', inicio0610);
+  const inicio0608 = texto.indexOf('## [0.6.8]', inicio0609);
+  assert.ok(inicio0610 >= 0 && inicio0609 > inicio0610 && inicio0608 > inicio0609,
+    'o CHANGELOG traz as entradas 0.6.10 e 0.6.9');
+  const publicada0610 = texto.slice(inicio0610, inicio0609);
+  const publicada0609 = texto.slice(inicio0609, inicio0608);
+  assert.match(publicada0610, /SDLC Analytics por maestro e por time — F5 \(RM-090\)/);
+  assert.match(publicada0610, /sem nota, peso, ranking ou meta/);
+  assert.match(publicada0609, /Inscrição na rede coletiva/);
+  assert.match(publicada0609, /Reserva coletiva obrigatória — F2 \(RM-089\)/);
 });
 
 test('publicação não altera roadmap nem incorpora identidade empresarial', () => {
