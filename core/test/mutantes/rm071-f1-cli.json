@@ -55,6 +55,87 @@
       "para": "roadmapFluxoUso: 'uso: ork roadmap fluxo <RM-NNN> [--json]'",
       "teste": "rm071-f1-vinculo-superficie",
       "nome": "^RM-071 F1: ork roadmap fluxo recusa"
+    },
+    {
+      "id": "m-t4-dois-itens",
+      "descricao": "aceita mais de um item no comando",
+      "modulo": "index",
+      "de": "bruto === undefined || args.posicionais.length !== 3",
+      "para": "bruto === undefined || args.posicionais.length < 3",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo recusa"
+    },
+    {
+      "id": "m-t4-opcao-desconhecida",
+      "descricao": "aceita opção que o comando não declara",
+      "modulo": "index",
+      "de": "Object.keys(args.opcoes).some((nome) => nome !== 'json')",
+      "para": "false",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo recusa"
+    },
+    {
+      "id": "m-t4-json-com-valor",
+      "descricao": "aceita --json com valor como texto",
+      "modulo": "index",
+      "de": "(args.opcoes.json !== undefined && !json)",
+      "para": "false",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo recusa"
+    },
+    {
+      "id": "m-t4-recusa-json-em-texto",
+      "descricao": "devolve a recusa do --json em texto, sem o código roadmap.fluxo.uso",
+      "modulo": "index",
+      "de": "console.error(json ? JSON.stringify({ error: 'roadmap.fluxo.uso', message: uso }) : uso);",
+      "para": "console.error(uso);",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo recusa"
+    },
+    {
+      "id": "m-t4-sem-conferir-item",
+      "descricao": "usa o argumento cru, sem a conferência do item da reserva",
+      "modulo": "index",
+      "de": "(0, roadmap_reservas_1.exigirItem)(raiz, bruto)",
+      "para": "bruto",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo (aceita|recusa)"
+    },
+    {
+      "id": "m-t4-sem-filtro-do-item",
+      "descricao": "devolve todos os itens da consulta em vez do item pedido",
+      "modulo": "index",
+      "de": "itens: consulta.itens.filter((resultado) => resultado.item === item)",
+      "para": "itens: consulta.itens",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo aceita"
+    },
+    {
+      "id": "m-t4-texto-sem-filtro",
+      "descricao": "monta o texto da consulta inteira e o JSON do item",
+      "modulo": "index",
+      "de": ": (0, fluxo_do_item_1.representarConsultaDoFluxoTexto)(doItem)",
+      "para": ": (0, fluxo_do_item_1.representarConsultaDoFluxoTexto)(consulta)",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo aceita"
+    },
+    {
+      "id": "m-t4-ajuda-pt-sem-json",
+      "descricao": "tira --json da sintaxe pt-BR de roadmap fluxo na ajuda",
+      "modulo": "locale-ajuda",
+      "de": "  roadmap fluxo <RM-NNN> [--json]           Espera",
+      "para": "  roadmap fluxo <RM-NNN>                  Espera",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: a sintaxe de roadmap fluxo"
+    },
+    {
+      "id": "m-t4-ajuda-en-sem-json",
+      "descricao": "tira --json da sintaxe inglesa de roadmap fluxo na ajuda",
+      "modulo": "locale-ajuda",
+      "de": "  roadmap fluxo <RM-NNN> [--json]           Item wait",
+      "para": "  roadmap fluxo <RM-NNN>                  Item wait",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: a sintaxe de roadmap fluxo"
     }
   ]
 }

@@ -2,16 +2,20 @@ import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import {
+  ConsultaDoFluxo,
   consultarFluxoDosItens,
   janelaDaSemanaCorrente,
   representarConsultaDoFluxoJson,
   representarConsultaDoFluxoTexto,
 } from '../src/fluxo-do-item';
 import { definirFusoDoDono, FUSO_DE_BRASILIA } from '../src/horario';
-import { ativarLocale } from '../src/locale';
+import { ativarLocale, chaveDoLocale, cobreLocale, msg } from '../src/locale';
+import { DadosDaAjuda } from '../src/locale-ajuda';
 import { EventoLedger } from '../src/types';
+import { dirTemporario, projetoTemporario } from './apoio';
+import { cliNoProcesso, SaidaDaCli } from './cli-in-processo';
 
 const AGORA = '2026-11-27T15:00:00.000Z';
 
@@ -132,4 +136,141 @@ test('RM-071 F1: texto e JSON representam o mesmo resultado sem campos operacion
 test('RM-071 F1: a semana corrente pode estar vazia no instante exato de abertura', () => {
   assert.deepEqual(janelaDaSemanaCorrente({ agora: '2026-11-23T03:00:00.000Z', fuso: FUSO_DE_BRASILIA }),
     { inicio: '2026-11-23T03:00:00.000Z', fim: '2026-11-23T03:00:00.000Z' });
+});
+
+// D4 (ratificada pelo dono): `ork roadmap fluxo <item> [--json]`, chamado no processo do teste pelo `main` compilado
+// pelo build:test, sem `core/dist/index.js` como processo filho. O comando le o relogio real; os fatos ficam dentro da
+// semana corrente, entre a segunda-feira a meia-noite e o instante do teste.
+
+const PT = 'pt_BR.UTF-8';
+const EN = 'en_US.UTF-8';
+const USO = 'uso: ork roadmap fluxo <RM-NNN> [--json]';
+const SINTAXE = 'roadmap fluxo <RM-NNN> [--json]';
+const RAIZ = path.resolve(__dirname, '../../..');
+const DADOS: DadosDaAjuda = { versao: '9.9.9', modos: 4, segredos: 'S', tags: '#Classic #Maestro #Auto #Fast' };
+const PROIBIDOS = ['nao-publicar-maquina', 'nao-publicar-diretorio', 'nao-publicar-perfil', 'nao-publicar-conta'];
+
+interface ProjetoDoFluxo { dir: string; casa: string }
+
+/** Um projeto com as paginas RM-071 e RM-072, uma thread de cada item e uma thread sem item, todas com fato na semana. */
+function projetoDoFluxo(t: TestContext): ProjetoDoFluxo {
+  const p = projetoTemporario('rm071-fluxo');
+  const casa = dirTemporario('rm071-fluxo-casa');
+  definirFusoDoDono(FUSO_DE_BRASILIA);
+  t.after(() => { p.limpar(); fs.rmSync(casa, { recursive: true, force: true }); definirFusoDoDono(undefined); ativarLocale(undefined); });
+  fs.mkdirSync(path.join(p.dir, 'docs', 'roadmap'), { recursive: true });
+  for (const pagina of ['RM-071-fluxo-simulado', 'RM-072-outro-simulado']) {
+    fs.writeFileSync(path.join(p.dir, 'docs', 'roadmap', `${pagina}.md`), `# ${pagina}\n`);
+  }
+  const agora = Date.now();
+  const inicio = Date.parse(janelaDaSemanaCorrente({ agora, fuso: FUSO_DE_BRASILIA }).inicio);
+  const em = (fracao: number) => new Date(inicio + Math.floor((agora - inicio) * fracao)).toISOString();
+  gravarThread(p.dir, 'ork-fluxo-campo', [
+    evento('ork-fluxo-campo', 'gate_blocked', em(0.25), {
+      fase: 'GO', motivo: 'runtime.quota-exhausted', maquina: PROIBIDOS[0], cwd: PROIBIDOS[1], perfil: PROIBIDOS[2], conta: PROIBIDOS[3],
+    }),
+    evento('ork-fluxo-campo', 'phase_dispatch', em(0.5), { fase: 'CHECK' }),
+  ], 'RM-071');
+  gravarThread(p.dir, 'ork-fluxo-outro', [
+    evento('ork-fluxo-outro', 'gate_blocked', em(0.25), { fase: 'GO', motivo: 'runtime.quota-exhausted' }),
+    evento('ork-fluxo-outro', 'phase_dispatch', em(0.5), { fase: 'PLAN' }),
+  ], 'RM-072');
+  gravarThread(p.dir, 'ork-fluxo-sem-item', [
+    evento('ork-fluxo-sem-item', 'gate_blocked', em(0.25), { motivo: 'lease.busy' }),
+  ]);
+  return { dir: p.dir, casa };
+}
+
+/** A CLI no processo do teste, com ambiente montado do zero: sem ORK_PROJETO, HOME proprio e a lingua pedida. */
+function cli(p: ProjetoDoFluxo, lingua: string, ...args: string[]): SaidaDaCli {
+  return cliNoProcesso({ cwd: p.dir, args, env: {
+    HOME: p.casa, PATH: process.env.PATH ?? '', LANG: lingua, TZ: FUSO_DE_BRASILIA,
+    ORK_USUARIO_DIR: path.join(p.casa, '.orkastery'), ORK_MAQUINA: 'pc-fluxo', ORK_REDE_PUBLICAR: '0', ORK_FABRICA_PUBLICAR: '0',
+  } });
+}
+
+/** O JSON sem o fim da janela, que e o instante de cada consulta. */
+function semFimDaJanela(saida: string): unknown {
+  const consulta = JSON.parse(saida) as ConsultaDoFluxo;
+  return { ...consulta, janela: consulta.janela.inicio,
+    itens: consulta.itens.map((item) => ({ ...item, janela: item.janela.inicio })) };
+}
+
+test('RM-071 F1: ork roadmap fluxo aceita um item e imprime texto e JSON do mesmo resultado do item', (t) => {
+  const p = projetoDoFluxo(t);
+  const json = cli(p, PT, 'roadmap', 'fluxo', 'RM-071', '--json');
+  assert.equal(json.status, 0, json.stderr);
+  assert.equal(json.stderr, '');
+  const consulta = JSON.parse(json.stdout) as ConsultaDoFluxo;
+  assert.equal(consulta.contrato, 'ork.consulta-fluxo/v1');
+  assert.deepEqual(consulta.itens.map((item) => item.item), ['RM-071']);
+  assert.deepEqual(consulta.itens[0].threads, ['ork-fluxo-campo']);
+  assert.deepEqual(consulta.lacunasGlobais.map((lacuna) => [lacuna.codigo, lacuna.thread]),
+    [['thread_sem_item', 'ork-fluxo-sem-item']]);
+  // O item passa pela conferencia da reserva: a caixa do argumento nao muda o item consultado.
+  assert.deepEqual(semFimDaJanela(cli(p, PT, 'roadmap', 'fluxo', 'rm-071', '--json').stdout), semFimDaJanela(json.stdout));
+  const texto = cli(p, PT, 'roadmap', 'fluxo', 'RM-071');
+  assert.equal(texto.status, 0, texto.stderr);
+  assert.equal(texto.stderr, '');
+  ativarLocale('pt-BR');
+  const semJanela = (saida: string) => saida.replace(/^Janela: .*$/m, '<janela>');
+  assert.equal(semJanela(texto.stdout), semJanela(`${representarConsultaDoFluxoTexto(consulta)}\n`));
+  assert.ok(texto.stdout.includes('\nItem: RM-071\n'), texto.stdout);
+  assert.equal(texto.stdout.includes('RM-072'), false);
+  assert.equal(json.stdout.includes('RM-072'), false);
+  for (const proibido of PROIBIDOS) {
+    assert.equal(texto.stdout.includes(proibido), false, proibido);
+    assert.equal(json.stdout.includes(proibido), false, proibido);
+  }
+});
+
+test('RM-071 F1: ork roadmap fluxo recusa uso inválido com saída 2 e o uso do catálogo', (t) => {
+  const p = projetoDoFluxo(t);
+  for (const args of [[], ['RM-071', 'RM-072'], ['RM-071', '--desde', 'x'], ['RM-071', '--json=sim']]) {
+    const r = cli(p, PT, 'roadmap', 'fluxo', ...args);
+    assert.deepEqual([r.status, r.stdout, r.stderr], [2, '', `${USO}\n`], args.join(' ') || 'sem item');
+  }
+  const recusa = cli(p, PT, 'roadmap', 'fluxo', 'RM-071', 'RM-072', '--json');
+  assert.deepEqual([recusa.status, recusa.stdout], [2, '']);
+  assert.deepEqual(JSON.parse(recusa.stderr), { error: 'roadmap.fluxo.uso', message: USO });
+  const ingles = cli(p, EN, 'roadmap', 'fluxo');
+  assert.deepEqual([ingles.status, ingles.stdout, ingles.stderr], [2, '', 'usage: ork roadmap fluxo <RM-NNN> [--json]\n']);
+  const malformado = cli(p, PT, 'roadmap', 'fluxo', 'XX-1');
+  assert.deepEqual([malformado.status, malformado.stdout], [1, '']);
+  assert.equal(malformado.stderr, 'erro: roadmap.item: "XX-1" nao e um item do roadmap (esperado RM-NNN)\n');
+  const ausente = cli(p, PT, 'roadmap', 'fluxo', 'RM-999');
+  assert.deepEqual([ausente.status, ausente.stdout], [1, '']);
+  assert.equal(ausente.stderr, 'erro: roadmap.item: RM-999 nao existe em docs/roadmap\n');
+});
+
+test('RM-071 F1: a rota roadmap fluxo segue o locale no texto e fica fora dele no --json', (t) => {
+  assert.equal(chaveDoLocale(['roadmap', 'fluxo', 'RM-071'], {}), 'roadmap fluxo');
+  assert.equal(cobreLocale(['roadmap', 'fluxo', 'RM-071'], {}), true);
+  assert.equal(cobreLocale(['roadmap', 'fluxo', 'RM-071'], { json: true }), false);
+  const p = projetoDoFluxo(t);
+  const en = cli(p, EN, 'roadmap', 'fluxo', 'RM-071');
+  assert.equal(en.status, 0, en.stderr);
+  assert.match(en.stdout, /^Roadmap item flow\nWindow: /);
+  assert.ok(en.stdout.includes('\nItem: RM-071\nUnique total: '), en.stdout);
+  assert.equal(en.stdout.includes('Fluxo dos itens'), false);
+  assert.match(cli(p, PT, 'roadmap', 'fluxo', 'RM-071').stdout, /^Fluxo dos itens do roadmap\nJanela: /);
+  assert.deepEqual(semFimDaJanela(cli(p, EN, 'roadmap', 'fluxo', 'RM-071', '--json').stdout),
+    semFimDaJanela(cli(p, PT, 'roadmap', 'fluxo', 'RM-071', '--json').stdout));
+});
+
+test('RM-071 F1: a sintaxe de roadmap fluxo é a mesma na ajuda e nas duas referências', () => {
+  for (const lingua of ['pt-BR', 'en'] as const) {
+    const linhas = msg(lingua).ajuda.texto(DADOS).split('\n').filter((linha) => linha.startsWith('  roadmap fluxo '));
+    assert.equal(linhas.length, 1, lingua);
+    assert.ok(linhas[0].startsWith(`  ${SINTAXE} `), `${lingua}: ${linhas[0]}`);
+  }
+  for (const arquivo of ['docs/referencia/cli.md', 'docs/referencia/cli.en.md']) {
+    const linhas = fs.readFileSync(path.join(RAIZ, arquivo), 'utf8').split('\n').filter((linha) => linha.includes('`ork roadmap fluxo'));
+    assert.equal(linhas.length, 1, arquivo);
+    assert.ok(linhas[0].startsWith(`| \`ork ${SINTAXE}\` | `), `${arquivo}: ${linhas[0]}`);
+    for (const literal of ['`dono`', '`cota`', '`vaga pesada`', '`CI`', '`máquina fora`', '`desconhecida`', '`indisponível`',
+      '`roadmap.item`', '`ork.consulta-fluxo/v1`']) {
+      assert.ok(linhas[0].includes(literal), `${arquivo}: ${literal}`);
+    }
+  }
 });
