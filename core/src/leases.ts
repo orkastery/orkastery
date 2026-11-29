@@ -284,8 +284,8 @@ function lerArquivoDeLease(caminho: string): Lease | null {
 }
 
 /** O criador exclusivo pode estar entre o open(wx) e a escrita do JSON. */
-function escritaRecente(caminho: string): boolean {
-  try { return Date.now() - fs.lstatSync(caminho).mtimeMs < 5_000; } catch { return false; }
+function escritaRecente(caminho: string, referenciaMs: number=Date.now()): boolean {
+  try { return referenciaMs - fs.lstatSync(caminho).mtimeMs < 5_000; } catch { return false; }
 }
 
 type Retomada = 'retomado' | 'ocupado' | 'fila-expirada';
@@ -324,12 +324,13 @@ function recolherCandidato(dir: string, c: NonNullable<ReturnType<typeof lerCand
  * Candidato recolhido nao autoriza seu processo a continuar: a posse e revalidada
  * na entrada da secao critica e imediatamente antes da conferencia final do lease.
  */
-function comFilaDeRetomada(caminho: string, retomar: (aindaCandidato: () => boolean) => Retomada): Retomada {
+function comFilaDeRetomada(caminho: string, retomar: (aindaCandidato: () => boolean) => Retomada,
+  relogio:()=>number=Date.now): Retomada {
   const dir = `${caminho}.retomadas`;
   fs.mkdirSync(dir, { recursive: true });
   if (!fs.lstatSync(dir).isDirectory()) throw Object.assign(Error('fila insegura'), { code: 'EPERM' });
   const nome = `${process.pid}-${randomUUID()}.json`, arquivo = path.join(dir, nome);
-  const prazo = Date.now() + TTL_PADRAO_MS;
+  const prazo = relogio() + TTL_PADRAO_MS;
   const publicar = (ticket: number): void => {
     const tmp = `${arquivo}.tmp`;
     try {
@@ -345,7 +346,7 @@ function comFilaDeRetomada(caminho: string, retomar: (aindaCandidato: () => bool
     for (const entrada of fs.readdirSync(dir)) {
       const c = lerCandidatoRetomada(dir, entrada);
       if (!c) continue;
-      if (Date.now() - c.stat.mtimeMs >= TTL_PADRAO_MS) {
+      if (relogio() - c.stat.mtimeMs >= TTL_PADRAO_MS) {
         recolherCandidato(dir, c);
         recolheuExpirado = true;
         continue;
@@ -369,7 +370,7 @@ function comFilaDeRetomada(caminho: string, retomar: (aindaCandidato: () => bool
     const identidade = fs.lstatSync(arquivo);
     const aindaCandidato = (): boolean => {
       const atual = fs.lstatSync(arquivo, { throwIfNoEntry: false });
-      return Date.now() < prazo && !!atual?.isFile() && atual.nlink === 1 &&
+      return relogio() < prazo && !!atual?.isFile() && atual.nlink === 1 &&
         atual.dev === identidade.dev && atual.ino === identidade.ino;
     };
     const outros = candidatos();
@@ -386,7 +387,7 @@ function comFilaDeRetomada(caminho: string, retomar: (aindaCandidato: () => bool
 }
 
 /** O fd e a fila exclusiva ficam presos ao inode antigo ate concluir o novo wx. */
-function retomarArquivo(caminho: string, corpo: string): Retomada | 'indisponivel' {
+function retomarArquivo(caminho: string, corpo: string, referencia:Date=new Date()): Retomada | 'indisponivel' {
   let fd: number | undefined;
   try {
     fd = fs.openSync(caminho, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
@@ -402,7 +403,8 @@ function retomarArquivo(caminho: string, corpo: string): Retomada | 'indisponive
     return comFilaDeRetomada(caminho, (aindaCandidato) => {
       let atual: Lease | null = null;
       try { atual = JSON.parse(fs.readFileSync(descritor, 'utf8')) as Lease; } catch { /* corrompido */ }
-      if ((atual && !expirado(atual)) || (!atual && Date.now() - fs.fstatSync(descritor).mtimeMs < 5_000)) return 'ocupado';
+      if ((atual && !expirado(atual,referencia)) ||
+          (!atual && referencia.getTime() - fs.fstatSync(descritor).mtimeMs < 5_000)) return 'ocupado';
       const agoraNoPath = fs.lstatSync(caminho);
       if (!agoraNoPath.isFile() || agoraNoPath.dev !== stat.dev || agoraNoPath.ino !== stat.ino) return 'ocupado';
       if (!aindaCandidato()) return 'fila-expirada';
@@ -412,7 +414,7 @@ function retomarArquivo(caminho: string, corpo: string): Retomada | 'indisponive
       fs.unlinkSync(caminho);
       fs.writeFileSync(caminho, corpo, { encoding: 'utf8', flag: 'wx' });
       return 'retomado';
-    });
+    },()=>referencia.getTime());
   } catch (e) {
     if (['ENOENT', 'EEXIST'].includes((e as NodeJS.ErrnoException).code ?? '')) return 'ocupado';
     if (['ELOOP', 'EACCES', 'EPERM', 'ENOSYS'].includes((e as NodeJS.ErrnoException).code ?? '')) return 'indisponivel';
@@ -527,6 +529,8 @@ export interface OpcoesDeLease {
   thread: string;
   motivo: string;
   ttlMs?: number;
+  /** Fonte temporal explícita para validade e retomada. Ausente usa o relógio do núcleo. */
+  agora?: Date;
 }
 
 /**
@@ -537,20 +541,21 @@ export function adquirir(raiz: string, nome: string, opcoes: OpcoesDeLease): Res
   const caminho = caminhoLease(raiz, nome);
   fs.mkdirSync(path.dirname(caminho), { recursive: true });
   const ttl = opcoes.ttlMs ?? TTL_PADRAO_MS;
+  const referencia=opcoes.agora ?? new Date();
   const lease: Lease = {
     nome,
     thread: opcoes.thread,
     motivo: opcoes.motivo,
     pid: process.pid,
-    adquiridoEm: agora(),
-    expiraEm: new Date(Date.now() + ttl).toISOString(),
+    adquiridoEm: referencia.toISOString(),
+    expiraEm: new Date(referencia.getTime() + ttl).toISOString(),
   };
   const corpo = JSON.stringify(lease, null, 2) + '\n';
 
   // So o legado valido e vivo barra, inclusive quando o MCP desliga a retomada do canonico.
   let tomouLegado = false;
   for (const copia of copiasLegadas(raiz, nome)) {
-    if (copia.lease && !expirado(copia.lease)) {
+    if (copia.lease && !expirado(copia.lease,referencia)) {
       return { ok: false, lease: null, ocupadoPor: copia.lease, tomadoDeVencido: false };
     }
     // Vencido nao barra: adquirir nunca apaga arquivos da worktree legada.
@@ -564,10 +569,11 @@ export function adquirir(raiz: string, nome: string, opcoes: OpcoesDeLease): Res
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
     const atual = lerLease(raiz, nome);
-    if (opcoes.retomarVencido === false || (atual && !expirado(atual)) || (!atual && escritaRecente(caminho))) {
+    if (opcoes.retomarVencido === false || (atual && !expirado(atual,referencia)) ||
+        (!atual && escritaRecente(caminho,referencia.getTime()))) {
       return { ok: false, lease: null, ocupadoPor: atual, tomadoDeVencido: false };
     }
-    const retomada = retomarArquivo(caminho, corpo);
+    const retomada = retomarArquivo(caminho, corpo, referencia);
     if (retomada === 'retomado') return { ok: true, lease, ocupadoPor: null, tomadoDeVencido: true };
     if (retomada === 'fila-expirada') return { ok: false, lease: null, ocupadoPor: lerLease(raiz, nome),
       tomadoDeVencido: false, falhaRetomada: 'lease.resume-unavailable', filaRetomadaExpirada: true };
@@ -679,9 +685,9 @@ export function listarLeases(raiz: string): Lease[] {
 }
 
 /** Leases ativos (nao vencidos) que colidem com o nome pedido. */
-export function leasesColidentes(raiz: string, nome: string, thread?: string): Lease[] {
+export function leasesColidentes(raiz: string, nome: string, thread?: string, referencia:Date=new Date()): Lease[] {
   return listarLeases(raiz).filter(
-    (l) => !expirado(l) && l.thread !== thread && leasesColidem(nome, l.nome)
+    (l) => !expirado(l,referencia) && l.thread !== thread && leasesColidem(nome, l.nome)
   );
 }
 
@@ -825,13 +831,14 @@ export function adquirirRegiao(
   opcoes: OpcoesDeLease
 ): ResultadoDeRegiao {
   const tipo = tipoDoLease(nome);
+  const referencia=opcoes.agora ?? new Date();
   const base = { nome, tipo, lease: null, ocupadoPor: null, tomadoDeVencido: false };
   // A poda e limpeza de estado alheio: erro de E/S nela nunca impede a thread viva de pedir a regiao
   // (achado A1 do CHECK 1); o que nao saiu agora sai no proximo pedido.
   try { podarThreadsFechadas(raiz, nome, opcoes.thread); } catch { /* a regra de colisao abaixo decide */ }
 
   // Recusar a segunda copia nao cria espera atras de si mesmo, nem atras de quem ja espera por ela.
-  const proprio = copiasLegadas(raiz, nome).find((c) => c.lease?.thread === opcoes.thread && !expirado(c.lease));
+  const proprio = copiasLegadas(raiz, nome).find((c) => c.lease?.thread === opcoes.thread && !expirado(c.lease,referencia));
   if (proprio?.lease) {
     sairDaFila(raiz, nome, opcoes.thread);
     return { ...base, ok: false, ocupadoPor: proprio.lease, esperando: false, posicaoNaFila: 0,
@@ -840,7 +847,7 @@ export function adquirirRegiao(
       correcao: 'aguarde o prazo do legado ou o fim da janela de 30 min; o arquivo legado e preservado' };
   }
 
-  const colidentes = leasesColidentes(raiz, nome, opcoes.thread);
+  const colidentes = leasesColidentes(raiz, nome, opcoes.thread,referencia);
   if (colidentes.length > 0) {
     const dono = colidentes[0];
     const legado = copiasLegadas(raiz, dono.nome).some((c) => c.lease?.thread === dono.thread &&
