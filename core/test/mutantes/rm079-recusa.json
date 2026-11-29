@@ -1,0 +1,105 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "descricao": "RM-079, acréscimo de 29/11/2026: a retirada recusada de claim sai como recusa no texto, no --json e na ork_claim_withdraw; a retirada aceita não muda.",
+  "mutantes": [
+    {
+      "id": "M1",
+      "descricao": "a recusa sem substituta volta a imprimir no stdout as quatro linhas da pendência de antes e a sair com 0",
+      "modulo": "index",
+      "de": "return imprimirRecusaDaRetirada((0, claims_1.recusaSemSubstituta)(id, resultado.claim, pedido.id), json);",
+      "para": "console.log('Claim ' + claimId + ' continua ativa; retirada sem substituta enviada ao dono.'); console.log('  retirada    tipada'); console.log('  autor       ' + autor.tipo + ':' + autor.id); console.log('  motivo     ' + motivoSeguro); return 0;",
+      "teste": "rm079-recusa-texto",
+      "nome": "^RM-079 recusa C1:"
+    },
+    {
+      "id": "M2",
+      "descricao": "o ramo retirar deixa de tratar ErroDaRetirada, e as recusas da substituta voltam ao erro: do catch geral",
+      "modulo": "index",
+      "de": "if (!(e instanceof claims_1.ErroDaRetirada))",
+      "para": "if (true)",
+      "teste": "rm079-recusa-texto",
+      "nome": "^RM-079 recusa C1:"
+    },
+    {
+      "id": "M3",
+      "descricao": "a correção pt-BR da substituta inativa volta a mandar rodar o verify",
+      "modulo": "locale-claims",
+      "de": "correcaoSubstitutaInativa: 'informe em --substituida-por outra claim ativa e verde no ultimo verify_run e repita a retirada',",
+      "para": "correcaoSubstitutaInativa: 'rode node core/dist/index.js verify e repita a retirada',",
+      "teste": "rm079-recusa-texto",
+      "nome": "^RM-079 recusa C1:"
+    },
+    {
+      "id": "M4",
+      "descricao": "a impressão da recusa ignora o --json e imprime o bloco de texto",
+      "modulo": "index",
+      "de": "function imprimirRecusaDaRetirada(recusada, json) {",
+      "para": "function imprimirRecusaDaRetirada(recusada, json) { json = false;",
+      "teste": "rm079-recusa-json",
+      "nome": "^RM-079 recusa C2:"
+    },
+    {
+      "id": "M5",
+      "descricao": "a recusa sem substituta leva a lista verificar juntada no lugar da impressão",
+      "modulo": "claims",
+      "de": "verificarSha256: (0, verify_1.impressaoDosComandos)(claim.verificar), substituidaPor: null, pedidoId }",
+      "para": "verificarSha256: claim.verificar.join(' && '), substituidaPor: null, pedidoId }",
+      "teste": "rm079-recusa-json",
+      "nome": "^RM-079 recusa C2:"
+    },
+    {
+      "id": "M6",
+      "descricao": "a retirada tipada aceita perde a linha do histórico",
+      "modulo": "index",
+      "de": "console.log(mc.substitutaDaRetirada(resultado.substituidaPor));",
+      "para": "console.log(mc.substitutaDaRetirada(resultado.substituidaPor)); console.log(mc.campoAlegacao(resultado.claim.alegacao)); console.log(mc.campoMotivo(motivoSeguro)); return 0;",
+      "teste": "rm079-recusa-sucesso",
+      "nome": "^RM-079 recusa C3:"
+    },
+    {
+      "id": "M7",
+      "descricao": "a retirada tipada aceita sai em JSON com --json",
+      "modulo": "index",
+      "de": "console.log(mc.retirada(resultado.claim.id, id));",
+      "para": "if (json) { console.log(JSON.stringify({ estado: resultado.estado, claim: resultado.claim.id, substituidaPor: resultado.substituidaPor }, null, 2)); return 0; } console.log(mc.retirada(resultado.claim.id, id));",
+      "teste": "rm079-recusa-sucesso",
+      "nome": "^RM-079 recusa C3:"
+    },
+    {
+      "id": "M8",
+      "descricao": "o cabeçalho inglês do bloco da recusa devolve o texto pt-BR",
+      "modulo": "locale-claims",
+      "de": "`Withdrawal refused: ${r.motivo}`,",
+      "para": "`Retirada recusada: ${r.motivo}`,",
+      "teste": "rm079-recusa-en",
+      "nome": "^RM-079 recusa C4:"
+    },
+    {
+      "id": "M9",
+      "descricao": "a ork_claim_withdraw devolve a recusa sem substituta sem isError, como antes",
+      "modulo": "mcp-server",
+      "de": "'ok' in retirada ? { isError: true } : {}",
+      "para": "'ok' in retirada && retirada.motivo !== 'claims.retirada-sem-substituta' ? { isError: true } : {}",
+      "teste": "rm079-recusa-mcp",
+      "nome": "^RM-079 recusa C5:"
+    },
+    {
+      "id": "M10",
+      "descricao": "a recusa sem substituta do MCP volta à resposta de antes: estado pendente-do-dono, a projeção da claim e o pedidoId",
+      "modulo": "mcp-artifacts",
+      "de": "return (0, claims_1.recusaSemSubstituta)(id, resultado.claim, pedido.id).recusa;",
+      "para": "return { ...resultado, claim: claimDaRetiradaMcp(resultado.claim), pedidoId: pedido.id };",
+      "teste": "rm079-recusa-mcp",
+      "nome": "^RM-079 recusa C5:"
+    },
+    {
+      "id": "M11",
+      "descricao": "o objeto da recusa nasce no locale ativo do processo, e não em pt-BR (A8 do CHECK do PLAN)",
+      "modulo": "claims",
+      "de": "const pt = (0, locale_1.msg)('pt-BR');",
+      "para": "const pt = (0, locale_1.msg)();",
+      "teste": "rm079-recusa-mcp",
+      "nome": "^RM-079 recusa C5:"
+    }
+  ]
+}
