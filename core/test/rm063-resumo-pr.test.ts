@@ -36,8 +36,12 @@ interface Caso {
 const casos = JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as Caso[];
 
 function eventosDoCheck(caso: Caso): EventoLedger[] {
-  return [{
-    tipo: 'phase_result', ts: AGORA, thread: `fixture-${caso.id}`, fase: 'CHECK', sessionId: `sessao-${caso.id}`, despachoEm: AGORA,
+  const thread = `fixture-${caso.id}`, sessionId = `sessao-${caso.id}`, despachoEm = '2026-11-29T11:59:00.000Z';
+  return [
+    { tipo: 'phase_dispatch', ts: '2026-11-29T11:58:00.000Z', thread, fase: 'GO', sessionId: `go-${caso.id}` } as EventoLedger,
+    { tipo: 'phase_dispatch', ts: despachoEm, thread, fase: 'CHECK', sessionId, despachoEm } as EventoLedger,
+    {
+    tipo: 'phase_result', ts: AGORA, thread, fase: 'CHECK', sessionId, despachoEm,
     classificacao: 'fase_concluida', ok: true, origem: 'sessions.watch', sensorResultId: 'c'.repeat(64),
     provaOrk: { ok: true, fonte: 'fixture hermética', veredito: caso.check.veredito, verify: { commit: caso.check.head } },
   } as EventoLedger];
@@ -124,6 +128,7 @@ test('RM-063: CHECK sem verify no resultado cobre bundle posterior e merge valid
     assert.equal(exec('git', ['checkout', '-q', '-b', branch], p.dir).ok, true);
     const produto = commitar(p.dir, 'produto.txt', 'produto revisado\n', 'feat: produto revisado');
     const eventos: EventoLedger[] = [
+      { tipo: 'phase_dispatch', thread, ts: '2026-11-29T09:59:00.000Z', fase: 'GO', sessionId: 'sessao-go' } as EventoLedger,
       { tipo: 'verify_run', thread, ts: '2026-11-29T10:00:00.000Z', commit: produto, veredito: 'verdade sustentada', parcial: false } as EventoLedger,
       { tipo: 'phase_dispatch', thread, ts: '2026-11-29T10:01:00.000Z', fase: 'CHECK', sessionId: 'sessao-real',
         despachoEm: '2026-11-29T10:01:00.000Z' } as EventoLedger,
@@ -133,7 +138,7 @@ test('RM-063: CHECK sem verify no resultado cobre bundle posterior e merge valid
       { tipo: 'ci_bundle_prepared', thread, ts: '2026-11-29T10:04:00.000Z', arquivo: `.ork-ci/${thread}.json`, head: produto } as EventoLedger,
     ];
     const checks = [{ nome: 'ork-verify', bucket: 'pass' }];
-    const oferta = (head: string) => avaliarOfertaDeMerge({ numero: 7, branch, head, base: 'main', rascunho: false,
+    const oferta = (head: string, branchDaOferta = branch) => avaliarOfertaDeMerge({ numero: 7, branch: branchDaOferta, head, base: 'main', rascunho: false,
       mergeable: 'MERGEABLE', estado: 'CLEAN' }, checks, eventos, { raiz: p.dir, thread, remoto: 'origin' });
 
     const bundle = commitar(p.dir, `.ork-ci/${thread}.json`, '{"schema":"fixture"}\n', `ci(${thread}): bundle`);
@@ -144,8 +149,90 @@ test('RM-063: CHECK sem verify no resultado cobre bundle posterior e merge valid
     assert.equal(exec('git', ['merge', '--no-ff', '-q', '-m', `Merge da origin/main na ${branch}`, 'main'], p.dir).ok, true);
     const comBase = exec('git', ['rev-parse', 'HEAD'], p.dir).stdout.trim();
     assert.equal(oferta(comBase).estado, 'pronto', 'o merge validado da base não invalida o CHECK');
+
+    const outraBase = 'fixture-outra-base', branchOutraBase = 'ork/merge-outra-base';
+    assert.equal(exec('git', ['checkout', '-q', '-b', outraBase, produto], p.dir).ok, true);
+    commitar(p.dir, 'outra-base.txt', 'ponta que não pertence à base\n', 'feat: outra ponta');
+    assert.equal(exec('git', ['checkout', '-q', '-b', branchOutraBase, produto], p.dir).ok, true);
+    assert.equal(exec('git', ['merge', '--no-ff', '-q', '-m', `Merge da origin/main na ${branchOutraBase}`, outraBase], p.dir).ok, true);
+    const mergeOutraBase = exec('git', ['rev-parse', 'HEAD'], p.dir).stdout.trim();
+    assert.equal(oferta(mergeOutraBase, branchOutraBase).estado, 'dono', 'o mutante R3 aceitaria uma segunda ponta fora da base');
+
+    assert.equal(exec('git', ['checkout', '-q', 'main'], p.dir).ok, true);
+    commitar(p.dir, 'produto.txt', 'produto vindo da base\n', 'feat: produto na base');
+    const branchConflito = 'ork/conflito-em-produto';
+    assert.equal(exec('git', ['checkout', '-q', '-b', branchConflito, produto], p.dir).ok, true);
+    assert.equal(exec('git', ['merge', '--no-ff', '-q', '-m', `Merge da origin/main na ${branchConflito}`, 'main'], p.dir).ok, false);
+    fs.writeFileSync(path.join(p.dir, 'produto.txt'), 'resolução altera produto\n');
+    assert.equal(exec('git', ['add', '--', 'produto.txt'], p.dir).ok, true);
+    assert.equal(exec('git', ['commit', '-q', '-m', `Merge da origin/main na ${branchConflito}`], p.dir).ok, true);
+    const conflitoEmProduto = exec('git', ['rev-parse', 'HEAD'], p.dir).stdout.trim();
+    assert.equal(oferta(conflitoEmProduto, branchConflito).estado, 'dono', 'o mutante R2 ignoraria a resolução em produto');
+
+    assert.equal(exec('git', ['checkout', '-q', branch], p.dir).ok, true);
     const mudouProduto = commitar(p.dir, 'produto.txt', 'produto mudou depois do CHECK\n', 'feat: produto posterior');
     assert.deepEqual(oferta(mudouProduto), { estado: 'dono', motivo: 'check-pendente',
       detalhe: `o CHECK aprovou outro HEAD (${produto.slice(0, 8)}); o PR #7 está em ${mudouProduto.slice(0, 8)}` });
   } finally { p.limpar(); }
+});
+
+test('RM-063 B5: CHECK de PLAN não reabre oferta que o CHECK de GO mandou mudar', () => {
+  const thread = 'fixture-check-plan', head = '1'.repeat(40), checks = [{ nome: 'ork-verify', bucket: 'pass' }];
+  const eventos: EventoLedger[] = [
+    { tipo: 'phase_dispatch', thread, ts: '2026-11-29T10:00:00.000Z', fase: 'GO', sessionId: 'sessao-go' } as EventoLedger,
+    { tipo: 'verify_run', thread, ts: '2026-11-29T10:01:00.000Z', commit: head,
+      veredito: 'verdade sustentada', parcial: false } as EventoLedger,
+    { tipo: 'phase_dispatch', thread, ts: '2026-11-29T10:02:00.000Z', fase: 'CHECK', sessionId: 'check-go' } as EventoLedger,
+    { tipo: 'phase_result', thread, ts: '2026-11-29T10:03:00.000Z', fase: 'CHECK', sessionId: 'check-go',
+      classificacao: 'fase_concluida', ok: true, origem: 'sessions.watch', sensorResultId: 'e'.repeat(64),
+      provaOrk: { ok: true, veredito: 'PRECISA DE MUDANCA', verify: { commit: head } } } as EventoLedger,
+    { tipo: 'phase_dispatch', thread, ts: '2026-11-29T10:04:00.000Z', fase: 'PLAN', sessionId: 'sessao-plan' } as EventoLedger,
+    { tipo: 'phase_dispatch', thread, ts: '2026-11-29T10:05:00.000Z', fase: 'CHECK', sessionId: 'check-plan' } as EventoLedger,
+    { tipo: 'phase_result', thread, ts: '2026-11-29T10:06:00.000Z', fase: 'CHECK', sessionId: 'check-plan',
+      classificacao: 'fase_concluida', ok: true, origem: 'sessions.watch', sensorResultId: 'f'.repeat(64),
+      provaOrk: { ok: true, veredito: 'PASSOU', verify: null } } as EventoLedger,
+  ];
+  const avaliacao = avaliarOfertaDeMerge({ numero: 8, branch: 'ork/check-plan', head, base: 'main', rascunho: false,
+    mergeable: 'MERGEABLE', estado: 'CLEAN' }, checks, eventos);
+  assert.deepEqual(avaliacao, { estado: 'dono', motivo: 'check-pendente',
+    detalhe: 'o CHECK aprovado não veio depois de GO ou GO-FIX para o PR #8' },
+  'o mutante que aceita o CHECK de PLAN reabre o incidente');
+});
+
+test('RM-063 B5: verify durante o CHECK não substitui o candidato fixado no despacho', () => {
+  const thread = 'fixture-verify-durante-check', antes = '2'.repeat(40), durante = '3'.repeat(40);
+  const eventos: EventoLedger[] = [
+    { tipo: 'phase_dispatch', thread, ts: '2026-11-29T11:00:00.000Z', fase: 'GO', sessionId: 'sessao-go' } as EventoLedger,
+    { tipo: 'verify_run', thread, ts: '2026-11-29T11:01:00.000Z', commit: antes,
+      veredito: 'verdade sustentada', parcial: false } as EventoLedger,
+    { tipo: 'phase_dispatch', thread, ts: '2026-11-29T11:02:00.000Z', fase: 'CHECK', sessionId: 'sessao-check' } as EventoLedger,
+    { tipo: 'verify_run', thread, ts: '2026-11-29T11:03:00.000Z', commit: durante,
+      veredito: 'verdade sustentada', parcial: false } as EventoLedger,
+    { tipo: 'phase_result', thread, ts: '2026-11-29T11:04:00.000Z', fase: 'CHECK', sessionId: 'sessao-check',
+      classificacao: 'fase_concluida', ok: true, origem: 'sessions.watch', sensorResultId: 'a'.repeat(64),
+      provaOrk: { ok: true, veredito: 'PASSOU', verify: null } } as EventoLedger,
+  ];
+  const avaliacao = avaliarOfertaDeMerge({ numero: 9, branch: 'ork/verify-durante-check', head: durante, base: 'main', rascunho: false,
+    mergeable: 'MERGEABLE', estado: 'CLEAN' }, [{ nome: 'ork-verify', bucket: 'pass' }], eventos);
+  assert.deepEqual(avaliacao, { estado: 'dono', motivo: 'check-pendente',
+    detalhe: `o CHECK aprovou outro HEAD (${antes.slice(0, 8)}); o PR #9 está em ${durante.slice(0, 8)}` },
+  'o mutante que busca verify antes do resultado aceita produto criado durante o CHECK');
+});
+
+test('RM-063: fallback não aceita verify parcial', () => {
+  const thread = 'fixture-verify-parcial', head = '4'.repeat(40);
+  const eventos: EventoLedger[] = [
+    { tipo: 'phase_dispatch', thread, ts: '2026-11-29T12:00:00.000Z', fase: 'GO', sessionId: 'sessao-go' } as EventoLedger,
+    { tipo: 'verify_run', thread, ts: '2026-11-29T12:01:00.000Z', commit: head,
+      veredito: 'verdade sustentada', parcial: true } as EventoLedger,
+    { tipo: 'phase_dispatch', thread, ts: '2026-11-29T12:02:00.000Z', fase: 'CHECK', sessionId: 'sessao-check' } as EventoLedger,
+    { tipo: 'phase_result', thread, ts: '2026-11-29T12:03:00.000Z', fase: 'CHECK', sessionId: 'sessao-check',
+      classificacao: 'fase_concluida', ok: true, origem: 'sessions.watch', sensorResultId: 'b'.repeat(64),
+      provaOrk: { ok: true, veredito: 'PASSOU', verify: null } } as EventoLedger,
+  ];
+  const avaliacao = avaliarOfertaDeMerge({ numero: 10, branch: 'ork/verify-parcial', head, base: 'main', rascunho: false,
+    mergeable: 'MERGEABLE', estado: 'CLEAN' }, [{ nome: 'ork-verify', bucket: 'pass' }], eventos);
+  assert.deepEqual(avaliacao, { estado: 'dono', motivo: 'check-pendente',
+    detalhe: 'o CHECK aprovado não registra o HEAD revisado do PR #10' },
+  'o mutante que aceita verify parcial transforma cobertura incompleta em revisão');
 });

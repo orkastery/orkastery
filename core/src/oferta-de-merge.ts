@@ -101,7 +101,27 @@ function resultadoOficial(eventos: readonly EventoLedger[]): { resultado: Evento
   return null;
 }
 
-/** Liga o CHECK ao SHA revisado na forma real do ledger, sem transformar verify posterior em revisão. */
+function despachoDoCheck(eventos: readonly EventoLedger[], resultado: EventoLedger, indice: number): number | null {
+  for (let i = indice - 1; i >= 0; i--) {
+    const e = eventos[i];
+    if (e.tipo === 'phase_dispatch' && e.fase === 'CHECK' && e.sessionId === resultado.sessionId) return i;
+  }
+  return null;
+}
+
+/** O CHECK de produto nasce de GO ou GO-FIX; GOAL e PLAN no meio invalidam a revisão. */
+function checkSegueCodigo(eventos: readonly EventoLedger[], indiceDoDespacho: number): boolean {
+  for (let i = indiceDoDespacho - 1; i >= 0; i--) {
+    const e = eventos[i];
+    if (e.tipo === 'go_fix_opened' || e.tipo === 'go_fix_dispatched') return true;
+    if (e.tipo !== 'phase_dispatch') continue;
+    if (e.fase === 'GO' || e.fase === 'GO-FIX') return true;
+    if (e.fase === 'GOAL' || e.fase === 'PLAN') return false;
+  }
+  return false;
+}
+
+/** Liga o CHECK de GO ao SHA revisado, preso ao despacho da própria sessão. */
 export function avaliarCheckDaOferta(pr: PrParaOferta, eventos: readonly EventoLedger[], contexto?: ContextoDaOferta):
   { ok: true; revisado: string } | { ok: false; avaliacao: CheckPendente } {
   const oficial = resultadoOficial(eventos);
@@ -115,7 +135,14 @@ export function avaliarCheckDaOferta(pr: PrParaOferta, eventos: readonly EventoL
     return falha(veredito ? `o CHECK concluiu ${veredito} para o PR #${pr.numero}` : `o CHECK oficial não aprovou o PR #${pr.numero}`);
   }
   const doResultado = typeof prova.verify?.commit === 'string' && SHA.test(prova.verify.commit) ? prova.verify.commit : null;
-  const anterior = eventos.slice(0, indice).filter((e) => e.tipo === 'verify_run').at(-1);
+  const indiceDoDespacho = despachoDoCheck(eventos, resultado, indice);
+  if (!checkSegueCodigo(eventos, indiceDoDespacho ?? indice)) {
+    return falha(`o CHECK aprovado não veio depois de GO ou GO-FIX para o PR #${pr.numero}`);
+  }
+  if (!doResultado && indiceDoDespacho === null) {
+    return falha(`o CHECK aprovado não registra o despacho que fixa o HEAD revisado do PR #${pr.numero}`);
+  }
+  const anterior = eventos.slice(0, indiceDoDespacho ?? indice).filter((e) => e.tipo === 'verify_run').at(-1);
   const doLedger = anterior?.veredito === 'verdade sustentada' && anterior.parcial !== true &&
     typeof anterior.commit === 'string' && SHA.test(anterior.commit) ? anterior.commit : null;
   const revisado = doResultado ?? doLedger;

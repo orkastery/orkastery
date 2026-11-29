@@ -114,6 +114,7 @@ test('a varredura entrega a linha uma vez, sem abrir pedido ao dono', () => {
 test('PR verde lido da forja vira "mergear o PR" e o retrato fica para o status; falha da forja vira diagnostico', () => {
   const c = cenario('fatia4-pulse-forja', { publicar: true });
   try {
+    registrar(c.dir, c.t.id, 'go_fix_opened', { ts: '2026-10-01T21:59:00.000Z', fase: 'GO', rodada: 1 });
     registrar(c.dir, c.t.id, 'phase_result', { ts: '2026-10-01T22:01:40.000Z', fase: 'CHECK', sessionId: 'sessao-check',
       despachoEm: '2026-10-01T22:00:00.000Z', classificacao: 'fase_concluida', ok: true, origem: 'sessions.watch', sensorResultId: 'check-pulse',
       provaOrk: { ok: true, veredito: 'PASSOU', verify: { commit: c.head } } });

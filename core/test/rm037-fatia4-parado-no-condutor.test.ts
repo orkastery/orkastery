@@ -86,8 +86,10 @@ function turnoDoObservador(dir: string, id: string, n: number,
 
 /** Resultado oficial do CHECK na forma do observador: conclusão técnica positiva e veredito próprio. */
 function resultadoDoCheck(dir: string, id: string, head: string, n: number, veredito = 'PASSOU'): void {
+  const sessionId = `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`, despachoEm = '2026-10-01T21:50:00.000Z';
+  registrar(dir, id, 'go_fix_opened', { ts: '2026-10-01T21:49:00.000Z', fase: 'GO', rodada: n });
   registrar(dir, id, 'phase_result', { ts: '2026-10-01T21:59:00.000Z', fase: 'CHECK',
-    sessionId: `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`, despachoEm: '2026-10-01T21:50:00.000Z',
+    sessionId, despachoEm,
     classificacao: 'fase_concluida', ok: true, origem: 'sessions.watch', sensorResultId: `check-${String(n).padStart(4, '0')}`,
     provaOrk: { ok: true, fonte: 'fixture SIMULADA do CHECK', veredito, verify: { commit: head } } });
 }
