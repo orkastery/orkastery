@@ -65,17 +65,17 @@
       "tipo": "borda",
       "gravidade": "maior",
       "cenario": "A thread roda em paralelo com outra e o PLAN nao declara touch_paths.",
-      "esperado": "O lease sai do touch_paths: regiao nao declarada e colisao esperando acontecer.",
+      "esperado": "touch_paths deixa o escopo consultavel; ork_git_commit toma o lease interno ao registrar os caminhos.",
       "assercoes": [
         {
           "tipo": "contem",
-          "valor": "Regiao nao declarada e colisao esperando acontecer",
-          "porque": "a consequencia direta de nao declarar"
+          "valor": "O PLAN nao adquire o lease `path:` interno",
+          "porque": "o limite entre o planejamento e a aquisicao do commit"
         },
         {
           "tipo": "contem",
-          "valor": "path:<glob>",
-          "porque": "o lease que a declaracao justifica"
+          "valor": "O `ork_git_commit` toma o lease `path:` dos caminhos registrados",
+          "porque": "a operacao que adquire o lease interno"
         }
       ]
     },
