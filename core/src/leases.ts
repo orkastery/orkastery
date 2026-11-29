@@ -543,6 +543,9 @@ export function adquirir(raiz: string, nome: string, opcoes: OpcoesDeLease): Res
   fs.mkdirSync(path.dirname(caminho), { recursive: true });
   const ttl = opcoes.ttlMs ?? TTL_PADRAO_MS;
   const instanteFixo = opcoes.agora?.getTime();
+  // S5 do CHECK da RM-103: com `agora` informado (o commit MCP sempre informa), a fila de retomada
+  // também corre com o relógio parado nesse instante. É inofensivo: a fila faz uma tentativa só, sem
+  // esperar a vez, e o worker do commit termina antes do prazo dela. Sem `agora`, o relógio avança.
   const relogio = instanteFixo === undefined ? Date.now : () => instanteFixo;
   const referencia = new Date(relogio());
   const lease: Lease = {

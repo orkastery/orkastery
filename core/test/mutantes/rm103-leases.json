@@ -19,6 +19,33 @@
       "para": "Date.parse(lease.expiraEm) > referencia.getTime() + TTL",
       "teste": "rm103-leases-commit",
       "nome": "^corrida: posse própria que cobre o prazo"
+    },
+    {
+      "id": "A1-sem-colidente-unico",
+      "descricao": "A1 (M8 do parecer): a reentrada deixa de exigir colidente único e idêntico à posse canônica",
+      "modulo": "mcp-git",
+      "de": "const posseExata = anterior !== null && colidentes.length === 1 && mesmoLease(colidentes[0], anterior);",
+      "para": "const posseExata = anterior !== null;",
+      "teste": "rm103-leases-commit",
+      "nome": "^guarda:"
+    },
+    {
+      "id": "A2-adquirir-relogio-real",
+      "descricao": "A2 (M5 do parecer): adquirir ignora o instante injetado e julga a validade pelo relógio real",
+      "modulo": "leases",
+      "de": "const relogio = instanteFixo === undefined ? Date.now : () => instanteFixo;",
+      "para": "const relogio = Date.now;",
+      "teste": "rm103-leases-commit",
+      "nome": "^fonte temporal: adquirir julga"
+    },
+    {
+      "id": "A2-regiao-relogio-real",
+      "descricao": "A2 (M6 do parecer): adquirirRegiao ignora o instante injetado na colisão de glob",
+      "modulo": "leases",
+      "de": "const referencia = opcoes.agora ?? new Date();",
+      "para": "const referencia = new Date();",
+      "teste": "rm103-leases-commit",
+      "nome": "^fonte temporal: adquirirRegiao julga"
     }
   ]
 }

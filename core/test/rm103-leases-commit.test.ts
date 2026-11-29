@@ -13,7 +13,7 @@ import {
 } from '../src/mcp-git';
 import type { ManifestoCarregado } from '../src/manifest';
 import { chaveDoReciboDeProva } from '../src/recibo-prova';
-import { adquirirRegiao, lerLease, regravarLease } from '../src/leases';
+import { adquirir, adquirirRegiao, lerLease, regravarLease } from '../src/leases';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from '../src/ledger';
 import { dirThread, gravarThread, novaThread } from '../src/thread';
 import { exec } from '../src/util';
@@ -185,6 +185,51 @@ test('corrida: posse própria que vence antes do prazo do commit recusa a dona e
   const depois = executarCommitMcpNoProcesso(f.raiz, outra.pedido, undefined, new Date(COBRE));
   assert.equal(depois.ok, true, depois.erro ?? '');
 }));
+
+test('guarda: posse exata própria com glob ativo de outra thread recusa o commit e preserva os dois leases', () => comFixture((f) => {
+  const outra = novaThread(f.carregado, { nome: 'outra thread', modo: 'auto' }).thread;
+  gravarThread(f.raiz, outra);
+  const posse = f.lease(`path:${ARQUIVO}`, f.id, COBRE);
+  const glob: Lease = { nome: 'path:docs/**', thread: outra.id, motivo: 'reserva da outra thread', pid: 1,
+    adquiridoEm: ANTES, expiraEm: COBRE };
+  regravarLease(f.raiz, glob);
+  const r = executarCommitMcpNoProcesso(f.raiz, f.pedido, undefined, new Date(AGORA));
+  assert.equal(r.ok, false);
+  assert.equal(r.erro, 'mcp.git.lease.busy');
+  assert.deepEqual(lerLease(f.raiz, `path:${ARQUIVO}`), posse);
+  assert.deepEqual(lerLease(f.raiz, 'path:docs/**'), glob);
+  assert.equal(f.git(['rev-parse', 'HEAD']).trim(), f.head);
+}));
+
+test('fonte temporal: adquirir julga a validade pelo instante injetado, não pelo relógio real', () => {
+  const p = projetoTemporario('rm103-fonte-temporal');
+  try {
+    // Vencido para o relógio real, ainda ativo no instante injetado: só a fonte explícita recusa.
+    const alheio = leaseDe('ork-outra', DEPOIS);
+    regravarLease(p.dir, alheio);
+    const r = adquirir(p.dir, alheio.nome, { thread: 'ork-atual', motivo: 'fonte temporal', agora: new Date(AGORA) });
+    assert.equal(r.ok, false);
+    assert.deepEqual(r.ocupadoPor, alheio);
+    assert.deepEqual(lerLease(p.dir, alheio.nome), alheio);
+  } finally {
+    p.limpar();
+  }
+});
+
+test('fonte temporal: adquirirRegiao julga a colisão de glob pelo instante injetado', () => {
+  const p = projetoTemporario('rm103-fonte-temporal');
+  try {
+    const glob: Lease = { ...leaseDe('ork-outra', DEPOIS), nome: 'path:docs/**' };
+    regravarLease(p.dir, glob);
+    const r = adquirirRegiao(p.dir, `path:${ARQUIVO}`, { thread: 'ork-atual', motivo: 'fonte temporal', agora: new Date(AGORA) });
+    assert.equal(r.ok, false);
+    assert.equal(r.motivo, 'lease.busy');
+    assert.deepEqual(r.colidiuCom, glob);
+    assert.equal(lerLease(p.dir, `path:${ARQUIVO}`), null);
+  } finally {
+    p.limpar();
+  }
+});
 
 test('bundle de CI usa a mesma compatibilidade com lease path da própria thread', () => comFixture((f) => {
   fs.unlinkSync(path.join(f.wt, ARQUIVO));
