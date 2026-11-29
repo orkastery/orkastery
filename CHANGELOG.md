@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Corrigido
+
+- **Verify local e testes de corrida (RM-037):** o verify executa o markdownlint do CI, confere a ponta remota da base nas comparações de documentação e remove a intermitência das provas do bundle e da trava HITL.
+
 ## [0.6.13] - 2026-11-27
 
 A 0.6.13 torna estável a impressão digital de uniões de tipos equivalentes e impede que o security scan estoure com relatório grande (RM-102). Sem claim artificial, o MCP passa a commitar somente o bundle de CI derivado da rodada verde, preso aos bytes conferidos; os demais arquivos seguem exigindo claim (RM-101).
