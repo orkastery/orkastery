@@ -19,6 +19,24 @@
       "para": "return (process.env.TZ = exports.FUSO_DO_CI, { ...herdado, TZ: exports.FUSO_DO_CI });",
       "teste": "rm037-fuso-do-ci",
       "nome": "^FC5:"
+    },
+    {
+      "id": "FUSO-DO-CONFINADO",
+      "descricao": "o ambiente fechado do executor confinado sai sem o fuso do CI, e o comando cai no fuso do sistema",
+      "modulo": "verify-sandbox",
+      "de": "CI: '1', TZ: verify_1.FUSO_DO_CI,",
+      "para": "CI: '1',",
+      "teste": "rm037-fuso-do-ci-confinado",
+      "nome": "^FCC[12]:"
+    },
+    {
+      "id": "CONFINADO-ABERTO",
+      "descricao": "o ambiente de quem chama entra no ambiente fechado do executor confinado, por baixo das chaves fixas",
+      "modulo": "verify-sandbox",
+      "de": "const env = { PATH: '/usr/local/bin:/usr/bin:/bin',",
+      "para": "const env = { ...process.env, PATH: '/usr/local/bin:/usr/bin:/bin',",
+      "teste": "rm037-fuso-do-ci-confinado",
+      "nome": "^FCC1:"
     }
   ]
 }

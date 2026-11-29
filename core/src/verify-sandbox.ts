@@ -8,7 +8,7 @@ import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { ResultadoDeComando } from './types';
-import { ExecutorVerify, TIMEOUT_VERIFY_MS } from './verify';
+import { ExecutorVerify, FUSO_DO_CI, TIMEOUT_VERIFY_MS } from './verify';
 import { exigirShellDoVerify } from './shell-do-verify';
 import type { ShellDoVerify } from './types';
 
@@ -171,8 +171,10 @@ export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar:
           throw Error('metadado protegido inesperado; objeto preservado: '+nome);
       }
       for(const item of criados)if(!identidadeIgual(item.file,item.stat))throw Error('metadado temporário mudou antes do lançamento');
+      // RM-037 (D3 da ork-rm037fusoaut): o comando confinado roda no fuso do CI, como o do verify, qualquer que seja o
+      // fuso da máquina; nenhuma outra variável de quem chama entra no ambiente fechado.
       const env = { PATH: '/usr/local/bin:/usr/bin:/bin', HOME: home, CODEX_HOME: codexHome,
-        TMPDIR: tmp, TMP: tmp, TEMP: tmp, LANG: 'C.UTF-8', CI: '1',
+        TMPDIR: tmp, TMP: tmp, TEMP: tmp, LANG: 'C.UTF-8', CI: '1', TZ: FUSO_DO_CI,
         XDG_CACHE_HOME: path.join(home, '.cache'), npm_config_cache: path.join(home, '.npm') };
       const args = argumentosDoExecutorSandbox(estadoSandbox(worktree, scratch), shell, comando);
       consumidoresEncerrados=false;
