@@ -28,14 +28,14 @@ export interface ArtefatoDerivadoCommitMcp {
   sha256: string;
   oid: string;
 }
-export interface ResultadoCommitMcp {
-  ok: boolean;
-  commit: string | null;
-  erro: string | null;
+interface BaseResultadoCommitMcp {
   estadoAuditado: boolean;
   /** Identifica derivacao conferida; nao afirma que o artefato verificou a si mesmo. */
   artefatosDerivados?: ArtefatoDerivadoCommitMcp[];
 }
+export type ResultadoCommitMcp =
+  | (BaseResultadoCommitMcp & { ok: true; commit: string; erro: null })
+  | (BaseResultadoCommitMcp & { ok: false; commit: string | null; erro: string });
 /** Canal interno das provas; não faz parte do pedido nem do schema da ferramenta MCP. */
 export interface GanchosDeTesteCommitMcp {
   depoisDoAdd: () => void | Promise<void>;
@@ -580,10 +580,28 @@ export async function commitMcp(raiz: string,pedido: PedidoCommitMcp,signal?: Ab
     signal?.addEventListener('abort',terminar,{once:true});const timer=setTimeout(terminar,45000);
     child.on('close',(code,signalExit)=>{fechou=true;if(code!==0 || signalExit)erro=true;clearTimeout(timer);signal?.removeEventListener('abort',terminar);
       watcher?.close();if(canalDeTeste)fs.rmSync(canalDeTeste,{recursive:true,force:true});
-      if(!erro)try {const r=JSON.parse(stdout) as ResultadoCommitMcp;if(typeof r.ok==='boolean' && (r.commit===null || /^[a-f0-9]{40}$/.test(r.commit)))return resolve(r);}catch{}
+      if(!erro)return resolve(lerResultadoDoWorkerCommit(stdout));
       resolve({ok:false,commit:null,erro:'mcp.git.worker.incomplete: conferir HEAD, indice e leases antes de repetir',estadoAuditado:false});
     });
   });
+}
+
+/** Sucesso do worker só existe com o SHA efetivo; forma parcial vira falha reconciliável. */
+export function lerResultadoDoWorkerCommit(stdout: string): ResultadoCommitMcp {
+  const incompleto = (): ResultadoCommitMcp => ({ ok: false, commit: null,
+    erro: 'mcp.git.worker.incomplete: conferir HEAD, indice e leases antes de repetir', estadoAuditado: false });
+  try {
+    const r = JSON.parse(stdout) as Record<string, unknown>;
+    if (typeof r.estadoAuditado !== 'boolean') return incompleto();
+    if (r.ok === true && typeof r.commit === 'string' && /^[a-f0-9]{40}$/.test(r.commit) && r.erro === null) {
+      return r as unknown as ResultadoCommitMcp;
+    }
+    if (r.ok === false && (r.commit === null || typeof r.commit === 'string' && /^[a-f0-9]{40}$/.test(r.commit)) &&
+        typeof r.erro === 'string' && r.erro.length > 0) {
+      return r as unknown as ResultadoCommitMcp;
+    }
+  } catch { /* a forma incompleta e a unica resposta segura */ }
+  return incompleto();
 }
 if(require.main===module && process.argv[2]==='--worker') {
   try {const raw=fs.readFileSync(0,'utf8');if(Buffer.byteLength(raw)>LIMITE)falha('request.invalid');

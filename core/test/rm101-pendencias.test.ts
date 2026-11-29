@@ -7,7 +7,7 @@ import * as path from 'node:path';
 import { projetoTemporario, isolarConfiguracaoGlobalDoGit } from './apoio';
 import { adicionarClaim, anexarComando, lerClaims, retirarClaimTipada } from '../src/claims';
 import { prepararBundleCi } from '../src/ci';
-import { commitMcp, type PedidoCommitMcp } from '../src/mcp-git';
+import { commitMcp, lerResultadoDoWorkerCommit, type PedidoCommitMcp } from '../src/mcp-git';
 import { chaveDoReciboDeProva, claimsSha256DasAtivas, impressaoDosComandos } from '../src/recibo-prova';
 import { dirThread, gravarThread, novaThread } from '../src/thread';
 import { lerLedger, registrar, TIPOS_DE_EVENTO, type MetadadosDoNovoEvento } from '../src/ledger';
@@ -165,3 +165,15 @@ test('P1: rodada de outro HEAD continua recusada antes da derivacao', async () =
   assert.equal(r.erro, 'mcp.git.bundle.head.stale');
   semEfeito(f);
 }));
+
+test('P3: leitor do worker exige SHA efetivo em toda resposta de sucesso', () => {
+  for (const commit of [null, 'a'.repeat(39)]) {
+    const r = lerResultadoDoWorkerCommit(JSON.stringify({ ok: true, commit, erro: null, estadoAuditado: true }));
+    assert.equal(r.ok, false);
+    assert.match(r.erro, /^mcp\.git\.worker\.incomplete/);
+  }
+  const falha = lerResultadoDoWorkerCommit(JSON.stringify({ ok: false, commit: null,
+    erro: 'mcp.git.bundle.changed', estadoAuditado: true }));
+  assert.equal(falha.ok, false);
+  assert.equal(falha.erro, 'mcp.git.bundle.changed');
+});
