@@ -47,9 +47,9 @@
     "checks": [
       { "nome": "ork-verify", "bucket": "pass" }
     ],
-    "check": { "veredito": "PRECISA DE MUDANÇA", "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+    "check": { "veredito": "PRECISA DE MUDANCA", "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
     "motivo": "check-pendente",
-    "detalhe": "PRECISA DE MUDANÇA"
+    "detalhe": "PRECISA DE MUDANCA"
   },
   {
     "id": "check-head-anterior",

@@ -15,7 +15,7 @@ import { commitar, dirTemporario, projetoTemporario, ProjetoDeTeste, runtimeFals
 import { despachar as despacharNoLedger, concluirFase } from './noctum-apoio';
 import { caminhoDaAutorizacao, CONTRATO_DA_AUTORIZACAO } from '../src/autorizacao-duravel';
 import { assuntoDoMerge, avaliarPr, baterConducao, comandoDoMerge, conduzirBatida, OpcoesDaBatida, pendentesDaUltimaBatida, PrAberto,
-  ARQUIVO_DA_BATIDA } from '../src/conducao-batida';
+  ARQUIVO_DA_BATIDA, textoDaBatida } from '../src/conducao-batida';
 import { atualizarBranchDaThread } from '../src/atualizar-branch';
 import { baterSentinela } from '../src/conducao-sentinela';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from '../src/ledger';
@@ -105,16 +105,16 @@ function cenario(nome: string, opcoes: { pedido?: string; semProduto?: boolean }
 }
 
 /** O resultado canônico do CHECK com PASSOU ligado ao HEAD atual da worktree. */
-function checkPassou(p: ProjetoDeTeste, thread: string): void {
+function checkPassou(p: ProjetoDeTeste, thread: string, commit?: string, veredito = 'PASSOU'): void {
   const docs = path.join(dirThread(p.dir, thread), 'docs');
   fs.mkdirSync(docs, { recursive: true });
   fs.writeFileSync(path.join(docs, 'check.md'), '# CHECK simulado\n\nVeredito: PASSOU\n');
   const t = lerThread(p.dir, thread);
-  const head = exec('git', ['rev-parse', 'HEAD'], t.worktree as string).stdout.trim();
+  const head = commit ?? exec('git', ['rev-parse', 'HEAD'], t.worktree as string).stdout.trim();
   registrar(dirThread(p.dir, thread), thread, 'phase_result', {
     fase: 'CHECK', sessionId: '00000000-0000-4000-8000-000000000063', despachoEm: '2026-10-13T12:00:00.000Z',
     classificacao: 'fase_concluida', ok: true, origem: 'sessions.watch', sensorResultId: 'a'.repeat(64),
-    provaOrk: { ok: true, fonte: 'fixture do CHECK', veredito: 'PASSOU', verify: { commit: head } },
+    provaOrk: { ok: true, fonte: 'fixture do CHECK', veredito, verify: { commit: head } },
   });
 }
 
@@ -152,7 +152,7 @@ test('F7: com a autorizacao, o PR pronto entra pela batida e a entrega e registr
     gh.checks.set(153, [{ name: 'ork-verify', bucket: 'pass' }, { name: 'nucleo', bucket: 'pass' }]);
     // Sem o CHECK depois do ultimo commit de produto, nada entra na base (GO-FIX, achado 1 da revisao).
     const semCheck = conduzirBatida(p.carregado, opcoesDe(gh));
-    assert.deepEqual(semCheck.pendentes.filter((x) => x.acao === 'merge').map((x) => [x.resultado, x.motivo]), [['dono', 'check-pendente']]);
+    assert.deepEqual(semCheck.pendentes.filter((x) => x.acao === 'merge').map((x) => [x.resultado, x.motivo]), [['espera', 'check-pendente']]);
     assert.equal(merges(gh).length, 0);
     checkPassou(p, thread);
     const r = conduzirBatida(p.carregado, opcoesDe(gh));
@@ -215,7 +215,7 @@ test('F7: autorizacao vencida, acao fora da lista e trabalho na thread recusam c
     assert.deepEqual(motivoDoMerge(), ['dono:branch-nao-publicada']);
     assert.deepEqual(motivoDoMerge({ vivas: () => [{ sessionId: 'a'.repeat(8) + '-0000-4000-8000-000000000001', cwd: wt }] }), ['dono:sessao-viva']);
     gh.prs[0].isDraft = true;
-    assert.deepEqual(motivoDoMerge(), ['dono:pr-rascunho']);
+    assert.deepEqual(motivoDoMerge(), ['espera:pr-rascunho']);
     assert.equal(merges(gh).length, 0, 'nenhuma recusa chamou o merge');
     assert.equal(lerLedger(dirThread(p.dir, thread)).filter((e) => e.acao === 'merge').length, 0,
       'sem autorizacao ou com bloqueio, so o item da fila: nada no ledger');
@@ -236,6 +236,7 @@ test('F7: o PR que ficou para tras com conflito so no CHANGELOG ganha a base; co
     exec('git', ['push', '-q', 'origin', 'main'], outro);
     gh.abrir(158, branch, { mergeable: 'CONFLICTING', mergeStateStatus: 'DIRTY' });
     gh.checks.set(158, [{ name: 'ork-verify', bucket: 'pass' }]);
+    checkPassou(p, thread, gh.prs[0].headRefOid);
     const r = conduzirBatida(p.carregado, opcoesDe(gh));
     assert.deepEqual(r.feitas.map((f) => [f.acao, f.motivo]), [['merge', 'branch-atualizada']], JSON.stringify(r.pendentes));
     const remota = exec('git', ['ls-remote', p.remoto as string, `refs/heads/${branch}`]).stdout.split(/\s+/)[0];
@@ -250,6 +251,7 @@ test('F7: o PR que ficou para tras com conflito so no CHANGELOG ganha a base; co
     exec('git', ['push', '-q', 'origin', 'main'], outro);
     fs.rmSync(outro, { recursive: true, force: true });
     gh.prs[0].headRefOid = exec('git', ['rev-parse', 'HEAD'], wt).stdout.trim();
+    checkPassou(p, thread, gh.prs[0].headRefOid);
     const c = conduzirBatida(p.carregado, opcoesDe(gh));
     const pendente = c.pendentes.find((x) => x.acao === 'merge');
     assert.deepEqual([pendente?.resultado, pendente?.motivo, pendente?.comando], ['dono', 'conflito-em-codigo', `ork thread status ${thread}`]);
@@ -388,12 +390,58 @@ test('GO-FIX: sem autorizacao, o PR sem CHECK chega ao dono como check-pendente,
   } finally { p.limpar(); }
 });
 
+test('GO-FIX do CHECK independente: CI vermelho ou CHECK pedindo mudança vencem a atualização e ficam com o condutor', () => {
+  const { p, thread, branch, gh } = cenario('rm063-gofix-inapto-atras');
+  try {
+    gh.abrir(301, branch, { mergeStateStatus: 'BEHIND' });
+    gh.checks.set(301, [{ name: 'ork-verify', bucket: 'fail' }]);
+    const vermelho = baterConducao(p.carregado, opcoesDe(gh));
+    assert.equal(vermelho.ocupada, false);
+    if (vermelho.ocupada) return;
+    assert.deepEqual(vermelho.pendentes.filter((x) => x.acao === 'merge').map((x) => [x.resultado, x.motivo]),
+      [['espera', 'checks-vermelhos']]);
+    const texto = textoDaBatida(vermelho);
+    assert.doesNotMatch(texto, /Com você|gh pr merge/);
+    let pulse = montarPulse(p.carregado, { fontes: () => ({}), consulta: { ok: true, sessoes: [], detalhe: '' } });
+    assert.ok(!pulse.precisaDeHumanoAgora.some((i) => i.thread === thread));
+
+    gh.checks.set(301, [{ name: 'ork-verify', bucket: 'pass' }]);
+    checkPassou(p, thread, gh.prs[0].headRefOid, 'PRECISA DE MUDANCA');
+    const mudanca = baterConducao(p.carregado, opcoesDe(gh));
+    assert.equal(mudanca.ocupada, false);
+    if (mudanca.ocupada) return;
+    assert.deepEqual(mudanca.pendentes.filter((x) => x.acao === 'merge').map((x) => [x.resultado, x.motivo, x.detalhe]),
+      [['espera', 'check-pendente', 'o CHECK concluiu PRECISA DE MUDANCA para o PR #301']]);
+    pulse = montarPulse(p.carregado, { fontes: () => ({}), consulta: { ok: true, sessoes: [], detalhe: '' } });
+    assert.ok(!pulse.precisaDeHumanoAgora.some((i) => i.thread === thread));
+  } finally { p.limpar(); }
+});
+
+test('GO-FIX do CHECK independente: falha de gh pr checks permanece lacuna tipada no retrato', () => {
+  const { p, thread, branch, gh } = cenario('rm063-gofix-checks-ilegivel');
+  try {
+    gh.abrir(302, branch);
+    const falho: ExecutorDoGh = (args, prazo) => args[1] === 'checks'
+      ? { status: 1, stdout: '', stderr: 'unknown flag: --json' }
+      : gh.executor(args, prazo);
+    const r = baterConducao(p.carregado, opcoesDe(gh, { executorGh: falho }));
+    assert.equal(r.ocupada, false);
+    if (r.ocupada) return;
+    assert.deepEqual(r.pendentes.filter((x) => x.acao === 'merge').map((x) => [x.resultado, x.motivo]),
+      [['espera', 'estado-desconhecido']]);
+    assert.match(r.pendentes.find((x) => x.acao === 'merge')?.detalhe ?? '', /unknown flag: --json/);
+    const pulse = montarPulse(p.carregado, { fontes: () => ({}), consulta: { ok: true, sessoes: [], detalhe: '' } });
+    assert.match(pulse.paradoNoCondutor?.find((x) => x.thread === thread)?.proximoPasso ?? '', /unknown flag: --json/);
+  } finally { p.limpar(); }
+});
+
 test('GO-FIX 1: o PR para tras com trabalho local que ele nao tem nao e atualizado nem empurrado', () => {
-  const { p, wt, branch, gh } = cenario('rm063-gofix-wip');
+  const { p, thread, wt, branch, gh } = cenario('rm063-gofix-wip');
   try {
     autorizar(p, ['merge']);
     gh.abrir(201, branch, { mergeStateStatus: 'BEHIND' });
     gh.checks.set(201, [{ name: 'ork-verify', bucket: 'pass' }]);
+    checkPassou(p, thread, gh.prs[0].headRefOid);
     mainAnda(p);
     const antes = remotaDe(p, branch);
     commitar(wt, 'src/wip.ts', 'export const wip = "nao publicado";\n', 'wip: ainda nao publicado');
@@ -404,7 +452,7 @@ test('GO-FIX 1: o PR para tras com trabalho local que ele nao tem nao e atualiza
 });
 
 test('GO-FIX 1: a branch local atras do PR (Update branch do GitHub) avanca por fast-forward antes do merge da base', () => {
-  const { p, wt, branch, gh } = cenario('rm063-gofix-atras');
+  const { p, thread, wt, branch, gh } = cenario('rm063-gofix-atras');
   try {
     autorizar(p, ['merge']);
     // Outro lugar empurrou um commit no PR: a local fica atras do head dele.
@@ -417,6 +465,7 @@ test('GO-FIX 1: a branch local atras do PR (Update branch do GitHub) avanca por 
     mainAnda(p);
     gh.abrir(202, branch, { mergeStateStatus: 'BEHIND' });
     gh.checks.set(202, [{ name: 'ork-verify', bucket: 'pass' }]);
+    checkPassou(p, thread, gh.prs[0].headRefOid);
     const r = conduzirBatida(p.carregado, opcoesDe(gh));
     assert.deepEqual(r.feitas.map((f) => [f.acao, f.motivo]), [['merge', 'branch-atualizada']], JSON.stringify(r.pendentes));
     assert.ok(fs.existsSync(path.join(wt, 'src', 'do-pr.ts')), 'a local avancou ate o head do PR');
@@ -449,6 +498,7 @@ test('GO-FIX 5: o merge da base que ficou so nesta maquina (sem --enviar, ou pus
     assert.deepEqual([local.acao, local.acao === 'mesclada' && local.enviada], ['mesclada', false]);
     gh.abrir(204, branch, { mergeStateStatus: 'BEHIND' });
     gh.checks.set(204, [{ name: 'ork-verify', bucket: 'pass' }]);
+    checkPassou(p, thread, gh.prs[0].headRefOid);
     const r = conduzirBatida(p.carregado, opcoesDe(gh));
     assert.deepEqual(r.feitas.map((f) => [f.acao, f.motivo]), [['merge', 'branch-atualizada']], JSON.stringify(r.pendentes));
     assert.equal(remotaDe(p, branch), exec('git', ['rev-parse', 'HEAD'], wt).stdout.trim(), 'o merge local chegou ao PR');

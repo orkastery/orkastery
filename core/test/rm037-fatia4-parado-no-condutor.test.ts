@@ -84,6 +84,14 @@ function turnoDoObservador(dir: string, id: string, n: number,
   return { sessionId, despachoEm, stop: depois(fim, -0.2) };
 }
 
+/** Resultado oficial do CHECK na forma do observador: conclusão técnica positiva e veredito próprio. */
+function resultadoDoCheck(dir: string, id: string, head: string, n: number, veredito = 'PASSOU'): void {
+  registrar(dir, id, 'phase_result', { ts: '2026-10-01T21:59:00.000Z', fase: 'CHECK',
+    sessionId: `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`, despachoEm: '2026-10-01T21:50:00.000Z',
+    classificacao: 'fase_concluida', ok: true, origem: 'sessions.watch', sensorResultId: `check-${String(n).padStart(4, '0')}`,
+    provaOrk: { ok: true, fonte: 'fixture SIMULADA do CHECK', veredito, verify: { commit: head } } });
+}
+
 /**
  * O fim do SHIP como o observador o gravou na ork-rm037noite em 30/09: Stop, terminal `done` e nenhum `ship_done`
  * no intervalo do despacho. Os campos, os textos e os instantes sao os do ledger real; ids, pid e sensor sao
@@ -207,7 +215,7 @@ test('caso 2: branch publicada sem PR vira "abrir o PR"; a forja e lida uma vez 
   } finally { p.limpar(); }
 });
 
-test('caso 3: PR verde sem merge vira "mergear o PR"; rascunho e sem checks viram bloqueio do condutor; checks rodando nao', () => {
+test('caso 3: só PR verde com CHECK PASSOU vira oferta; sem CHECK, mudança, rascunho e sem checks ficam no condutor', () => {
   const p = projetoTemporario('fatia4-pr-verde', true);
   try {
     const a = threadComProduto(p, 'pr verde', { publicar: true });
@@ -215,6 +223,10 @@ test('caso 3: PR verde sem merge vira "mergear o PR"; rascunho e sem checks vira
     turnoDoObservador(a.dir, a.t.id, 4);
     const checks = [{ nome: 'ork-verify', situacao: 'verde' as const, concluidoEm: '2026-10-01T22:01:39.000Z' },
       { nome: 'documentacao', situacao: 'verde' as const, concluidoEm: '2026-10-01T21:57:36.000Z' }];
+    const semCheckNoLedger = entregasDoProjeto(p.carregado, { quando: AGORA, lerPrs: ler(retratoCom([pr(39, a.branch, a.head, { checks })])) });
+    assert.deepEqual([semCheckNoLedger.parados[0]?.caso, semCheckNoLedger.parados[0]?.proximoPasso],
+      ['merge-bloqueado', `o CHECK oficial ainda não aprovou o HEAD ${a.head.slice(0, 8)}`]);
+    resultadoDoCheck(a.dir, a.t.id, a.head, 39);
     const r = entregasDoProjeto(p.carregado, { quando: AGORA, lerPrs: ler(retratoCom([pr(39, a.branch, a.head, { checks })])) });
     assert.equal(r.parados[0]?.caso, 'pr-verde');
     assert.equal(r.parados[0].proximoPasso, 'mergear o PR #39');
@@ -226,10 +238,18 @@ test('caso 3: PR verde sem merge vira "mergear o PR"; rascunho e sem checks vira
       { checks: [...checks, { nome: 'nucleo', situacao: 'pendente', concluidoEm: null }] })])) });
     assert.equal(rodando.estados[0].resumo, 'PR #39 aberto, checks em andamento');
     assert.equal(rodando.parados[0]?.proximoPasso, 'acompanhar os checks do PR #39, que seguem em andamento');
-    // RM-063: rascunho e PR sem checks nao sao oferta de merge. Antes da batida, a linha do rascunho so pede sair dele.
+    // RM-063: rascunho e PR sem checks não são oferta nem sem o retrato da batida.
     const rascunho = pr(39, a.branch, a.head, { checks, rascunho: true }), semChecks = pr(39, a.branch, a.head);
-    const antesDaBatida = entregasDoProjeto(p.carregado, { quando: AGORA, lerPrs: ler(retratoCom([rascunho])) });
-    assert.equal(antesDaBatida.parados[0]?.proximoPasso, 'tirar o PR #39 do rascunho');
+    for (const [naForja, motivo] of [[rascunho, 'rascunho'], [semChecks, 'check obrigatório verde']] as const) {
+      const antesDaBatida = entregasDoProjeto(p.carregado, { quando: AGORA, lerPrs: ler(retratoCom([naForja])) });
+      assert.equal(antesDaBatida.parados[0]?.caso, 'merge-bloqueado');
+      assert.match(antesDaBatida.parados[0]?.proximoPasso ?? '', new RegExp(motivo));
+      assert.doesNotMatch(antesDaBatida.parados[0]?.proximoPasso ?? '', /mergear/);
+    }
+    resultadoDoCheck(a.dir, a.t.id, a.head, 40, 'PRECISA DE MUDANCA');
+    const pediuMudanca = entregasDoProjeto(p.carregado, { quando: AGORA, lerPrs: ler(retratoCom([pr(39, a.branch, a.head, { checks })])) });
+    assert.deepEqual([pediuMudanca.parados[0]?.caso, pediuMudanca.parados[0]?.proximoPasso],
+      ['merge-bloqueado', 'o CHECK concluiu PRECISA DE MUDANCA para o PR #39']);
     // Com o retrato da batida, os dois viram o bloqueio do condutor com o motivo que ela gravou, fora da fila do dono.
     const batidaEm = depois(AGORA, -5);
     for (const [naForja, motivo, resumo] of [[rascunho, 'pr-rascunho', 'PR #39 em rascunho, com os checks verdes'],
@@ -296,6 +316,7 @@ test('B2 do CHECK: PR verde e o SHIP despachado depois terminou sem merge: volta
     const a = threadComProduto(p, 'ship sem merge', { publicar: true });
     forjaSimulada(p);
     turnoDoObservador(a.dir, a.t.id, 6);
+    resultadoDoCheck(a.dir, a.t.id, a.head, 41);
     const verde = pr(41, a.branch, a.head, { checks: [{ nome: 'ork-verify', situacao: 'verde', concluidoEm: '2026-10-01T22:01:00.000Z' }] });
     turnoDoObservador(a.dir, a.t.id, 7, { despacho: '2026-10-01T22:30:00.000Z', fim: '2026-10-01T22:40:00.000Z', fase: 'SHIP', bloco: 'SHIP' });
     const r = entregasDoProjeto(p.carregado, { quando: AGORA, lerPrs: ler(retratoCom([verde])) });
@@ -320,6 +341,7 @@ test('B1 do CHECK (rodada 5): o SHIP em done sem o ship_done, no formato real da
     const d = threadComProduto(p, 'ship parado de fora', { publicar: true });
     const semProva = threadComProduto(p, 'ship em done sem prova registrada', { publicar: true });
     forjaSimulada(p);
+    resultadoDoCheck(a.dir, a.t.id, a.head, 46);
     const { sessionId, stop } = fimDoObservadorEmDone(a.dir, a.t.id, 97);
     const semVeredito = 'docs/check.md gravado sem exatamente um veredito legível';
     fimDoObservadorEmDone(b.dir, b.t.id, 98, { fase: 'CHECK', diagnostico: `sem prova do ork: ${semVeredito}`,
@@ -382,6 +404,7 @@ test('aviso da rodada 6 do CHECK: a sessao que voltou a trabalhar depois do resu
       { a: emBlocked, s: turnoDoObservador(emBlocked.dir, emBlocked.t.id, 105, { despacho: '2026-09-30T13:22:40.289Z',
         fim: '2026-09-30T13:54:14.918Z', fase: 'SHIP' }), pr: 52 },
     ];
+    for (const x of sessoes) resultadoDoCheck(x.a.dir, x.a.t.id, x.a.head, x.pr);
     const sensor = (x: (typeof sessoes)[number], tipo: string, ts: string, extra: Record<string, unknown>) => registrar(x.a.dir, x.a.t.id, tipo,
       { ts, fase: 'SHIP', sessionId: x.s.sessionId, runtime: 'claude-bg', despachoEm: x.s.despachoEm, fonte: 'ork sessions event', ...extra });
     const checks = [{ nome: 'ork-verify', situacao: 'verde' as const, concluidoEm: '2026-09-30T13:50:00.000Z' }];
@@ -615,7 +638,7 @@ test('fatia 3 de 01/10: sem phase_result, o Stop sem atividade depois encerra o 
     const verde = pr(39, a.branch, a.head, { checks: [{ nome: 'ork-verify', situacao: 'verde', concluidoEm: '2026-10-01T22:01:39.000Z' }] });
     const r = entregasDoProjeto(p.carregado, { quando: AGORA, lerPrs: ler(retratoCom([verde])) });
     assert.equal(r.estados[0].conduzidaAgora, false, 'a sessao que encerrou o turno nao conduz');
-    assert.equal(r.parados[0]?.caso, 'pr-verde');
+    assert.equal(r.parados[0]?.caso, 'merge-bloqueado', 'sem CHECK no ledger não vira oferta');
     // Heartbeat da sessao depois do Stop: ela voltou a trabalhar, e conduz.
     registrar(a.dir, a.t.id, 'runtime_event', { ts: '2026-10-01T23:00:00.000Z', fase: 'GOAL', sessionId, runtime: 'claude-bg',
       despachoEm: '2026-10-01T05:06:12.008Z', fonte: 'ork sessions event', sensor: 'heartbeat' });
@@ -877,6 +900,7 @@ test('S1 e S2 do CHECK (rodada 2): o head do PR e a ponta local; o pedido novo d
     const nova = commitNaBranch(p, a.branch, 'de-outro-clone.txt');
     forjaSimulada(p);
     turnoDoObservador(a.dir, a.t.id, 85);
+    resultadoDoCheck(a.dir, a.t.id, nova, 45);
     const verde = pr(45, a.branch, nova, { checks: [{ nome: 'ork-verify', situacao: 'verde', concluidoEm: '2026-10-01T22:00:00.000Z' }] });
     const r = entregasDoProjeto(p.carregado, { quando: AGORA, lerPrs: ler(retratoCom([verde])) });
     assert.equal(r.parados[0]?.caso, 'pr-verde');

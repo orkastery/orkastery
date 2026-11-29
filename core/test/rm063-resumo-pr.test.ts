@@ -6,7 +6,7 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { projetoTemporario } from './apoio';
+import { commitar, dirTemporario, projetoTemporario } from './apoio';
 import {
   ARQUIVO_DA_BATIDA, avaliarOfertaDeMerge, BatidaDaConducao, ItemDaBatida, pendentesDaUltimaBatida, PrAberto,
 } from '../src/conducao-batida';
@@ -14,9 +14,11 @@ import { lerAutorizacao } from '../src/autorizacao-duravel';
 import { resumirHitl, textoDoResumo } from '../src/hitl-resumo';
 import { montarMonitor } from '../src/orquestracao';
 import { comporPulse, varreduraDoPulse } from '../src/pulse';
-import { bloqueiosDeMergeDaUltimaBatida } from '../src/bloqueios-resumo-pr';
+import { bloqueiosDeMergeDaUltimaBatida, ehMergeInapto } from '../src/bloqueios-resumo-pr';
 import { novaThread } from '../src/thread';
 import { EventoLedger, RadarDeSessoes } from '../src/types';
+import { exec } from '../src/util';
+import { MOTIVOS_DO_BLOQUEIO } from '../src/varredura-acoes';
 
 const AGORA = '2026-11-29T12:00:00.000Z';
 const HEAD = 'a'.repeat(40);
@@ -26,7 +28,7 @@ interface Caso {
   id: string;
   draft: boolean;
   checks: { nome: string; bucket: string }[];
-  check: { veredito: 'PASSOU' | 'PRECISA DE MUDANÇA'; head: string };
+  check: { veredito: string; head: string };
   motivo: string | null;
   detalhe: string;
 }
@@ -34,11 +36,10 @@ interface Caso {
 const casos = JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as Caso[];
 
 function eventosDoCheck(caso: Caso): EventoLedger[] {
-  const passou = caso.check.veredito === 'PASSOU';
   return [{
     tipo: 'phase_result', ts: AGORA, thread: `fixture-${caso.id}`, fase: 'CHECK', sessionId: `sessao-${caso.id}`, despachoEm: AGORA,
-    classificacao: passou ? 'fase_concluida' : 'gate_blocked', ok: passou, origem: 'sessions.watch', sensorResultId: 'c'.repeat(64),
-    provaOrk: { ok: passou, fonte: 'fixture hermética', veredito: caso.check.veredito, verify: { commit: caso.check.head } },
+    classificacao: 'fase_concluida', ok: true, origem: 'sessions.watch', sensorResultId: 'c'.repeat(64),
+    provaOrk: { ok: true, fonte: 'fixture hermética', veredito: caso.check.veredito, verify: { commit: caso.check.head } },
   } as EventoLedger];
 }
 
@@ -81,6 +82,18 @@ test('RM-063: somente a fixture apta vira oferta de merge e as demais viram bloq
     assert.deepEqual(varredura.pendentes.map((x) => [x.thread, x.quemFaz]), [[itens[0].thread, 'dono']]);
     const bloqueios = bloqueiosDeMergeDaUltimaBatida(p.dir, AGORA);
     assert.deepEqual(bloqueios.map((x) => x.thread), itens.slice(1).map((x) => x.thread));
+    const linked = dirTemporario('rm063-retrato-worktree');
+    assert.equal(exec('git', ['worktree', 'add', '--detach', '-q', linked], p.dir).ok, true);
+    try {
+      assert.deepEqual(bloqueiosDeMergeDaUltimaBatida(linked, AGORA).map((x) => x.thread), itens.slice(1).map((x) => x.thread),
+        'a linked worktree lê o retrato na raiz canônica');
+    } finally { exec('git', ['worktree', 'remove', '--force', linked], p.dir); }
+    for (const motivo of ['pr-bloqueado', 'pr-instavel', 'branch-nao-publicada']) {
+      assert.equal(ehMergeInapto(motivo), false, `${motivo} continua com o dono`);
+    }
+    for (const motivo of ['checks-pendentes', 'estado-desconhecido', 'merge-sem-prova']) {
+      assert.ok((MOTIVOS_DO_BLOQUEIO as readonly string[]).includes(motivo), `${motivo} permanece no vocabulário tipado`);
+    }
 
     const radar: RadarDeSessoes = { consultadoEm: AGORA, atencaoMin: 30, runtimeConsultado: true, runtimeDetalhe: 'fixture',
       logsLidos: true, raiz: p.dir, sessoes: [], resumo: { total: 0, precisamDeHumano: 0, hitl: 0, abandonadas: 0, falhas: 0,
@@ -101,5 +114,38 @@ test('RM-063: somente a fixture apta vira oferta de merge e as demais viram bloq
     assert.match(texto, /^Esperando você: 1$/m);
     assert.match(texto, /parado no condutor.*rascunho/i);
     assert.doesNotMatch(texto, /mesclar o PR #2/);
+  } finally { p.limpar(); }
+});
+
+test('RM-063: CHECK sem verify no resultado cobre bundle posterior e merge validado da base, nunca produto posterior', () => {
+  const p = projetoTemporario('rm063-check-fluxo-real', true);
+  try {
+    const branch = 'ork/fluxo-real', thread = 'fixture-fluxo-real';
+    assert.equal(exec('git', ['checkout', '-q', '-b', branch], p.dir).ok, true);
+    const produto = commitar(p.dir, 'produto.txt', 'produto revisado\n', 'feat: produto revisado');
+    const eventos: EventoLedger[] = [
+      { tipo: 'verify_run', thread, ts: '2026-11-29T10:00:00.000Z', commit: produto, veredito: 'verdade sustentada', parcial: false } as EventoLedger,
+      { tipo: 'phase_dispatch', thread, ts: '2026-11-29T10:01:00.000Z', fase: 'CHECK', sessionId: 'sessao-real',
+        despachoEm: '2026-11-29T10:01:00.000Z' } as EventoLedger,
+      { tipo: 'phase_result', thread, ts: '2026-11-29T10:03:00.000Z', fase: 'CHECK', sessionId: 'sessao-real',
+        despachoEm: '2026-11-29T10:01:00.000Z', classificacao: 'fase_concluida', ok: true, origem: 'sessions.watch',
+        sensorResultId: 'd'.repeat(64), provaOrk: { ok: true, veredito: 'PASSOU', verify: null } } as EventoLedger,
+      { tipo: 'ci_bundle_prepared', thread, ts: '2026-11-29T10:04:00.000Z', arquivo: `.ork-ci/${thread}.json`, head: produto } as EventoLedger,
+    ];
+    const checks = [{ nome: 'ork-verify', bucket: 'pass' }];
+    const oferta = (head: string) => avaliarOfertaDeMerge({ numero: 7, branch, head, base: 'main', rascunho: false,
+      mergeable: 'MERGEABLE', estado: 'CLEAN' }, checks, eventos, { raiz: p.dir, thread, remoto: 'origin' });
+
+    const bundle = commitar(p.dir, `.ork-ci/${thread}.json`, '{"schema":"fixture"}\n', `ci(${thread}): bundle`);
+    assert.equal(oferta(bundle).estado, 'pronto', 'o bundle da própria thread não invalida o CHECK');
+    assert.equal(exec('git', ['checkout', '-q', 'main'], p.dir).ok, true);
+    commitar(p.dir, 'base.txt', 'mudança da base\n', 'feat: base');
+    assert.equal(exec('git', ['checkout', '-q', branch], p.dir).ok, true);
+    assert.equal(exec('git', ['merge', '--no-ff', '-q', '-m', `Merge da origin/main na ${branch}`, 'main'], p.dir).ok, true);
+    const comBase = exec('git', ['rev-parse', 'HEAD'], p.dir).stdout.trim();
+    assert.equal(oferta(comBase).estado, 'pronto', 'o merge validado da base não invalida o CHECK');
+    const mudouProduto = commitar(p.dir, 'produto.txt', 'produto mudou depois do CHECK\n', 'feat: produto posterior');
+    assert.deepEqual(oferta(mudouProduto), { estado: 'dono', motivo: 'check-pendente',
+      detalhe: `o CHECK aprovou outro HEAD (${produto.slice(0, 8)}); o PR #7 está em ${mudouProduto.slice(0, 8)}` });
   } finally { p.limpar(); }
 });
