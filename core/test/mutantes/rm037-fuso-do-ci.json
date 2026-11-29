@@ -1,0 +1,24 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "descricao": "RM-037, ork-rm037fusoaut: cada mutante desfaz uma parte do fuso do CI nos comandos de verificação. Cada claim roda um deles pelo core/scripts/mutante.cjs.",
+  "mutantes": [
+    {
+      "id": "FUSO-DA-MAQUINA",
+      "descricao": "o comando de verificação volta a herdar o fuso de quem chama",
+      "modulo": "verify",
+      "de": "return { ...herdado, TZ: exports.FUSO_DO_CI };",
+      "para": "return herdado;",
+      "teste": "rm037-fuso-do-ci",
+      "nome": "^FC[34]:"
+    },
+    {
+      "id": "FUSO-DO-PROCESSO",
+      "descricao": "o fuso do CI vai para o próprio processo do ork, e não só para o ambiente do comando",
+      "modulo": "verify",
+      "de": "return { ...herdado, TZ: exports.FUSO_DO_CI };",
+      "para": "return (process.env.TZ = exports.FUSO_DO_CI, { ...herdado, TZ: exports.FUSO_DO_CI });",
+      "teste": "rm037-fuso-do-ci",
+      "nome": "^FC5:"
+    }
+  ]
+}
