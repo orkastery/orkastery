@@ -762,6 +762,13 @@ const PT_BR = {
           return `bundle sem derivação nem recibo de preparo: ${motivo}; o ork_git_commit recusa este bundle. ` +
             `Rode \`ork verify ${thread}\` e prepare de novo`;
         },
+        caminhoInseguro: (caminho: string, motivo: 'link' | 'fora' | 'vinculos' | 'arquivo' | 'pasta') => {
+          const detalhe = motivo === 'link' ? 'é link simbólico' : motivo === 'fora' ? 'sai da pasta de destino'
+            : motivo === 'vinculos' ? 'tem mais de um vínculo' : motivo === 'arquivo' ? 'não é arquivo regular'
+            : 'não é pasta';
+          return `ci.bundle.caminho-inseguro: ${caminho} ${detalhe}; nada foi gravado. ` +
+            'Remova o link ou o arquivo e prepare de novo';
+        },
         lintRecusado: (recusas: string) =>
           `claims.lint: o bundle nao foi gerado; retire a claim e registre de novo com o comando focado:\n  ${recusas}`,
         reciboAusente: (branch: string) => `ci.recibo.ausente: a branch ${branch} nao tem recibo do verify vigente; ` +
@@ -1329,6 +1336,13 @@ const EN: Mensagens = {
             : 'the latest verify round does not cover the ids and commands of the active claims';
           return `bundle without a derivation or preparation receipt: ${reason}; ork_git_commit refuses this bundle. ` +
             `Run \`ork verify ${thread}\` and prepare it again`;
+        },
+        caminhoInseguro: (path, reason) => {
+          const detail = reason === 'link' ? 'is a symbolic link' : reason === 'fora' ? 'leaves the destination directory'
+            : reason === 'vinculos' ? 'has more than one hard link' : reason === 'arquivo' ? 'is not a regular file'
+            : 'is not a directory';
+          return `ci.bundle.caminho-inseguro: ${path} ${detail}; nothing was written. ` +
+            'Remove the link or the file and prepare it again';
         },
         lintRecusado: (refusals) =>
           `claims.lint: the bundle was not generated; withdraw the claim and register it again with the focused command:\n  ${refusals}`,

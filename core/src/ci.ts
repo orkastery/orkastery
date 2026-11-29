@@ -546,8 +546,90 @@ export function destinoDoBundle(carregado: ManifestoCarregado, threadId: string)
     ? worktree : carregado.raiz;
 }
 
+type MotivoCaminhoInseguro = 'link' | 'fora' | 'vinculos' | 'arquivo' | 'pasta';
+let sequenciaDoTemporario = 0;
+
+function recusarCaminhoDoBundle(caminho: string, motivo: MotivoCaminhoInseguro): never {
+  throw new ErroDoCatalogo((m) => m.operacao.produto.ci.caminhoInseguro(caminho, motivo));
+}
+
+/** Conferencia sem seguir link; roda antes do lint e de novo com o descritor aberto. */
+export function conferirCaminhoDoBundle(destino: string, nome: string): void {
+  const realDestino = fs.realpathSync(destino);
+  const dir = path.join(destino, DIR_DO_BUNDLE);
+  const relativoDir = DIR_DO_BUNDLE;
+  const statDir = fs.lstatSync(dir, { throwIfNoEntry: false });
+  if (!statDir) return;
+  if (statDir.isSymbolicLink()) recusarCaminhoDoBundle(relativoDir, 'link');
+  if (!statDir.isDirectory()) recusarCaminhoDoBundle(relativoDir, 'pasta');
+  if (fs.realpathSync(dir) !== path.join(realDestino, DIR_DO_BUNDLE)) recusarCaminhoDoBundle(relativoDir, 'fora');
+  const arquivo = path.join(dir, nome);
+  const statArquivo = fs.lstatSync(arquivo, { throwIfNoEntry: false });
+  if (!statArquivo) return;
+  const relativo = path.posix.join(DIR_DO_BUNDLE, nome);
+  if (statArquivo.isSymbolicLink()) recusarCaminhoDoBundle(relativo, 'link');
+  if (!statArquivo.isFile()) recusarCaminhoDoBundle(relativo, 'arquivo');
+  if (statArquivo.nlink !== 1) recusarCaminhoDoBundle(relativo, 'vinculos');
+}
+
+/** A troca usa o descritor da pasta; nenhum componente do caminho e resolvido de novo. */
+function escreverBundleSeguro(destino: string, nome: string, texto: string, antesDoRename?: () => void): string {
+  conferirCaminhoDoBundle(destino, nome);
+  const dir = path.join(destino, DIR_DO_BUNDLE);
+  try { fs.mkdirSync(dir, { mode: 0o755 }); }
+  catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e; }
+  conferirCaminhoDoBundle(destino, nome);
+  const flagsDir = fs.constants.O_RDONLY | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW;
+  let dirFd: number | null = null;
+  let temporarioFd: number | null = null;
+  let procTemporario = '';
+  try {
+    dirFd = fs.openSync(dir, flagsDir);
+    const aberto = fs.fstatSync(dirFd);
+    if (!aberto.isDirectory()) recusarCaminhoDoBundle(DIR_DO_BUNDLE, 'pasta');
+    const procDir = `/proc/self/fd/${dirFd}`;
+    if (fs.realpathSync(procDir) !== fs.realpathSync(dir)) recusarCaminhoDoBundle(DIR_DO_BUNDLE, 'fora');
+    const temporario = `.${nome}.${process.pid}.${++sequenciaDoTemporario}.tmp`;
+    procTemporario = path.join(procDir, temporario);
+    temporarioFd = fs.openSync(procTemporario,
+      fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_WRONLY | fs.constants.O_NOFOLLOW, 0o644);
+    fs.writeFileSync(temporarioFd, texto, 'utf8');
+    fs.fsyncSync(temporarioFd);
+    const inode = fs.fstatSync(temporarioFd);
+    fs.closeSync(temporarioFd);
+    temporarioFd = null;
+    antesDoRename?.();
+    const procFinal = path.join(procDir, nome);
+    fs.renameSync(procTemporario, procFinal);
+    procTemporario = '';
+    const final = fs.lstatSync(procFinal);
+    if (!final.isFile() || final.isSymbolicLink()) recusarCaminhoDoBundle(path.posix.join(DIR_DO_BUNDLE, nome), 'arquivo');
+    if (final.nlink !== 1) recusarCaminhoDoBundle(path.posix.join(DIR_DO_BUNDLE, nome), 'vinculos');
+    if (final.dev !== inode.dev || final.ino !== inode.ino) recusarCaminhoDoBundle(path.posix.join(DIR_DO_BUNDLE, nome), 'fora');
+    const atual = fs.lstatSync(dir, { throwIfNoEntry: false });
+    if (!atual || atual.isSymbolicLink() || !atual.isDirectory() || atual.dev !== aberto.dev || atual.ino !== aberto.ino) {
+      try { fs.unlinkSync(procFinal); } catch { /* o caminho por descritor continua confinado */ }
+      recusarCaminhoDoBundle(DIR_DO_BUNDLE, atual?.isSymbolicLink() ? 'link' : 'fora');
+    }
+    fs.fsyncSync(dirFd);
+    return path.join(dir, nome);
+  } finally {
+    if (temporarioFd !== null) try { fs.closeSync(temporarioFd); } catch { /* melhor esforco */ }
+    if (procTemporario) try { fs.unlinkSync(procTemporario); } catch { /* melhor esforco */ }
+    if (dirFd !== null) try { fs.closeSync(dirFd); } catch { /* melhor esforco */ }
+  }
+}
+
+export interface OpcoesDoPreparoDoBundle {
+  aoAvisar?: (linha: string) => void;
+  aoInformar?: (linha: string) => void;
+  mcp?: { expectedHead: string; vinculo?: { sessionId: string; despachoEm: string } };
+  /** Gancho interno de teste para provar a troca concorrente da pasta. */
+  antesDoRename?: () => void;
+}
+
 export function prepararBundleCi(carregado: ManifestoCarregado, threadId: string,
-  opcoes: { aoAvisar?: (linha: string) => void; aoInformar?: (linha: string) => void } = {}): string {
+  opcoes: OpcoesDoPreparoDoBundle = {}): string {
   return prepararBundleDaThread(carregado, threadId, opcoes).caminho;
 }
 
@@ -567,13 +649,21 @@ export function rodadaVigenteDaThread(raiz: string, threadId: string, head: stri
 
 /** Domicilio unico do preparo usado pelo CLI e pelo worker MCP. */
 export function prepararBundleDaThread(carregado: ManifestoCarregado, threadId: string,
-  opcoes: { aoAvisar?: (linha: string) => void; aoInformar?: (linha: string) => void } = {}): ResultadoDoPreparoDoBundle {
+  opcoes: OpcoesDoPreparoDoBundle = {}): ResultadoDoPreparoDoBundle {
   const commands = comandosDoBundle(carregado);
   const nomeDoArquivo = arquivoDoBundle(threadId);
   const branch = branchDaWorktree(lerThread(carregado.raiz, threadId));
   const activeClaims = lerClaims(carregado.raiz, threadId).filter(
     (claim) => claim.estado !== 'retirada'
   );
+  const destino = destinoDoBundle(carregado, threadId);
+  const registrada = lerThread(carregado.raiz, threadId).worktree;
+  if (opcoes.mcp && (!registrada || destino !== registrada)) throw Error('ci.bundle.worktree-ausente');
+  const head = commitReal(destino);
+  if (opcoes.mcp && head !== opcoes.mcp.expectedHead) throw Error('ci.bundle.head-divergente');
+  const rodada = rodadaVigenteDaThread(carregado.raiz, threadId, head);
+  if (opcoes.mcp && !rodada.ok) throw Error(`ci.rodada.${rodada.causa}`);
+  conferirCaminhoDoBundle(destino, nomeDoArquivo);
   const lint = lintDoBundle(activeClaims, carregado.manifesto.worktree.base_branch);
   if (lint.recusas.length || lint.avisos.length) {
     registrar(dirThread(carregado.raiz, threadId), threadId, TIPOS_DE_EVENTO.lintDeClaim,
@@ -584,13 +674,10 @@ export function prepararBundleDaThread(carregado: ManifestoCarregado, threadId: 
     const montadores = lint.recusas.map(montadorDe);
     throw new ErroDoCatalogo((m) => m.operacao.produto.ci.lintRecusado(montadores.map((montar) => montar(m)).join('\n  ')));
   }
-  const destino = destinoDoBundle(carregado, threadId);
   // Achado S8 do CHECK: a worktree registrada que sumiu nao e silencio; o bundle na raiz vem com aviso.
-  const registrada = lerThread(carregado.raiz, threadId).worktree;
   if (registrada && destino !== registrada) {
     opcoes.aoAvisar?.(textoDoCatalogo((m) => m.operacao.produto.ci.worktreeSumiu(registrada)));
   }
-  const rodada = rodadaVigenteDaThread(carregado.raiz, threadId, commitReal(destino));
   const classified = activeClaims.map((claim) => ({
     claim,
     reason: motivoDiferimentoCi(claim, destino),
@@ -612,10 +699,7 @@ export function prepararBundleDaThread(carregado: ManifestoCarregado, threadId: 
   };
   const texto = JSON.stringify(bundle, null, 2) + '\n';
   barreiraDoBundle(carregado, threadId, destino, path.posix.join(DIR_DO_BUNDLE, nomeDoArquivo), texto, opcoes);
-  const dir = path.join(destino, '.ork-ci');
-  fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, nomeDoArquivo);
-  fs.writeFileSync(file, texto, 'utf8');
+  const file = escreverBundleSeguro(destino, nomeDoArquivo, texto, opcoes.antesDoRename);
   const sha256 = createHash('sha256').update(texto, 'utf8').digest('hex');
   let eventId: string | undefined;
   if (bundle.derivacao) {
@@ -626,6 +710,7 @@ export function prepararBundleDaThread(carregado: ManifestoCarregado, threadId: 
       verifyRun: bundle.derivacao.verifyRun,
       claimsSha256: bundle.derivacao.claimsSha256,
       sha256,
+      ...(opcoes.mcp ? { origem: 'mcp.ci', ...opcoes.mcp.vinculo } : {}),
     });
     eventId = typeof evento.eventId === 'string' ? evento.eventId : undefined;
   }
