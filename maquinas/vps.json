@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.13",
-  "publicadoEm": "2026-11-29T05:48:16.524Z",
+  "publicadoEm": "2026-11-29T06:08:33.790Z",
   "threads": [
     {
       "id": "ork-rm071f1esper",
@@ -26,6 +26,28 @@
         "viva": true,
         "desdeEm": null,
         "motivo": null
+      }
+    },
+    {
+      "id": "ork-rm103leases",
+      "nome": "rm103leases",
+      "modo": "#Fast",
+      "fase": "GO",
+      "status": "aberta",
+      "roadmap": "RM-103",
+      "branch": "ork/ork-rm103leases-go",
+      "atualizadaEm": "2026-11-29T06:08:28.011Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-11-29T06:08:30.591Z",
+        "motivo": "nenhuma sessão despachada na fase GO"
       }
     }
   ]
