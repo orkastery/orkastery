@@ -978,10 +978,14 @@ export function representarConsultaDoFluxoJson(consulta: ConsultaDoFluxo): strin
   return JSON.stringify(consulta, null, 2);
 }
 
+/**
+ * O texto é função só da consulta, do fuso do dono e do locale: o ano das datas é omitido pelo instante da consulta
+ * (o fim da janela), nunca pelo relógio de quem imprime (B2 do CHECK do GO da F1).
+ */
 export function representarConsultaDoFluxoTexto(consulta: ConsultaDoFluxo): string {
   const l = msg().roadmap.fluxo;
   const fuso = fusoDoDono().fuso;
-  const horario = (valor: string) => formatarDataHora(valor, { fuso });
+  const horario = (valor: string) => formatarDataHora(valor, { fuso, agora: consulta.janela.fim });
   const duracao = (ms: number) => duracaoCurta(Math.ceil(ms / 60_000));
   const linhas = [l.titulo, l.janela(horario(consulta.janela.inicio), horario(consulta.janela.fim)),
     legendaDoFuso(fuso, consulta.janela.fim)];

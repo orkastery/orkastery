@@ -3,6 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import './sem-aviso-mocktimers';
 import {
   ConsultaDoFluxo,
   consultarFluxoDosItens,
@@ -131,6 +132,60 @@ test('RM-071 F1: texto e JSON representam o mesmo resultado sem campos operacion
   assert.equal(textoEn.includes('concurrent: none'), true);
   assert.equal(textoEn.includes('concurrent: nenhum'), false);
   assert.equal(textoEn.includes('CI: no denominator'), true);
+});
+
+/** O texto da semana de 23/11/2026, consultada em 27/11/2026 às 12:00 de Brasília, sem ano em nenhuma data. */
+const TEXTO_DA_SEMANA_FIXA = [
+  'Fluxo dos itens do roadmap',
+  'Janela: 23/11 00:00 até 27/11 12:00',
+  'Horários de Brasília.',
+  '',
+  'Item: RM-ANO',
+  'Total único: 1h00',
+  '• dono: 0min',
+  '• cota: 1h00',
+  '• vaga pesada: 0min',
+  '• CI: sem denominador',
+  '• máquina fora: sem denominador',
+  '• 23/11 07:00 até 23/11 08:00 (1h00): cota; concorrentes: nenhum',
+  '• cobertura dono: sem_fatos_elegiveis; usados 0 de 0',
+  '• cobertura cota: calculada; usados 1 de 1',
+  '• cobertura vaga pesada: sem_fatos_elegiveis; usados 0 de 0',
+  '• cobertura CI: desconhecida; usados indisponível de indisponível',
+  '• cobertura máquina fora: desconhecida; usados indisponível de indisponível',
+  '• lacuna cobertura_denominador_desconhecido; fonte contrato:ork.fluxo-do-item/v1',
+  '• lacuna cobertura_denominador_desconhecido; fonte contrato:ork.fluxo-do-item/v1',
+  'Threads consideradas: ork-ano',
+  '• vínculo ork-ano: thread:roadmap',
+  'Funções indisponíveis: F2: indisponível, F3: indisponível, F4: indisponível, F5: indisponível, F6: indisponível, ' +
+    'F7: indisponível, F8: indisponível',
+].join('\n');
+
+// B2 do CHECK do GO: o ano das datas sai do instante da consulta. O relógio do processo vai a outro ano, para a frente e
+// para trás, e a um instante do mesmo ano fora da semana; o texto não muda em nenhum deles.
+test('RM-071 F1: o texto omite o ano pelo instante da consulta, com o relógio do processo em outro ano', (t) => {
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm071-ano-'));
+  t.after(() => fs.rmSync(raiz, { recursive: true, force: true }));
+  gravarThread(raiz, 'ork-ano', [
+    evento('ork-ano', 'gate_blocked', '2026-11-23T10:00:00.000Z', { fase: 'GO', motivo: 'runtime.quota-exhausted' }),
+    evento('ork-ano', 'phase_dispatch', '2026-11-23T11:00:00.000Z', { fase: 'CHECK' }),
+  ], 'RM-ANO');
+  const semana = consultarFluxoDosItens(raiz, { agora: AGORA, fuso: FUSO_DE_BRASILIA });
+  // A semana que cruza o ano, consultada em 01/01/2027: só o início, de 2026, leva o ano.
+  const virada = consultarFluxoDosItens(raiz, { agora: '2027-01-01T15:00:00.000Z', fuso: FUSO_DE_BRASILIA });
+  definirFusoDoDono(FUSO_DE_BRASILIA);
+  ativarLocale('pt-BR');
+  t.after(() => { definirFusoDoDono(undefined); ativarLocale(undefined); });
+  for (const relogio of ['2027-01-05T15:00:00.000Z', '2025-06-15T15:00:00.000Z', '2026-03-10T15:00:00.000Z']) {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.parse(relogio) });
+    try {
+      assert.equal(new Date().toISOString(), relogio, 'o relógio do processo está no instante pedido');
+      assert.equal(representarConsultaDoFluxoTexto(semana), TEXTO_DA_SEMANA_FIXA, relogio);
+      assert.equal(representarConsultaDoFluxoTexto(virada).split('\n')[1], 'Janela: 28/12/2026 00:00 até 01/01 12:00', relogio);
+    } finally {
+      t.mock.timers.reset();
+    }
+  }
 });
 
 test('RM-071 F1: a semana corrente pode estar vazia no instante exato de abertura', () => {

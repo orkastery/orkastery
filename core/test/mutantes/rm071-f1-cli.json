@@ -136,6 +136,15 @@
       "para": "  roadmap fluxo <RM-NNN>                  Item wait",
       "teste": "rm071-f1-vinculo-superficie",
       "nome": "^RM-071 F1: a sintaxe de roadmap fluxo"
+    },
+    {
+      "id": "m-b2-texto-sem-agora",
+      "descricao": "volta a omitir o ano das datas do texto pelo relógio de quem imprime, e não pelo instante da consulta",
+      "modulo": "fluxo-do-item",
+      "de": "{ fuso, agora: consulta.janela.fim }",
+      "para": "{ fuso }",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: o texto omite o ano pelo instante da consulta"
     }
   ]
 }
