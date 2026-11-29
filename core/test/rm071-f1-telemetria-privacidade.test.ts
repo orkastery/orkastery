@@ -1,13 +1,16 @@
 import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
-import { ConsultaDoFluxo, derivarFluxoDoItem, ResultadoDoFluxo } from '../src/fluxo-do-item';
+import {
+  ConsultaDoFluxo, consultarFluxoDosItens, derivarFluxoDoItem, JanelaDoFluxo, ResultadoDoFluxo,
+} from '../src/fluxo-do-item';
 import { mapearResultadoDoFluxo, montarExportLogsServiceRequest, OtlpAnyValue } from '../src/telemetria';
 import { comandoTelemetria, janelaDaUltimaSemanaEncerrada } from '../src/telemetria-cli';
 import { exportarRegistros } from '../src/telemetria-exportador';
 import { CONTRATO_SDLC_ANALYTICS as C } from '../src/telemetria-maturidade-registro';
-import { definirFusoDoDono, FUSO_DE_BRASILIA } from '../src/horario';
+import { definirFusoDoDono, FUSO_DE_BRASILIA, fusoDoSistema } from '../src/horario';
 import { EventoLedger } from '../src/types';
 
 const contexto = {
@@ -138,6 +141,52 @@ test('RM-071 F1: dois envios na mesma semana usam a última semana encerrada e p
   assert.deepEqual(consultas, [janela, janela]);
   assert.deepEqual(enviados[0][0].attributes, enviados[1][0].attributes);
   assert.equal(enviados[0][0].eventName, C.eventos.resultado);
+});
+
+/** Domingo 22/11/2026 às 22:00 de Brasília: em UTC e em Tóquio já é segunda-feira 23/11, e a semana virou. */
+const DOMINGO_A_NOITE = Date.parse('2026-11-23T01:00:00.000Z');
+
+/** Troca o TZ do processo; sem valor, apaga a variável, como o processo estava sem ela. */
+function trocarTzDoProcesso(tz: string | undefined): void {
+  if (tz === undefined) delete process.env.TZ;
+  else process.env.TZ = tz;
+}
+
+// GO-FIX do CI da F1: a condução roda em -03 e o CI em UTC, e só o CI viu um teste que dependia do fuso da máquina.
+// Este teste troca o TZ do processo, e a claim ainda roda o arquivo com TZ=UTC e com TZ=Asia/Tokyo. Com o dono em
+// Brasília, a janela do envio e a da consulta sem janela explícita, que o `ork roadmap fluxo` usa, não mudam.
+test('RM-071 F1: a janela da semana segue o fuso do dono em qualquer fuso do processo', async (t) => {
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm071-fuso-'));
+  const tzDoProcesso = process.env.TZ;
+  definirFusoDoDono(FUSO_DE_BRASILIA);
+  t.after(() => {
+    trocarTzDoProcesso(tzDoProcesso);
+    definirFusoDoDono(undefined);
+    fs.rmSync(raiz, { recursive: true, force: true });
+  });
+  const corrente = { inicio: '2026-11-16T03:00:00.000Z', fim: '2026-11-23T01:00:00.000Z' };
+  const encerrada = { inicio: '2026-11-09T03:00:00.000Z', fim: '2026-11-16T03:00:00.000Z' };
+  for (const tz of ['UTC', 'Asia/Tokyo', FUSO_DE_BRASILIA]) {
+    trocarTzDoProcesso(tz);
+    assert.equal(fusoDoSistema(), tz, 'o processo está no fuso pedido');
+    assert.deepEqual(consultarFluxoDosItens(raiz, { agora: DOMINGO_A_NOITE }).janela, corrente, tz);
+    const consultas: JanelaDoFluxo[] = [];
+    const resposta = await comandoTelemetria({ raiz, subcomando: 'enviar', dryRun: true, json: true, escrever: () => {},
+      dependencias: {
+        resolverAtivacao: () => ({ ligada: true, origem: 'builder' as const,
+          motivo: 'ativada', pseudonimo: contexto.pseudonimo }),
+        fontes: () => [],
+        contexto: () => contexto,
+        agoraMs: () => DOMINGO_A_NOITE,
+        consultarFluxo: (_raiz: string, opcoes?: { janela?: JanelaDoFluxo }): ConsultaDoFluxo => {
+          consultas.push(opcoes!.janela!);
+          return { contrato: 'ork.consulta-fluxo/v1', versao: 1, janela: opcoes!.janela!, itens: [], lacunasGlobais: [] };
+        },
+      } });
+    assert.equal(resposta.codigo, 0, tz);
+    assert.deepEqual(consultas, [encerrada], tz);
+    assert.deepEqual((resposta.resposta.flow as { window: JanelaDoFluxo }).window, encerrada, tz);
+  }
 });
 
 test('RM-071 F1: os dois modelos aceitam o resultado sem thread e preservam atributosFluxo', () => {

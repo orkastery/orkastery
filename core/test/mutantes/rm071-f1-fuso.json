@@ -1,0 +1,23 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "m-fuso-envio-pelo-processo",
+      "descricao": "a janela do envio segue o fuso do processo, e não o fuso do dono",
+      "modulo": "telemetria-cli",
+      "de": "janelaDaUltimaSemanaEncerrada(d.agoraMs(), (0, horario_1.fusoDoDono)().fuso)",
+      "para": "janelaDaUltimaSemanaEncerrada(d.agoraMs(), (0, horario_1.fusoDoSistema)())",
+      "teste": "rm071-f1-telemetria-privacidade",
+      "nome": "^RM-071 F1: a janela da semana segue o fuso do dono em qualquer fuso do processo$"
+    },
+    {
+      "id": "m-fuso-consulta-pelo-processo",
+      "descricao": "a semana corrente da consulta sem janela explícita segue o fuso do processo, e não o fuso do dono",
+      "modulo": "fluxo-do-item",
+      "de": "const fuso = opcoes.fuso ?? (0, horario_1.fusoDoDono)().fuso;",
+      "para": "const fuso = opcoes.fuso ?? (0, horario_1.fusoDoSistema)();",
+      "teste": "rm071-f1-telemetria-privacidade",
+      "nome": "^RM-071 F1: a janela da semana segue o fuso do dono em qualquer fuso do processo$"
+    }
+  ]
+}
