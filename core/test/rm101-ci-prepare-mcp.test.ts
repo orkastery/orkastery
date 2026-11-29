@@ -15,6 +15,7 @@ import type { ManifestoCarregado } from '../src/manifest';
 import { ambienteDoWorkerCi, executarPreparoMcpNoProcesso, lerResultadoDoWorkerCi, mapearFalhaDoPreparo } from '../src/mcp-ci';
 import { CONSULTAS_MCP, MUTACOES_WORKTREE } from '../src/adapters/claude-bg';
 import { politicasFilhoCodex, TOOLS_FILHO_CODEX } from '../src/mcp-install';
+import { PROMPTS_EN, PROMPTS_PT_BR } from '../src/locale-prompts';
 
 isolarConfiguracaoGlobalDoGit('rm101-ci-prepare-mcp');
 
@@ -139,4 +140,12 @@ test('P6: perfil worktree concede o preparo, sem ampliar o perfil interactive', 
   assert.equal(CONSULTAS_MCP.includes('mcp__orkastery__ork_ci_prepare' as never), false);
   assert.ok(TOOLS_FILHO_CODEX.includes('ork_ci_prepare'));
   assert.equal((politicasFilhoCodex({}).tools.ork_ci_prepare as { approval_mode: string }).approval_mode, 'approve');
+});
+
+test('P6: fecho do GO prioriza a ferramenta e preserva a alternativa do CLI', () => {
+  for (const texto of [PROMPTS_PT_BR.fechoDoGo('ork-rm101'), PROMPTS_EN.fechoDoGo('ork-rm101')]) {
+    assert.match(texto, /`ork_ci_prepare`.*`source\.head`.*`ork_git_status`/s);
+    assert.match(texto, /`ork ci prepare ork-rm101`/);
+    assert.match(texto, /`ci\(ork-rm101\): bundle \.\.\.`/);
+  }
 });
