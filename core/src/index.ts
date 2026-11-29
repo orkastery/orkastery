@@ -100,7 +100,8 @@ import {
   textoDoAchado,
 } from './divida';
 import { definicaoDaVariante, parseVariante, tabelaDeVariantes, VARIANTES } from './ciclos';
-import { adicionarClaim, anexarComando, MotivoTipoDaRetirada, retirarClaim, retirarClaimTipada, tabelaDeClaims } from './claims';
+import { adicionarClaim, anexarComando, ErroDaRetirada, MotivoTipoDaRetirada, recusaSemSubstituta, ResultadoDaRetiradaTipada,
+  retirarClaim, retirarClaimTipada, tabelaDeClaims } from './claims';
 import { conferirClaims, ErroDeConferencia, FORMATO_DA_CONFERENCIA, idsDeClaims, textoDaConferencia } from './claims-conferir';
 import { exigirCatalogoDoPacote } from './catalogo';
 import { doctor, doctorJson } from './doctor';
@@ -1464,6 +1465,15 @@ function comandoCadenciaDoPulse(args: Args): number {
   return 0;
 }
 
+/**
+ * RM-079 (acréscimo de 29/11/2026): a recusa tipada da retirada sai no stderr como bloco (o codigo, a claim que continua
+ * ativa, o detalhe, a correcao e, sem substituta, o pedido), com o stdout vazio e o codigo 1.
+ */
+function imprimirRecusaDaRetirada(recusada: ErroDaRetirada): number {
+  console.error(recusada.texto());
+  return 1;
+}
+
 function comandoClaims(args: Args): number {
   const carregado = exigirManifesto();
   const sub = args.posicionais[1];
@@ -1581,15 +1591,19 @@ function comandoClaims(args: Args): number {
       console.log(mc.historicoContinua);
       return 0;
     }
-    const resultado = comLocale('pt-BR', () => retirarClaimTipada(carregado.raiz, id, claimId,
-      { motivoTipo, substituidaPor, motivo, autor }));
+    // RM-079 (acréscimo de 29/11/2026): a recusa tipada sai como recusa, nunca no formato do recibo; os erros de
+    // entrada seguem ao catch geral, como antes.
+    let resultado: ResultadoDaRetiradaTipada;
+    try {
+      resultado = comLocale('pt-BR', () => retirarClaimTipada(carregado.raiz, id, claimId,
+        { motivoTipo, substituidaPor, motivo, autor }));
+    } catch (e) {
+      if (!(e instanceof ErroDaRetirada)) throw e;
+      return imprimirRecusaDaRetirada(e);
+    }
     if (resultado.estado === 'pendente-do-dono') {
-      abrirPedidoGate(carregado.raiz, id, resultado.motivo);
-      console.log(mc.retiradaPendente(claimId));
-      console.log(mc.retiradaTipada(true));
-      console.log(mc.autorDaRetirada(autor.tipo, autor.id));
-      console.log(mc.campoMotivo(motivoSeguro));
-      return 1;
+      const pedido = abrirPedidoGate(carregado.raiz, id, resultado.motivo);
+      return imprimirRecusaDaRetirada(recusaSemSubstituta(id, resultado.claim, pedido.id));
     }
     console.log(mc.retirada(resultado.claim.id, id));
     console.log(mc.retiradaTipada(true));

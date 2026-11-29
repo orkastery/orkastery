@@ -125,9 +125,28 @@ export const CLAIMS_PT_BR = {
   retirada: (id: string, thread: string) => `Claim ${id} retirada da thread ${thread}.`,
   retiradaTipada: (tipada: boolean) => `  retirada    ${tipada ? 'tipada' : 'nao tipada (compatibilidade)'}`,
   autorDaRetirada: (tipo: string, id: string) => `  autor       ${tipo}:${id}`,
-  retiradaPendente: (id: string) => `Claim ${id} continua ativa; retirada sem substituta enviada ao dono.`,
   substitutaDaRetirada: (id: string) => `  substituta  ${id}`,
   historicoContinua: '  o historico da alegacao continua no claims.jsonl e no ledger.',
+  /**
+   * RM-079 (acréscimo de 29/11/2026): o bloco da recusa tipada da retirada, que o CLI imprime no stderr. A linha do
+   * pedido so sai na recusa sem substituta; o motivo, a claim e o pedido sao dado.
+   */
+  recusaDaRetirada: (r: { motivo: string; claim: string; detalhe: string; pedido: string | null; correcao: string }) => [
+    `Retirada recusada: ${r.motivo}`,
+    `  claim       ${r.claim} continua ativa`,
+    `  detalhe     ${r.detalhe}`,
+    ...(r.pedido ? [`  pedido      ${r.pedido}`] : []),
+    `  correcao    ${r.correcao}`,
+  ].join('\n'),
+  detalheSemSubstituta: 'retirada tipada sem claim substituta verde',
+  detalheSubstitutaInativa: (id: string) => `claim substituta "${id}" nao esta ativa`,
+  /** O commit do ultimo `verify_run`, ou null quando nao houve rodada. */
+  detalheVerifyHead: (commit: string | null, head: string) =>
+    `o ultimo verify_run pertence a ${commit ?? 'commit ausente'}, nao ao HEAD ${head}`,
+  detalheNaoVerificada: (id: string) => `claim substituta "${id}" nao passou no ultimo verify_run`,
+  detalheAlteradaDepoisDoVerify: (id: string) => `claim substituta "${id}" mudou o comando verificar depois do ultimo verify_run`,
+  correcaoSubstitutaInativa: 'informe em --substituida-por outra claim ativa e verde no ultimo verify_run e repita a retirada',
+  correcaoRepetirVerify: (thread: string) => `rode node core/dist/index.js verify ${thread} e repita a retirada`,
   usoAusente: 'uso: ork claims ausente <thread-id> --paths A,B --motivo "<motivo>" [--commit SHA]',
   ausenciaRegistrada: (thread: string, paths: string) => `Ausencia de prova registrada na thread ${thread}: ${paths}.`,
   usoList: 'uso: ork claims list <thread-id>',
@@ -233,9 +252,22 @@ export const CLAIMS_EN: MensagensDeClaims = {
   retirada: (id, thread) => `Claim ${id} withdrawn from thread ${thread}.`,
   retiradaTipada: (tipada) => `  withdrawal  ${tipada ? 'typed' : 'untyped (compatibility)'}`,
   autorDaRetirada: (tipo, id) => `  author      ${tipo}:${id}`,
-  retiradaPendente: (id) => `Claim ${id} remains active; withdrawal without a replacement was sent to the owner.`,
   substitutaDaRetirada: (id) => `  replacement ${id}`,
   historicoContinua: '  the history of the statement stays in claims.jsonl and in the ledger.',
+  recusaDaRetirada: (r) => [
+    `Withdrawal refused: ${r.motivo}`,
+    `  claim       ${r.claim} remains active`,
+    `  detail      ${r.detalhe}`,
+    ...(r.pedido ? [`  request     ${r.pedido}`] : []),
+    `  fix         ${r.correcao}`,
+  ].join('\n'),
+  detalheSemSubstituta: 'typed withdrawal without a green replacement claim',
+  detalheSubstitutaInativa: (id) => `replacement claim "${id}" is not active`,
+  detalheVerifyHead: (commit, head) => `the last verify_run belongs to ${commit ?? 'a missing commit'}, not to HEAD ${head}`,
+  detalheNaoVerificada: (id) => `replacement claim "${id}" did not pass the last verify_run`,
+  detalheAlteradaDepoisDoVerify: (id) => `replacement claim "${id}" changed its verify command after the last verify_run`,
+  correcaoSubstitutaInativa: 'pass in `--substituida-por` another active claim that is green in the last verify_run and retry the withdrawal',
+  correcaoRepetirVerify: (thread) => `run \`node core/dist/index.js verify ${thread}\` and retry the withdrawal`,
   usoAusente: 'usage: ork claims ausente <thread-id> --paths A,B --motivo "<reason>" [--commit SHA]',
   ausenciaRegistrada: (thread, paths) => `Missing proof recorded in thread ${thread}: ${paths}.`,
   usoList: 'usage: ork claims list <thread-id>',
