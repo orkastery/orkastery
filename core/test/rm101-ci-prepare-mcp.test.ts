@@ -16,6 +16,9 @@ import { ambienteDoWorkerCi, executarPreparoMcpNoProcesso, lerResultadoDoWorkerC
 import { CONSULTAS_MCP, MUTACOES_WORKTREE } from '../src/adapters/claude-bg';
 import { politicasFilhoCodex, TOOLS_FILHO_CODEX } from '../src/mcp-install';
 import { PROMPTS_EN, PROMPTS_PT_BR } from '../src/locale-prompts';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { criarServidorMcp } from '../src/mcp-server';
 
 isolarConfiguracaoGlobalDoGit('rm101-ci-prepare-mcp');
 
@@ -100,6 +103,13 @@ test('P6: recusa no modo MCP acontece antes de arquivo e evento', async () => co
 }));
 
 test('P6: equivalencia usa os mesmos bytes e acrescenta origem e vinculo ao recibo', async () => comFixture(async (f) => {
+  const server = criarServidorMcp({ projeto: f.raiz, host: 'codex', threadId: f.id });
+  const client = new Client({ name: 'rm101-registro', version: '1' }, { capabilities: {} });
+  const [cliente, servidor] = InMemoryTransport.createLinkedPair();
+  try {
+    await server.connect(servidor); await client.connect(cliente);
+    assert.ok((await client.listTools()).tools.some((tool) => tool.name === 'ork_ci_prepare'));
+  } finally { await client.close(); await server.close(); }
   f.rodada();
   const arquivoCli = prepararBundleCi(f.carregado, f.id);
   const bytesCli = fs.readFileSync(arquivoCli);
