@@ -788,6 +788,12 @@ export interface OpcoesDeSync {
   itens?: readonly string[];
   /** Relogio injetavel para teste; so marca `atualizado_em` quando algo mudou. */
   agora?: () => string;
+  /**
+   * RM-083 (F1, D6 e D7): a thread da worktree registrada onde o comando roda, calculada uma vez pelo CLI
+   * (`escopoPadraoDoSync`). So o item cujo `sdlc.thread` e ela recebe o estado pos-merge; sem ela (a raiz, o CI,
+   * a arvore temporaria do #Noctum, teste de funcao), o sincronizar grava so os fatos da base, como antes.
+   */
+  threadDaWorktree?: string | null;
 }
 
 function isoComFusoLocal(d: Date): string {
@@ -834,6 +840,54 @@ function temBranch(raiz: string, thread: string): boolean {
   return r.ok && r.saida.length > 0;
 }
 
+/**
+ * `git merge-base --is-ancestor`: `true` ou `false`, e `null` quando o git falha (objeto ausente, ref ilegivel,
+ * clone raso), para quem chama escolher o lado seguro em vez de tomar a falha por resposta.
+ */
+function ancestral(raiz: string, de: string, ate: string): boolean | null {
+  const r = spawnSync('git', ['merge-base', '--is-ancestor', de, ate], { cwd: raiz, encoding: 'utf8' });
+  return r.status === 0 ? true : r.status === 1 ? false : null;
+}
+
+/**
+ * RM-083 (F1, D1 e D7): o HEAD do checkout, abreviado como o git o mostra, quando ele tem commit proprio em
+ * `base..HEAD` (o HEAD nao e ancestral da base). Na base, sem commit proprio ou com o git sem resposta, `null`.
+ */
+function headDaCandidata(raiz: string, base: string): string | null {
+  const head = git(raiz, ['rev-parse', '--verify', '--quiet', 'HEAD^{commit}']);
+  if (!head.ok || !shaValido(head.saida) || ancestral(raiz, head.saida, base) !== false) return null;
+  const curto = git(raiz, ['rev-parse', '--short=7', head.saida]);
+  return curto.ok && shaValido(curto.saida) ? curto.saida : null;
+}
+
+/** RM-083 (F1): o commit esta em `base..HEAD`, isto e, e ancestral do HEAD e nao esta na base. */
+function naCandidata(raiz: string, commit: string, base: string): boolean {
+  // RM-047: o commit vem do frontmatter; so sha hexadecimal vai ao git.
+  return shaValido(commit) && ancestral(raiz, commit, 'HEAD') === true && ancestral(raiz, commit, base) === false;
+}
+
+/** O `evidencias.codigo.commit` da pagina, ou vazio. */
+function commitDaEvidencia(d: Documento): string {
+  const ev = ehMapa(d.dados.evidencias) ? d.dados.evidencias : {};
+  const codigo = ehMapa(ev.codigo) ? ev.codigo : {};
+  return codigo.commit === undefined || codigo.commit === null ? '' : String(codigo.commit);
+}
+
+/** O `thread.json` da thread nesta maquina; `null` quando o estado dela nao existe aqui (o CI, outra maquina). */
+function estadoDaThread(raiz: string, thread: string): Record<string, unknown> | null {
+  try {
+    const t = JSON.parse(fs.readFileSync(path.join(dirThread(raiz, thread), 'thread.json'), 'utf8')) as unknown;
+    return t && typeof t === 'object' && !Array.isArray(t) ? t as Record<string, unknown> : null;
+  } catch { return null; }
+}
+
+/** RM-083 (F1, D7): a fase da entrega, a que o registro do merge deixa: SHIP quando o ciclo tem SHIP, senao a atual. */
+function faseDaEntrega(t: Record<string, unknown> | null): string | null {
+  if (!t) return null;
+  if (Array.isArray(t.fases) && t.fases.includes('SHIP')) return 'SHIP';
+  return typeof t.faseAtual === 'string' ? t.faseAtual : null;
+}
+
 const ORDEM_DO_CODIGO = DIMENSOES.codigo;
 
 /**
@@ -859,6 +913,10 @@ export function sincronizarDocs(raiz: string, opcoes: OpcoesDeSync = {}): { muda
   const { docs } = carregarDocs(raiz);
   const mudancas: MudancaDeSync[] = [];
   const noEscopo = (d: Documento) => !opcoes.itens || opcoes.itens.includes(d.id);
+  // RM-083 (F1, D7): o candidato do estado pos-merge e o HEAD com commit proprio em `base..HEAD`, e ele so vale no
+  // item da thread da worktree registrada; na raiz, no CI e no checkout sem registro, o item fica com os fatos da base.
+  const candidata = headDaCandidata(raiz, base);
+  const daWorktree = opcoes.threadDaWorktree ?? null;
 
   for (const d of docs.filter((x) => x.tipo === 'roadmap' && noEscopo(x))) {
     const sdlc = ehMapa(d.dados.sdlc) ? d.dados.sdlc : null;
@@ -875,24 +933,37 @@ export function sincronizarDocs(raiz: string, opcoes: OpcoesDeSync = {}): { muda
       mudancas.push({ id: d.id, arquivo: d.arquivo, campo: caminho, de: String(alvo[ultima] ?? ''), para, fonte });
       alvo[ultima] = para;
     };
+    const estado = estadoDaThread(raiz, thread);
 
-    const merge = mergeDaThread(raiz, thread, base);
-    if (merge) {
-      definir('estado.codigo', 'Mesclado', merge.fonte);
-      definir('evidencias.codigo.commit', merge.sha, merge.fonte);
-    } else if (temBranch(raiz, thread)) {
-      // So avanca: um PR aberto registrado por humano nao volta para "Branch criada".
-      const atual = String((ehMapa(d.dados.estado) ? d.dados.estado.codigo : null) ?? 'Não iniciado');
-      if (ORDEM_DO_CODIGO.indexOf(atual) < ORDEM_DO_CODIGO.indexOf('Branch criada')) {
-        definir('estado.codigo', 'Branch criada', 'git for-each-ref');
+    if (candidata && thread === daWorktree) {
+      // RM-083 (F1, D1 e D7): o PR de entrega leva o estado que vale quando o HEAD dele entrar na base. Vem antes do
+      // merge anterior da thread e do `Branch criada`, porque o `--pr` exige commit em `base..HEAD` no item da thread
+      // entregue: com o merge anterior na frente, uma reentrega nunca passaria. O candidato que segue em `base..HEAD`
+      // fica, e a escrita e idempotente; a branch refeita o tira de la, e a escrita toma o HEAD novo.
+      const fonte = textoDoCatalogo((m) => m.docs.fontePosMerge(thread, base));
+      const atual = commitDaEvidencia(d);
+      definir('estado.codigo', 'Mesclado', fonte);
+      definir('evidencias.codigo.commit', naCandidata(raiz, atual, base) ? atual : candidata, fonte);
+      const fase = faseDaEntrega(estado);
+      if (fase) definir('sdlc.fase', fase, fonte);
+      if (typeof estado?.status === 'string') definir('sdlc.status', estado.status, 'thread.json');
+    } else {
+      const merge = mergeDaThread(raiz, thread, base);
+      if (merge) {
+        definir('estado.codigo', 'Mesclado', merge.fonte);
+        definir('evidencias.codigo.commit', merge.sha, merge.fonte);
+      } else if (temBranch(raiz, thread)) {
+        // So avanca: um PR aberto registrado por humano nao volta para "Branch criada".
+        const atual = String((ehMapa(d.dados.estado) ? d.dados.estado.codigo : null) ?? 'Não iniciado');
+        if (ORDEM_DO_CODIGO.indexOf(atual) < ORDEM_DO_CODIGO.indexOf('Branch criada')) {
+          definir('estado.codigo', 'Branch criada', 'git for-each-ref');
+        }
       }
-    }
-    try {
-      const t = JSON.parse(fs.readFileSync(path.join(dirThread(raiz, thread), 'thread.json'), 'utf8')) as Record<string, unknown>;
-      for (const [campo, valor] of [['fase', t.faseAtual], ['status', t.status]] as const) {
+      // Estado da thread ausente nesta maquina: so o git conta.
+      for (const [campo, valor] of [['fase', estado?.faseAtual], ['status', estado?.status]] as const) {
         if (typeof valor === 'string') definir(`sdlc.${campo}`, valor, 'thread.json');
       }
-    } catch { /* estado da thread ausente nesta maquina: so o git conta */ }
+    }
 
     if (mudancas.length !== antes) {
       d.dados.atualizado_em = agora();
@@ -977,7 +1048,8 @@ export function textoDaSincronizacao(r: { mudancas: MudancaDeSync[]; indices: st
   const L: string[] = [];
   const ids = new Set(r.mudancas.map((x) => x.id));
   L.push(r.mudancas.length === 0 && r.indices.length === 0 ? m.sincronizado : m.aAtualizar(escreveu, ids.size, r.indices.length));
-  for (const x of r.mudancas) L.push(m.linhaDaMudanca(x.id, x.campo, x.de, x.para, x.fonte));
+  // RM-083 (F1): a fonte que veio do catalogo (a da escrita pos-merge) segue o locale; as outras saem como vieram.
+  for (const x of r.mudancas) L.push(m.linhaDaMudanca(x.id, x.campo, x.de, x.para, remontar(x.fonte)));
   for (const i of r.indices) L.push(m.indice(i));
   if (!escreveu && (r.mudancas.length || r.indices.length)) L.push('', m.nadaGravado);
   return L.join('\n');

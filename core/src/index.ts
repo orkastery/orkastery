@@ -3501,6 +3501,9 @@ function comandoDocs(args: Args): number {
       return 2;
     }
     const so = texto(args.opcoes.so);
+    // RM-083 (F1, D6): a thread da worktree sai uma vez daqui e vai ao sincronizar tambem com `--so` e `--todos`;
+    // so o item dela recebe o estado pos-merge. Fora de worktree registrada, nenhuma.
+    const padrao = escopoPadraoDoSync(raiz);
     let itens: string[] | undefined;
     let escopo = md.escopoTodos;
     if (so) {
@@ -3512,13 +3515,12 @@ function comandoDocs(args: Args): number {
       }
       escopo = md.escopoSo(itens.join(', '));
     } else if (args.opcoes.todos !== true) {
-      const padrao = escopoPadraoDoSync(raiz);
       if (padrao.itens) {
         itens = padrao.itens;
         escopo = md.escopoDaThread(itens.join(', '), String(padrao.thread));
       }
     }
-    const r = comLocale('pt-BR', () => sincronizarDocs(raiz, { baseBranch, escrever, itens }));
+    const r = comLocale('pt-BR', () => sincronizarDocs(raiz, { baseBranch, escrever, itens, threadDaWorktree: padrao.thread }));
     console.log(args.opcoes.json === true ? JSON.stringify({ ...r, escopo: itens ?? null }, null, 2)
       : `${md.escopo(escopo)}\n${textoDaSincronizacao(r, escrever)}`);
     return 0;

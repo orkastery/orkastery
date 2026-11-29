@@ -25,6 +25,8 @@ export const DOCS_PT_BR = {
   /** Uma mudanca da sincronizacao; o campo e os valores sao dado do `--json` e so a impressao os traduz. */
   linhaDaMudanca: (id: string, campo: string, de: string, para: string, fonte: string) =>
     `  ${id.padEnd(7)} ${campo}: ${de || TRAVESSAO} \u2192 ${para}  (${fonte})`,
+  /** RM-083 (F1): a fonte das mudancas da escrita pos-merge, na worktree da thread que entrega o item. */
+  fontePosMerge: (thread: string, base: string) => `estado pós-merge da thread ${thread}, candidato em ${base}..HEAD`,
   indice: (arquivo: string) => `  índice  ${arquivo}`,
   nadaGravado: 'Nada foi gravado. Para gravar: ork docs sincronizar --escrever',
   escopo: (escopo: string) => `Escopo: ${escopo}.`,
@@ -140,6 +142,7 @@ export const DOCS_EN: MensagensDeDocs = {
     const v = (x: string) => MUDANCAS_EN[x] ?? x;
     return `  ${id.padEnd(7)} ${v(campo)}: ${v(de) || '-'} \u2192 ${v(para)}  (${fonte})`;
   },
+  fontePosMerge: (thread, base) => `post-merge state of thread ${thread}, candidate in ${base}..HEAD`,
   indice: (arquivo) => `  index   ${arquivo}`,
   nadaGravado: 'Nothing was written. To write: `ork docs sincronizar --escrever`',
   escopo: (escopo) => `Scope: ${escopo}.`,
