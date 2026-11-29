@@ -277,41 +277,44 @@ test('troca concorrente nunca entra no commit e toda recusa posterior ao add lim
     const fonte = fs.readFileSync(path.resolve(__dirname, '../../src/mcp-git.ts'), 'utf8');
     assert.match(fonte, /git\(wt,\['commit','-m',p\.mensagem\]\);/);
     assert.doesNotMatch(fonte, /git\(wt,\['commit','-m',p\.mensagem,'--',\.\.\.p\.paths\]\);/);
+    assert.match(fonte, /const staged=git\(wt,\['diff','--cached','--name-only','-z'\]\)[\s\S]+?conferir\(\);\s+conferirDerivadosNoIndice/,
+      'o mutante sem a conferência posterior ao add precisa derrubar esta prova');
     f.verify();
     const arquivo = f.preparar();
     const original = fs.readFileSync(arquivo);
     const adulterado = JSON.parse(original.toString('utf8'));
     adulterado.commands = [{ name: 'ci', command: 'echo CONTEUDO-NAO-DERIVADO' }];
     const forjado = Buffer.from(JSON.stringify(adulterado, null, 2) + '\n');
-    const apoio = fs.mkdtempSync(path.join(path.dirname(f.raiz), 'rm101-troca-'));
-    const originalPath = path.join(apoio, 'original'), forjadoPath = path.join(apoio, 'forjado');
-    fs.writeFileSync(originalPath, original);
-    fs.writeFileSync(forjadoPath, forjado);
-    let filho: ChildProcess | null = spawn(process.execPath, ['-e', TROCADOR, arquivo, originalPath, forjadoPath, 'bytes'],
-      { stdio: 'ignore' });
-    let recusas = 0, sucessos = 0;
+    const marcador = fs.readFileSync(path.join(f.wt, '.git'), 'utf8').trim();
+    const match = /^gitdir: (.+)$/.exec(marcador);
+    assert.ok(match, 'a fixture usa uma worktree registrada');
+    const indice = path.join(path.resolve(f.wt, match[1]), 'index');
+    let trocou = false;
+    let confirmar!: () => void, rejeitar!: (erro: unknown) => void;
+    const trocaDepoisDoAdd = new Promise<void>((resolve, reject) => { confirmar = resolve; rejeitar = reject; });
+    const watcher = fs.watch(indice, () => {
+      if (trocou) return;
+      try {
+        if (f.git(['diff', '--cached', '--name-only', '--', f.bundle]).trim() !== f.bundle) return;
+        fs.writeFileSync(`${arquivo}.troca`, forjado);
+        fs.renameSync(`${arquivo}.troca`, arquivo);
+        trocou = true;
+        watcher.close();
+        confirmar();
+      } catch (erro) { watcher.close(); rejeitar(erro); }
+    });
     try {
-      for (let tentativa = 0; tentativa < 40; tentativa++) {
-        const r = await commitMcp(f.raiz, f.pedido);
-        if (!r.ok) {
-          recusas++;
-          assert.equal(f.git(['rev-parse', 'HEAD']).trim(), f.head);
-          assert.equal(f.git(['diff', '--cached', '--name-only']).trim(), '');
-          continue;
-        }
-        sucessos++;
-        const blob = Buffer.from(f.git(['cat-file', 'blob', `${r.commit}:${f.bundle}`]));
-        assert.equal(sha256(blob), sha256(original));
-        assert.equal(r.artefatosDerivados?.[0]?.oid, oid(original));
-        f.git(['reset', '-q', f.head]);
-      }
+      const resposta = await commitMcp(f.raiz, f.pedido);
+      await trocaDepoisDoAdd;
+      assert.equal(resposta.erro, 'mcp.git.bundle.changed');
+      assert.equal(f.git(['rev-parse', 'HEAD']).trim(), f.head);
+      assert.equal(f.git(['diff', '--cached', '--name-only']).trim(), '');
     } finally {
-      filho.kill('SIGKILL');
-      filho = null;
-      fs.rmSync(apoio, { recursive: true, force: true });
+      watcher.close();
+      fs.writeFileSync(`${arquivo}.original`, original);
+      fs.renameSync(`${arquivo}.original`, arquivo);
     }
-    assert.equal(recusas + sucessos, 40);
-    assert.ok(sucessos > 0);
+    assert.equal(trocou, true, 'a troca aconteceu somente depois de o índice mostrar o add');
     semEfeito(f);
   }));
 
