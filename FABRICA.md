@@ -5,9 +5,8 @@ Antes de pegar um item do roadmap: `ork roadmap reservas`.
 
 | Máquina | Thread | Modo | Fase | Runtime | Item | Espera você | Publicado | Sessão |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| vps | ork-rm037verifyc | #Fast | GO | codex gpt-5.6-sol/xhigh | RM-037 | — | 29/11 14:00 | parada desde 10:23: sessão 01a22683 encerrada (completed) |
-| vps | ork-rm063resumo | #Fast | GO | codex gpt-5.6-sol/xhigh | RM-063 | — | 29/11 14:00 | parada desde 13:57: sessão 01a2282e encerrada (completed) |
-| vps | ork-rm083estado | #Auto | CHECK | codex gpt-5.6-sol/xhigh | RM-083 | — | 29/11 14:00 | parada desde 07:40: sessão 01a226d0 encerrada (completed) |
-| vps | ork-rm103leases | #Fast | GO | claude-bg opus/max | RM-103 | — | 29/11 14:00 | parada desde 09:13: sessão 6145159c encerrada (done) |
+| vps | ork-rm037verifyc | #Fast | GO | codex gpt-5.6-sol/xhigh | RM-037 | — | 29/11 14:01 | parada desde 10:23: sessão 01a22683 encerrada (completed) |
+| vps | ork-rm063resumo | #Fast | GO | codex gpt-5.6-sol/xhigh | RM-063 | — | 29/11 14:01 | parada desde 13:57: sessão 01a2282e encerrada (completed) |
+| vps | ork-rm083estado | #Auto | CHECK | codex gpt-5.6-sol/xhigh | RM-083 | — | 29/11 14:01 | parada desde 07:40: sessão 01a226d0 encerrada (completed) |
 
 Horários de Brasília.
