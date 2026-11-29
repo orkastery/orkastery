@@ -5,6 +5,6 @@ Antes de pegar um item do roadmap: `ork roadmap reservas`.
 
 | Máquina | Thread | Modo | Fase | Runtime | Item | Espera você | Publicado | Sessão |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| vps | ork-rm071f1esper | #Auto | GO | codex gpt-5.6-sol/xhigh | RM-071 | — | 29/11 02:46 | parada desde 02:46: sessão 01a225d7 caiu (runtime.auth-missing) |
+| vps | ork-rm071f1esper | #Auto | GO | claude-bg opus/max | RM-071 | — | 29/11 02:48 | viva |
 
 Horários de Brasília.
