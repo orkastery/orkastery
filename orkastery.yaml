@@ -44,7 +44,8 @@ worktree:
 verify:
   build: "npm --prefix core run build"
   test: "npm --prefix core test"
-  # typecheck: nao detectado
+  # RM-037 (acrescimo de 27/11/2026): o verify local executa a mesma forma do Markdown do job documentacao do CI.
+  typecheck: "core/node_modules/.bin/markdownlint-cli2"
   # I-54 (RM-037): compila uma vez antes das claims e confere o produto do preparo ao fim da rodada.
   preparo: "npm --prefix core run build && npm --prefix core run build:test"
   # Security scan do proprio repositorio (ferramentas do catalogo em Docker). As fixtures vulneraveis de

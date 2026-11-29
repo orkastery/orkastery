@@ -67,7 +67,7 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-034](RM-034-conclusao-claude-bg.md) | Conclusão nativa das sessões claude-bg | Concluído | Mesclado | Aprovados | Produção | 2026-09-24 |
 | [RM-035](RM-035-horario-do-dono.md) | Horário do dono em toda superfície humana | Concluído | Mesclado | Aprovados | Produção | 2026-09-28 |
 | [RM-036](RM-036-maestro-multicanal.md) | Condução multicanal do Maestro no núcleo | Piloto | Mesclado | Aprovados | Produção | 2026-10-03 |
-| [RM-037](RM-037-verify-rapido-e-confiavel.md) | Verify rápido e confiável | Piloto | Mesclado | Aprovados | Produção | 2026-11-27 |
+| [RM-037](RM-037-verify-rapido-e-confiavel.md) | Verify rápido e confiável | Piloto | Mesclado | Aprovados | Produção | 2026-11-29 |
 | [RM-038](RM-038-busca-semantica-na-memoria.md) | Busca semântica na memória | Em validação | Mesclado | Aprovados | Produção | 2026-11-23 |
 | [RM-039](RM-039-cadencia-do-pulse-por-tag.md) | Cadência do pulse por tag em qualquer canal | Piloto | Mesclado | Aprovados | Produção | 2026-10-03 |
 | [RM-040](RM-040-estado-de-conta-compartilhado.md) | Estado de conta compartilhado entre projetos | Piloto | Mesclado | Aprovados | Produção | 2026-11-26 |
@@ -131,7 +131,7 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-100](RM-100-fundacao-do-nucleo.md) | Fundação do núcleo: blocos B0 a B6 | Concluído | Mesclado | Aprovados | Produção | 2026-09-24 |
 | [RM-101](RM-101-commit-do-bundle-de-ci-pelo-mcp.md) | Commit do bundle de CI pelo MCP | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-11-27 |
 | [RM-102](RM-102-security-scan-estavel-com-relatorio-grande.md) | Security scan estável com relatório grande | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-11-27 |
-| [RM-103](RM-103-leases-compativeis-com-o-commit.md) | Leases compatíveis com o commit da própria thread | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-27 |
+| [RM-103](RM-103-leases-compativeis-com-o-commit.md) | Leases compatíveis com o commit da própria thread | Em validação | Branch criada | Em execução | Não implantado | 2026-11-29 |
 | [RM-104](RM-104-colecoes-grandes-sem-estouro-de-pilha-ou-de-memoria.md) | Coleções grandes sem estouro de pilha ou de memória | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-27 |
 
 <!-- ork-docs:indice:fim -->

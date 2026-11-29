@@ -1,0 +1,614 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm037verifyc",
+  "branch": "ork/ork-rm037verifyc-go",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "orkastery.yaml",
+      "alegacao": "Mutante sem o comando do markdownlint no verify local é reprovado; MD022 usa o mesmo executável do job de documentação do CI.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/rm037-verify-local.test.js"
+      ],
+      "criadoEm": "2026-11-29T06:58:04.874Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/test/rm037-verify-local.test.ts",
+      "alegacao": "A prova automatizada confere a paridade do executável e demonstra o erro MD022 no markdownlint.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node core/dist-test/test/rm037-verify-local.test.js"
+      ],
+      "criadoEm": "2026-11-29T06:58:04.963Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/src/changelog-check.ts",
+      "alegacao": "Mutante que compara com a branch local atrasada é reprovado; o checador usa a ponta remota atual ou recusa com causa tipada.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node core/dist-test/test/rm037-verify-local.test.js"
+      ],
+      "criadoEm": "2026-11-29T07:02:39.954Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/src/docs.ts",
+      "alegacao": "A verificação de documentação em PR usa a base remota resolvida e transforma a falta de conferência com atraso provado em erro tipado.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node core/dist-test/test/rm037-verify-local.test.js"
+      ],
+      "criadoEm": "2026-11-29T07:02:40.061Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/scripts/checar-changelog.cjs",
+      "alegacao": "O adaptador do CHANGELOG devolve saída de indisponibilidade para a nova causa tipada da base remota.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node core/dist-test/test/rm037-verify-local.test.js"
+      ],
+      "criadoEm": "2026-11-29T07:02:40.245Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/test/rm037-verify-local.test.ts",
+      "alegacao": "A prova determinística cobre a ponta remota atual, o mutante da branch local atrasada e a recusa dos dois consumidores.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node core/dist-test/test/rm037-verify-local.test.js"
+      ],
+      "criadoEm": "2026-11-29T07:02:40.359Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/test/rm101-bundle-mcp.test.ts",
+      "alegacao": "Mutante que remove a conferência posterior ao add é reprovado; a troca concorrente só ocorre após o índice mostrar o bundle e a recusa deixa o índice limpo.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node core/dist-test/test/rm101-bundle-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T07:05:04.777Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/test/rm067-grok-perfis.test.ts",
+      "alegacao": "Mutante que lê sem tratar ENOENT é reprovado; a trava HITL removida entre a listagem e a leitura é tratada como ausente.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node core/dist-test/test/rm067-grok-perfis.test.js"
+      ],
+      "criadoEm": "2026-11-29T07:06:05.466Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-037-verify-rapido-e-confiavel.md",
+      "alegacao": "O acréscimo de 27/11 registra a paridade local, a base atual e os dois defeitos de intermitência, com a thread GO no frontmatter.",
+      "negativa": false,
+      "verificar": [
+        "core/node_modules/.bin/markdownlint-cli2 docs/roadmap/RM-037-verify-rapido-e-confiavel.md docs/roadmap/README.md CHANGELOG.md",
+        "node core/dist/index.js docs verificar --pr"
+      ],
+      "criadoEm": "2026-11-29T07:07:56.732Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice do roadmap foi regenerado pelo sincronizador após a atualização da RM-037.",
+      "negativa": false,
+      "verificar": [
+        "core/node_modules/.bin/markdownlint-cli2 docs/roadmap/RM-037-verify-rapido-e-confiavel.md docs/roadmap/README.md CHANGELOG.md",
+        "node core/dist/index.js docs verificar --pr"
+      ],
+      "criadoEm": "2026-11-29T07:07:56.797Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A seção Não publicado registra de forma curta a correção do verify local e dos testes de corrida.",
+      "negativa": false,
+      "verificar": [
+        "core/node_modules/.bin/markdownlint-cli2 docs/roadmap/RM-037-verify-rapido-e-confiavel.md docs/roadmap/README.md CHANGELOG.md",
+        "node core/dist/index.js docs verificar --pr"
+      ],
+      "criadoEm": "2026-11-29T07:07:56.857Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/test/rm037-verify-local.test.ts",
+      "alegacao": "Sem supressão dependente do compilador, o teste passa no tsc e no tsgo e cobre falso positivo, falso negativo, docs e saída de indisponibilidade remota.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/rm037-verify-local.test.js",
+        "node core/node_modules/@typescript/native-preview/bin/tsgo -p core/tsconfig.tsgo.test.json --noEmit --incremental false --pretty false"
+      ],
+      "criadoEm": "2026-11-29T09:06:40.294Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/src/changelog-check.ts",
+      "alegacao": "A base atual recusa a local atrasada, prefere a descendente local conhecida e redige credenciais da linha de erro do fetch.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/rm037-verify-local.test.js"
+      ],
+      "criadoEm": "2026-11-29T09:06:40.396Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/src/docs.ts",
+      "alegacao": "A verificação de docs usa a ponta remota no caso bom e no falso negativo, com a indisponibilidade pelo catálogo de locale.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/rm037-verify-local.test.js"
+      ],
+      "criadoEm": "2026-11-29T09:06:40.487Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/src/locale-docs.ts",
+      "alegacao": "A mensagem e a correção de base remota indisponível têm versões coerentes em pt-BR e inglês.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/rm037-verify-local.test.js"
+      ],
+      "criadoEm": "2026-11-29T09:06:40.707Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "O verify mapeia a causa changelog.base-remota-indisponivel para o mesmo código de saída 2 do adaptador.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/rm037-verify-local.test.js"
+      ],
+      "criadoEm": "2026-11-29T09:06:40.818Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-git.ts",
+      "alegacao": "O worker pode pausar somente em prova, depois do add e antes da releitura, e só continua após o processo de teste liberar o canal interno.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/rm101-bundle-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T09:13:51.124Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/test/rm101-bundle-mcp.test.ts",
+      "alegacao": "A troca concorrente é concluída antes da releitura por sinal explícito e reprova por comportamento o mutante sem a conferência posterior ao add.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/rm101-bundle-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T09:13:51.176Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/test/rm067-grok-perfis.test.ts",
+      "alegacao": "A prova GP2 trata como ausentes tanto o diretório ledger.jsonl.hitl-lock removido durante a descida quanto o pid removido antes da leitura.",
+      "negativa": false,
+      "verificar": [
+        "node --test-name-pattern=\"GP2 corrida\" core/dist-test/test/rm067-grok-perfis.test.js"
+      ],
+      "criadoEm": "2026-11-29T09:15:41.425Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-037-verify-rapido-e-confiavel.md",
+      "alegacao": "A página cita a trava real e as execuções do CI, delimita a validade do markdownlint e registra S5 como proposta fora deste GO.",
+      "negativa": false,
+      "verificar": [
+        "core/node_modules/.bin/markdownlint-cli2 docs/roadmap/RM-037-verify-rapido-e-confiavel.md"
+      ],
+      "criadoEm": "2026-11-29T09:15:41.515Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-git.ts",
+      "alegacao": "O canal de teste é criado e validado no mesmo TMPDIR fixo imposto ao worker, inclusive quando a rodada usa outro TMPDIR.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/rm101-bundle-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T10:22:52.546Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-rm037verifyc",
+      "fase": "GO",
+      "arquivo": "core/test/rm037-verify-local.test.ts",
+      "alegacao": "O comparador integral confirma paridade entre tsc e tsgo após a remoção da diretiva de supressão dependente do compilador.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/tsgo-paridade.cjs --resumo"
+      ],
+      "criadoEm": "2026-11-29T11:01:09.373Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-rm037verifyc",
+    "head": "63616aabcf5405bd7fd2029b1512aef04d1cf107",
+    "verifyRun": "64fa2259-38ed-479d-b59f-7183bc66284e",
+    "claimsSha256": "d1726684310373e72238b806c5baf0f3aec29c97040e65694e396bc31283770e"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "63616aabcf5405bd7fd2029b1512aef04d1cf107",
+    "sha256": "86a6a93c3907dbb4a7fb707856050cd2a0736f8906ad11066ef973c7256497eb"
+  }
+}

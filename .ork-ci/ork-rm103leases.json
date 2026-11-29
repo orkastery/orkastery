@@ -1,0 +1,687 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm103leases",
+  "branch": "ork/ork-rm103leases-go",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "core/src/leases.ts",
+      "alegacao": "Lease path vencido volta à aquisição temporária do commit nas duas fronteiras do prazo; o mutante em que o vencido volta a barrar falha na suíte hermética.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm103-leases-commit.test.js"
+      ],
+      "criadoEm": "2026-11-29T06:40:01.998Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-git.ts",
+      "alegacao": "Lease path ativo de outra thread continua recusando o commit com mcp.git.lease.busy; o mutante que aceita essa posse falha na suíte hermética.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm103-leases-commit.test.js"
+      ],
+      "criadoEm": "2026-11-29T06:40:03.074Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "adapters/claude-code/commands/plan.md",
+      "alegacao": "A orientação do PLAN deixa de pedir o lease path interno que ork_git_commit toma; o mutante que repõe a aquisição prévia falha na suíte.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm103-leases-commit.test.js"
+      ],
+      "criadoEm": "2026-11-29T06:40:03.393Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "core/test/rm103-leases-commit.test.ts",
+      "alegacao": "A prova usa fonte temporal explícita, não espera pelo tempo e cobre validade, concorrência e o commit do bundle de CI; o mutante que remove a cobertura do bundle falha.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm103-leases-commit.test.js"
+      ],
+      "criadoEm": "2026-11-29T06:40:03.580Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A seção Não publicado registra de forma curta a correção de leases do commit MCP.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist/index.js docs verificar --pr && core/node_modules/.bin/markdownlint-cli2 CHANGELOG.md adapters/claude-code/commands/plan.md docs/roadmap/RM-103-leases-compativeis-com-o-commit.md docs/roadmap/README.md"
+      ],
+      "criadoEm": "2026-11-29T06:42:10.262Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-103-leases-compativeis-com-o-commit.md",
+      "alegacao": "A página RM-103 declara implementação na branch, validação em curso e pendências sem afirmar merge, deploy ou habilitação.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist/index.js docs verificar --pr && core/node_modules/.bin/markdownlint-cli2 CHANGELOG.md adapters/claude-code/commands/plan.md docs/roadmap/RM-103-leases-compativeis-com-o-commit.md docs/roadmap/README.md"
+      ],
+      "criadoEm": "2026-11-29T06:42:10.353Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice do roadmap reflete o frontmatter sincronizado da RM-103.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist/index.js docs verificar --pr && core/node_modules/.bin/markdownlint-cli2 CHANGELOG.md adapters/claude-code/commands/plan.md docs/roadmap/RM-103-leases-compativeis-com-o-commit.md docs/roadmap/README.md"
+      ],
+      "criadoEm": "2026-11-29T06:42:10.432Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "skills/phases/plan-specification/SKILL.md",
+      "alegacao": "A skill de PLAN registra touch_paths sem prescrever aquisição prévia do lease interno; o mutante que reinsere ork lease acquire diverge do contrato e das cópias.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/locale-skills.test.js core/dist-test/test/marketplaces.test.js"
+      ],
+      "criadoEm": "2026-11-29T07:16:09.213Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "core/assets/skills-en/phases/plan-specification/SKILL.md",
+      "alegacao": "A variante inglesa preserva a estrutura e o contrato atual da skill de PLAN sem aquisição prévia; o mutante que repõe a prescrição quebra a paridade.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/locale-skills.test.js"
+      ],
+      "criadoEm": "2026-11-29T07:16:09.290Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "core/assets/adapters-en/claude-code/commands/plan.md",
+      "alegacao": "O comando PLAN em inglês orienta que ork_git_commit toma o lease interno; o mutante que repõe ork lease acquire quebra a paridade com a fonte atual.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/locale-skills.test.js"
+      ],
+      "criadoEm": "2026-11-29T07:16:09.384Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/variantes-en.json",
+      "alegacao": "A fixture registra as fontes atuais das variantes inglesas do PLAN; o mutante com hash anterior é recusado pela verificação de paridade.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/locale-skills.test.js"
+      ],
+      "criadoEm": "2026-11-29T07:16:09.462Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/locale-f3b-pt-BR.json",
+      "alegacao": "O snapshot de instalação registra os hashes atuais da orientação de PLAN; o mutante com recibo anterior é recusado pela comparação byte a byte.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/locale-f3b-snapshot.test.js"
+      ],
+      "criadoEm": "2026-11-29T07:16:09.542Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "marketplaces/claude-code/orkastery/commands/plan.md",
+      "alegacao": "A cópia Claude Code do comando PLAN é derivada da fonte sem aquisição prévia; o mutante divergente é recusado pelo verificador de marketplace.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/gerar-marketplaces.cjs --verificar"
+      ],
+      "criadoEm": "2026-11-29T07:16:09.644Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "marketplaces/claude-code/orkastery/skills/phases/plan-specification/SKILL.md",
+      "alegacao": "A cópia Claude Code da skill PLAN coincide com o catálogo sem aquisição prévia; o mutante divergente é recusado pelo verificador de marketplace.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/gerar-marketplaces.cjs --verificar"
+      ],
+      "criadoEm": "2026-11-29T07:16:09.748Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "marketplaces/codex/orkastery/skills/phases/plan-specification/SKILL.md",
+      "alegacao": "A cópia Codex da skill PLAN coincide com o catálogo sem aquisição prévia; o mutante divergente é recusado pelo verificador de marketplace.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/gerar-marketplaces.cjs --verificar"
+      ],
+      "criadoEm": "2026-11-29T07:16:09.820Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "eval/casos/plan-specification.json",
+      "alegacao": "O corpus de avaliação do PLAN prova que a fase apenas registra touch_paths e que ork_git_commit toma o lease interno; o mutante que restaura a aquisição prévia deixa o eval vermelho.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && node core/dist/index.js eval --skill plan-specification --so-skills"
+      ],
+      "criadoEm": "2026-11-29T08:08:21.246Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-git.ts",
+      "alegacao": "Substitui a C2 (B1 do CHECK): a posse canônica path ativa, exata e da própria thread só permite o commit, e fica com a dona, quando vale até o prazo do lease temporário do commit; mais curta, o commit recusa com mcp.git.lease.busy e o detalhe de prazo, preserva o lease e a outra thread intercalada não commita o mesmo caminho dentro dele; com a posse que cobre o prazo, a outra thread intercalada recebe mcp.git.lease.busy.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm103-leases-commit.test.js"
+      ],
+      "criadoEm": "2026-11-29T10:12:43.938Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm103-leases.json",
+      "alegacao": "Mutante B1-sem-prazo: sem a conferência do prazo da posse própria em situacaoDoLeaseNoCommit, a outra thread intercalada commita o mesmo caminho dentro do commit da dona e o teste corrida da posse que vence antes do prazo cai; o executor de mutante sai 0.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node core/scripts/mutante.cjs core/test/mutantes/rm103-leases.json B1-sem-prazo"
+      ],
+      "criadoEm": "2026-11-29T10:12:46.079Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-git.ts",
+      "alegacao": "Mutante B1-fronteira: com a comparação estrita, a posse própria que termina exatamente no prazo do lease temporário do commit deixa de valer e o teste corrida da posse que cobre o prazo cai; o executor de mutante sai 0.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node core/scripts/mutante.cjs core/test/mutantes/rm103-leases.json B1-fronteira"
+      ],
+      "criadoEm": "2026-11-29T10:12:47.833Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-git.ts",
+      "alegacao": "Mutante A1-sem-colidente-unico (M8 do parecer): a posse exata própria ao lado de um glob path ativo de outra thread recusa o commit com mcp.git.lease.busy e preserva os dois leases; sem a exigência de colidente único e idêntico à posse canônica, o commit passa e o teste guarda cai; o executor de mutante sai 0.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node core/scripts/mutante.cjs core/test/mutantes/rm103-leases.json A1-sem-colidente-unico"
+      ],
+      "criadoEm": "2026-11-29T10:13:44.166Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "core/src/leases.ts",
+      "alegacao": "Mutantes A2-adquirir-relogio-real e A2-regiao-relogio-real (M5 e M6 do parecer): adquirir e adquirirRegiao julgam validade e colisão pelo instante injetado em agora; com lease alheio que o relógio real já venceu e o instante injetado ainda vê ativo, os dois recusam, e cada mutante que volta ao relógio real faz o teste fonte temporal dele cair; o executor de mutante sai 0 nos dois.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node core/scripts/mutante.cjs core/test/mutantes/rm103-leases.json A2-adquirir-relogio-real",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm103-leases.json A2-regiao-relogio-real"
+      ],
+      "criadoEm": "2026-11-29T10:13:46.767Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-git.ts",
+      "alegacao": "Mutante A5-corrompido-sempre-barra (A5 do parecer, decisão no ledger): o commit retoma o arquivo canônico path corrompido sem escrita recente, como o ork lease acquire, e recusa com mcp.git.lease.busy o corrompido escrito há um instante, que fica intacto; com o corrompido barrando sempre, o teste corrompido cai; o executor de mutante sai 0.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node core/scripts/mutante.cjs core/test/mutantes/rm103-leases.json A5-corrompido-sempre-barra"
+      ],
+      "criadoEm": "2026-11-29T10:15:02.112Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "skills/README.md",
+      "alegacao": "A4 do CHECK: o índice das skills roteia a plan-specification só para ork phase run com PLAN, como o roteia da skill, sem ork lease acquire; o teste do índice na suíte da RM-103 cai se a rota do lease voltar à linha.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm103-leases-commit.test.js"
+      ],
+      "criadoEm": "2026-11-29T10:15:48.468Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "core/assets/adapters-en/claude-code/commands/plan.md",
+      "alegacao": "Substitui a C26 (S2 do CHECK): no comando PLAN em português e na variante inglesa, os cinco passos formam uma lista só, numerada de 1 a 5, com os três blocos de código indentados sob os itens, e o markdownlint segue verde nos dois arquivos.",
+      "negativa": false,
+      "verificar": [
+        "for f in adapters/claude-code/commands/plan.md core/assets/adapters-en/claude-code/commands/plan.md; do test \"$(grep -cE '^[1-5][.] ' $f)\" = 5 && test \"$(grep -cE '^   .+bash$' $f)\" = 3 || exit 1; done && core/node_modules/.bin/markdownlint-cli2 adapters/claude-code/commands/plan.md core/assets/adapters-en/claude-code/commands/plan.md"
+      ],
+      "criadoEm": "2026-11-29T10:17:18.483Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-rm103leases",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A entrada da RM-103 em Não publicado declara as correções do CHECK: a posse exata da própria thread só vale quando cobre o prazo do lease temporário do commit, e o arquivo path corrompido sem escrita recente é retomado como no ork lease acquire (A5).",
+      "negativa": false,
+      "verificar": [
+        "grep -qF 'só vale quando cobre o prazo do lease temporário do commit' CHANGELOG.md && grep -qF 'corrompido sem escrita recente' CHANGELOG.md"
+      ],
+      "criadoEm": "2026-11-29T10:18:19.404Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [
+    {
+      "id": "C9",
+      "reason": "local-integration-required"
+    }
+  ],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-rm103leases",
+    "head": "04cf0886158838d721ecaaa1f76509da489f3f5d",
+    "verifyRun": "9dd8c29f-b2f9-4f5c-a12c-0da09fc50dad",
+    "claimsSha256": "21cb429e8648e5ef6549547811a3cf61783fe125805e9696023acde796f53d3c"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "04cf0886158838d721ecaaa1f76509da489f3f5d",
+    "sha256": "506a77da09569c3b77916785ca17cca2653dfc204a4589d9b3e8d4540698468d"
+  }
+}
