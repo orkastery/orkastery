@@ -10,7 +10,6 @@ não edite à mão. Antes de começar um item: `ork roadmap reservas`.
 | RM-068 | Paschoal | note | — | 20/10 14:12 | security scan no CHECK (forja/security-scan) |
 | RM-079 | Julio Pessoa | vps | ork-rm079retirad | 29/11 15:58 | — |
 | RM-083 | Julio Pessoa | vps | ork-rm083estado | 29/11 03:16 | — |
-| RM-101 | Julio Pessoa | vps | ork-rm101pendenc | 29/11 15:57 | — |
 
 ## Números de FEAT reservados
 
