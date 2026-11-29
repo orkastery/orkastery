@@ -164,8 +164,9 @@ Uso: ork [--projeto <nome|caminho>] <comando> [argumentos]
   claims verificar <thread-id> <claim-id> --comando "<comando>" [--comando "<comando>"]...
                                             Anexa o comando que comprova uma claim ja feita
   claims retirar <thread-id> <claim-id> [--motivo-tipo substituicao|obsoleta|erro]
-        [--substituida-por <claim-id>] --motivo "<motivo>"
+        [--substituida-por <claim-id>] --motivo "<motivo>" [--json]
                                             Retira a alegacao (o historico fica no claims.jsonl)
+                                            Recusa tipada sai com 1: bloco no stderr, ou JSON com --json
   claims ausente <thread-id> --paths A,B --motivo "<motivo>" [--commit SHA]
                                             Ciclo sem CHECK: declara no ledger o que ficou sem prova
   verify <thread-id> [--baseline]           Reexecuta claims e verify do manifesto no HEAD real
@@ -591,8 +592,9 @@ Usage: ork [--projeto <name|path>] <command> [arguments]
   claims verificar <thread-id> <claim-id> --comando "<command>" [--comando "<command>"]...
                                             Attaches the command that proves a claim already made
   claims retirar <thread-id> <claim-id> [--motivo-tipo substituicao|obsoleta|erro]
-        [--substituida-por <claim-id>] --motivo "<reason>"
+        [--substituida-por <claim-id>] --motivo "<reason>" [--json]
                                             Withdraws the claim (the history stays in claims.jsonl)
+                                            A typed refusal exits 1: block on stderr, or JSON with --json
   claims ausente <thread-id> --paths A,B --motivo "<reason>" [--commit SHA]
                                             Cycle without CHECK: declares in the ledger what was left without proof
   verify <thread-id> [--baseline]           Re-runs the claims and the manifest verify on the real HEAD

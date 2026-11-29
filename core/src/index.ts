@@ -1466,11 +1466,13 @@ function comandoCadenciaDoPulse(args: Args): number {
 }
 
 /**
- * RM-079 (acréscimo de 29/11/2026): a recusa tipada da retirada sai no stderr como bloco (o codigo, a claim que continua
- * ativa, o detalhe, a correcao e, sem substituta, o pedido), com o stdout vazio e o codigo 1.
+ * RM-079 (acréscimo de 29/11/2026): a recusa tipada da retirada sai com o codigo 1. Com `--json`, o objeto da recusa
+ * (em pt-BR) vai ao stdout; sem, o bloco (o codigo, a claim que continua ativa, o detalhe, a correcao e, sem
+ * substituta, o pedido) vai ao stderr, com o stdout vazio.
  */
-function imprimirRecusaDaRetirada(recusada: ErroDaRetirada): number {
-  console.error(recusada.texto());
+function imprimirRecusaDaRetirada(recusada: ErroDaRetirada, json: boolean): number {
+  if (json) console.log(JSON.stringify(recusada.recusa, null, 2));
+  else console.error(recusada.texto());
   return 1;
 }
 
@@ -1569,6 +1571,7 @@ function comandoClaims(args: Args): number {
     return 0;
   }
   if (sub === 'retirar') {
+    const json = args.opcoes.json === true;
     const id = args.posicionais[2];
     const claimId = args.posicionais[3];
     const motivo = texto(args.opcoes.motivo);
@@ -1599,11 +1602,11 @@ function comandoClaims(args: Args): number {
         { motivoTipo, substituidaPor, motivo, autor }));
     } catch (e) {
       if (!(e instanceof ErroDaRetirada)) throw e;
-      return imprimirRecusaDaRetirada(e);
+      return imprimirRecusaDaRetirada(e, json);
     }
     if (resultado.estado === 'pendente-do-dono') {
       const pedido = abrirPedidoGate(carregado.raiz, id, resultado.motivo);
-      return imprimirRecusaDaRetirada(recusaSemSubstituta(id, resultado.claim, pedido.id));
+      return imprimirRecusaDaRetirada(recusaSemSubstituta(id, resultado.claim, pedido.id), json);
     }
     console.log(mc.retirada(resultado.claim.id, id));
     console.log(mc.retiradaTipada(true));
