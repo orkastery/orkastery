@@ -40,6 +40,25 @@ export type ResultadoCommitMcp =
 export interface GanchosDeTesteCommitMcp {
   depoisDoAdd: () => void | Promise<void>;
 }
+export const TIPO_MCP_GIT_ROLLBACK_FAILED = 'mcp_git_rollback_failed' as const;
+export interface EventoMcpGitRollbackFailed {
+  commit: string;
+  expectedHead: string;
+  head: string | null;
+  etapa: 'ref' | 'indice';
+  causa: string;
+  paths: string[];
+  artefatosDerivados: ArtefatoDerivadoCommitMcp[];
+  origem: 'mcp.git';
+  sessionId?: string;
+  despachoEm?: string;
+}
+export class FalhaAoDesfazerCommit extends Error {
+  constructor(public readonly etapa: 'ref' | 'indice', public readonly causa: string,
+    public readonly head: string | null) {
+    super('mcp.git.bundle.commit.rollback.failed');
+  }
+}
 const GIT = '/usr/bin/git', LIMITE = 262144, TTL = 120000, TMP_DO_WORKER = '/tmp';
 const LIMITE_BUNDLE = 16 * 1024 * 1024;
 const DIR_DO_BUNDLE = '.ork-ci';
@@ -156,15 +175,32 @@ function conferirDerivadosNoIndice(wt:string,derivados:ArtefatoDerivadoCommitMcp
 }
 /** Se a segunda leitura do objeto divergir, a ref volta ao pai esperado e o indice volta ao estado anterior. */
 export function conferirDerivadosNoCommit(wt:string,expectedHead:string,commit:string,
-  derivados:ArtefatoDerivadoCommitMcp[]):void {
+  derivados:ArtefatoDerivadoCommitMcp[],registro?:{raiz:string;threadId:string;paths:string[];
+    vinculo?:{sessionId:string;despachoEm:string}}):void {
   const divergente=derivados.some(derivado=>
     git(wt,['rev-parse','--verify',`${commit}:${derivado.arquivo}`]).trim()!==derivado.oid);
   if(!divergente)return;
-  try {
-    git(wt,['update-ref','-m','ork_git_commit: desfaz objeto divergente','HEAD',expectedHead,commit]);
-    git(wt,['reset','-q',expectedHead,'--',...derivados.map(x=>x.arquivo)]);
-  } catch {falha('bundle.commit.rollback.failed');}
+  const observarHead=():string|null=>{try{return git(wt,['rev-parse','--verify','HEAD']).trim();}catch{return null;}};
+  const causaSemPrefixo=(e:unknown):string=>String((e as Error).message)
+    .replace(/^mcp\.git\.command\.failed: /,'');
+  const registrarFalha=(etapa:'ref'|'indice',e:unknown):never=>{
+    const falhaAoDesfazer=new FalhaAoDesfazerCommit(etapa,causaSemPrefixo(e),observarHead());
+    if(registro)registrar(dirThread(registro.raiz,registro.threadId),registro.threadId,TIPO_MCP_GIT_ROLLBACK_FAILED,{
+      commit,expectedHead,head:falhaAoDesfazer.head,etapa,causa:falhaAoDesfazer.causa,paths:registro.paths,
+      artefatosDerivados:derivados,origem:'mcp.git',...registro.vinculo,
+    } satisfies EventoMcpGitRollbackFailed);
+    throw falhaAoDesfazer;
+  };
+  try {git(wt,['update-ref','-m','ork_git_commit: desfaz objeto divergente','HEAD',expectedHead,commit]);}
+  catch(e) {registrarFalha('ref',e);}
+  try {git(wt,['reset','-q',expectedHead,'--',...derivados.map(x=>x.arquivo)]);}
+  catch(e) {registrarFalha('indice',e);}
   falha('bundle.commit.mismatch');
+}
+
+/** Commit observável após a tentativa: null só quando a branch voltou ao HEAD esperado. */
+export function commitQueFicou(head:string|null,criado:string,esperado:string):string|null {
+  return head===esperado ? null : criado;
 }
 /**
  * Fatia 2 do ensaio da 0.5.0 (P8): como o git saiu, sem o stderr, que pode citar caminho e conteudo.
@@ -432,13 +468,13 @@ export function executarCommitMcpNoProcesso(raiz: string,p: PedidoCommitMcp,disp
   referencia:Date=new Date(),testeDepoisDoAdd?:string): ResultadoCommitMcp {
   const proprias: Lease[]=[]; let commit: string|null=null, estadoAuditado=false;
   let artefatosDerivados:ArtefatoDerivadoCommitMcp[]=[];
+  let vinculo: { sessionId: string; despachoEm: string } | undefined;
   try {
     validar(p); if(!path.isAbsolute(raiz) || fs.realpathSync(raiz)!==raiz || exigirManifesto(raiz).raiz!==raiz) falha('project.invalid');
     fisico(raiz,dirThread(raiz,p.threadId));validarArquivosEstadoMcp(raiz,p.threadId);
     const t=lerThread(raiz,p.threadId),wt=t.worktree;
     // Identidade vem do startup do servidor, nunca dos argumentos públicos da tool.
     // Sem vínculo conhecido, o recibo continua sem atribuição de sessão.
-    let vinculo: { sessionId: string; despachoEm: string } | undefined;
     if(dispatchId!==undefined) {
       if(!/^[a-f0-9-]{36}$/.test(dispatchId)) falha('session.invalid');
       const despachos=lerLedger(dirThread(raiz,t.id)).filter(e=>e.tipo==='phase_dispatch');
@@ -536,9 +572,11 @@ export function executarCommitMcpNoProcesso(raiz: string,p: PedidoCommitMcp,disp
     if(!commit || git(wt,['rev-parse','HEAD^']).trim()!==p.expectedHead) falha('commit.parent-invalid');
     const alterados=git(wt,['diff-tree','--no-commit-id','--name-only','-r','-z',commit]).split('\0').filter(Boolean);
     if(!alterados.length || alterados.some(f=>!p.paths.includes(f))) falha('commit.paths-invalid');
-    try {conferirDerivadosNoCommit(wt,p.expectedHead,commit,artefatosDerivados);}
+    try {conferirDerivadosNoCommit(wt,p.expectedHead,commit,artefatosDerivados,
+      {raiz,threadId:t.id,paths:alterados,vinculo});}
     catch(e) {
       if((e as Error).message==='mcp.git.bundle.commit.mismatch')commit=null;
+      else if(e instanceof FalhaAoDesfazerCommit)commit=commitQueFicou(e.head,commit,p.expectedHead);
       throw e;
     }
     registrar(dirThread(raiz,t.id),t.id,'mcp_git_committed',{commit,paths:alterados,origem:'mcp.git',estadoAuditado,

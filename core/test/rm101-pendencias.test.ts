@@ -7,7 +7,9 @@ import * as path from 'node:path';
 import { projetoTemporario, isolarConfiguracaoGlobalDoGit } from './apoio';
 import { adicionarClaim, anexarComando, lerClaims, retirarClaimTipada } from '../src/claims';
 import { prepararBundleCi } from '../src/ci';
-import { commitMcp, lerResultadoDoWorkerCommit, type PedidoCommitMcp } from '../src/mcp-git';
+import { commitMcp, commitQueFicou, conferirDerivadosNoCommit, FalhaAoDesfazerCommit,
+  lerResultadoDoWorkerCommit, TIPO_MCP_GIT_ROLLBACK_FAILED,
+  type ArtefatoDerivadoCommitMcp, type PedidoCommitMcp } from '../src/mcp-git';
 import { chaveDoReciboDeProva, claimsSha256DasAtivas, impressaoDosComandos } from '../src/recibo-prova';
 import { dirThread, gravarThread, novaThread } from '../src/thread';
 import { lerLedger, registrar, TIPOS_DE_EVENTO, type MetadadosDoNovoEvento } from '../src/ledger';
@@ -177,3 +179,53 @@ test('P3: leitor do worker exige SHA efetivo em toda resposta de sucesso', () =>
   assert.equal(falha.ok, false);
   assert.equal(falha.erro, 'mcp.git.bundle.changed');
 });
+
+function derivadoDivergente(f: Fixture): ArtefatoDerivadoCommitMcp {
+  return { arquivo: 'README.md', contrato: 'ork.ci-bundle-derivacao/v1', thread: f.id, head: f.head,
+    verifyRun: 'rodada-rm101', claimsSha256: 'a'.repeat(64), sha256: 'b'.repeat(64), oid: '0'.repeat(40) };
+}
+
+test('P4: falha ao desfazer a ref grava evento e informa o commit que ficou', async () => comFixture(async (f) => {
+  fs.writeFileSync(path.join(f.wt, 'p4-ref.txt'), 'commit criado\n');
+  f.git(['add', '--', 'p4-ref.txt']);
+  f.git(['commit', '-m', 'fixture P4 ref']);
+  const criado = f.git(['rev-parse', 'HEAD']).trim();
+  fs.writeFileSync(path.join(f.wt, 'p4-outro.txt'), 'head movido\n');
+  f.git(['add', '--', 'p4-outro.txt']);
+  f.git(['commit', '-m', 'fixture P4 head movido']);
+  let falha: FalhaAoDesfazerCommit | null = null;
+  try {
+    conferirDerivadosNoCommit(f.wt, f.head, criado, [derivadoDivergente(f)],
+      { raiz: f.raiz, threadId: f.id, paths: ['README.md'] });
+  } catch (e) { falha = e as FalhaAoDesfazerCommit; }
+  assert.equal(falha?.etapa, 'ref');
+  assert.equal(commitQueFicou(falha?.head ?? null, criado, f.head), criado);
+  const evento = lerLedger(dirThread(f.raiz, f.id)).filter((e) => e.tipo === TIPO_MCP_GIT_ROLLBACK_FAILED).at(-1)!;
+  assert.equal(evento.etapa, 'ref');
+  assert.equal(evento.commit, criado);
+  assert.doesNotMatch(String(evento.causa), /stderr/i);
+}));
+
+test('P4: falha ao limpar o indice grava evento e informa que a ref voltou', async () => comFixture(async (f) => {
+  fs.writeFileSync(path.join(f.wt, 'p4-indice.txt'), 'commit criado\n');
+  f.git(['add', '--', 'p4-indice.txt']);
+  f.git(['commit', '-m', 'fixture P4 indice']);
+  const criado = f.git(['rev-parse', 'HEAD']).trim();
+  const marcador = fs.readFileSync(path.join(f.wt, '.git'), 'utf8').trim();
+  const gitdir = path.resolve(f.wt, marcador.replace(/^gitdir: /, ''));
+  const trava = path.join(gitdir, 'index.lock');
+  fs.writeFileSync(trava, 'trava');
+  let falha: FalhaAoDesfazerCommit | null = null;
+  try {
+    conferirDerivadosNoCommit(f.wt, f.head, criado, [derivadoDivergente(f)],
+      { raiz: f.raiz, threadId: f.id, paths: ['README.md'],
+        vinculo: { sessionId: 'sessao-rm101', despachoEm: '2026-11-29T12:00:00.000Z' } });
+  } catch (e) { falha = e as FalhaAoDesfazerCommit; }
+  finally { fs.rmSync(trava, { force: true }); }
+  assert.equal(falha?.etapa, 'indice');
+  assert.equal(falha?.head, f.head);
+  assert.equal(commitQueFicou(falha?.head ?? null, criado, f.head), null);
+  const evento = lerLedger(dirThread(f.raiz, f.id)).filter((e) => e.tipo === TIPO_MCP_GIT_ROLLBACK_FAILED).at(-1)!;
+  assert.equal(evento.etapa, 'indice');
+  assert.equal(evento.sessionId, 'sessao-rm101');
+}));
