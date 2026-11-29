@@ -46,6 +46,15 @@
       "para": "const referencia = new Date();",
       "teste": "rm103-leases-commit",
       "nome": "^fonte temporal: adquirirRegiao julga"
+    },
+    {
+      "id": "A5-corrompido-sempre-barra",
+      "descricao": "A5: o arquivo path corrompido volta a barrar o commit mesmo sem escrita recente",
+      "modulo": "leases",
+      "de": "(!atual && escritaRecente(caminho, relogio()))",
+      "para": "(!atual)",
+      "teste": "rm103-leases-commit",
+      "nome": "^corrompido:"
     }
   ]
 }

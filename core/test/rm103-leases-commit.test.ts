@@ -13,7 +13,7 @@ import {
 } from '../src/mcp-git';
 import type { ManifestoCarregado } from '../src/manifest';
 import { chaveDoReciboDeProva } from '../src/recibo-prova';
-import { adquirir, adquirirRegiao, lerLease, regravarLease } from '../src/leases';
+import { adquirir, adquirirRegiao, caminhoLease, lerLease, regravarLease } from '../src/leases';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from '../src/ledger';
 import { dirThread, gravarThread, novaThread } from '../src/thread';
 import { exec } from '../src/util';
@@ -24,6 +24,7 @@ isolarConfiguracaoGlobalDoGit('rm103-leases-commit');
 const AGORA = '2020-01-01T12:00:00.000Z';
 const ANTES = '2020-01-01T11:59:59.999Z';
 const DEPOIS = '2020-01-01T12:00:00.001Z';
+const ANTIGO = '2020-01-01T11:00:00.000Z';
 /** O fim da janela do lease temporário do commit tomado em AGORA, e o instante anterior a ele. */
 const COBRE = new Date(Date.parse(AGORA) + PRAZO_DO_LEASE_DO_COMMIT_MS).toISOString();
 const CURTA = new Date(Date.parse(AGORA) + PRAZO_DO_LEASE_DO_COMMIT_MS - 1).toISOString();
@@ -230,6 +231,23 @@ test('fonte temporal: adquirirRegiao julga a colisão de glob pelo instante inje
     p.limpar();
   }
 });
+
+test('corrompido: arquivo path corrompido sem escrita recente é retomado pelo commit, e o recente recusa', () => comFixture((f) => {
+  const caminho = caminhoLease(f.raiz, `path:${ARQUIVO}`);
+  fs.mkdirSync(path.dirname(caminho), { recursive: true });
+  fs.writeFileSync(caminho, '{corrompido');
+  // Escrito há um instante: o criador pode estar entre a criação exclusiva e a escrita do JSON.
+  fs.utimesSync(caminho, new Date(ANTES), new Date(ANTES));
+  const recente = executarCommitMcpNoProcesso(f.raiz, f.pedido, undefined, new Date(AGORA));
+  assert.equal(recente.erro, 'mcp.git.lease.busy');
+  assert.equal(fs.readFileSync(caminho, 'utf8'), '{corrompido');
+  assert.equal(f.git(['rev-parse', 'HEAD']).trim(), f.head);
+  // Antigo para o instante do commit: o arquivo não prova posse e sai pela retomada normal, como no ork lease acquire.
+  fs.utimesSync(caminho, new Date(ANTIGO), new Date(ANTIGO));
+  const r = executarCommitMcpNoProcesso(f.raiz, f.pedido, undefined, new Date(AGORA));
+  assert.equal(r.ok, true, r.erro ?? '');
+  assert.equal(fs.existsSync(caminho), false);
+}));
 
 test('bundle de CI usa a mesma compatibilidade com lease path da própria thread', () => comFixture((f) => {
   fs.unlinkSync(path.join(f.wt, ARQUIVO));
