@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.13",
-  "publicadoEm": "2026-11-29T12:23:58.425Z",
+  "publicadoEm": "2026-11-29T12:24:16.490Z",
   "threads": [
     {
       "id": "ork-rm037verifyc",
@@ -51,24 +51,6 @@
       }
     },
     {
-      "id": "ork-rm071f1esper",
-      "nome": "rm071f1esper",
-      "modo": "#Auto",
-      "fase": "SHIP",
-      "status": "aberta",
-      "roadmap": "RM-071",
-      "branch": "ork/ork-rm071f1esper-full",
-      "atualizadaEm": "2026-11-29T12:23:58.012Z",
-      "entregue": "9e0b2cc",
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
-      "runtime": "claude-bg",
-      "modelo": "opus",
-      "esforco": "max",
-      "sessao": null
-    },
-    {
       "id": "ork-rm083estado",
       "nome": "rm083estado",
       "modo": "#Auto",
@@ -110,6 +92,28 @@
         "viva": true,
         "desdeEm": null,
         "motivo": null
+      }
+    },
+    {
+      "id": "ork-versao0614",
+      "nome": "versao0614",
+      "modo": "#Fast",
+      "fase": "GO",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-versao0614-go",
+      "atualizadaEm": "2026-11-29T12:24:14.152Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-11-29T12:24:16.052Z",
+        "motivo": "nenhuma sessão despachada na fase GO"
       }
     }
   ]
