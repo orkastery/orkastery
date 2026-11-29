@@ -145,6 +145,15 @@
       "para": "{ fuso }",
       "teste": "rm071-f1-vinculo-superficie",
       "nome": "^RM-071 F1: o texto omite o ano pelo instante da consulta"
+    },
+    {
+      "id": "m-b1-comando-sem-relogio",
+      "descricao": "tira o relógio fixo dos testes do comando, que voltam a chamar o CLI com o relógio real",
+      "arquivo": "core/dist-test/test/rm071-f1-vinculo-superficie.test.js",
+      "de": "t.mock.timers.enable({ apis: ['Date'], now: Date.parse(QUARTA) });",
+      "para": "",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: (ork roadmap fluxo aceita|a rota roadmap fluxo)"
     }
   ]
 }
