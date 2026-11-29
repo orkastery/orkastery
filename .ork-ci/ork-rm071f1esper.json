@@ -1425,6 +1425,36 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C58",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm071-f1-fuso.json",
+      "alegacao": "A janela da semana do `ork telemetria enviar` e do `ork roadmap fluxo` segue o fuso do dono e independe do fuso do processo: com o dono em Brasília e o relógio no domingo 22/11/2026 às 22:00 de Brasília, o teste troca o TZ do processo para UTC, Asia/Tokyo e America/Sao_Paulo e, nos três, a consulta sem janela explícita dá a semana corrente desde a segunda-feira 16/11 à meia-noite de Brasília, e o envio consulta e publica a última semana encerrada, de 09/11 a 16/11 à meia-noite de Brasília. O arquivo passa com TZ=UTC e com TZ=Asia/Tokyo, e os mutantes que trocam o fuso do dono pelo fuso do processo no envio e na consulta caem.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test",
+        "TZ=UTC node --test core/dist-test/test/rm071-f1-telemetria-privacidade.test.js",
+        "TZ=Asia/Tokyo node --test core/dist-test/test/rm071-f1-telemetria-privacidade.test.js",
+        "TZ=Asia/Tokyo node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-fuso.json m-fuso-envio-pelo-processo",
+        "TZ=Asia/Tokyo node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-fuso.json m-fuso-consulta-pelo-processo"
+      ],
+      "criadoEm": "2026-11-29T10:46:17.544Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [],
@@ -1441,13 +1471,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm071f1esper",
-    "head": "edf4a68aba584f50a5df6a3fec14991a0e9ec51d",
-    "verifyRun": "197981c4-c002-4f33-9fc5-435c41e436d5",
-    "claimsSha256": "e1f70212a5d78bf6087ea055c217a5e369c1290a3143a04a6bcc156087dd5d38"
+    "head": "5c4fc34a6675442650c4bbaedfa46fa9de7a6b7c",
+    "verifyRun": "a201794d-bc90-428d-b83b-67d17c2597fb",
+    "claimsSha256": "6a85019874a24f2382c2a7681654cb749a3ae25e92be928bfdcfdd4442e3623f"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "edf4a68aba584f50a5df6a3fec14991a0e9ec51d",
-    "sha256": "d471d17c91cda3428cf014d8540b76436038c4d2ecf84c4f0f3e8186773de55f"
+    "head": "5c4fc34a6675442650c4bbaedfa46fa9de7a6b7c",
+    "sha256": "7cec519096281c068b03912137d6f3c43e425d7497320b93e4231a79a89d77c0"
   }
 }
