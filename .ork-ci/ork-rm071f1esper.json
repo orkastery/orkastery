@@ -1,0 +1,1453 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm071f1esper",
+  "branch": "ork/ork-rm071f1esper-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-rm071f1esper",
+      "fase": "GOAL",
+      "arquivo": "core/src/fluxo-do-item.ts",
+      "alegacao": "Para os mesmos fatos e a mesma janela, a F1 produz a mesma saída, aceita exatamente dono, cota, vaga pesada, CI e máquina fora, recorta em janela semiaberta e conta cada segmento sobreposto uma única vez com atribuição determinística.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-intervalos.test.js"
+      ],
+      "criadoEm": "2026-11-27T03:46:02.950Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-rm071f1esper",
+      "fase": "GOAL",
+      "arquivo": "core/src/fluxo-do-item.ts",
+      "alegacao": "Fato sem abertura, fechamento, vínculo ou classificação suficiente produz lacuna tipada, nunca duração zero nem conversão para outro motivo, e motivo fora da lista ratificada é rejeitado.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-lacunas.test.js"
+      ],
+      "criadoEm": "2026-11-27T03:46:03.058Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-rm071f1esper",
+      "fase": "GOAL",
+      "arquivo": "core/src/telemetria.ts",
+      "alegacao": "A projeção da RM-090 reutiliza o resultado derivado da F1 e a superfície coletiva expõe pseudônimo estável sem identificadores operacionais de máquina, conta ou ambiente local.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-telemetria-privacidade.test.js"
+      ],
+      "criadoEm": "2026-11-27T03:46:03.222Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/fluxo-do-item.ts",
+      "alegacao": "A derivação pura classifica o catálogo inteiro, consolida cota por espera, preserva lacunas e produz união determinística na janela semiaberta.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-intervalos.test.js core/dist-test/test/rm071-f1-lacunas.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-mapa-incompleto"
+      ],
+      "criadoEm": "2026-11-27T13:33:51.031Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/fluxo-do-item.ts",
+      "alegacao": "O adaptador resolve o item pelo campo durável da thread ou pela reserva persistida no ledger, usa a semana corrente no fuso do dono e emite lacuna global única por causa e thread somente com abertura ou fechamento na janela.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-vinculo-superficie.test.js"
+      ],
+      "criadoEm": "2026-11-27T13:48:20.842Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/rm071-f1-vinculo-superficie.test.ts",
+      "alegacao": "Os testes rejeitam reserva atual, vínculo ambíguo, lacuna por mero limite, duplicação de thread sem item e vazamento de campos operacionais.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-vinculo-superficie.test.js"
+      ],
+      "criadoEm": "2026-11-27T13:48:21.222Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/telemetria-maturidade-registro.ts",
+      "alegacao": "O contrato analítico reutiliza o evento de resultado e declara atributos de fluxo em grupo próprio sem alterar atributosResultado.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-telemetria-privacidade.test.js core/dist-test/test/telemetria-maturidade-registro.test.js core/dist-test/test/telemetria-maturidade-otel.test.js core/dist-test/test/telemetria-maturidade-dashboard.test.js"
+      ],
+      "criadoEm": "2026-11-27T13:56:53.602Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/telemetria.ts",
+      "alegacao": "A projeção OTLP preserva o resultado derivado recebido, inclusive o total sentinela, publica pseudônimo estável e exclui identificadores operacionais.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-telemetria-privacidade.test.js core/dist-test/test/telemetria-maturidade-registro.test.js core/dist-test/test/telemetria-maturidade-otel.test.js core/dist-test/test/telemetria-maturidade-dashboard.test.js"
+      ],
+      "criadoEm": "2026-11-27T13:56:53.687Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/rm071-f1-telemetria-privacidade.test.ts",
+      "alegacao": "Os testes fixam o contrato de fluxo, rejeitam recálculo do total e rejeitam vazamento de máquina, conta, diretório e thread.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-telemetria-privacidade.test.js core/dist-test/test/telemetria-maturidade-registro.test.js core/dist-test/test/telemetria-maturidade-otel.test.js core/dist-test/test/telemetria-maturidade-dashboard.test.js"
+      ],
+      "criadoEm": "2026-11-27T13:56:53.760Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm071-f1.json",
+      "alegacao": "A especificação de mutantes registra IDs únicos para as propriedades negativas da F1, incluindo unidade consolidada de cota, ausência de horário e omissão de thread sem item.",
+      "negativa": false,
+      "verificar": [
+        "node -e \"const fs=require('fs');const x=JSON.parse(fs.readFileSync('core/test/mutantes/rm071-f1.json','utf8'));const ids=x.mutantes.map(m=>m.id);if(x.contrato!=='ork.mutantes/v1'||ids.length!==new Set(ids).size||!['m-c2-cota-por-bloqueio','m-c2-sem-horario-limita','m-c3-omite-thread-sem-item'].every(id=>ids.includes(id)))process.exit(1)\""
+      ],
+      "criadoEm": "2026-11-27T13:56:53.834Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/fluxo-do-item.ts",
+      "alegacao": "A consulta aceita uma janela explícita validada para consumidores que precisam de período encerrado, preservando a semana corrente como padrão.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-vinculo-superficie.test.js"
+      ],
+      "criadoEm": "2026-11-27T13:59:12.786Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/telemetria-cli.ts",
+      "alegacao": "O envio existente inclui um resultado por item da última semana encerrada no fuso do dono, com UID estável entre reenvios da mesma janela e sem gravar agregado no ledger.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-telemetria-privacidade.test.js core/dist-test/test/telemetria-maturidade-collector.test.js core/dist-test/test/telemetria-collector-modelos.test.js core/dist-test/test/telemetria-maturidade-otel.test.js core/dist-test/test/telemetria-maturidade-dashboard.test.js"
+      ],
+      "criadoEm": "2026-11-27T14:05:53.141Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/telemetria-exportador.ts",
+      "alegacao": "Registros derivados são transportados pelo payload OTLP existente sem cursor de ledger, com dry-run, limites, retry e rejeição tipada.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-telemetria-privacidade.test.js core/dist-test/test/telemetria-maturidade-collector.test.js core/dist-test/test/telemetria-collector-modelos.test.js core/dist-test/test/telemetria-maturidade-otel.test.js core/dist-test/test/telemetria-maturidade-dashboard.test.js"
+      ],
+      "criadoEm": "2026-11-27T14:05:53.224Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "templates/telemetria/collector-otlp.yaml",
+      "alegacao": "O modelo OTLP aceita o evento analítico sem thread e preserva todos os atributosFluxo na allowlist.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-telemetria-privacidade.test.js core/dist-test/test/telemetria-maturidade-collector.test.js core/dist-test/test/telemetria-collector-modelos.test.js core/dist-test/test/telemetria-maturidade-otel.test.js core/dist-test/test/telemetria-maturidade-dashboard.test.js"
+      ],
+      "criadoEm": "2026-11-27T14:05:53.303Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "templates/telemetria/collector-loki.yaml",
+      "alegacao": "O modelo Loki aceita o evento analítico sem thread e preserva todos os atributosFluxo na allowlist.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-telemetria-privacidade.test.js core/dist-test/test/telemetria-maturidade-collector.test.js core/dist-test/test/telemetria-collector-modelos.test.js core/dist-test/test/telemetria-maturidade-otel.test.js core/dist-test/test/telemetria-maturidade-dashboard.test.js"
+      ],
+      "criadoEm": "2026-11-27T14:05:53.362Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/rm071-f1-intervalos.test.ts",
+      "alegacao": "Substitui C7: a atribuição usa a abertura real antes do recorte, a ordem fechada resolve somente empates e a divisão da mesma espera em janelas preserva os totais por motivo.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-intervalos.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c1-prioridade",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c1-ordem-entrada"
+      ],
+      "criadoEm": "2026-11-27T15:25:28.363Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/rm071-f1.jsonl",
+      "alegacao": "Substitui C6: a fixture cobre correlação de dono por sessão, limites de cota persistidos, anteriores e estimados, prova posterior, motivos ausentes e vizinhos tipados.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-lacunas.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cota-ignora-reset-conta",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cota-lacuna-no-limite",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cota-limite-estimado",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cota-prova-posterior"
+      ],
+      "criadoEm": "2026-11-27T15:25:28.497Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/rm071-f1-lacunas.test.ts",
+      "alegacao": "Substitui C8: os testes rejeitam descarte de causa, consolidação sem posição, retirada de lacuna sem motivo da cobertura e correlação nula de bloqueio de SHIP.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-lacunas.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-causa-descartada",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-dup-legado-sem-posicao",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cobertura-ignora-sem-motivo"
+      ],
+      "criadoEm": "2026-11-27T15:25:28.614Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/fluxo-do-item.ts",
+      "alegacao": "Substitui C10: o texto formata janela e segmentos no fuso do dono, o JSON preserva ISO de máquina, a consulta separa ledger corrompido como lacuna global e publica a origem de cada vínculo.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-vinculo-superficie.test.js",
+        "node --test core/dist-test/test/horario-lint.test.js"
+      ],
+      "criadoEm": "2026-11-27T15:30:21.874Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/horario-lint.test.ts",
+      "alegacao": "O lint reconhece os campos inicio e fim da janela e dos segmentos da F1 quando chegam crus a texto humano, mantendo válidas as formas formatadas.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/horario-lint.test.js"
+      ],
+      "criadoEm": "2026-11-27T15:30:22.117Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/rm071-f1-telemetria-privacidade.test.ts",
+      "alegacao": "Substitui C21: a projeção omite milissegundos de motivo sem denominador, publica cobertura por motivo e desconhecidos, dois instantes da mesma semana preservam UID e valores, e as condições completas dos dois coletores aceitam o registro.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-telemetria-privacidade.test.js core/dist-test/test/telemetria-maturidade-registro.test.js core/dist-test/test/telemetria-maturidade-otel.test.js core/dist-test/test/telemetria-maturidade-dashboard.test.js core/dist-test/test/telemetria-maturidade-collector.test.js core/dist-test/test/telemetria-collector-modelos.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c4-sem-canal"
+      ],
+      "criadoEm": "2026-11-27T15:35:05.464Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/telemetria-cli.ts",
+      "alegacao": "O envio de telemetria preserva os envios de ledger quando uma thread impede a consulta do fluxo, representa o erro como lacuna tipada e não tenta exportar o fluxo inválido.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test --test-name-pattern='envio preserva os ledgers' core/dist-test/test/telemetria-cli.test.js"
+      ],
+      "criadoEm": "2026-11-27T15:36:59.640Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/telemetria-cli.test.ts",
+      "alegacao": "O teste de telemetria reproduz uma consulta de fluxo inválida e prova que o envio dos ledgers continua verde com lacuna tipada e sem exportação parcial do fluxo.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test --test-name-pattern='envio preserva os ledgers' core/dist-test/test/telemetria-cli.test.js"
+      ],
+      "criadoEm": "2026-11-27T15:37:15.582Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm071-f1.json",
+      "alegacao": "A metade 1 da tabela completa da F1 rejeita cada retirada de propriedade observável; o catálogo mantém trinta e seis IDs válidos e únicos.",
+      "negativa": false,
+      "verificar": [
+        "node -e \"const x=require('./core/test/mutantes/rm071-f1.json');const ids=x.mutantes.map(m=>m.id);if(ids.length!==36||ids.length!==new Set(ids).size)process.exit(1)\"",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c1-janela-fim",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c1-sem-recorte",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c1-soma-bruta",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c1-prioridade",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c1-chave-estavel",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c1-ordem-entrada",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-lacuna-zero",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-causa-descartada",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-mapa-incompleto",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cota-prompt",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cota-so-mesma-fase",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cota-por-episodio",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cota-exige-sessao",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cobertura-zero",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-phase-wait-generico",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-dup-legado-sem-posicao",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cota-sem-lacuna",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cota-ignora-reset-conta"
+      ],
+      "criadoEm": "2026-11-27T15:38:00.665Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C31",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm071-f1.json",
+      "alegacao": "A metade 2 da tabela completa da F1 rejeita cada retirada de propriedade observável; o catálogo mantém trinta e seis IDs válidos e únicos.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cota-lacuna-no-limite",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cota-limite-estimado",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cota-prova-posterior",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cobertura-ignora-sem-motivo",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-vaza-ledger-corrompido",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cota-por-bloqueio",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-sem-horario-limita",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c3-item-divergente",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c3-sem-item-por-fato",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c3-omite-thread-sem-item",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c3-reserva-atual",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c3-vaza-texto",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c3-vaza-json",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c4-recalcula-total",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c4-vaza-maquina",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c4-vaza-conta",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c4-vaza-ambiente",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c4-sem-canal"
+      ],
+      "criadoEm": "2026-11-27T15:38:01.076Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm071-f1.json",
+      "alegacao": "Os mutantes de causa descartada, lacuna iniciada antes da abertura, fecho de cota e vazamento de ledger corrompido aplicam-se uma vez ao código compilado e são rejeitados pelas suítes correspondentes.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-causa-descartada",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cota-lacuna-no-limite",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cota-prompt",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-cota-so-mesma-fase",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1.json m-c2-vaza-ledger-corrompido"
+      ],
+      "criadoEm": "2026-11-27T16:03:55.698Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/rm071-f1-intervalos.test.ts",
+      "alegacao": "A derivação preserva a abertura real anterior ao recorte: a janela completa e as duas metades atribuem os mesmos totais por motivo, e o mutante que grava a abertura recortada é rejeitado.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-intervalos.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-abertura.json m-c1-abertura-antes-recorte"
+      ],
+      "criadoEm": "2026-11-27T16:50:26.497Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm071-f1-abertura.json",
+      "alegacao": "A especificação focada aplica uma vez a regressão que troca a abertura real pelo início recortado e a suíte de intervalos rejeita essa troca.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-abertura.json m-c1-abertura-antes-recorte"
+      ],
+      "criadoEm": "2026-11-27T16:50:26.609Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C35",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/locale-roadmap.ts",
+      "alegacao": "O locale do fluxo representa ausência de concorrente e duração sem denominador com paridade entre pt-BR e inglês.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-vinculo-superficie.test.js core/dist-test/test/locale-roadmap.test.js core/dist-test/test/horario-lint.test.js"
+      ],
+      "criadoEm": "2026-11-27T16:50:26.714Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C36",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/fluxo-do-item.ts",
+      "alegacao": "O texto do fluxo usa o locale para segmentos sem concorrente e mostra a lacuna quando a cobertura do motivo é desconhecida, sem publicar duração zero.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-vinculo-superficie.test.js core/dist-test/test/locale-roadmap.test.js core/dist-test/test/horario-lint.test.js"
+      ],
+      "criadoEm": "2026-11-27T16:50:26.821Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C37",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/rm071-f1-vinculo-superficie.test.ts",
+      "alegacao": "A superfície textual prova nenhum ou none pelo locale e rejeita duração zero para CI e máquina fora quando o denominador é desconhecido.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-vinculo-superficie.test.js core/dist-test/test/locale-roadmap.test.js core/dist-test/test/horario-lint.test.js"
+      ],
+      "criadoEm": "2026-11-27T16:50:26.903Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C38",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/telemetria-cli.ts",
+      "alegacao": "Somente falha na consulta do fluxo vira lacuna; falha no mapeamento ou no exportador preserva o próprio erro e não termina como envio verde.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/telemetria-cli.test.js"
+      ],
+      "criadoEm": "2026-11-27T16:50:26.981Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C39",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/telemetria-cli.test.ts",
+      "alegacao": "O teste prova que erro do exportador do fluxo não é reclassificado como consulta indisponível e continua sendo uma falha.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/telemetria-cli.test.js"
+      ],
+      "criadoEm": "2026-11-27T16:50:27.080Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C40",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/rm071-f1-telemetria-privacidade.test.ts",
+      "alegacao": "As condições dos coletores leem service.name e o nome do escopo do payload OTLP montado, além dos atributos do registro.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-telemetria-privacidade.test.js core/dist-test/test/telemetria-maturidade-registro.test.js core/dist-test/test/telemetria-maturidade-otel.test.js core/dist-test/test/telemetria-maturidade-dashboard.test.js core/dist-test/test/telemetria-maturidade-collector.test.js core/dist-test/test/telemetria-collector-modelos.test.js"
+      ],
+      "criadoEm": "2026-11-27T16:50:27.151Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C41",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/locale-ajuda.ts",
+      "alegacao": "A ajuda do CLI declara `roadmap fluxo <RM-NNN> [--json]` na família roadmap, logo depois de `roadmap status`, em pt-BR e em inglês, com as mesmas linhas, cabeças de comando e flags nas duas línguas.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/locale-ajuda.test.js core/dist-test/test/locale-f2a-snapshot.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-t3-ajuda-en-sem-fluxo"
+      ],
+      "criadoEm": "2026-11-29T06:24:17.236Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C42",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/locale-f2a-pt-BR.json",
+      "alegacao": "A fixture F2a congela byte a byte as duas linhas pt-BR de `roadmap fluxo` nas cinco ajudas, e o snapshot confere todos os casos contra ela.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/locale-f2a-snapshot.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-t3-ajuda-pt-alterada"
+      ],
+      "criadoEm": "2026-11-29T06:24:19.360Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C43",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/locale-f2a-snapshot.test.ts",
+      "alegacao": "O teste do snapshot F2a recorta o bloco de `roadmap fluxo` e exige que ele apareça uma vez, com os bytes esperados, na ajuda gerada e na fixture.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/locale-f2a-snapshot.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-t3-ajuda-pt-duplicada"
+      ],
+      "criadoEm": "2026-11-29T06:24:21.504Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C44",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/locale.ts",
+      "alegacao": "A rota `roadmap fluxo` segue o locale do dono no texto e no uso, fica fora do locale com `--json`, e o uso do comando mora no catálogo nas duas línguas.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-vinculo-superficie.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-t3-rota-sem-fluxo",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-t3-familia-sem-fluxo",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-t3-uso-en-em-pt"
+      ],
+      "criadoEm": "2026-11-29T06:24:24.174Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C45",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm071-f1-cli.json",
+      "alegacao": "A especificação dos mutantes do comando `roadmap fluxo` tem IDs únicos no contrato `ork.mutantes/v1`, inclui os seis mutantes de T3, e cada um se aplica uma vez ao código compilado e é rejeitado pelo teste dele.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test",
+        "node -e \"const x=require('./core/test/mutantes/rm071-f1-cli.json');const ids=x.mutantes.map(m=>m.id);const t3=['m-t3-ajuda-en-sem-fluxo','m-t3-ajuda-pt-alterada','m-t3-ajuda-pt-duplicada','m-t3-rota-sem-fluxo','m-t3-familia-sem-fluxo','m-t3-uso-en-em-pt'];if(x.contrato!=='ork.mutantes/v1'||ids.length!==new Set(ids).size||!t3.every(id=>ids.includes(id)))process.exit(1)\"",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-t3-ajuda-pt-alterada"
+      ],
+      "criadoEm": "2026-11-29T06:24:27.551Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C46",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "Substitui C3: o item é resolvido pelo campo da thread ou pela reserva existente, ausência e divergência produzem lacuna, e `ork roadmap fluxo <item> [--json]`, chamado no processo do teste, aceita exatamente um item, recusa o uso inválido com saída 2 e imprime texto e JSON do mesmo resultado do item pedido, com a sintaxe igual na ajuda e nas duas referências.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-vinculo-superficie.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-t4-dois-itens",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-t4-sem-filtro-do-item",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-t4-sem-conferir-item",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-t4-texto-sem-filtro"
+      ],
+      "criadoEm": "2026-11-29T06:26:24.483Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C47",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "A referência pt-BR publica `ork roadmap fluxo <RM-NNN> [--json]` com a sintaxe da ajuda, a semana corrente no fuso do dono, os cinco motivos, a cobertura `desconhecida` de CI e máquina fora, F2 a F8 como `indisponível`, a thread sem item como lacuna global e as recusas de uso.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-vinculo-superficie.test.js core/dist-test/test/rm044-paridade-cli-md.test.js core/dist-test/test/locale-f3a-referencia.test.js",
+        "grep -F 'de segunda-feira à meia-noite até a consulta, no fuso do dono' docs/referencia/cli.md",
+        "grep -F 'a thread sem item inequívoco vira lacuna global, fora das razões do item' docs/referencia/cli.md",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-t4-ajuda-pt-sem-json"
+      ],
+      "criadoEm": "2026-11-29T06:26:27.899Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C48",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "docs/referencia/cli.en.md",
+      "alegacao": "A referência em inglês publica `ork roadmap fluxo <RM-NNN> [--json]` com a mesma sintaxe da ajuda, a mesma linha de tabela da pt-BR, a semana corrente no fuso do dono, os cinco motivos como literais, F2 a F8 como `indisponível` e a thread sem item como lacuna global.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-vinculo-superficie.test.js core/dist-test/test/rm044-paridade-cli-md.test.js core/dist-test/test/locale-f3a-referencia.test.js",
+        "grep -F 'from Monday at midnight to the query, in the owner time zone' docs/referencia/cli.en.md",
+        "grep -F 'a thread without an unambiguous item becomes a global gap, outside the item ratios' docs/referencia/cli.en.md",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-t4-ajuda-en-sem-json"
+      ],
+      "criadoEm": "2026-11-29T06:26:31.259Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C49",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/rm071-f1-vinculo-superficie.test.ts",
+      "alegacao": "O teste chama o parser no processo do teste, sem processo filho do CLI, e rejeita opção desconhecida, `--json` com valor, recusa do `--json` sem o código `roadmap.fluxo.uso`, item fora do formato, texto e JSON de objetos diferentes e sintaxe divergente entre a ajuda e as referências.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-vinculo-superficie.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-t4-opcao-desconhecida",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-t4-json-com-valor",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-t4-recusa-json-em-texto"
+      ],
+      "criadoEm": "2026-11-29T06:26:34.051Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C50",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-071-relatorio-da-esteira-do-sdlc.md",
+      "alegacao": "A página da RM-071 descreve a F1 sem declarar SHIP: fonte de dono parcial, cota e vaga pesada confirmadas, CI e máquina fora como lacunas, a semana corrente no fuso do dono, F2 a F8 indisponíveis e a persistência da fila pesada ligada à RM-076, sem achado do docs verificar para o item.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && env -u ORK_PROJETO -u ORK_PROJETO_EXPLICITO node core/dist/index.js docs verificar --pr --json | node -e \"let s='';process.stdin.on('data',(d)=>{s+=d}).on('end',()=>{const r=JSON.parse(s);if(r.achados.some((a)=>a.id==='RM-071'))process.exit(1)})\"",
+        "grep -F 'Fonte de dono, parcial:' docs/roadmap/RM-071-relatorio-da-esteira-do-sdlc.md",
+        "grep -F 'Cota e vaga pesada, confirmadas:' docs/roadmap/RM-071-relatorio-da-esteira-do-sdlc.md",
+        "grep -F 'CI e máquina fora, lacunas:' docs/roadmap/RM-071-relatorio-da-esteira-do-sdlc.md",
+        "grep -F 'de segunda-feira à meia-noite até a consulta, no fuso do dono' docs/roadmap/RM-071-relatorio-da-esteira-do-sdlc.md",
+        "grep -F 'F2 a F8 aparecem como' docs/roadmap/RM-071-relatorio-da-esteira-do-sdlc.md",
+        "grep -F 'fica com a [RM-076](RM-076-fila-pesada-com-prioridade.md)' docs/roadmap/RM-071-relatorio-da-esteira-do-sdlc.md",
+        "grep -F 'A entrega só vale com merge e recibo' docs/roadmap/RM-071-relatorio-da-esteira-do-sdlc.md"
+      ],
+      "criadoEm": "2026-11-29T06:35:40.454Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C51",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "O CHANGELOG registra em `## Não publicado`, sob `### Adicionado`, a F1 da RM-071 com o comando `ork roadmap fluxo <RM-NNN> [--json]`, a fonte de dono parcial, CI e máquina fora com cobertura desconhecida e F2 a F8 indisponíveis, e a regra do CHANGELOG aceita o PR.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && node core/scripts/checar-changelog.cjs --base origin/main",
+        "awk '/^## Não publicado/{f=1;next} /^## [[]/{f=0} f' CHANGELOG.md | grep -F 'Espera por motivo, F1 (RM-071)'",
+        "awk '/^## Não publicado/{f=1;next} /^## [[]/{f=0} f' CHANGELOG.md | grep -F 'A fonte de dono é parcial'",
+        "awk '/^## Não publicado/{f=1;next} /^## [[]/{f=0} f' CHANGELOG.md | grep -F 'saem com cobertura desconhecida, nunca zero, e F2 a F8 aparecem como indisponíveis'"
+      ],
+      "criadoEm": "2026-11-29T06:35:43.971Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C52",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice do roadmap, regenerado pelo `ork docs sincronizar` a partir do frontmatter, mostra a RM-071 em desenvolvimento, com branch criada, testes em execução e sem implantação, e o docs verificar não acusa índice divergente.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && env -u ORK_PROJETO -u ORK_PROJETO_EXPLICITO node core/dist/index.js docs verificar --pr --json | node -e \"let s='';process.stdin.on('data',(d)=>{s+=d}).on('end',()=>{const r=JSON.parse(s);if(r.achados.some((a)=>a.regra==='docs.paridade.indice'||a.id==='RM-071'))process.exit(1)})\"",
+        "grep -F '| [RM-071](RM-071-relatorio-da-esteira-do-sdlc.md) | Fluxo da fábrica por item | Em desenvolvimento | Branch criada | Em execução | Não implantado |' docs/roadmap/README.md"
+      ],
+      "criadoEm": "2026-11-29T06:35:47.081Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C53",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/fluxo-do-item.ts",
+      "alegacao": "O texto do fluxo omite o ano das datas pelo instante da consulta, que é o fim da janela, e não pelo relógio de quem imprime: com o relógio do processo em 2027, em 2025 ou em outro instante de 2026, a semana de 23/11/2026 sai igual byte a byte e sem ano, e a semana que cruza o ano, consultada em 01/01/2027, mostra o ano só no início, de 2026.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-vinculo-superficie.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-b2-texto-sem-agora"
+      ],
+      "criadoEm": "2026-11-29T08:20:53.642Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C54",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/test/rm071-f1-vinculo-superficie.test.ts",
+      "alegacao": "Os testes do comando `ork roadmap fluxo` param o relógio do processo na quarta-feira 25/11/2026 às 12:00 de Brasília em todas as chamadas, com os fatos fixos na semana de 23/11/2026, e comparam o texto inteiro em pt-BR e em inglês, inclusive a linha da janela, e o JSON com a janela inteira e com a consulta pura do mesmo instante; o arquivo importa o silenciador do MockTimers, e sem o relógio fixo os testes do comando caem.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-vinculo-superficie.test.js core/dist-test/test/suite-sem-avisos.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-b1-comando-sem-relogio"
+      ],
+      "criadoEm": "2026-11-29T08:25:36.658Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C55",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "Com a opção `json` presente, até com valor, `ork roadmap fluxo` devolve toda recusa em JSON no stderr: o uso inválido sai 2 com `roadmap.fluxo.uso`, inclusive em `--json=sim` e em `--json RM-071`, e o item fora de `RM-NNN` ou sem página sai 1 com o código `roadmap.item` e a mensagem sem o prefixo do código; sem a opção, as recusas seguem em texto, e as duas referências dizem isso.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-vinculo-superficie.test.js core/dist-test/test/rm044-paridade-cli-md.test.js core/dist-test/test/locale-f3a-referencia.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-s1-uso-com-valor-em-texto",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-s1-item-em-texto",
+        "grep -F 'Com `--json`, até com valor, as duas recusas saem em JSON no stderr' docs/referencia/cli.md",
+        "grep -F 'With `--json`, even with a value, both refusals come out as JSON on stderr' docs/referencia/cli.en.md"
+      ],
+      "criadoEm": "2026-11-29T08:39:29.475Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C56",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/locale-roadmap.ts",
+      "alegacao": "A linha de lacuna do texto do fluxo mostra o motivo quando a lacuna tem um, como o JSON: com CI e máquina fora sem denominador, as duas linhas saem distintas, com `motivo CI` e `motivo máquina fora` em pt-BR e `reason CI` e `reason máquina fora` em inglês; a lacuna sem motivo, como a global de vínculo, segue sem o campo.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-vinculo-superficie.test.js core/dist-test/test/locale-roadmap.test.js core/dist-test/test/horario-lint.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-s3-lacuna-sem-motivo"
+      ],
+      "criadoEm": "2026-11-29T08:44:12.667Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C57",
+      "thread": "ork-rm071f1esper",
+      "fase": "GO",
+      "arquivo": "core/src/locale-roadmap.ts",
+      "alegacao": "Item com página e sem thread ligada sai do `ork roadmap fluxo` sem resultado do item: o texto diz `Nenhum item com vínculo inequívoco.`, sem sugerir filtro de janela, em inglês `No item has an unambiguous link.`, o `--json` traz `itens` vazio com a janela e as lacunas globais, e as duas referências dizem isso.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-vinculo-superficie.test.js core/dist-test/test/rm044-paridade-cli-md.test.js core/dist-test/test/locale-f3a-referencia.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm071-f1-cli.json m-s2-sem-itens-na-janela",
+        "grep -F 'Item com página e sem thread ligada sai sem resultado do item, com `itens` vazio no `--json`' docs/referencia/cli.md",
+        "grep -F 'An item with a page and no linked thread comes out without an item result, with an empty `itens` in `--json`' docs/referencia/cli.en.md"
+      ],
+      "criadoEm": "2026-11-29T08:51:32.215Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-rm071f1esper",
+    "head": "edf4a68aba584f50a5df6a3fec14991a0e9ec51d",
+    "verifyRun": "197981c4-c002-4f33-9fc5-435c41e436d5",
+    "claimsSha256": "e1f70212a5d78bf6087ea055c217a5e369c1290a3143a04a6bcc156087dd5d38"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "edf4a68aba584f50a5df6a3fec14991a0e9ec51d",
+    "sha256": "d471d17c91cda3428cf014d8540b76436038c4d2ecf84c4f0f3e8186773de55f"
+  }
+}
