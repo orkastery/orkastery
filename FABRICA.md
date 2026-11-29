@@ -5,10 +5,10 @@ Antes de pegar um item do roadmap: `ork roadmap reservas`.
 
 | Máquina | Thread | Modo | Fase | Runtime | Item | Espera você | Publicado | Sessão |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| vps | ork-rm037verifyc | #Fast | GO | codex gpt-5.6-sol/xhigh | RM-037 | — | 29/11 07:00 | viva |
-| vps | ork-rm063resumo | #Fast | GO | sem despacho | RM-063 | — | 29/11 07:00 | parada desde 05:34: nenhuma sessão despachada na fase GO |
-| vps | ork-rm071f1esper | #Auto | CHECK | claude-bg opus/max | RM-071 | — | 29/11 07:00 | viva |
-| vps | ork-rm083estado | #Auto | GO | claude-bg opus/max | RM-083 | — | 29/11 07:00 | viva |
-| vps | ork-rm103leases | #Fast | GO | claude-bg opus/max | RM-103 | — | 29/11 07:00 | viva |
+| vps | ork-rm037verifyc | #Fast | GO | codex gpt-5.6-sol/xhigh | RM-037 | — | 29/11 07:15 | viva |
+| vps | ork-rm063resumo | #Fast | GO | sem despacho | RM-063 | — | 29/11 07:15 | parada desde 05:34: nenhuma sessão despachada na fase GO |
+| vps | ork-rm071f1esper | #Auto | CHECK | claude-bg opus/max | RM-071 | — | 29/11 07:15 | parada desde 07:04: sessão 5c757446 encerrada (done) |
+| vps | ork-rm083estado | #Auto | GO | claude-bg opus/max | RM-083 | — | 29/11 07:15 | viva |
+| vps | ork-rm103leases | #Fast | GO | claude-bg opus/max | RM-103 | — | 29/11 07:15 | viva |
 
 Horários de Brasília.
