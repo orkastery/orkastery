@@ -44,7 +44,10 @@ export function avaliarPr(pr: PrParaOferta, checks: readonly CheckObrigatorioPar
     return { estado: 'espera', motivo: 'checks-pendentes', detalhe: `${pendentes.length} de ${checks.length} check(s) obrigatório(s) pendente(s)` };
   }
   if (!checks.length) {
-    return { estado: 'dono', motivo: 'sem-checks-obrigatorios', detalhe: 'a base não exige check obrigatório verde para este PR' };
+    const ciNaoRodou = pr.mergeable === 'CONFLICTING' || pr.estado === 'DIRTY';
+    return { estado: 'dono', motivo: 'sem-checks-obrigatorios', detalhe: ciNaoRodou
+      ? `o CI obrigatório não rodou para o PR #${pr.numero}`
+      : 'a base não exige check obrigatório verde para este PR' };
   }
   if (pr.mergeable === 'CONFLICTING' || pr.estado === 'DIRTY' || pr.estado === 'BEHIND') return { estado: 'atualizar' };
   if (pr.estado === 'CLEAN' || pr.estado === 'HAS_HOOKS') return { estado: 'pronto' };

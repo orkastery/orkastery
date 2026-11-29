@@ -111,6 +111,7 @@ function checkPassou(p: ProjetoDeTeste, thread: string, commit?: string, veredit
   fs.writeFileSync(path.join(docs, 'check.md'), '# CHECK simulado\n\nVeredito: PASSOU\n');
   const t = lerThread(p.dir, thread);
   const head = commit ?? exec('git', ['rev-parse', 'HEAD'], t.worktree as string).stdout.trim();
+  registrar(dirThread(p.dir, thread), thread, 'go_fix_opened', { fase: 'GO', rodada: 1 });
   registrar(dirThread(p.dir, thread), thread, 'phase_result', {
     fase: 'CHECK', sessionId: '00000000-0000-4000-8000-000000000063', despachoEm: '2026-10-13T12:00:00.000Z',
     classificacao: 'fase_concluida', ok: true, origem: 'sessions.watch', sensorResultId: 'a'.repeat(64),
@@ -137,6 +138,9 @@ test('F7: o estado do PR decide o merge; so o PR limpo com os checks obrigatorio
   assert.equal(motivo(avaliarPr(pr(), [...verdes, { nome: 'testes', bucket: 'cancel' }])), 'dono:checks-vermelhos');
   assert.equal(motivo(avaliarPr(pr({ estado: 'BLOCKED' }), [...verdes, { nome: 'testes', bucket: 'pending' }])), 'espera:checks-pendentes');
   assert.equal(motivo(avaliarPr(pr(), [])), 'dono:sem-checks-obrigatorios');
+  const semCi = avaliarPr(pr({ estado: 'DIRTY', mergeable: 'CONFLICTING' }), []);
+  assert.deepEqual(semCi, { estado: 'dono', motivo: 'sem-checks-obrigatorios', detalhe: 'o CI obrigatório não rodou para o PR #7' });
+  assert.doesNotMatch(semCi.detalhe, /a base não exige/);
   assert.equal(motivo(avaliarPr(pr({ estado: 'BLOCKED' }), verdes)), 'dono:pr-bloqueado');
   assert.equal(motivo(avaliarPr(pr({ estado: 'UNSTABLE' }), verdes)), 'dono:pr-instavel');
   assert.equal(motivo(avaliarPr(pr({ estado: 'UNKNOWN' }), verdes)), 'espera:estado-desconhecido');
