@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.14",
-  "publicadoEm": "2026-11-29T21:19:05.236Z",
+  "publicadoEm": "2026-11-29T21:36:46.319Z",
   "threads": [
     {
       "id": "ork-rm037fusoaut",
@@ -76,11 +76,11 @@
       "id": "ork-rm101pendaut",
       "nome": "rm101pendaut",
       "modo": "#Auto",
-      "fase": "CHECK",
+      "fase": "PLAN",
       "status": "aberta",
       "roadmap": "RM-101",
       "branch": "ork/ork-rm101pendaut-full",
-      "atualizadaEm": "2026-11-29T20:54:27.039Z",
+      "atualizadaEm": "2026-11-29T21:36:45.874Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -89,9 +89,9 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-11-29T21:04:09.238Z",
-        "motivo": "sessão 01a22916 encerrada (completed)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
