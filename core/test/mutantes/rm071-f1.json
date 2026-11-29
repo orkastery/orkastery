@@ -1,0 +1,330 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "descricao": "RM-071 F1: cada mutante retira uma propriedade observável da derivação, do vínculo ou da projeção.",
+  "mutantes": [
+    {
+      "id": "m-c1-janela-fim",
+      "descricao": "torna o fim da janela inclusivo",
+      "modulo": "fluxo-do-item",
+      "de": "function segmentarIntervalos(intervalos, janela) {\n    const inicio = instante(janela.inicio), fim = instante(janela.fim);",
+      "para": "function segmentarIntervalos(intervalos, janela) {\n    const inicio = instante(janela.inicio), fim = instante(janela.fim) + 1;",
+      "teste": "rm071-f1-intervalos",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c1-sem-recorte",
+      "descricao": "remove o recorte dos limites dos segmentos",
+      "modulo": "fluxo-do-item",
+      "de": "[Math.max(inicio, x.inicio), Math.min(fim, x.fim)]",
+      "para": "[x.inicio, x.fim]",
+      "teste": "rm071-f1-intervalos",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c1-soma-bruta",
+      "descricao": "soma os intervalos ativos no trecho sobreposto",
+      "modulo": "fluxo-do-item",
+      "de": "duracaoMs: b - a, motivoPrimario:",
+      "para": "duracaoMs: ativos.length * (b - a), motivoPrimario:",
+      "teste": "rm071-f1-intervalos",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c1-prioridade",
+      "descricao": "inverte a prioridade entre dono e cota",
+      "modulo": "fluxo-do-item",
+      "de": "dono: 0, cota: 1, 'vaga pesada': 2, CI: 3, 'máquina fora': 4,",
+      "para": "dono: 1, cota: 0, 'vaga pesada': 2, CI: 3, 'máquina fora': 4,",
+      "teste": "rm071-f1-intervalos",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c1-chave-estavel",
+      "descricao": "inverte o desempate estável pelo identificador do evento",
+      "modulo": "fluxo-do-item",
+      "de": "(x.intervalo.eventId ?? x.intervalo.id).localeCompare(y.intervalo.eventId ?? y.intervalo.id)",
+      "para": "(y.intervalo.eventId ?? y.intervalo.id).localeCompare(x.intervalo.eventId ?? x.intervalo.id)",
+      "teste": "rm071-f1-intervalos",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c1-ordem-entrada",
+      "descricao": "preserva a ordem de leitura dos eventos",
+      "modulo": "fluxo-do-item",
+      "de": "const eventos = fonte.eventos.map((e) => e.thread ? e : { ...e, thread: fonte.thread }).sort(compararEventos);",
+      "para": "const eventos = fonte.eventos.map((e) => e.thread ? e : { ...e, thread: fonte.thread });",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1: a ordem de leitura"
+    },
+    {
+      "id": "m-c2-lacuna-zero",
+      "descricao": "converte fonte pesada incompleta em fato de espera zero",
+      "modulo": "fluxo-do-item",
+      "de": "if (!fila) {\n            adicionarLacunaPontual(destinos, e, e.tipo === 'baseline_recorded'\n                ? 'vaga_pesada_baseline_sem_fonte' : 'vaga_pesada_verify_sem_fonte', 'vaga pesada', janelaInicio, janelaFim);\n            continue;\n        }",
+      "para": "if (!fila) {\n            if (naJanela(instante(e.ts), janelaInicio, janelaFim))\n                destinos.fatosSemIntervalo.push({ id: 'mutante-zero', unidade: 'mutante-zero', thread: e.thread, motivo: 'vaga pesada', em: e.ts, fonte: `ledger:${e.tipo}` });\n            continue;\n        }",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c2-causa-descartada",
+      "descricao": "descarta motivo não ratificado",
+      "modulo": "fluxo-do-item",
+      "de": "adicionarLacunaPontual(destinos, evento, 'motivo_nao_ratificado', null, inicio, fim, texto(evento.motivo));",
+      "para": "void evento;",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c2-mapa-incompleto",
+      "descricao": "remove uma entrada da tabela total de motivos",
+      "modulo": "fluxo-do-item",
+      "de": "    'artifact.missing': { destino: 'qualidade_politica_ou_protocolo' },\n",
+      "para": "",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1: o catálogo"
+    },
+    {
+      "id": "m-c2-cota-prompt",
+      "descricao": "exige hash de prompt no fechamento da cota",
+      "modulo": "fluxo-do-item",
+      "de": "(e.tipo === 'phase_dispatch' || FECHOS_DA_THREAD.has(e.tipo))",
+      "para": "(e.tipo === 'phase_dispatch' && texto(e.promptSha256) !== null || FECHOS_DA_THREAD.has(e.tipo))",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c2-cota-so-mesma-fase",
+      "descricao": "aceita somente despacho da mesma fase como fecho",
+      "modulo": "fluxo-do-item",
+      "de": "(e.tipo === 'phase_dispatch' || FECHOS_DA_THREAD.has(e.tipo))",
+      "para": "(e.tipo === 'phase_dispatch' && e.fase === eventos[0]?.fase || FECHOS_DA_THREAD.has(e.tipo))",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c2-cota-por-episodio",
+      "descricao": "separa a espera consolidada pelo episódio de cota",
+      "modulo": "fluxo-do-item",
+      "de": "JSON.stringify(['completa', e.thread, String(e.fase), String(e.sessionId), String(e.despachoEm)])",
+      "para": "JSON.stringify(['completa', e.thread, String(e.fase), String(e.sessionId), String(e.despachoEm), String(e.quotaEpisodeId)])",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c2-cota-exige-sessao",
+      "descricao": "exige sessão e despacho para correlacionar cota",
+      "modulo": "fluxo-do-item",
+      "de": "if (t === null || !texto(e.fase)) {",
+      "para": "if (t === null || !texto(e.fase) || !texto(e.sessionId) || !texto(e.despachoEm)) {",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c2-cobertura-zero",
+      "descricao": "converte denominador desconhecido em cobertura zero",
+      "modulo": "fluxo-do-item",
+      "de": "{ estado: 'desconhecida', elegiveis: null, usados: null, razao: null }",
+      "para": "{ estado: 'calculada', elegiveis: 0, usados: 0, razao: 0 }",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c2-phase-wait-generico",
+      "descricao": "retira phase_wait da tabela de gates",
+      "modulo": "fluxo-do-item",
+      "de": "['gate_blocked', 'slot_refused', 'phase_wait', 'lease_queued']",
+      "para": "['gate_blocked', 'slot_refused', 'lease_queued']",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c2-dup-legado-sem-posicao",
+      "descricao": "consolida duplicata legada sem posição normalizada",
+      "modulo": "fluxo-do-item",
+      "de": "if (!posicao || posicao !== posicaoDaFila(b) || texto(a.fase) !== texto(b.fase) || a.thread !== b.thread)",
+      "para": "if (posicao !== posicaoDaFila(b) || texto(a.fase) !== texto(b.fase) || a.thread !== b.thread)",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c2-cota-sem-lacuna",
+      "descricao": "remove o trecho sem prova da cota",
+      "modulo": "fluxo-do-item",
+      "de": "for (const [indice, falta] of trechosSemProva(abertura, fecho, unidas).entries()) {",
+      "para": "for (const [indice, falta] of [].entries()) {",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c2-cota-ignora-reset-conta",
+      "descricao": "ignora o reset persistido da conta",
+      "modulo": "fluxo-do-item",
+      "de": "if (!semHorario)\n        candidatos.push(falha?.resetEm);",
+      "para": "void falha?.resetEm;",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c2-cota-lacuna-no-limite",
+      "descricao": "inicia a lacuna no limite anterior à abertura",
+      "modulo": "fluxo-do-item",
+      "de": "for (const [indice, falta] of trechosSemProva(abertura, fecho, unidas).entries()) {",
+      "para": "for (const [indice, falta] of trechosSemProva(Math.min(abertura, ...fatos.map((fato) => limiteDoBloqueio(fato).limite ?? abertura)), fecho, unidas).entries()) {",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c2-cota-limite-estimado",
+      "descricao": "usa limite estimado como prova final",
+      "modulo": "fluxo-do-item",
+      "de": "if (e.janelaEstimada !== true)\n        candidatos.push(e.liberaEm);",
+      "para": "candidatos.push(e.liberaEm);",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c2-cota-prova-posterior",
+      "descricao": "descarta a prova do bloqueio posterior consolidado",
+      "modulo": "fluxo-do-item",
+      "de": "if (ate > abertura)\n                provas.push({ inicio: Math.max(abertura, instante(fato.ts)), fim: ate });",
+      "para": "if (ate > abertura && indice === 0)\n                provas.push({ inicio: Math.max(abertura, instante(fato.ts)), fim: ate });",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c2-cobertura-ignora-sem-motivo",
+      "descricao": "retira lacunas sem motivo da cobertura total",
+      "modulo": "fluxo-do-item",
+      "de": "elegiveisTotal += semMotivo;",
+      "para": "void semMotivo;",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1:"
+    },
+    {
+      "id": "m-c2-vaza-ledger-corrompido",
+      "descricao": "copia o trecho ilegível para a fonte pública",
+      "modulo": "fluxo-do-item",
+      "de": "codigo: 'ledger_corrompido_sem_classificacao', motivo: null, thread,\n        fonte: 'ledger:ledger_corrupted', inicio: null, fim: null, tipoOriginal: 'ledger_corrupted'",
+      "para": "codigo: 'ledger_corrompido_sem_classificacao', motivo: null, thread,\n        fonte: String(fato.conteudo), inicio: null, fim: null, tipoOriginal: 'ledger_corrupted'",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: o adaptador"
+    },
+    {
+      "id": "m-c2-cota-por-bloqueio",
+      "descricao": "conta cada bloqueio consolidado como unidade usada",
+      "modulo": "fluxo-do-item",
+      "de": "const unidas = unirIntervalos(provas);\n        for (const [indice, prova] of unidas.entries()) {\n            adicionarIntervalo(destinos, { id: idDoDestino('intervalo', fatos[0].thread, chave, String(indice)),\n                unidade: `cota:${chave}`",
+      "para": "const unidas = provas;\n        for (const [indice, prova] of unidas.entries()) {\n            adicionarIntervalo(destinos, { id: idDoDestino('intervalo', fatos[0].thread, chave, String(indice)),\n                unidade: `cota:${chave}:${indice}`",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1: uma espera consolidada"
+    },
+    {
+      "id": "m-c2-sem-horario-limita",
+      "descricao": "usa esgotadoAte mesmo quando a fonte não informa horário",
+      "modulo": "fluxo-do-item",
+      "de": "if (!semHorario)\n        candidatos.push(e.esgotadoAte);",
+      "para": "candidatos.push(e.esgotadoAte);",
+      "teste": "rm071-f1-lacunas",
+      "nome": "^RM-071 F1: sem-horário"
+    },
+    {
+      "id": "m-c3-item-divergente",
+      "descricao": "prefere o campo da thread em uma divergência",
+      "modulo": "fluxo-do-item",
+      "de": "return { item: null, lacuna: 'item_divergente', fonte: 'thread:roadmap+ledger:reserva' };",
+      "para": "return { item: roadmap, lacuna: null, fonte: 'thread:roadmap' };",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: o adaptador"
+    },
+    {
+      "id": "m-c3-sem-item-por-fato",
+      "descricao": "emite a lacuna de vínculo para cada fato de abertura",
+      "modulo": "fluxo-do-item",
+      "de": "lacunasGlobais.push(lacunaGlobal(id, vinculo.lacuna, vinculo.fonte, fato));",
+      "para": "for (const evento of eventos.filter((e) => TIPOS_DE_ABERTURA_OU_FECHO.has(e.tipo))) lacunasGlobais.push(lacunaGlobal(id, vinculo.lacuna, vinculo.fonte, evento));",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: o adaptador"
+    },
+    {
+      "id": "m-c3-omite-thread-sem-item",
+      "descricao": "omite thread_sem_item da lista global",
+      "modulo": "fluxo-do-item",
+      "de": "if (vinculo.lacuna && fato)",
+      "para": "if (vinculo.lacuna && vinculo.lacuna !== 'thread_sem_item' && fato)",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: o adaptador"
+    },
+    {
+      "id": "m-c3-reserva-atual",
+      "descricao": "trata evento fora do contrato de reserva como vínculo atual",
+      "modulo": "fluxo-do-item",
+      "de": "const TIPOS_DE_RESERVA = new Set(['roadmap_reserva_liberada', 'roadmap_reserva_pendente']);",
+      "para": "const TIPOS_DE_RESERVA = new Set(['roadmap_reserva_liberada', 'roadmap_reserva_pendente', 'phase_dispatch']);",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: o adaptador"
+    },
+    {
+      "id": "m-c3-vaza-texto",
+      "descricao": "acrescenta campo operacional ao texto",
+      "modulo": "fluxo-do-item",
+      "de": "return linhas.join('\\n');",
+      "para": "return linhas.join('\\n') + '\\nnao-publicar-maquina';",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: texto e JSON"
+    },
+    {
+      "id": "m-c3-vaza-json",
+      "descricao": "acrescenta campo operacional ao JSON",
+      "modulo": "fluxo-do-item",
+      "de": "return JSON.stringify(consulta, null, 2);",
+      "para": "return JSON.stringify({ ...consulta, cwd: 'nao-publicar-diretorio' }, null, 2);",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: texto e JSON"
+    },
+    {
+      "id": "m-c4-recalcula-total",
+      "descricao": "recalcula o total recebido a partir dos segmentos",
+      "modulo": "telemetria",
+      "de": "adicionar(attributes, attrInt(A.totalMs, resultado.totalMs));",
+      "para": "adicionar(attributes, attrInt(A.totalMs, resultado.segmentos.reduce((soma, segmento) => soma + segmento.duracaoMs, 0)));",
+      "teste": "rm071-f1-telemetria-privacidade",
+      "nome": "^RM-071 F1: a projeção preserva"
+    },
+    {
+      "id": "m-c4-vaza-maquina",
+      "descricao": "libera identificador de máquina no resultado",
+      "modulo": "telemetria",
+      "de": "adicionar(attributes, attrInt(A.totalMs, resultado.totalMs));",
+      "para": "adicionar(attributes, attrInt(A.totalMs, resultado.totalMs)); adicionar(attributes, attrString('machine.name', resultado.maquina));",
+      "teste": "rm071-f1-telemetria-privacidade",
+      "nome": "^RM-071 F1: a projeção usa allowlist"
+    },
+    {
+      "id": "m-c4-vaza-conta",
+      "descricao": "libera identificador de conta no resultado",
+      "modulo": "telemetria",
+      "de": "adicionar(attributes, attrInt(A.totalMs, resultado.totalMs));",
+      "para": "adicionar(attributes, attrInt(A.totalMs, resultado.totalMs)); adicionar(attributes, attrString('account.name', resultado.conta));",
+      "teste": "rm071-f1-telemetria-privacidade",
+      "nome": "^RM-071 F1: a projeção usa allowlist"
+    },
+    {
+      "id": "m-c4-vaza-ambiente",
+      "descricao": "libera diretório operacional no resultado",
+      "modulo": "telemetria",
+      "de": "adicionar(attributes, attrInt(A.totalMs, resultado.totalMs));",
+      "para": "adicionar(attributes, attrInt(A.totalMs, resultado.totalMs)); adicionar(attributes, attrString('process.cwd', resultado.cwd));",
+      "teste": "rm071-f1-telemetria-privacidade",
+      "nome": "^RM-071 F1: a projeção usa allowlist"
+    },
+    {
+      "id": "m-c4-sem-canal",
+      "descricao": "retira registros do payload enviado",
+      "modulo": "telemetria",
+      "de": "logRecords: [...registros]",
+      "para": "logRecords: []",
+      "teste": "rm071-f1-telemetria-privacidade",
+      "nome": "^RM-071 F1:"
+    }
+  ]
+}

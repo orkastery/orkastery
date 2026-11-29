@@ -60,6 +60,27 @@ export const ROADMAP_PT_BR = {
     ? `esta máquina publicou nela por último em ${ultimo}` : 'esta máquina não aparece nela'}); não dá para dizer quem está sem batida.`,
   semBatida: (maquina: string, idade: string, retrato: string) => `${maquina} sem batida há ${idade} (último retrato ${retrato})`,
   fabricaSemBatida: (maquinas: string, branch: string) => `Fábrica: ${maquinas}, pela cópia local de ${branch}.`,
+  fluxo: {
+    titulo: 'Fluxo dos itens do roadmap',
+    janela: (inicio: string, fim: string) => `Janela: ${inicio} até ${fim}`,
+    item: (item: string) => `Item: ${item}`,
+    total: (duracao: string) => `Total único: ${duracao}`,
+    motivo: (motivo: string, duracao: string) => `• ${motivo}: ${duracao}`,
+    semDenominador: 'sem denominador',
+    semConcorrentes: 'nenhum',
+    segmento: (inicio: string, fim: string, duracao: string, principal: string, concorrentes: string) =>
+      `• ${inicio} até ${fim} (${duracao}): ${principal}; concorrentes: ${concorrentes}`,
+    cobertura: (motivo: string, estado: string, usados: number | null, elegiveis: number | null) =>
+      `• cobertura ${motivo}: ${estado}; usados ${usados ?? 'indisponível'} de ${elegiveis ?? 'indisponível'}`,
+    lacuna: (codigo: string, fonte: string, motivo: string | null = null) =>
+      `• lacuna ${codigo}${motivo ? `; motivo ${motivo}` : ''}; fonte ${fonte}`,
+    threads: (threads: string) => `Threads consideradas: ${threads || 'nenhuma'}`,
+    vinculo: (thread: string, fonte: string) => `• vínculo ${thread}: ${fonte}`,
+    indisponiveis: (funcoes: string) => `Funções indisponíveis: ${funcoes}`,
+    lacunasGlobais: 'Lacunas globais de vínculo',
+    // S2 do CHECK do GO: o vínculo não depende da janela; item ligado e sem fato na semana sai com zeros.
+    semItens: 'Nenhum item com vínculo inequívoco.',
+  },
 };
 
 export const ROADMAP_EN: typeof ROADMAP_PT_BR = {
@@ -105,4 +126,23 @@ export const ROADMAP_EN: typeof ROADMAP_PT_BR = {
     ? `this machine last published to it at ${ultimo}` : 'this machine does not appear in it'}); there is no telling which machine has no heartbeat.`,
   semBatida: (maquina, idade, retrato) => `${maquina} with no heartbeat for ${idade} (last snapshot ${retrato})`,
   fabricaSemBatida: (maquinas, branch) => `Factory: ${maquinas}, from the local copy of ${branch}.`,
+  fluxo: {
+    titulo: 'Roadmap item flow',
+    janela: (inicio, fim) => `Window: ${inicio} to ${fim}`,
+    item: (item) => `Item: ${item}`,
+    total: (duracao) => `Unique total: ${duracao}`,
+    motivo: (motivo, duracao) => `• ${motivo}: ${duracao}`,
+    semDenominador: 'no denominator',
+    semConcorrentes: 'none',
+    segmento: (inicio, fim, duracao, principal, concorrentes) =>
+      `• ${inicio} to ${fim} (${duracao}): ${principal}; concurrent: ${concorrentes}`,
+    cobertura: (motivo, estado, usados, elegiveis) =>
+      `• ${motivo} coverage: ${estado}; used ${usados ?? 'unavailable'} of ${elegiveis ?? 'unavailable'}`,
+    lacuna: (codigo, fonte, motivo = null) => `• gap ${codigo}${motivo ? `; reason ${motivo}` : ''}; source ${fonte}`,
+    threads: (threads) => `Threads considered: ${threads || 'none'}`,
+    vinculo: (thread, fonte) => `• link ${thread}: ${fonte}`,
+    indisponiveis: (funcoes) => `Unavailable functions: ${funcoes}`,
+    lacunasGlobais: 'Global linkage gaps',
+    semItens: 'No item has an unambiguous link.',
+  },
 };

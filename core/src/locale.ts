@@ -104,7 +104,8 @@ export const LOCALE_PADRAO: Locale = 'pt-BR';
  * `ship`, `ship registrar-pr`, `retry plan`, `retry run`, `master` (o indice), `master aceitar-omissao` e
  * `master pedir`, `pulse` (sem `responder` nem `cadencia`) e `roadmap status`. A F3a (D5) acrescenta `docs init`, e a
  * F3b (D1), o resto da lista do dono; a F3c completa `decisao registrar` e `network roadmap`. O conhecimento escrito
- * (RM-026 K7, fatia 2) nasce coberto: `conhecimento listar|mostrar|colecoes|verificar` e o uso errado dele.
+ * (RM-026 K7, fatia 2) nasce coberto: `conhecimento listar|mostrar|colecoes|verificar` e o uso errado dele. A RM-071 F1
+ * (D4) nasce coberta: `roadmap fluxo` tem o texto e o uso no catalogo, e o `--json` segue fora do locale.
  */
 export const COMANDOS_COM_LOCALE: readonly string[] = ['doctor', 'init', 'onboarding show', 'onboarding set', 'onboarding reset',
   'onboarding sync', 'onboarding ?', 'experiencia show', 'experiencia uninstall', 'experiencia ?', 'adotar', 'thread new', 'thread status', 'thread ?',
@@ -122,7 +123,7 @@ export const COMANDOS_COM_LOCALE: readonly string[] = ['doctor', 'init', 'onboar
   // F3c preserva as tres linhas contratuais do panorama; o restante do texto segue o locale.
   'network status', 'network entrar', 'network sair', 'network publicar', 'network roadmap', 'network ?',
   'network empresa',
-  'roadmap reservas', 'roadmap pegar', 'roadmap soltar', 'roadmap feat', 'roadmap ?',
+  'roadmap reservas', 'roadmap pegar', 'roadmap soltar', 'roadmap feat', 'roadmap fluxo', 'roadmap ?',
   // O contrato que o `docs verificar` le nas paginas (chaves, valores, secoes, marcadores) segue em pt-BR; so a mensagem muda.
   'docs verificar', 'docs sincronizar', 'docs ?',
   'adapter list', 'adapter show', 'adapter install', 'adapter ?',
@@ -155,7 +156,7 @@ const FAMILIAS: ReadonlyMap<string, { padrao: string | null; conhecidos: readonl
   ['thread', { padrao: 'list', conhecidos: ['new', 'list', 'status', 'close', 'entrega'] }],
   ['phase', { padrao: null, conhecidos: ['run', 'list'] }],
   ['retry', { padrao: null, conhecidos: ['plan', 'run', 'policy', 'parse', 'list', 'resume', 'cancel'] }],
-  ['roadmap', { padrao: 'reservas', conhecidos: ['reservas', 'status', 'feat', 'pegar', 'soltar'] }],
+  ['roadmap', { padrao: 'reservas', conhecidos: ['reservas', 'status', 'feat', 'pegar', 'soltar', 'fluxo'] }],
   ['docs', { padrao: 'verificar', conhecidos: ['verificar', 'sincronizar', 'init'] }],
   ['worktree', { padrao: null, conhecidos: ['ensure', 'sync', 'audit', 'release'] }],
   ['claims', { padrao: 'list', conhecidos: ['add', 'conferir', 'verificar', 'retirar', 'ausente', 'list'] }],
@@ -285,6 +286,8 @@ const PT_BR = {
     receiptVerifiersUso: 'uso: ork receipt-verifiers --json',
     activationUso: 'uso: ork activation plan|status|enable|disable',
     masterDigestUso: 'uso: ork master digest <enviar|preview|responder>',
+    /** RM-071 F1 (D4): exatamente um item e, no maximo, `--json`. */
+    roadmapFluxoUso: 'uso: ork roadmap fluxo <RM-NNN> [--json]',
     masterRatificarUso: 'resposta deve ser ratificar <thread> <assinatura> <classe>',
     masterSelecaoUso: 'seleção deve ser thread:assinatura',
   },
@@ -817,6 +820,7 @@ const EN: Mensagens = {
     receiptVerifiersUso: 'usage: ork receipt-verifiers --json',
     activationUso: 'usage: ork activation plan|status|enable|disable',
     masterDigestUso: 'usage: ork master digest <enviar|preview|responder>',
+    roadmapFluxoUso: 'usage: ork roadmap fluxo <RM-NNN> [--json]',
     masterRatificarUso: 'the response must be ratificar <thread> <signature> <class>',
     masterSelecaoUso: 'the selection must be thread:signature',
   },
