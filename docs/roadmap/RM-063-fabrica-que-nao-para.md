@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-11-27T16:45:00-03:00
+atualizado_em: 2026-11-29T08:46:00-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -22,8 +22,8 @@ evidencias:
   deploy:
     release: v0.6.0 (F4, F6, F7 e H1 a H4), @orkastery/cli no npm
 sdlc:
-  thread: ork-rm062fabrica
-  modo: auto
+  thread: ork-rm063resumo
+  modo: fast
   fase: GO
   status: aberta
 ---
@@ -106,10 +106,11 @@ Proposta para a VPS incluir na RM-059 ou conduzir aqui, o que o dono decidir:
 - **Entregáveis e critérios de aceite:** cada frente acima, com a prova da tabela; o critério do item é o ensaio de parada: matar o daemon do runtime no meio de um GO e confirmar que o dono recebe o aviso e a fase volta a andar em até 30 minutos, sem intervenção.
 - **Piloto, medição e critérios de expansão/interrupção:** 14 dias no maquina-b e na VPS; interrompe se o canal do dono receber mais de um resumo por varredura.
 
-### Acréscimo de 27/11/2026, não entregue
+### Acréscimo de 27/11/2026, entregue
 
 - **Incluído:** o resumo só oferece merge quando o PR não está em rascunho, os checks exigidos estão verdes e o CHECK aprovou o mesmo HEAD; nos demais estados, ele informa o bloqueio real sem transformar trabalho do condutor em ação do dono.
 - **Critério de aceite:** PR em rascunho, CI vermelho ou CHECK pedindo mudança nunca aparece como oferta de merge nem aumenta a contagem de decisões pendentes do dono.
+- **Evidência:** fixtures locais cobrem PR apto, rascunho, CI vermelho, CI pendente, CHECK pedindo mudança e CHECK aprovado em outro HEAD, sem consulta à rede.
 
 ## Plano e decisões
 
@@ -129,13 +130,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-11-27 | Julio |
-| Documentação | Em revisão | — | 2026-11-27 | Julio |
-| Código | Mesclado | commit `adc973d` · PR #144 | 2026-11-27 | Julio |
-| Testes | Em execução | — | 2026-11-27 | Julio |
-| Deploy | Produção | release: v0.6.0 (F4, F6, F7 e H1 a H4), @orkastery/cli no npm | 2026-11-27 | Julio |
-| Exposição | Parcial | — | 2026-11-27 | Julio |
-| Habilitação | Em andamento | — | 2026-11-27 | Julio |
+| Ciclo do item | Em desenvolvimento | — | 2026-11-29 | Julio |
+| Documentação | Em revisão | — | 2026-11-29 | Julio |
+| Código | Mesclado | commit `adc973d` · PR #144 | 2026-11-29 | Julio |
+| Testes | Em execução | — | 2026-11-29 | Julio |
+| Deploy | Produção | release: v0.6.0 (F4, F6, F7 e H1 a H4), @orkastery/cli no npm | 2026-11-29 | Julio |
+| Exposição | Parcial | — | 2026-11-29 | Julio |
+| Habilitação | Em andamento | — | 2026-11-29 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -159,3 +160,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-11-23 | Próxima evolução da autorização durável fundida na RM-092 | Contrato único de escopo, validade, canal e prova aprovado no realinhamento | Julio |
 | 2026-11-26 | Escopo ampliado com F8 para encerramento e diagnóstico das árvores do sandbox; a causa da recomendação prematura foi domiciliada na RM-077, consumida por esta página | Achados da condução da versão 0.6.11 sobre `roadmap status` e processos `codex-linux-sandbox` órfãos | sessão GO `ork-achados0611` (#Fast) |
 | 2026-11-27 | Escopo ampliado para impedir oferta de merge antes de PR, CI e CHECK estarem aptos | Resumo de 26/11/2026 ofereceu merge de PR em rascunho com CI vermelho e CHECK pedindo mudança | sessão GO `ork-achadosdacon` (#Fast) |
+| 2026-11-29 | Acréscimo entregue: apenas PR apto vira oferta de merge; os demais estados ficam no bloqueio do condutor e fora da contagem do dono | Testes `core/test/rm063-resumo-pr.test.ts` e `core/test/rm063-conducao-batida.test.ts`; commit `9d705108` | sessão GO `ork-rm063resumo` (#Fast) |
