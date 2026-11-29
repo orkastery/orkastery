@@ -8,8 +8,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ### Corrigido
 
-- **Leases do commit MCP (RM-103):** `ork_git_commit` ignora leases `path:` vencidos,
-  reutiliza a posse exata da própria thread e continua recusando posse ativa de outra thread.
+- **Leases do commit MCP (RM-103):** `ork_git_commit` ignora leases `path:` vencidos e retoma,
+  como o `ork lease acquire`, o arquivo `path:` corrompido sem escrita recente. A posse exata da
+  própria thread só vale quando cobre o prazo do lease temporário do commit; mais curta, o commit
+  recusa com `mcp.git.lease.busy`. Posse ativa de outra thread continua recusando.
 
 ## [0.6.13] - 2026-11-27
 

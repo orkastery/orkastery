@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Condução do roadmap
-atualizado_em: 2026-11-29T03:40:00-03:00
+atualizado_em: 2026-11-29T07:10:00-03:00
 estado:
   ciclo: Em validação
   documentacao: Em revisão
@@ -51,7 +51,7 @@ sdlc:
 
 - **Incluído:** podar ou ignorar lease vencido antes do commit; reconhecer lease de caminho da mesma thread; tornar a aquisição temporária do commit compatível com posse prévia equivalente; orientar o PLAN a não pedir lease que `ork_git_commit` toma sozinho; manter causa tipada para conflito ativo de outra thread.
 - **Fora de escopo:** dispensar lease ativo de outra thread; mudar famílias de lease sem relação com paths de commit; retirar claims, HEAD esperado ou guardas do commit MCP.
-- **Entregáveis e critérios de aceite:** lease vencido não barra commit; lease do mesmo caminho e da mesma thread não barra o commit dessa thread; lease ativo de outra thread barra com causa tipada; PLAN não prescreve aquisição prévia do lease interno do commit; os casos têm prova hermética de concorrência e validade.
+- **Entregáveis e critérios de aceite:** lease vencido não barra commit; lease do mesmo caminho e da mesma thread não barra o commit dessa thread quando cobre o prazo do lease temporário do commit; lease ativo de outra thread barra com causa tipada; PLAN não prescreve aquisição prévia do lease interno do commit; os casos têm prova hermética de concorrência e validade.
 - **Piloto, medição e critérios de expansão/interrupção:** pilotar em commit comum e em commit do bundle. Interromper se a compatibilidade permitir que threads diferentes escrevam o mesmo caminho ao mesmo tempo.
 
 ## Plano e decisões
@@ -64,7 +64,7 @@ sdlc:
 
 ## Estado com evidências
 
-A implementação e a suíte dedicada estão na branch da thread. O verify oficial, o deploy e a habilitação permanecem pendentes.
+A implementação, a suíte dedicada e as correções pedidas pelo CHECK independente estão na branch da thread. O verify oficial, o deploy e a habilitação permanecem pendentes.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -92,3 +92,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- |
 | 2026-11-27 | Item criado em Discovery | Leases vencido e da própria thread bloquearam commits MCP sem conflito ativo de outra thread | sessão GO `ork-achadosdacon` (#Fast) |
 | 2026-11-29 | Implementação e prova dedicadas registradas na branch | Validade, posse própria, conflito alheio, orientação do PLAN e bundle de CI cobertos pela thread | sessão GO `ork-rm103leases` (#Fast) |
+| 2026-11-29 | Correções do CHECK independente registradas na branch | O CHECK pediu mudança porque a posse própria reaproveitada podia vencer no meio do commit; ela agora precisa cobrir o prazo do lease temporário, com dois commits intercalados na suíte e mutantes das correções | sessão GO `ork-rm103leases` (#Fast) |
