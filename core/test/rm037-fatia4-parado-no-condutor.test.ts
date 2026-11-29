@@ -25,6 +25,9 @@ import {
 } from '../src/parado-no-condutor';
 import { montarPulse } from '../src/pulse';
 import { retratoDaMaquina } from '../src/fabrica-estado';
+import {
+  ARQUIVO_DA_BATIDA, avaliarOfertaDeMerge, BatidaDaConducao, comandoDoMerge, CONTRATO_DA_BATIDA, ItemDaBatida, pendentesDaUltimaBatida, PrAberto,
+} from '../src/conducao-batida';
 import { SessaoNoRadar } from '../src/types';
 
 const AGORA = '2026-10-02T01:21:00.000Z'; // 22:21 de 01/10 em Brasilia
@@ -125,6 +128,28 @@ function contador(leitura: () => LeituraDePrs | null) {
   return c;
 }
 
+/**
+ * RM-063: a batida da conducao le o mesmo PR da forja SIMULADA como o merge o le (os checks obrigatorios no lugar do
+ * rollup), avalia a oferta de merge pelo nucleo e grava o motivo no retrato que o resumo le. Devolve a avaliacao.
+ */
+function batidaAvaliou(p: Projeto, a: ReturnType<typeof threadComProduto>, naForja: PrDaForja, consultadoEm: string) {
+  const forja = { host: 'github.com', repositorio: 'exemplo/simulado' };
+  const aberto: PrAberto = { numero: naForja.numero, titulo: 'SIMULADO', branch: naForja.branch, head: naForja.head, base: 'main',
+    rascunho: naForja.rascunho, mergeable: 'MERGEABLE', estado: naForja.rascunho ? 'DRAFT' : 'CLEAN', url: naForja.url };
+  const bucket = { verde: 'pass', vermelho: 'fail', pendente: 'pending' } as const;
+  const avaliacao = avaliarOfertaDeMerge(aberto, naForja.checks.map(c => ({ nome: c.nome, bucket: bucket[c.situacao] })), lerLedger(a.dir));
+  assert.ok(avaliacao.estado === 'dono' || avaliacao.estado === 'espera', `a batida ofereceria o merge: ${avaliacao.estado}`);
+  const item: ItemDaBatida = { acao: 'merge', thread: a.t.id, fase: a.t.faseAtual, resultado: avaliacao.estado, motivo: avaliacao.motivo,
+    oQue: `mesclar o PR #${aberto.numero}`, detalhe: avaliacao.detalhe, comando: comandoDoMerge(forja, a.t.id, aberto),
+    evidencia: `gh pr view ${aberto.numero}: ${aberto.estado}, mergeable ${aberto.mergeable}`, desdeEm: consultadoEm, pr: aberto.numero };
+  const retrato: BatidaDaConducao = { contrato: CONTRATO_DA_BATIDA, consultadoEm, maquina: 'SIMULADA',
+    autorizacao: { valida: false, motivo: 'autorizacao.ausente', detalhe: null, por: null, ate: null, pode: [] },
+    busca: null, forja: { ok: true, detalhe: 'SIMULADO' }, sentinela: false, feitas: [], pendentes: [item] };
+  fs.mkdirSync(path.join(p.dir, '.orkastery', 'monitor'), { recursive: true });
+  fs.writeFileSync(path.join(p.dir, '.orkastery', 'monitor', ARQUIVO_DA_BATIDA), JSON.stringify(retrato));
+  return avaliacao;
+}
+
 /** A sessao como o radar a le: `blocked` com a mensagem final na tela (lista numerada, por padrao). */
 const sessaoNaTela = (sessionId: string, t: { id: string; slug: string }, extra: Partial<SessaoNoRadar> = {}): SessaoNoRadar => ({
   id: sessionId.slice(0, 8), sessionId, nome: 'SIMULADA', cwd: '/tmp/simulada', kind: 'background', estadoBruto: 'blocked', classe: 'hitl',
@@ -182,7 +207,7 @@ test('caso 2: branch publicada sem PR vira "abrir o PR"; a forja e lida uma vez 
   } finally { p.limpar(); }
 });
 
-test('caso 3: PR verde sem merge vira "mergear o PR"; sem checks e rascunho tambem; checks rodando nao', () => {
+test('caso 3: PR verde sem merge vira "mergear o PR"; rascunho e sem checks viram bloqueio do condutor; checks rodando nao', () => {
   const p = projetoTemporario('fatia4-pr-verde', true);
   try {
     const a = threadComProduto(p, 'pr verde', { publicar: true });
@@ -196,17 +221,38 @@ test('caso 3: PR verde sem merge vira "mergear o PR"; sem checks e rascunho tamb
     assert.equal(r.parados[0].desdeEm, '2026-10-01T22:01:39.000Z', 'desde o ultimo check, depois do fim do turno');
     assert.equal(r.parados[0].prLidoEm, AGORA);
     assert.equal(r.estados[0].resumo, 'PR #39 com os checks verdes, esperando o merge');
-    const rascunho = entregasDoProjeto(p.carregado, { quando: AGORA, lerPrs: ler(retratoCom([pr(39, a.branch, a.head, { checks, rascunho: true })])) });
-    assert.equal(rascunho.parados[0].proximoPasso, 'tirar o PR #39 do rascunho e mergear');
-    assert.equal(rascunho.estados[0].resumo, 'PR #39 em rascunho, com os checks verdes');
-    const semChecks = entregasDoProjeto(p.carregado, { quando: AGORA, lerPrs: ler(retratoCom([pr(39, a.branch, a.head)])) });
-    assert.equal(semChecks.parados[0].proximoPasso, 'mergear o PR #39, que não tem checks');
-    assert.equal(semChecks.estados[0].resumo, 'PR #39 aberto, sem checks, esperando o merge');
     // Checks ainda rodando: o PR nao esta parado; o fim de turno, sim, e volta como linha (nada some do dono sem voltar).
     const rodando = entregasDoProjeto(p.carregado, { quando: AGORA, lerPrs: ler(retratoCom([pr(39, a.branch, a.head,
       { checks: [...checks, { nome: 'nucleo', situacao: 'pendente', concluidoEm: null }] })])) });
     assert.equal(rodando.estados[0].resumo, 'PR #39 aberto, checks em andamento');
     assert.equal(rodando.parados[0]?.proximoPasso, 'acompanhar os checks do PR #39, que seguem em andamento');
+    // RM-063: rascunho e PR sem checks nao sao oferta de merge. Antes da batida, a linha do rascunho so pede sair dele.
+    const rascunho = pr(39, a.branch, a.head, { checks, rascunho: true }), semChecks = pr(39, a.branch, a.head);
+    const antesDaBatida = entregasDoProjeto(p.carregado, { quando: AGORA, lerPrs: ler(retratoCom([rascunho])) });
+    assert.equal(antesDaBatida.parados[0]?.proximoPasso, 'tirar o PR #39 do rascunho');
+    // Com o retrato da batida, os dois viram o bloqueio do condutor com o motivo que ela gravou, fora da fila do dono.
+    const batidaEm = depois(AGORA, -5);
+    for (const [naForja, motivo, resumo] of [[rascunho, 'pr-rascunho', 'PR #39 em rascunho, com os checks verdes'],
+      [semChecks, 'sem-checks-obrigatorios', 'PR #39 aberto, sem checks, esperando o merge']] as const) {
+      const avaliacao = batidaAvaliou(p, a, naForja, batidaEm);
+      assert.equal(avaliacao.motivo, motivo);
+      const bloqueado = entregasDoProjeto(p.carregado, { quando: AGORA, lerPrs: ler(retratoCom([naForja])) });
+      assert.deepEqual(bloqueado.parados.map(x => [x.thread, x.caso, x.pr, x.desdeEm]), [[a.t.id, 'merge-bloqueado', 39, batidaEm]], motivo);
+      assert.equal(bloqueado.parados[0].proximoPasso, avaliacao.detalhe, `${motivo}: o passo e o motivo da batida`);
+      assert.doesNotMatch(bloqueado.parados[0].proximoPasso, /mergear/, motivo);
+      assert.equal(bloqueado.estados[0].resumo, resumo);
+      assert.ok(bloqueado.doCondutor.gates.has(`${a.t.id}|GOAL`), `${motivo}: o fim de turno continua do condutor`);
+      assert.deepEqual(pendentesDaUltimaBatida(p.dir, AGORA), [], `${motivo}: o merge inapto nao vira decisao do dono`);
+      // O pulse, de onde sai o resumo, com o mesmo PR na forja (os checks do caso sao verdes): nada em "Esperando voce".
+      const doGh: ExecutorDoGh = (args) => ({ status: 0, stderr: '', stdout: JSON.stringify(args.includes('--state=open') ? [{ number: 39,
+        state: 'OPEN', headRefName: a.branch, headRefOid: a.head, baseRefName: 'main', isDraft: naForja.rascunho, isCrossRepository: false,
+        url: naForja.url, createdAt: '2026-10-01T22:00:00Z', mergedAt: null, statusCheckRollup: naForja.checks.map(c => ({ __typename: 'CheckRun',
+          name: c.nome, status: 'COMPLETED', conclusion: 'SUCCESS', startedAt: c.concluidoEm, completedAt: c.concluidoEm })) }] : []) });
+      const pulse = montarPulse(p.carregado, { quando: AGORA, consulta: { ok: true, sessoes: [], detalhe: 'SIMULADO' }, executorDoGh: doGh });
+      assert.deepEqual([pulse.resumo.humanos, pulse.precisaDeHumanoAgora.map(i => i.id)], [0, []], `${motivo}: nada conta para o dono`);
+      assert.deepEqual(pulse.paradoNoCondutor?.map(x => [x.thread, x.caso, x.proximoPasso]), [[a.t.id, 'merge-bloqueado', avaliacao.detalhe]],
+        motivo);
+    }
   } finally { p.limpar(); }
 });
 
