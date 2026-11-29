@@ -111,6 +111,7 @@ Proposta para a VPS incluir na RM-059 ou conduzir aqui, o que o dono decidir:
 - **Incluído:** o resumo só oferece merge quando o PR não está em rascunho, os checks exigidos estão verdes e o CHECK aprovou o mesmo HEAD; nos demais estados, ele informa o bloqueio real sem transformar trabalho do condutor em ação do dono.
 - **Critério de aceite:** PR em rascunho, CI vermelho ou CHECK pedindo mudança nunca aparece como oferta de merge nem aumenta a contagem de decisões pendentes do dono.
 - **Evidência:** fixtures locais cobrem PR apto, rascunho, CI vermelho, CI pendente, CHECK pedindo mudança e CHECK aprovado em outro HEAD, sem consulta à rede.
+- **#Fast:** o PR da thread aparece como `CHECK oficial ainda não aprovou` porque esse modo não grava resultado oficial de CHECK. O caminho oficial para revisão independente está na [RM-077](RM-077-revisao-independente-pelo-construtor-do-head.md).
 
 ## Plano e decisões
 
