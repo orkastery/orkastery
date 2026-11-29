@@ -7,12 +7,15 @@ import { msg } from './locale';
 import { caminhoLedger } from './ledger';
 import { redigirSegredos } from './policies';
 import { ativacaoTelemetria, gravarAtivacaoTelemetria, ResolucaoTelemetria } from './telemetria-config';
-import { exportarLedger, resolverDestinoOtlp, ResultadoDaExportacao, sanitizarEndpoint } from './telemetria-exportador';
-import { ContextoDoMapeamento } from './telemetria';
+import { exportarLedger, exportarRegistros, resolverDestinoOtlp, ResultadoDaExportacao,
+  sanitizarEndpoint } from './telemetria-exportador';
+import { ContextoDoMapeamento, mapearResultadoDoFluxo } from './telemetria';
 import { prepararPrompt } from './telemetria-prompt';
 import { dirThread, listarIds } from './thread';
 import { VERSAO_DO_ORK } from './versao';
 import { comandoMaturidade } from './telemetria-maturidade-cli';
+import { ConsultaDoFluxo, consultarFluxoDosItens, JanelaDoFluxo, janelaDaSemanaCorrente } from './fluxo-do-item';
+import { fusoDoDono, instanteNoFuso, partesLocais } from './horario';
 
 export const CONTRATO_CLI_TELEMETRIA = 'ork.telemetria-cli/v1' as const;
 export type SubcomandoTelemetria = 'status' | 'ligar' | 'desligar' | 'enviar' | 'maturidade';
@@ -37,6 +40,9 @@ export interface DependenciasTelemetriaCli {
   fontes(raiz: string): FonteDaTelemetria[];
   estado(fonte: FonteDaTelemetria): EstadoDaFonte;
   exportar: typeof exportarLedger;
+  exportarFluxo: typeof exportarRegistros;
+  consultarFluxo: typeof consultarFluxoDosItens;
+  agoraMs(): number;
   contexto(raiz: string, pseudonimo: string, env: NodeJS.ProcessEnv): ContextoDoMapeamento;
   destino(env: NodeJS.ProcessEnv): string | null;
 }
@@ -97,12 +103,29 @@ const DEPENDENCIAS_PADRAO: DependenciasTelemetriaCli = {
   fontes: fontesPadrao,
   estado: estadoPadrao,
   exportar: exportarLedger,
+  exportarFluxo: exportarRegistros,
+  consultarFluxo: consultarFluxoDosItens,
+  agoraMs: Date.now,
   contexto: contextoPadrao,
   destino(env) {
     try { return sanitizarEndpoint(resolverDestinoOtlp(env).endpoint); }
     catch { return null; }
   },
 };
+
+/** A semana completa imediatamente anterior, respeitando mudanças de desvio do fuso. */
+export function janelaDaUltimaSemanaEncerrada(agora: string | number | Date = Date.now(),
+  fuso: string = fusoDoDono().fuso): JanelaDoFluxo {
+  const semanaAtual = janelaDaSemanaCorrente({ agora, fuso });
+  const fim = Date.parse(semanaAtual.inicio);
+  const local = partesLocais(fim, fuso);
+  const calendario = new Date(Date.UTC(Number(local.ano), Number(local.mes) - 1, Number(local.dia)));
+  calendario.setUTCDate(calendario.getUTCDate() - 7);
+  const inicio = instanteNoFuso(calendario.getUTCFullYear(), calendario.getUTCMonth() + 1,
+    calendario.getUTCDate(), 0, 0, fuso);
+  if (!Number.isFinite(inicio) || inicio >= fim) throw new Error('telemetria.fluxo: janela encerrada inválida');
+  return { inicio: new Date(inicio).toISOString(), fim: new Date(fim).toISOString() };
+}
 
 export interface EntradaTelemetriaCli {
   raiz: string;
@@ -183,17 +206,46 @@ export async function comandoTelemetria(entrada: EntradaTelemetriaCli): Promise<
       ...(entrada.offset !== undefined ? { dryRunOffset: entrada.offset } : {}) });
     resultados.push({ thread: fonte.thread, result });
   }
+  const incluirFluxo = entrada.dependencias === undefined ||
+    entrada.dependencias.consultarFluxo !== undefined || entrada.dependencias.exportarFluxo !== undefined;
+  let fluxo: { window: JanelaDoFluxo; items: string[]; result: ResultadoDaExportacao; lacuna?: never } |
+    { window: JanelaDoFluxo; items: []; lacuna: 'consulta_fluxo_indisponivel'; result?: never } | null = null;
+  if (incluirFluxo) {
+    const window = janelaDaUltimaSemanaEncerrada(d.agoraMs(), fusoDoDono().fuso);
+    let consulta: ConsultaDoFluxo | null = null;
+    try {
+      consulta = d.consultarFluxo(entrada.raiz, { janela: window });
+    } catch {
+      fluxo = { window, items: [], lacuna: 'consulta_fluxo_indisponivel' };
+    }
+    if (consulta !== null) {
+      const registros = consulta.itens.map((item) => mapearResultadoDoFluxo(item, contexto));
+      const result = await d.exportarFluxo({ registros, contexto, env, dryRun: entrada.dryRun === true });
+      fluxo = { window, items: consulta.itens.map((item) => item.item), result };
+    }
+  }
   const serializados = resultados.map(({ thread, result }) => ({ thread, state: result.estado,
     records: result.registros, ...(result.bloqueio ? { block: result.bloqueio } : {}),
     ...(result.rejeicao ? { rejection: result.rejeicao } : {}),
     ...(entrada.dryRun === true ? { payload: result.payload } : {}) }));
   const resposta = { schema: CONTRATO_CLI_TELEMETRIA, command: sub, enabled: true,
-    source: ativacao.origem, dryRun: entrada.dryRun === true, results: serializados };
+    source: ativacao.origem, dryRun: entrada.dryRun === true, results: serializados,
+    ...(fluxo ? { flow: 'lacuna' in fluxo
+      ? { window: fluxo.window, items: fluxo.items, state: 'lacuna', records: 0, gap: fluxo.lacuna }
+      : { window: fluxo.window, items: fluxo.items, state: fluxo.result.estado,
+        records: fluxo.result.registros, ...(fluxo.result.rejeicao ? { rejection: fluxo.result.rejeicao } : {}),
+        ...(entrada.dryRun === true ? { payload: fluxo.result.payload } : {}) } } : {}) };
   const linhas = resultados.flatMap(({ thread, result }) => [msg().telemetria.resultado(thread, result.estado, result.registros),
     ...(result.bloqueio ? [msg().telemetria.bloqueio(thread, result.bloqueio.motivo)] : []),
     ...(entrada.dryRun === true && result.payload
       ? [msg().telemetria.payload(thread), JSON.stringify(result.payload, null, 2)] : [])]);
+  if (fluxo) linhas.push('lacuna' in fluxo
+    ? msg().telemetria.resultado('fluxo', 'lacuna', 0)
+    : msg().telemetria.resultado('fluxo', fluxo.result.estado, fluxo.result.registros),
+  ...(!('lacuna' in fluxo) && entrada.dryRun === true && fluxo.result.payload
+    ? [msg().telemetria.payload('fluxo'), JSON.stringify(fluxo.result.payload, null, 2)] : []));
   imprimir(resposta, entrada, linhas);
   const verdes = new Set(['vazio', 'dry-run', 'enviado']);
-  return { codigo: resultados.every(({ result }) => verdes.has(result.estado)) ? 0 : 1, resposta };
+  return { codigo: resultados.every(({ result }) => verdes.has(result.estado)) &&
+    (!fluxo || 'lacuna' in fluxo || verdes.has(fluxo.result.estado)) ? 0 : 1, resposta };
 }
