@@ -22,8 +22,8 @@ ork thread status <thread>
 ork phase run <thread> PLAN --prompt "<o que o plano precisa cobrir>"
 ```
 
-1. Records each task's `touch_paths` in the plan. PLAN does not acquire the commit's internal
-   `path:` lease. `ork_git_commit` takes that lease when it records the paths.
+1. Records each task's `touch_paths` in the plan. PLAN does not acquire the internal `path:`
+   lease used by the commit. `ork_git_commit` takes that lease when it records the paths.
 
 1. Exports the typed handoff to the next phase, instead of relying on the session's memory:
 
