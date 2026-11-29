@@ -52,6 +52,7 @@ import { ConducaoAtual, EventoLedger, SessaoNoRadar, Thread } from './types';
 import { exec } from './util';
 import { branchDaWorktree } from './worktree';
 import { branchRegistradaDaEntrega, mergesDasEntregasNaBase } from './merge-da-entrega';
+import { bloqueiosDeMergeDaUltimaBatida } from './bloqueios-resumo-pr';
 
 export const CONTRATO_PRS = 'ork.prs-abertos/v1' as const;
 /** D4: duas batidas do pulse. Abaixo disto o condutor pode estar agindo. */
@@ -81,7 +82,7 @@ const MODOS_COM_PUSH_AUTORIZADO = ['auto', 'maestro'];
  * CHECK sem o veredito, no #Auto, vem antes de todos.
  */
 export type CasoParado = 'check-sem-veredito' | 'sem-push' | 'pr-vermelho' | 'pr-verde' | 'sem-registro' | 'sem-pr' | 'fase-seguinte' |
-  'sessao-sem-pergunta';
+  'sessao-sem-pergunta' | 'merge-bloqueado';
 export type SituacaoDoCheck = 'verde' | 'vermelho' | 'pendente';
 
 export interface CheckDoPr { nome: string; situacao: SituacaoDoCheck; concluidoEm: string | null }
@@ -1063,7 +1064,7 @@ export function entregasDoProjeto(carregado: ManifestoCarregado, opcoes: OpcoesD
         evidencia.push(`gh pr list: PR #${aberto.numero} com o check ${s.vermelho} vermelho`);
       } else if (aberto && s && (s.situacao === 'verde' || s.semChecks) && s.desdeEm && valeDesde(s.desdeEm)) {
         caso = 'pr-verde'; desde = maisTarde(s.desdeEm, fimOuVeredito);
-        passo = `${aberto.rascunho ? `tirar o PR #${aberto.numero} do rascunho e mergear` : `mergear o PR #${aberto.numero}`}` +
+        passo = `${aberto.rascunho ? `tirar o PR #${aberto.numero} do rascunho` : `mergear o PR #${aberto.numero}`}` +
           `${s.semChecks ? ', que não tem checks' : ''}${autorizacao}`;
         evidencia.push(s.semChecks ? `gh pr list: PR #${aberto.numero} sem checks e sem merge`
           : `gh pr list: PR #${aberto.numero} com ${aberto.checks.length} check(s) verde(s) e sem merge`);
@@ -1168,6 +1169,13 @@ export function entregasDoProjeto(carregado: ManifestoCarregado, opcoes: OpcoesD
     parados.push({ thread, caso: 'sessao-sem-pergunta', desdeEm: x.desde, paradoHaMin: minutosDesde(x.desde, quando),
       proximoPasso: passoDasSobras(x.ids, x.fechada), evidencia: ['radar: sessão blocked com a tela lida, sem menu nem pergunta'],
       branch: null, pr: null, sessionId: x.sessoes[0], prLidoEm: null });
+  }
+  const threadsAbertas = new Set(estados.map((e) => e.thread));
+  for (const bloqueio of bloqueiosDeMergeDaUltimaBatida(raiz, quando)) {
+    if (!threadsAbertas.has(bloqueio.thread)) continue;
+    const anterior = parados.findIndex((p) => p.thread === bloqueio.thread);
+    if (anterior >= 0) parados.splice(anterior, 1);
+    parados.push(bloqueio);
   }
   parados.sort((a, b) => a.desdeEm.localeCompare(b.desdeEm) || a.thread.localeCompare(b.thread));
   return { estados, parados, doCondutor, prs };

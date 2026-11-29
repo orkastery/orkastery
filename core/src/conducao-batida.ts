@@ -38,17 +38,17 @@ import { nomeDaMaquina } from './maquina';
 import { adquirirLockMonitor } from './monitor-lock';
 import { citarNoShell } from './doctor-pulse-cron';
 import { ExecutorDoGh, ghPadrao, githubDoRemoto, pendenciaDoDono } from './parado-no-condutor';
-import { conferirCheck } from './ship-publicar';
 import { rodarFase } from './phase';
 import { executarRetry, planejarRetry } from './retry';
 import { dirThread, lerThread, listarIds, pedidoDaThread } from './thread';
-import { CanalDeConducao, Fase, Thread } from './types';
+import { CanalDeConducao, EventoLedger, Fase, Thread } from './types';
 import { exec } from './util';
 import { AcaoPendente, agirNaVarredura, buscarBase, lerSessoes, MOTIVOS_DO_BLOQUEIO, MotivoDoBloqueio, OpcoesDaDeteccao,
   trabalhoNaWorktree, VarreduraQueAge } from './varredura-acoes';
 import { branchDaWorktree } from './worktree';
 import { reconciliarSessaoSemWatcher } from './session-watcher';
 import { arcoDoPasso, ArcosDaRaiz, lerArcosDaRaiz, MOTIVO_DA_GUARDA, MOTIVO_DO_ARCO_ILEGIVEL } from './noctum-guarda';
+import { ehMergeInapto } from './bloqueios-resumo-pr';
 
 export const CONTRATO_DA_BATIDA = 'ork.conducao-batida/v1' as const;
 export const ARQUIVO_DA_BATIDA = 'conducao-batida.json';
@@ -225,6 +225,35 @@ export function avaliarPr(pr: PrAberto, checks: readonly CheckObrigatorio[]):
   return { estado: 'espera', motivo: 'estado-desconhecido', detalhe: `o GitHub ainda não calculou o estado do merge (${pr.estado})` };
 }
 
+/**
+ * O CHECK que libera a oferta de merge é o resultado oficial do observador, com PASSOU e o verify ligado ao mesmo HEAD.
+ * A elegibilidade geral do revisor continua na RM-077; esta leitura só impede que um recibo de outro candidato seja usado.
+ */
+export function avaliarOfertaDeMerge(pr: PrAberto, checks: readonly CheckObrigatorio[], eventos: readonly EventoLedger[]):
+  ReturnType<typeof avaliarPr> {
+  const estado = avaliarPr(pr, checks);
+  if (estado.estado !== 'pronto') return estado;
+  const resultado = eventos.filter((e) => e.tipo === 'phase_result' && e.fase === 'CHECK' && e.origem === 'sessions.watch' &&
+    typeof e.sensorResultId === 'string' && !!e.sensorResultId).at(-1);
+  if (!resultado) {
+    return { estado: 'dono', motivo: 'check-pendente', detalhe: `o CHECK oficial ainda não aprovou o HEAD ${pr.head.slice(0, 8)}` };
+  }
+  const prova = (resultado.provaOrk ?? {}) as { ok?: unknown; veredito?: unknown; verify?: { commit?: unknown } | null };
+  const veredito = typeof prova.veredito === 'string' ? prova.veredito : null;
+  if (resultado.classificacao !== 'fase_concluida' || resultado.ok !== true || prova.ok !== true || veredito !== 'PASSOU') {
+    return { estado: 'dono', motivo: 'check-pendente', detalhe: veredito
+      ? `o CHECK concluiu ${veredito} para o PR #${pr.numero}`
+      : `o CHECK oficial não aprovou o PR #${pr.numero}` };
+  }
+  const revisado = typeof prova.verify?.commit === 'string' ? prova.verify.commit : null;
+  if (revisado !== pr.head) {
+    return { estado: 'dono', motivo: 'check-pendente', detalhe: revisado
+      ? `o CHECK aprovou outro HEAD (${revisado.slice(0, 8)}); o PR #${pr.numero} está em ${pr.head.slice(0, 8)}`
+      : `o CHECK aprovado não registra o HEAD revisado do PR #${pr.numero}` };
+  }
+  return estado;
+}
+
 // ---------------------------------------------------------------------------
 // O registro de cada acao no ledger da thread.
 // ---------------------------------------------------------------------------
@@ -348,7 +377,7 @@ function mesclarProntos(ctx: ContextoDaBatida, threads: Thread[], opcoes: Opcoes
     if (arco) { anotar(ctx, item('espera', arco.motivo, arco.detalhe)); continue; }
     const checks = lerChecksObrigatorios(executor, forja, pr.numero);
     if (!checks.ok) { anotar(ctx, item('espera', 'estado-desconhecido', checks.erro)); continue; }
-    const avaliacao = avaliarPr(pr, checks.checks);
+    const avaliacao = avaliarOfertaDeMerge(pr, checks.checks, eventos);
     if (avaliacao.estado === 'espera') { anotar(ctx, item('espera', avaliacao.motivo, avaliacao.detalhe)); continue; }
     if (avaliacao.estado === 'dono') { anotar(ctx, item('dono', avaliacao.motivo, avaliacao.detalhe)); continue; }
     // Pronto ou para atualizar: primeiro o estado (quem trabalha na thread, o que espera o dono, a branch local e o
@@ -368,14 +397,6 @@ function mesclarProntos(ctx: ContextoDaBatida, threads: Thread[], opcoes: Opcoes
         ? 'o git não respondeu sobre a branch' : `a branch local tem ${alinhada.fora} commit(s) que o PR #${pr.numero} não tem`, oQue,
         `ork thread status ${t.id}`));
       continue;
-    }
-    // O merge so leva o que passou pelo CHECK: o veredito PASSOU gravado depois do ultimo commit de produto do PR.
-    if (!atualizar) {
-      const check = conferirCheck(raiz, t, `refs/remotes/${remoto}/${base}`, pr.head);
-      if (check.etapa.estado !== 'feita' && check.etapa.estado !== 'nao-se-aplica') {
-        anotar(ctx, item('dono', 'check-pendente', check.etapa.texto, undefined, `ork thread status ${t.id}`));
-        continue;
-      }
     }
     const fora = semAutorizacao(ctx.leitura, 'merge');
     if (fora) {
@@ -660,17 +681,20 @@ export function pendentesDaUltimaBatida(raiz: string, quando: string): AcaoPende
   const saida: AcaoPendente[] = [];
   for (const i of r.pendentes) {
     if (i.acao !== 'merge' && i.acao !== 'despachar') continue;
+    if (i.acao === 'merge' && ehMergeInapto(i.motivo)) continue;
     // RM-058, integracao (T1.2): o pulo da thread de um arco #Noctum fica no retrato; quem diz dela ao dono e o relatorio do
     // arco. O arco que nao se le nao tem relatorio (A6 do CHECK): o pulo dele vai a fila do dono, com o texto da guarda.
     if (i.motivo === MOTIVO_DA_GUARDA) continue;
     const ilegivel = i.motivo === MOTIVO_DO_ARCO_ILEGIVEL;
     try { if (lerThread(raizDoEstado(raiz), i.thread).status === 'fechada') continue; } catch { continue; }
-    // A espera que passa de 2 h (check obrigatorio parado, o GitHub sem o estado do merge) vira item do dono. O arco que nao
-    // se le fica com o texto da guarda mesmo depois de 2 h (N3 do CHECK 2): a espera longa diria outra causa.
+    // Uma espera genérica pode subir ao dono. Os estados do PR que impedem a oferta de merge continuam bloqueio do condutor,
+    // mesmo quando persistem; tempo não transforma PR inapto em decisão humana.
     const longa = i.resultado === 'espera' && !!i.desdeEm && Date.parse(quando) - Date.parse(i.desdeEm) > ESPERA_LONGA_MS;
-    const motivo = ilegivel ? 'thread-do-arco' : longa ? 'espera-longa' : i.motivo;
+    const motivoDoPr = i.acao === 'merge' && ehBloqueio(i.motivo) ? i.motivo : null;
+    const motivo = ilegivel ? 'thread-do-arco' : motivoDoPr ?? (longa ? 'espera-longa' : i.motivo);
     const bloqueio = ilegivel ? i.detalhe
-      : ehBloqueio(motivo) ? textoDoCatalogo((m) => m.pulse.varredura.bloqueios[motivo as MotivoDoBloqueio]) : null;
+      : ehBloqueio(motivo) ? (i.acao === 'merge' ? i.detalhe
+        : textoDoCatalogo((m) => m.pulse.varredura.bloqueios[motivo as MotivoDoBloqueio])) : null;
     const recusa = i.motivo && /-recusad[oa]$/.test(i.motivo) ? { em: r.consultadoEm, detalhe: i.detalhe } : null;
     saida.push({ acao: i.acao, thread: i.thread, fase: i.fase, sessionId: null, desdeEm: i.desdeEm, comando: i.comando, oQue: i.oQue,
       evidencia: i.evidencia, bloqueio, motivoDoBloqueio: bloqueio ? (motivo as MotivoDoBloqueio) : null, recusa });
