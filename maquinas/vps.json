@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.13",
-  "publicadoEm": "2026-11-29T06:45:05.230Z",
+  "publicadoEm": "2026-11-29T06:48:16.153Z",
   "threads": [
     {
       "id": "ork-rm037verifyc",
@@ -24,7 +24,7 @@
       "esforco": null,
       "sessao": {
         "viva": false,
-        "desdeEm": "2026-11-29T06:08:41.603Z",
+        "desdeEm": "2026-11-29T06:48:20.471Z",
         "motivo": "nenhuma sessão despachada na fase GO"
       }
     },
@@ -54,11 +54,11 @@
       "id": "ork-rm083estado",
       "nome": "rm083estado",
       "modo": "#Auto",
-      "fase": "GOAL",
+      "fase": "PLAN",
       "status": "aberta",
       "roadmap": "RM-083",
       "branch": "ork/ork-rm083estado-full",
-      "atualizadaEm": "2026-11-29T06:45:04.523Z",
+      "atualizadaEm": "2026-11-29T06:48:15.608Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
