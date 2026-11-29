@@ -143,6 +143,7 @@ test('P6: worker limpa ambiente Git e preserva as fontes da lista privada', () =
 test('P6: recusa mapeia lint e dado privado para os códigos públicos', () => {
   assert.equal(mapearFalhaDoPreparo(Error('claims.lint: recusa')).erro, 'mcp.ci.lint.refused');
   assert.equal(mapearFalhaDoPreparo(Error('privado.achado: termo 1')).erro, 'mcp.ci.privado.achado');
+  assert.equal(mapearFalhaDoPreparo(Error('mcp.git.session.invalid')).erro, 'mcp.ci.session.invalid');
 });
 
 test('P6: perfil worktree concede o preparo, sem ampliar o perfil interactive', () => {

@@ -62,6 +62,7 @@ export function mapearFalhaDoPreparo(e:unknown):ResultadoCiPrepareMcpFalha {
   else if(codigo==='ci.bundle.caminho-inseguro')erro='mcp.ci.path.unsafe';
   else if(codigo==='claims.lint')erro='mcp.ci.lint.refused';
   else if(codigo==='privado.achado')erro='mcp.ci.privado.achado';
+  else if(codigo==='mcp.git.session.invalid')erro='mcp.ci.session.invalid';
   else if(codigo==='ci.bundle.worktree-ausente' || /^mcp\.git\.(?:path|scope|worktree|thread)\./.test(codigo))
     erro='mcp.ci.thread.invalid';
   else if(/^mcp\.git\.(?:execution-profile|metadata)\./.test(codigo))
