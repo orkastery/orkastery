@@ -4,17 +4,17 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.14",
-  "publicadoEm": "2026-11-29T23:15:02.563Z",
+  "publicadoEm": "2026-11-29T23:18:34.123Z",
   "threads": [
     {
       "id": "ork-rm037fusoaut",
       "nome": "rm037fusoaut",
       "modo": "#Auto",
-      "fase": "GO",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": "RM-037",
       "branch": "ork/ork-rm037fusoaut-full",
-      "atualizadaEm": "2026-11-29T22:19:29.602Z",
+      "atualizadaEm": "2026-11-29T23:18:33.456Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -23,9 +23,9 @@
       "modelo": "opus",
       "esforco": "max",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-11-29T21:47:04.994Z",
-        "motivo": "sessão 5bb6116f encerrada (done)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
@@ -45,9 +45,9 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-11-29T23:17:28.600Z",
+        "motivo": "sessão 01a22980 encerrada (completed)"
       }
     },
     {
@@ -80,7 +80,7 @@
       "status": "aberta",
       "roadmap": "RM-101",
       "branch": "ork/ork-rm101pendaut-full",
-      "atualizadaEm": "2026-11-29T23:13:50.107Z",
+      "atualizadaEm": "2026-11-29T23:18:01.464Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
