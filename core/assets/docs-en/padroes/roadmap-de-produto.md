@@ -84,6 +84,8 @@ Revisit active items at the team's cadence and always after a decision, relevant
 
 In Orkastery, `ork docs sincronizar` is that agent: it updates `estado.codigo` and `evidencias.codigo.commit` from the ledger (`ship_done`) and git, and the `sdlc` section from the thread. **It never touches lifecycle, documentation, deploy, exposure or enablement**: those dimensions are a person's decision, and the checker only requires them to be coherent with the code. In a thread's worktree, it only touches that thread's item and the indexes, so that one thread's PR does not change another thread's item; `--so RM-NNN` picks the items, and `--todos` (the default at the project root, where the conductor syncs after the merge) goes back to all of them.
 
+In the worktree of the thread that delivers the item, `ork docs sincronizar --escrever` writes the state that holds after the merge: `codigo: Mesclado` with a commit from the branch itself, in `base..HEAD`, the delivery phase and status, the tables and the index. `ork docs verificar` treats that state as a candidate (`docs.estado.prospectivo`, a warning); with `--pr`, it fails the PR that delivers the item's thread without that state and the post-merge state in an item the PR does not deliver (`docs.paridade.prospectivo`). Outside the worktree, the sync keeps the commit that entered the base through the thread's merge.
+
 ## 6. Three readers and SDLC facts (Orkastery adaptation)
 
 The reading rules of the [documentation standard](documentacao-de-produto.md#6-three-readers-and-sdlc-facts-orkastery-adaptation) apply here: answer first, state at a glance, one idea per line, sections with fixed names, frontmatter for agents.
