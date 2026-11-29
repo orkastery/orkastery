@@ -1,0 +1,1175 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm083estado",
+  "branch": "ork/ork-rm083estado-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-rm083estado",
+      "fase": "GOAL",
+      "arquivo": "core/src/docs.ts",
+      "alegacao": "Na worktree registrada da thread, `ork docs sincronizar --escrever` grava no item cujo `sdlc.thread` é a thread o estado pós-merge: `estado.codigo: Mesclado`, `evidencias.codigo.commit` com o HEAD da worktree em `base..HEAD`, `sdlc.fase` SHIP (ou a fase atual quando o ciclo não tem SHIP), `sdlc.status` da thread, `atualizado_em`, a relance, a tabela de estado e a linha do índice gerada desse frontmatter. Depois do commit da página, a segunda rodada não muda nada; sem commit em `base..HEAD`, grava o estado de hoje; o item de outra thread e a execução fora da worktree da thread não recebem estado pós-merge.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm083-f1-escritor.test.js"
+      ],
+      "criadoEm": "2026-11-29T06:44:38.523Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-rm083estado",
+      "fase": "GOAL",
+      "arquivo": "core/src/docs.ts",
+      "alegacao": "`ork docs verificar --pr` identifica as threads entregues pelo PR (bundles `.ork-ci/<thread>.json` acrescentados ou mudados em `base...HEAD`, mais a thread da worktree quando há registro local), aceita o estado pós-merge do item delas com o aviso `docs.estado.prospectivo` e sai 0; sai 2 com `docs.paridade.prospectivo` quando o item de uma thread entregue não traz `Mesclado` com commit em `base..HEAD` e quando o estado pós-merge está em item de thread que o PR não entrega; sai 2 com `docs.paridade.indice` quando a linha do item no índice diverge do frontmatter pós-merge.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm083-f1-verificar-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T06:44:43.001Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-rm083estado",
+      "fase": "GOAL",
+      "arquivo": "core/src/docs.ts",
+      "alegacao": "Depois do merge com commit de merge do PR que leva o estado pós-merge, `ork docs verificar` na base sai 0 sem PR de sincronização; `ork docs sincronizar` fora da worktree não propõe mudança, porque mantém o commit candidato que entrou na base pelo merge da thread; e `ork ship registrar-pr` grava `ship_done` com `docsPendentes` vazio.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm083-f1-merge.test.js"
+      ],
+      "criadoEm": "2026-11-29T06:44:46.450Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-rm083estado",
+      "fase": "GOAL",
+      "arquivo": "core/src/docs.ts",
+      "alegacao": "PR fechado sem merge não muda a base: a base segue com o estado de antes e `ork docs verificar` sai 0 nela; `ork docs sincronizar --escrever` fora da worktree da thread não grava `Mesclado` nem commit da branch no item; `ork ship registrar-pr` responde `sem-merge` e não grava `ship_done`.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm083-f1-sem-merge.test.js"
+      ],
+      "criadoEm": "2026-11-29T06:44:49.695Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-rm083estado",
+      "fase": "GOAL",
+      "arquivo": "core/src/docs.ts",
+      "alegacao": "Estado pós-merge que chega à base sem o commit candidato (merge por squash ou cópia da página) faz `ork docs verificar` na base sair 2 com `docs.paridade.git`, com mensagem que diz se a thread do item tem merge na base; na base, com `base..HEAD` vazio, o estado prospectivo nunca é aceito; numa branch, sem `--pr`, o mesmo estado sai como aviso `docs.estado.prospectivo`, nunca como item mesclado.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm083-f1-sem-commit.test.js"
+      ],
+      "criadoEm": "2026-11-29T06:44:53.367Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-rm083estado",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-083-estado-do-roadmap-acompanha-a-entrega.md",
+      "alegacao": "Piloto: no HEAD desta thread, a própria entrega da RM-083 leva o estado pós-merge; `node core/dist/index.js docs verificar --pr --json` sai sem erro e com um único aviso `docs.estado.prospectivo` para a RM-083.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && node core/dist/index.js docs verificar --pr --json | node -e 'const r=JSON.parse(require(\"fs\").readFileSync(0,\"utf8\"));const p=r.achados.filter(a=>a.id===\"RM-083\"&&a.regra===\"docs.estado.prospectivo\");process.exit(r.erros===0&&p.length===1?0:1)'"
+      ],
+      "criadoEm": "2026-11-29T06:44:58.259Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-rm083estado",
+      "fase": "GOAL",
+      "arquivo": "core/src/locale-docs.ts",
+      "alegacao": "As mensagens e correções novas do `docs verificar` e do `docs sincronizar` (as regras `docs.estado.prospectivo` e `docs.paridade.prospectivo`, a mensagem do `docs.paridade.git` para o merge sem o commit candidato e a fonte da escrita pós-merge) existem em pt-BR e em inglês com os mesmos dados; o `--json` as leva em pt-BR e o texto impresso segue o locale do comando.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm083-f1-idiomas.test.js"
+      ],
+      "criadoEm": "2026-11-29T06:45:04.516Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "RM-083 F1 (N1): o comandoDocs calcula a thread da worktree registrada uma vez e a passa ao sincronizarDocs também com --so e com --todos; na worktree da thread, o item dela recebe o estado pós-merge pelos três escopos, e fora da worktree registrada (a raiz e o checkout destacado do CI) nenhuma thread é passada e o item não recebe Mesclado nem commit da branch.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm083-f1-escritor.test.js core/dist-test/test/rm083-f1-sem-merge.test.js"
+      ],
+      "criadoEm": "2026-11-29T08:49:20.260Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/rm083-f1-apoio.ts",
+      "alegacao": "RM-083 F1 (N2): o apoio monta as fixtures que os testes da C1 e da C4 usam: o projeto da entrega com remoto, o item da thread e o de outra thread na main publicada e a worktree registrada pelo garantirWorktree; a candidata, com o commit de código, o escritor pelo CLI na worktree e o commit da página e do índice; e o checkout destacado fora da worktree, sem registro de thread, que também serve ao PR fechado sem merge.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm083-f1-escritor.test.js core/dist-test/test/rm083-f1-sem-merge.test.js"
+      ],
+      "criadoEm": "2026-11-29T08:49:22.879Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/rm083-f1-escritor.test.ts",
+      "alegacao": "RM-083 F1 (N3): o teste prova a C1: na worktree registrada, o escritor grava Mesclado com o HEAD como candidato, sdlc.fase SHIP (a fase atual quando o ciclo não tem SHIP), sdlc.status, atualizado_em, a relance, a tabela de estado e a linha do índice, com a fonte em pt-BR no --json; deixa ciclo, documentacao, testes, deploy, exposicao, habilitacao e evidencias.codigo.pr como estavam; a segunda rodada depois do commit da página não muda nada; a branch refeita troca o candidato; sem commit em base..HEAD fica o estado de hoje; com --so e com --todos o item da thread recebe o estado e o item de outra thread não.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm083-f1-escritor.test.js"
+      ],
+      "criadoEm": "2026-11-29T08:49:26.036Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/rm083-f1-sem-merge.test.ts",
+      "alegacao": "RM-083 F1 (N4): o teste prova a C4: com o PR fechado sem merge, a main local e a remota seguem no mesmo commit e com a página e o índice byte a byte, o docs verificar nela sai 0, o sincronizar com --escrever na raiz e num checkout destacado do commit de código sem registro de thread não grava Mesclado nem commit da branch, e o registrar-pr responde sem-merge sem gravar ship_done.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm083-f1-sem-merge.test.js"
+      ],
+      "criadoEm": "2026-11-29T08:49:28.300Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/rm083-f1-merge.test.ts",
+      "alegacao": "RM-083 F1 (N5): o teste prova a C3: depois do merge com commit de merge da candidata, a base recebe a página com o candidato, o docs verificar nela sai 0, o sincronizar fora da worktree não propõe mudança antes e depois do registrar-pr (o merge lido do git e depois do ledger), e o registrar-pr grava um ship_done do merge com docsPendentes vazio; a página antiga, com o próprio merge como evidência, segue idêntica, e a evidência anterior ao merge (ancestral do primeiro pai dele) dá lugar ao merge.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm083-f1-merge.test.js"
+      ],
+      "criadoEm": "2026-11-29T08:51:54.956Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "RM-083 F1 (N6): o comandoDocs passa ao verificarDocs a thread da worktree registrada, que conta como entregue pelo PR com --pr mesmo antes do bundle: na worktree, o item dela sem o estado pós-merge sai 2 com docs.paridade.prospectivo, e com o estado sai como aviso docs.estado.prospectivo.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm083-f1-verificar-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T08:54:16.889Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/rm083-f1-verificar-pr.test.ts",
+      "alegacao": "RM-083 F1 (N7): o teste prova a C2: com --pr, o estado pós-merge do item da thread entregue sai como aviso docs.estado.prospectivo e o comando sai 0, pela worktree registrada antes do bundle e pelo bundle num checkout destacado; o item da thread entregue sem o estado sai 2 com docs.paridade.prospectivo pelos dois caminhos; o estado em item de thread que o PR não entrega e em item sem sdlc.thread saem 2, cada um no próprio caso; a linha do índice que diverge sai 2 com docs.paridade.indice; sem thread entregue conhecida, o estado só avisa em qualquer item.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm083-f1-verificar-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T08:54:19.833Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/rm083-f1-sem-commit.test.ts",
+      "alegacao": "RM-083 F1 (N8): o teste prova a C5: o merge por squash deixa a base em 2 com docs.paridade.git e a mensagem que cita o merge da thread, também no clone sem a branch, em que o commit candidato não existe; com --pr, o PR de outra frente sobre essa base só avisa a divergência e sai 0; a cópia da página sem merge sai 2 com a mensagem de hoje, com e sem --pr, e na base o estado prospectivo nunca é aceito; na branch, sem --pr, o estado sai como aviso de candidata.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm083-f1-sem-commit.test.js"
+      ],
+      "criadoEm": "2026-11-29T08:54:22.596Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/rm083-f1-apoio.ts",
+      "alegacao": "RM-083 F1 (N2, recadastrada no T3 pela sugestão A9 do CHECK do PLAN): o apoio monta as seis fixtures da F1 e os testes da C1 a C5 usam todas: a candidata na worktree registrada, a base depois do merge com commit de merge, o PR fechado sem merge, o merge por squash sem o commit candidato, a cópia da página sem merge, o checkout destacado fora da worktree e o clone da base sem a branch.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm083-f1-escritor.test.js core/dist-test/test/rm083-f1-sem-merge.test.js core/dist-test/test/rm083-f1-merge.test.js core/dist-test/test/rm083-f1-verificar-pr.test.js core/dist-test/test/rm083-f1-sem-commit.test.js"
+      ],
+      "criadoEm": "2026-11-29T08:54:25.594Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/rm083-f1-idiomas.test.ts",
+      "alegacao": "RM-083 F1 (N9): o teste prova a C7: as nove mensagens novas (estadoProspectivo, prospectivoAusente, prospectivoAlheio, commitSemCandidato, as quatro correções e fontePosMerge) existem em pt-BR e em inglês com os mesmos dados, sem travessão, e o inglês sem frase em português; o --json do verificar e do sincronizar sai igual nas duas línguas, em pt-BR, e o texto impresso segue o locale do comando.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm083-f1-idiomas.test.js"
+      ],
+      "criadoEm": "2026-11-29T08:56:04.877Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm083-f1.json",
+      "alegacao": "Mutante M1 (N10): a condição da escrita pós-merge fica sempre falsa, e os testes da C1 caem.",
+      "negativa": true,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm083-f1.json M1"
+      ],
+      "criadoEm": "2026-11-29T09:01:53.913Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm083-f1.json",
+      "alegacao": "Mutante M2 (N11): o item da thread entregue sem o estado pós-merge deixa de gerar achado no --pr, e os testes da C2 caem.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm083-f1.json M2"
+      ],
+      "criadoEm": "2026-11-29T09:01:55.614Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm083-f1.json",
+      "alegacao": "Mutante M3 (N12): a regra de permanência nunca mantém o commit atual e o sincronizar fora da worktree troca o candidato pelo merge, e os testes da C3 caem.",
+      "negativa": true,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm083-f1.json M3"
+      ],
+      "criadoEm": "2026-11-29T09:01:57.252Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm083-f1.json",
+      "alegacao": "Mutante M4 (N13): a escrita pós-merge passa a valer para todo item com sdlc.thread, também fora da worktree da thread, e o teste da C4 cai.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm083-f1.json M4"
+      ],
+      "criadoEm": "2026-11-29T09:01:58.966Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm083-f1.json",
+      "alegacao": "Mutante M5 (N14): o teste do commit ancestral do HEAD vira o commit existir, a base aceita Mesclado com commit que só a branch tem, e os testes da C5 caem.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm083-f1.json M5"
+      ],
+      "criadoEm": "2026-11-29T09:02:00.581Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm083-f1.json",
+      "alegacao": "Mutante M6 (N15): o texto inglês de estadoProspectivo vira o texto pt-BR, e os testes da C7 caem.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm083-f1.json M6"
+      ],
+      "criadoEm": "2026-11-29T09:02:02.192Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm083-f1.json",
+      "alegacao": "Mutante M7 (N16): o escritor regera a página e não grava o índice do roadmap, e os testes da C1 caem.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm083-f1.json M7"
+      ],
+      "criadoEm": "2026-11-29T09:02:03.674Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm083-f1.json",
+      "alegacao": "Mutante M8 (N17): a mesma troca de M7, vista pelo --pr: o índice que o escritor não gravou diverge, e os testes da C2 caem.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm083-f1.json M8"
+      ],
+      "criadoEm": "2026-11-29T09:02:05.349Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm083-f1.json",
+      "alegacao": "Mutante M9 (N18): o comandoDocs passa null como thread da worktree ao sincronizar, e os testes da C1 caem.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm083-f1.json M9"
+      ],
+      "criadoEm": "2026-11-29T09:02:06.908Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm083-f1.json",
+      "alegacao": "Mutante M10 (N19): o comandoDocs passa null como thread da worktree ao verificar, e os testes da C2 caem.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm083-f1.json M10"
+      ],
+      "criadoEm": "2026-11-29T09:02:08.381Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm083-f1.json",
+      "alegacao": "Mutante M11 (N20): o estado pós-merge em item que o PR não entrega vira aviso, e os testes da C2 caem nos dois casos, item de outra thread e item sem sdlc.thread.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm083-f1.json M11"
+      ],
+      "criadoEm": "2026-11-29T09:02:10.172Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm083-f1.json",
+      "alegacao": "Mutante M12 (N21): o docs.paridade.git ignora o merge da thread na base e usa a mensagem de hoje, e os testes da C5 caem.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm083-f1.json M12"
+      ],
+      "criadoEm": "2026-11-29T09:02:11.816Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm083-f1.json",
+      "alegacao": "Mutante M13 (N22): a escrita toma sempre o HEAD, sem manter o candidato que segue em base..HEAD, e os testes da C1 caem.",
+      "negativa": true,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm083-f1.json M13"
+      ],
+      "criadoEm": "2026-11-29T09:02:13.416Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C31",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm083-f1.json",
+      "alegacao": "Mutante M14 (N33, aviso A2 do CHECK do PLAN): a regra de permanência mantém todo commit ancestral da base, sem o teste do primeiro pai do merge, e os testes da C3 caem.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm083-f1.json M14"
+      ],
+      "criadoEm": "2026-11-29T09:02:15.109Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm083-f1.json",
+      "alegacao": "Mutante M15 (N34, sugestão A10 do CHECK do PLAN): o comandoDocs passa a thread da worktree ao sincronizar só no escopo padrão, sem --so nem --todos, e os testes da C1 caem.",
+      "negativa": true,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm083-f1.json M15"
+      ],
+      "criadoEm": "2026-11-29T09:02:16.913Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm083-f1.json",
+      "alegacao": "Mutante M16 (N35, aviso A1 do CHECK do PLAN): com --pr, o docs.paridade.git do item de thread que o PR não entrega, com merge na base, segue erro em vez de aviso, e os testes da C5 caem.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm083-f1.json M16"
+      ],
+      "criadoEm": "2026-11-29T09:02:18.738Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm083-f1.json",
+      "alegacao": "Mutante M17 (N36, aviso A3 do CHECK do PLAN): o commit ausente do clone ignora o merge da thread na base e sai com a mensagem de commit inexistente, e os testes da C5 caem.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm083-f1.json M17"
+      ],
+      "criadoEm": "2026-11-29T09:02:20.183Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C35",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "docs/padroes/roadmap-de-produto.md",
+      "alegacao": "RM-083 F1 (N23): as seções 5 e 6 do padrão de roadmap dizem que o PR de entrega leva o estado pós-merge, escrito pelo sincronizar na worktree da thread, e como o verificador separa candidata e base (docs.estado.prospectivo e docs.paridade.prospectivo), com o commit da evidência que só fica ancestral da base quando o HEAD do PR entra nela.",
+      "negativa": false,
+      "verificar": [
+        "grep -qF 'grava o estado que vale depois do merge' docs/padroes/roadmap-de-produto.md && grep -qF 'só fica ancestral da base quando o HEAD do PR entra nela' docs/padroes/roadmap-de-produto.md && grep -qF 'docs.paridade.prospectivo' docs/padroes/roadmap-de-produto.md"
+      ],
+      "criadoEm": "2026-11-29T09:03:12.815Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C36",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/assets/docs/padroes/roadmap-de-produto.md",
+      "alegacao": "RM-083 F1 (N24): a seção 5 do padrão que o ork docs init instala em pt-BR é a mesma de docs/padroes, byte a byte, com as duas regras novas, e o retrato F3a bate com ela.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/locale-f3a-snapshot.test.js && node -e 'const f=require(\"fs\");const s=(p)=>{const t=f.readFileSync(p,\"utf8\");const i=t.indexOf(\"## 5.\"),j=t.indexOf(\"## 6.\");if(i<0||j<i)process.exit(1);return t.slice(i,j)};const a=s(\"docs/padroes/roadmap-de-produto.md\");process.exit(a===s(\"core/assets/docs/padroes/roadmap-de-produto.md\")&&a.includes(\"docs.paridade.prospectivo\")?0:1)'"
+      ],
+      "criadoEm": "2026-11-29T09:03:15.911Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C37",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/assets/docs-en/padroes/roadmap-de-produto.md",
+      "alegacao": "RM-083 F1 (N25): a seção 5 do padrão em inglês diz o mesmo que a pt-BR sobre o estado pós-merge no PR de entrega e as duas regras, sem frase em português e sem travessão.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/locale-f3a-docs.test.js && grep -qF 'docs.estado.prospectivo' core/assets/docs-en/padroes/roadmap-de-produto.md && grep -qF 'docs.paridade.prospectivo' core/assets/docs-en/padroes/roadmap-de-produto.md"
+      ],
+      "criadoEm": "2026-11-29T09:03:18.577Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C38",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/locale-f3a-pt-BR.json",
+      "alegacao": "RM-083 F1 (N26): o retrato F3a bate byte a byte com o que o ork docs init gera, com a seção 5 nova do padrão de roadmap; só a entrada desse arquivo mudou.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/locale-f3a-snapshot.test.js core/dist-test/test/locale-f3a-docs.test.js"
+      ],
+      "criadoEm": "2026-11-29T09:03:20.474Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C39",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "docs/guias/contribuir/documentacao.md",
+      "alegacao": "RM-083 F1 (N27): o guia de documentação diz que o PR de entrega leva o estado pós-merge pelo escritor na worktree, que neste repositório roda pelo CLI compilado da branch enquanto o ork instalado não traz o escritor (aviso A4), o que o --pr avisa e reprova e quando o PR de docs ainda é a saída.",
+      "negativa": false,
+      "verificar": [
+        "grep -qF 'o PR de entrega leva o estado que o item tem depois do merge' docs/guias/contribuir/documentacao.md && grep -qF 'instalado for de uma versão sem esse escritor' docs/guias/contribuir/documentacao.md && grep -qF 'docs.paridade.prospectivo' docs/guias/contribuir/documentacao.md && grep -qF 'docs.estado.prospectivo' docs/guias/contribuir/documentacao.md"
+      ],
+      "criadoEm": "2026-11-29T09:04:34.817Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C40",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "RM-083 F1 (N28): a referência pt-BR do CLI diz a escrita do estado pós-merge na worktree, as duas regras novas e que o índice divergente reprova nos dois modos, com as mesmas invocações da referência inglesa.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm044-paridade-cli-md.test.js core/dist-test/test/locale-f3a-referencia.test.js && grep -qF 'docs.paridade.prospectivo' docs/referencia/cli.md"
+      ],
+      "criadoEm": "2026-11-29T09:04:37.015Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C41",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "docs/referencia/cli.en.md",
+      "alegacao": "RM-083 F1 (N29): a referência inglesa do CLI diz o mesmo que a pt-BR, em inglês, sem invocação ork que a pt-BR não tenha.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm044-paridade-cli-md.test.js core/dist-test/test/locale-f3a-referencia.test.js && grep -qF 'docs.paridade.prospectivo' docs/referencia/cli.en.md"
+      ],
+      "criadoEm": "2026-11-29T09:04:39.127Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C42",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "docs/produto/FEAT-018-documentacao-como-codigo.md",
+      "alegacao": "RM-083 F1 (N30): a FEAT-018 descreve a escrita na worktree e as duas regras (BR-018-04), corrige a BR-018-03, cita a RM-083 no frontmatter e no tópico Roadmap do corpo (sugestão A14) e passa no verificador.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && node core/dist/index.js docs verificar && grep -qF 'docs.paridade.prospectivo' docs/produto/FEAT-018-documentacao-como-codigo.md && grep -qF 'roadmap: [RM-044, RM-083]' docs/produto/FEAT-018-documentacao-como-codigo.md && grep -qF '[RM-083](../roadmap/RM-083-estado-do-roadmap-acompanha-a-entrega.md)' docs/produto/FEAT-018-documentacao-como-codigo.md"
+      ],
+      "criadoEm": "2026-11-29T09:04:42.068Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C43",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "RM-083 F1 (N31): a linha da F1 está em Alterado de Não publicado e passa no checador do CHANGELOG contra a origin/main.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && node core/scripts/checar-changelog.cjs --base origin/main && grep -qF 'docs.paridade.prospectivo' CHANGELOG.md"
+      ],
+      "criadoEm": "2026-11-29T09:04:43.642Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C44",
+      "thread": "ork-rm083estado",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "RM-083 F1 (N32): a linha da RM-083 no índice é a que o frontmatter pós-merge gera, e o sincronizar não tem nada a propor no item nem no índice.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && node core/dist/index.js docs sincronizar --so RM-083 --json | node -e 'const r=JSON.parse(require(\"fs\").readFileSync(0,\"utf8\"));process.exit(r.mudancas.length===0&&r.indices.length===0?0:1)'"
+      ],
+      "criadoEm": "2026-11-29T09:06:27.547Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-rm083estado",
+    "head": "f949a75d5a838701cbf93c9c7154c1f2111916fa",
+    "verifyRun": "e135060b-defc-4e0e-bd45-97e8d1b87f8f",
+    "claimsSha256": "ca990d3877d6b6633268110180a2910a38f2ee8ce5648fc6d72c2104b606c0df"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "f949a75d5a838701cbf93c9c7154c1f2111916fa",
+    "sha256": "0859cb3576d8c961efb797917786c383cc83d040769b252e86baead228bf26d2"
+  }
+}
