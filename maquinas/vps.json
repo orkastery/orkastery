@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.13",
-  "publicadoEm": "2026-11-29T10:45:03.518Z",
+  "publicadoEm": "2026-11-29T11:00:02.994Z",
   "threads": [
     {
       "id": "ork-rm037verifyc",
@@ -14,7 +14,7 @@
       "status": "aberta",
       "roadmap": "RM-037",
       "branch": "ork/ork-rm037verifyc-go",
-      "atualizadaEm": "2026-11-29T10:22:52.546Z",
+      "atualizadaEm": "2026-11-29T10:58:54.685Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -46,7 +46,7 @@
       "esforco": null,
       "sessao": {
         "viva": false,
-        "desdeEm": "2026-11-29T10:42:37.161Z",
+        "desdeEm": "2026-11-29T10:59:01.173Z",
         "motivo": "nenhuma sessão despachada na fase GO"
       }
     },
@@ -58,7 +58,7 @@
       "status": "aberta",
       "roadmap": "RM-071",
       "branch": "ork/ork-rm071f1esper-full",
-      "atualizadaEm": "2026-11-29T10:32:34.192Z",
+      "atualizadaEm": "2026-11-29T10:46:17.547Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -67,9 +67,9 @@
       "modelo": "opus",
       "esforco": "max",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-11-29T10:49:49.205Z",
+        "motivo": "sessão d6dac2c7 encerrada (done)"
       }
     },
     {
