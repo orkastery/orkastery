@@ -8,6 +8,8 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ### Corrigido
 
+- **Oferta de merge no resumo (RM-063):** o resumo só oferece merge para PR apto e mantém rascunho, CI não verde e CHECK sem aprovação do HEAD atual como bloqueios do condutor, fora das decisões do dono.
+
 - **Verify local e testes de corrida (RM-037):** o verify executa o markdownlint do CI, confere a ponta remota da base nas comparações de documentação e remove a intermitência das provas do bundle e da trava HITL.
 
 - **Leases do commit MCP (RM-103):** `ork_git_commit` ignora leases `path:` vencidos e retoma,

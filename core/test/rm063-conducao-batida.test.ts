@@ -15,7 +15,7 @@ import { commitar, dirTemporario, projetoTemporario, ProjetoDeTeste, runtimeFals
 import { despachar as despacharNoLedger, concluirFase } from './noctum-apoio';
 import { caminhoDaAutorizacao, CONTRATO_DA_AUTORIZACAO } from '../src/autorizacao-duravel';
 import { assuntoDoMerge, avaliarPr, baterConducao, comandoDoMerge, conduzirBatida, OpcoesDaBatida, pendentesDaUltimaBatida, PrAberto,
-  ARQUIVO_DA_BATIDA } from '../src/conducao-batida';
+  ARQUIVO_DA_BATIDA, textoDaBatida } from '../src/conducao-batida';
 import { atualizarBranchDaThread } from '../src/atualizar-branch';
 import { baterSentinela } from '../src/conducao-sentinela';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from '../src/ledger';
@@ -25,6 +25,7 @@ import { montarPulse } from '../src/pulse';
 import { dirThread, gravarThread, lerThread, novaThread } from '../src/thread';
 import { garantirWorktree, branchDaWorktree } from '../src/worktree';
 import { exec } from '../src/util';
+import { main } from '../src/index';
 
 const codexAnterior = process.env.CODEX_HOME;
 before(() => { process.env.CODEX_HOME = dirTemporario('rm063-f7-codex'); });
@@ -33,7 +34,6 @@ after(() => { if (codexAnterior === undefined) delete process.env.CODEX_HOME; el
 const HORA = 3600_000;
 const FORJA = { host: 'github.com', repositorio: 'acme/app' };
 const SEM_SESSOES = { fantasmas: () => [], vivas: () => [] };
-const CLI = path.resolve(__dirname, '../../dist/index.js');
 
 function autorizar(p: ProjetoDeTeste, pode: string[], campos: Record<string, unknown> = {}): void {
   const arquivo = caminhoDaAutorizacao(p.dir);
@@ -104,11 +104,19 @@ function cenario(nome: string, opcoes: { pedido?: string; semProduto?: boolean }
   return { p, thread: thread.id, wt, branch, gh: ghFalso(p) };
 }
 
-/** O parecer do CHECK com o veredito PASSOU, gravado agora (depois do ultimo commit de produto do cenario). */
-function checkPassou(p: ProjetoDeTeste, thread: string): void {
+/** O resultado canônico do CHECK com PASSOU ligado ao HEAD atual da worktree. */
+function checkPassou(p: ProjetoDeTeste, thread: string, commit?: string, veredito = 'PASSOU'): void {
   const docs = path.join(dirThread(p.dir, thread), 'docs');
   fs.mkdirSync(docs, { recursive: true });
   fs.writeFileSync(path.join(docs, 'check.md'), '# CHECK simulado\n\nVeredito: PASSOU\n');
+  const t = lerThread(p.dir, thread);
+  const head = commit ?? exec('git', ['rev-parse', 'HEAD'], t.worktree as string).stdout.trim();
+  registrar(dirThread(p.dir, thread), thread, 'go_fix_opened', { fase: 'GO', rodada: 1 });
+  registrar(dirThread(p.dir, thread), thread, 'phase_result', {
+    fase: 'CHECK', sessionId: '00000000-0000-4000-8000-000000000063', despachoEm: '2026-10-13T12:00:00.000Z',
+    classificacao: 'fase_concluida', ok: true, origem: 'sessions.watch', sensorResultId: 'a'.repeat(64),
+    provaOrk: { ok: true, fonte: 'fixture do CHECK', veredito, verify: { commit: head } },
+  });
 }
 
 const opcoesDe = (gh: ReturnType<typeof ghFalso>, extra: OpcoesDaBatida = {}): OpcoesDaBatida =>
@@ -130,6 +138,9 @@ test('F7: o estado do PR decide o merge; so o PR limpo com os checks obrigatorio
   assert.equal(motivo(avaliarPr(pr(), [...verdes, { nome: 'testes', bucket: 'cancel' }])), 'dono:checks-vermelhos');
   assert.equal(motivo(avaliarPr(pr({ estado: 'BLOCKED' }), [...verdes, { nome: 'testes', bucket: 'pending' }])), 'espera:checks-pendentes');
   assert.equal(motivo(avaliarPr(pr(), [])), 'dono:sem-checks-obrigatorios');
+  const semCi = avaliarPr(pr({ estado: 'DIRTY', mergeable: 'CONFLICTING' }), []);
+  assert.deepEqual(semCi, { estado: 'dono', motivo: 'sem-checks-obrigatorios', detalhe: 'o CI obrigatório não rodou para o PR #7' });
+  assert.doesNotMatch(semCi.detalhe, /a base não exige/);
   assert.equal(motivo(avaliarPr(pr({ estado: 'BLOCKED' }), verdes)), 'dono:pr-bloqueado');
   assert.equal(motivo(avaliarPr(pr({ estado: 'UNSTABLE' }), verdes)), 'dono:pr-instavel');
   assert.equal(motivo(avaliarPr(pr({ estado: 'UNKNOWN' }), verdes)), 'espera:estado-desconhecido');
@@ -145,7 +156,7 @@ test('F7: com a autorizacao, o PR pronto entra pela batida e a entrega e registr
     gh.checks.set(153, [{ name: 'ork-verify', bucket: 'pass' }, { name: 'nucleo', bucket: 'pass' }]);
     // Sem o CHECK depois do ultimo commit de produto, nada entra na base (GO-FIX, achado 1 da revisao).
     const semCheck = conduzirBatida(p.carregado, opcoesDe(gh));
-    assert.deepEqual(semCheck.pendentes.filter((x) => x.acao === 'merge').map((x) => [x.resultado, x.motivo]), [['dono', 'check-pendente']]);
+    assert.deepEqual(semCheck.pendentes.filter((x) => x.acao === 'merge').map((x) => [x.resultado, x.motivo]), [['espera', 'check-pendente']]);
     assert.equal(merges(gh).length, 0);
     checkPassou(p, thread);
     const r = conduzirBatida(p.carregado, opcoesDe(gh));
@@ -161,7 +172,7 @@ test('F7: com a autorizacao, o PR pronto entra pela batida e a entrega e registr
   } finally { p.limpar(); }
 });
 
-test('F7: check pendente espera a proxima batida, na faixa automatica do pulse; nada e mesclado', () => {
+test('F7: check pendente bloqueia o condutor no pulse; nada e mesclado nem contado para o dono', () => {
   const { p, thread, branch, gh } = cenario('rm063-f7-pendente');
   try {
     autorizar(p, ['merge', 'registrar']);
@@ -173,8 +184,9 @@ test('F7: check pendente espera a proxima batida, na faixa automatica do pulse; 
     assert.deepEqual(r.pendentes.map((x) => [x.acao, x.resultado, x.motivo]), [['merge', 'espera', 'checks-pendentes']]);
     assert.equal(merges(gh).length, 0);
     const pulse = montarPulse(p.carregado, { fontes: () => ({}), consulta: { ok: true, sessoes: [], detalhe: '' } });
-    assert.ok(pulse.acoesAutomaticas.some((i) => i.id === `varredura:merge:${thread}`), 'o merge pendente sumiu da fila automatica');
+    assert.ok(!pulse.acoesAutomaticas.some((i) => i.id === `varredura:merge:${thread}`), 'PR inapto não é ação automática');
     assert.ok(!pulse.precisaDeHumanoAgora.some((i) => i.id === `varredura:merge:${thread}`), 'check pendente nao e do dono');
+    assert.match(pulse.paradoNoCondutor?.find((x) => x.thread === thread)?.proximoPasso ?? '', /pendente/);
     assert.equal(lerLedger(dirThread(p.dir, thread)).filter((e) => e.acao === 'merge').length, 0, 'espera nao vira linha no ledger');
   } finally { p.limpar(); }
 });
@@ -207,7 +219,7 @@ test('F7: autorizacao vencida, acao fora da lista e trabalho na thread recusam c
     assert.deepEqual(motivoDoMerge(), ['dono:branch-nao-publicada']);
     assert.deepEqual(motivoDoMerge({ vivas: () => [{ sessionId: 'a'.repeat(8) + '-0000-4000-8000-000000000001', cwd: wt }] }), ['dono:sessao-viva']);
     gh.prs[0].isDraft = true;
-    assert.deepEqual(motivoDoMerge(), ['dono:pr-rascunho']);
+    assert.deepEqual(motivoDoMerge(), ['espera:pr-rascunho']);
     assert.equal(merges(gh).length, 0, 'nenhuma recusa chamou o merge');
     assert.equal(lerLedger(dirThread(p.dir, thread)).filter((e) => e.acao === 'merge').length, 0,
       'sem autorizacao ou com bloqueio, so o item da fila: nada no ledger');
@@ -228,6 +240,7 @@ test('F7: o PR que ficou para tras com conflito so no CHANGELOG ganha a base; co
     exec('git', ['push', '-q', 'origin', 'main'], outro);
     gh.abrir(158, branch, { mergeable: 'CONFLICTING', mergeStateStatus: 'DIRTY' });
     gh.checks.set(158, [{ name: 'ork-verify', bucket: 'pass' }]);
+    checkPassou(p, thread, gh.prs[0].headRefOid);
     const r = conduzirBatida(p.carregado, opcoesDe(gh));
     assert.deepEqual(r.feitas.map((f) => [f.acao, f.motivo]), [['merge', 'branch-atualizada']], JSON.stringify(r.pendentes));
     const remota = exec('git', ['ls-remote', p.remoto as string, `refs/heads/${branch}`]).stdout.split(/\s+/)[0];
@@ -242,6 +255,7 @@ test('F7: o PR que ficou para tras com conflito so no CHANGELOG ganha a base; co
     exec('git', ['push', '-q', 'origin', 'main'], outro);
     fs.rmSync(outro, { recursive: true, force: true });
     gh.prs[0].headRefOid = exec('git', ['rev-parse', 'HEAD'], wt).stdout.trim();
+    checkPassou(p, thread, gh.prs[0].headRefOid);
     const c = conduzirBatida(p.carregado, opcoesDe(gh));
     const pendente = c.pendentes.find((x) => x.acao === 'merge');
     assert.deepEqual([pendente?.resultado, pendente?.motivo, pendente?.comando], ['dono', 'conflito-em-codigo', `ork thread status ${thread}`]);
@@ -322,20 +336,34 @@ test('F7: o despacho pelo nucleo abre a sessao de fundo com o runtime falso, nun
 
 test('F7: ork conducao batida pelo CLI, sem autorizacao: nada sozinho, e o texto diz o que ficou com o dono', () => {
   const p = projetoTemporario('rm063-f7-cli');
+  const cwd = process.cwd(), log = console.log, error = console.error;
+  const chaves = ['ORK_DISPATCH_ID', 'ORK_DISPATCH_THREAD', 'ORK_CANAL', 'CLAUDECODE', 'LC_ALL', 'LANG', 'ORK_MAQUINA'] as const;
+  const anteriores = new Map(chaves.map((chave) => [chave, process.env[chave]]));
   try {
-    const env: NodeJS.ProcessEnv = { ...process.env, LANG: 'C.UTF-8', ORK_MAQUINA: nomeDaMaquina() };
-    for (const k of ['ORK_DISPATCH_ID', 'ORK_DISPATCH_THREAD', 'ORK_CANAL', 'CLAUDECODE', 'LC_ALL']) delete env[k];
-    const json = spawnSync(process.execPath, [CLI, 'conducao', 'batida', '--json'], { cwd: p.dir, encoding: 'utf8', env });
+    process.chdir(p.dir); process.env.LANG = 'C.UTF-8'; process.env.ORK_MAQUINA = nomeDaMaquina();
+    for (const chave of ['ORK_DISPATCH_ID', 'ORK_DISPATCH_THREAD', 'ORK_CANAL', 'CLAUDECODE', 'LC_ALL']) delete process.env[chave];
+    const executar = (args: string[]) => {
+      const stdout: string[] = [], stderr: string[] = [];
+      console.log = (...partes: unknown[]) => stdout.push(partes.map(String).join(' '));
+      console.error = (...partes: unknown[]) => stderr.push(partes.map(String).join(' '));
+      const status = main(['conducao', 'batida', ...args]);
+      return { status, stdout: stdout.join('\n'), stderr: stderr.join('\n') };
+    };
+    const json = executar(['--json']);
     assert.equal(json.status, 0, json.stderr);
     const r = JSON.parse(json.stdout) as { contrato: string; autorizacao: { valida: boolean; motivo: string }; feitas: unknown[] };
     assert.deepEqual([r.contrato, r.autorizacao.valida, r.autorizacao.motivo, r.feitas.length],
       ['ork.conducao-batida/v1', false, 'autorizacao.ausente', 0]);
-    const texto = spawnSync(process.execPath, [CLI, 'conducao', 'batida'], { cwd: p.dir, encoding: 'utf8', env });
+    const texto = executar([]);
     assert.match(texto.stdout, /^Sem autorização durável válida \(autorizacao\.ausente\): nada foi feito sozinho/);
     assert.match(texto.stdout, /Nada voltou a andar nesta batida\./);
     const log = fs.readFileSync(path.join(p.dir, '.orkastery', 'monitor', 'hitl.log'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
     assert.equal(log.filter((l) => l.tipo === 'varredura_acoes').length, 2, 'cada rodada vai ao hitl.log');
-  } finally { p.limpar(); }
+  } finally {
+    console.log = log; console.error = error; process.chdir(cwd);
+    for (const [chave, valor] of anteriores) { if (valor === undefined) delete process.env[chave]; else process.env[chave] = valor; }
+    p.limpar();
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -366,12 +394,58 @@ test('GO-FIX: sem autorizacao, o PR sem CHECK chega ao dono como check-pendente,
   } finally { p.limpar(); }
 });
 
+test('GO-FIX do CHECK independente: CI vermelho ou CHECK pedindo mudança vencem a atualização e ficam com o condutor', () => {
+  const { p, thread, branch, gh } = cenario('rm063-gofix-inapto-atras');
+  try {
+    gh.abrir(301, branch, { mergeStateStatus: 'BEHIND' });
+    gh.checks.set(301, [{ name: 'ork-verify', bucket: 'fail' }]);
+    const vermelho = baterConducao(p.carregado, opcoesDe(gh));
+    assert.equal(vermelho.ocupada, false);
+    if (vermelho.ocupada) return;
+    assert.deepEqual(vermelho.pendentes.filter((x) => x.acao === 'merge').map((x) => [x.resultado, x.motivo]),
+      [['espera', 'checks-vermelhos']]);
+    const texto = textoDaBatida(vermelho);
+    assert.doesNotMatch(texto, /Com você|gh pr merge/);
+    let pulse = montarPulse(p.carregado, { fontes: () => ({}), consulta: { ok: true, sessoes: [], detalhe: '' } });
+    assert.ok(!pulse.precisaDeHumanoAgora.some((i) => i.thread === thread));
+
+    gh.checks.set(301, [{ name: 'ork-verify', bucket: 'pass' }]);
+    checkPassou(p, thread, gh.prs[0].headRefOid, 'PRECISA DE MUDANCA');
+    const mudanca = baterConducao(p.carregado, opcoesDe(gh));
+    assert.equal(mudanca.ocupada, false);
+    if (mudanca.ocupada) return;
+    assert.deepEqual(mudanca.pendentes.filter((x) => x.acao === 'merge').map((x) => [x.resultado, x.motivo, x.detalhe]),
+      [['espera', 'check-pendente', 'o CHECK concluiu PRECISA DE MUDANCA para o PR #301']]);
+    pulse = montarPulse(p.carregado, { fontes: () => ({}), consulta: { ok: true, sessoes: [], detalhe: '' } });
+    assert.ok(!pulse.precisaDeHumanoAgora.some((i) => i.thread === thread));
+  } finally { p.limpar(); }
+});
+
+test('GO-FIX do CHECK independente: falha de gh pr checks permanece lacuna tipada no retrato', () => {
+  const { p, thread, branch, gh } = cenario('rm063-gofix-checks-ilegivel');
+  try {
+    gh.abrir(302, branch);
+    const falho: ExecutorDoGh = (args, prazo) => args[1] === 'checks'
+      ? { status: 1, stdout: '', stderr: 'unknown flag: --json' }
+      : gh.executor(args, prazo);
+    const r = baterConducao(p.carregado, opcoesDe(gh, { executorGh: falho }));
+    assert.equal(r.ocupada, false);
+    if (r.ocupada) return;
+    assert.deepEqual(r.pendentes.filter((x) => x.acao === 'merge').map((x) => [x.resultado, x.motivo]),
+      [['espera', 'estado-desconhecido']]);
+    assert.match(r.pendentes.find((x) => x.acao === 'merge')?.detalhe ?? '', /unknown flag: --json/);
+    const pulse = montarPulse(p.carregado, { fontes: () => ({}), consulta: { ok: true, sessoes: [], detalhe: '' } });
+    assert.match(pulse.paradoNoCondutor?.find((x) => x.thread === thread)?.proximoPasso ?? '', /unknown flag: --json/);
+  } finally { p.limpar(); }
+});
+
 test('GO-FIX 1: o PR para tras com trabalho local que ele nao tem nao e atualizado nem empurrado', () => {
-  const { p, wt, branch, gh } = cenario('rm063-gofix-wip');
+  const { p, thread, wt, branch, gh } = cenario('rm063-gofix-wip');
   try {
     autorizar(p, ['merge']);
     gh.abrir(201, branch, { mergeStateStatus: 'BEHIND' });
     gh.checks.set(201, [{ name: 'ork-verify', bucket: 'pass' }]);
+    checkPassou(p, thread, gh.prs[0].headRefOid);
     mainAnda(p);
     const antes = remotaDe(p, branch);
     commitar(wt, 'src/wip.ts', 'export const wip = "nao publicado";\n', 'wip: ainda nao publicado');
@@ -382,7 +456,7 @@ test('GO-FIX 1: o PR para tras com trabalho local que ele nao tem nao e atualiza
 });
 
 test('GO-FIX 1: a branch local atras do PR (Update branch do GitHub) avanca por fast-forward antes do merge da base', () => {
-  const { p, wt, branch, gh } = cenario('rm063-gofix-atras');
+  const { p, thread, wt, branch, gh } = cenario('rm063-gofix-atras');
   try {
     autorizar(p, ['merge']);
     // Outro lugar empurrou um commit no PR: a local fica atras do head dele.
@@ -395,6 +469,7 @@ test('GO-FIX 1: a branch local atras do PR (Update branch do GitHub) avanca por 
     mainAnda(p);
     gh.abrir(202, branch, { mergeStateStatus: 'BEHIND' });
     gh.checks.set(202, [{ name: 'ork-verify', bucket: 'pass' }]);
+    checkPassou(p, thread, gh.prs[0].headRefOid);
     const r = conduzirBatida(p.carregado, opcoesDe(gh));
     assert.deepEqual(r.feitas.map((f) => [f.acao, f.motivo]), [['merge', 'branch-atualizada']], JSON.stringify(r.pendentes));
     assert.ok(fs.existsSync(path.join(wt, 'src', 'do-pr.ts')), 'a local avancou ate o head do PR');
@@ -427,6 +502,7 @@ test('GO-FIX 5: o merge da base que ficou so nesta maquina (sem --enviar, ou pus
     assert.deepEqual([local.acao, local.acao === 'mesclada' && local.enviada], ['mesclada', false]);
     gh.abrir(204, branch, { mergeStateStatus: 'BEHIND' });
     gh.checks.set(204, [{ name: 'ork-verify', bucket: 'pass' }]);
+    checkPassou(p, thread, gh.prs[0].headRefOid);
     const r = conduzirBatida(p.carregado, opcoesDe(gh));
     assert.deepEqual(r.feitas.map((f) => [f.acao, f.motivo]), [['merge', 'branch-atualizada']], JSON.stringify(r.pendentes));
     assert.equal(remotaDe(p, branch), exec('git', ['rev-parse', 'HEAD'], wt).stdout.trim(), 'o merge local chegou ao PR');
@@ -442,7 +518,7 @@ test('GO-FIX 6: o comando do merge dado ao dono nunca executa o titulo do PR', (
   assert.equal(eco.stdout, 'ship(ork-x): fatia $(id) `whoami` "x" (#9)', 'o shell recebe o titulo como texto');
 });
 
-test('GO-FIX 8 e 9: a falha passageira do gh nao apaga o merge pendente, e a espera de mais de 2 h vira item do dono', () => {
+test('GO-FIX 8 e 9: a falha passageira do gh nao apaga o merge pendente, que continua bloqueio do condutor', () => {
   const { p, thread, branch, gh } = cenario('rm063-gofix-espera');
   try {
     autorizar(p, ['merge']);
@@ -454,16 +530,16 @@ test('GO-FIX 8 e 9: a falha passageira do gh nao apaga o merge pendente, e a esp
     const quebrado: ExecutorDoGh = (args) => args[1] === 'list' ? { status: 1, stdout: '', stderr: 'gh: connection reset' } : gh.executor(args, 1000);
     const segunda = baterConducao(p.carregado, opcoesDe(gh, { executorGh: quebrado }));
     assert.deepEqual(segunda.ocupada ? null : segunda.pendentes.filter((x) => x.acao === 'merge').map((x) => [x.thread, x.desdeEm]), [[thread, desde]]);
-    // A espera envelhece: com o desde de 3 h atras, o pulse a leva ao dono.
+    // A espera envelhece sem transformar PR inapto em decisão do dono.
     const arquivo = path.join(p.dir, '.orkastery', 'monitor', ARQUIVO_DA_BATIDA);
     const retrato = JSON.parse(fs.readFileSync(arquivo, 'utf8'));
     retrato.pendentes = retrato.pendentes.map((x: { desdeEm: string }) => ({ ...x, desdeEm: new Date(Date.now() - 3 * HORA).toISOString() }));
     fs.writeFileSync(arquivo, JSON.stringify(retrato));
     const pendentes = pendentesDaUltimaBatida(p.dir, new Date().toISOString());
-    assert.deepEqual(pendentes.map((x) => [x.acao, x.motivoDoBloqueio]), [['merge', 'espera-longa']]);
-    const item = montarPulse(p.carregado, { fontes: () => ({}), consulta: { ok: true, sessoes: [], detalhe: '' } }).precisaDeHumanoAgora
-      .find((i) => i.id === `varredura:merge:${thread}`);
-    assert.match(String(item?.pergunta), /a batida espera há mais de 2 h/);
+    assert.deepEqual(pendentes, [], 'o merge inapto não entra na fila do dono');
+    const pulse = montarPulse(p.carregado, { fontes: () => ({}), consulta: { ok: true, sessoes: [], detalhe: '' } });
+    assert.ok(!pulse.precisaDeHumanoAgora.some((i) => i.id === `varredura:merge:${thread}`));
+    assert.match(pulse.paradoNoCondutor?.find((x) => x.thread === thread)?.proximoPasso ?? '', /pendente/);
   } finally { p.limpar(); }
 });
 

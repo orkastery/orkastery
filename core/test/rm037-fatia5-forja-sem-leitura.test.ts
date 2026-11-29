@@ -150,6 +150,10 @@ test('A5: GitHub Enterprise com o gh autenticado no host le os PRs pelo host do 
   const p = projetoTemporario('fatia5-a5-ghe', true);
   try {
     const a = threadPublicada(p, 'branch publicada no ghe', 33);
+    registrar(dirThread(p.dir, a.t.id), a.t.id, 'go_fix_opened', { ts: '2026-10-02T11:59:00.000Z', fase: 'GO', rodada: 1 });
+    registrar(dirThread(p.dir, a.t.id), a.t.id, 'phase_result', { ts: '2026-10-02T12:11:00.000Z', fase: 'CHECK', sessionId: 'sessao-check',
+      despachoEm: '2026-10-02T12:00:00.000Z', classificacao: 'fase_concluida', ok: true, origem: 'sessions.watch', sensorResultId: 'check-ghe',
+      provaOrk: { ok: true, veredito: 'PASSOU', verify: { commit: a.head } } });
     git(p.dir, 'remote', 'set-url', 'origin', `git@${HOST_PROPRIO}:dono/simulado.git`);
     const aberto = { number: 7, state: 'OPEN', headRefName: a.branch, headRefOid: a.head, baseRefName: 'main', isDraft: false,
       isCrossRepository: false, url: `https://${HOST_PROPRIO}/dono/simulado/pull/7`, createdAt: '2026-10-02T12:05:00Z', mergedAt: null,
