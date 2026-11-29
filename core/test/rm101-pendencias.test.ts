@@ -2,6 +2,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { projetoTemporario, isolarConfiguracaoGlobalDoGit } from './apoio';
@@ -112,8 +113,12 @@ test('P1: retirada tipada depois do verify invalida o bundle ate nova rodada ver
 test('P2: recibo, lista executada e comandos atuais precisam cobrir as claims ativas', async () => comFixture(async (f) => {
   const primeira = f.claim('claim com mais de um comando', ['true', 'node -e "process.exit(0)"']);
   const rodada = f.verify();
-  const esperado = claimsSha256DasAtivas(lerClaims(f.raiz, f.id));
+  const material = lerClaims(f.raiz, f.id).filter((c) => c.estado !== 'retirada')
+    .sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }))
+    .map((c) => ({ id: c.id, verificar: [...c.verificar] }));
+  const esperado = createHash('sha256').update(JSON.stringify(material)).digest('hex');
   assert.equal((rodada.recibo as { claimsSha256: string }).claimsSha256, esperado);
+  assert.equal(claimsSha256DasAtivas(lerClaims(f.raiz, f.id)), esperado);
   f.preparar();
   anexarComando(f.raiz, f.id, primeira.id, 'node -e "process.exit(0)"');
   const comandoMudou = await commitMcp(f.raiz, f.pedido);
@@ -139,6 +144,29 @@ test('P1: preparo sem rodada grava bundle sem derivacao nem recibo de preparo', 
   const bundle = JSON.parse(fs.readFileSync(arquivo, 'utf8'));
   assert.equal(bundle.derivacao, undefined);
   assert.equal(lerLedger(dirThread(f.raiz, f.id)).some((e) => e.tipo === 'ci_bundle_prepared'), false);
+}));
+
+test('P1: preparo de rodada de outro HEAD nao deriva o bundle', async () => comFixture(async (f) => {
+  f.claim('claim de outro HEAD');
+  const outro = 'a'.repeat(40);
+  const claims = lerClaims(f.raiz, f.id);
+  registrar(dirThread(f.raiz, f.id), f.id, TIPOS_DE_EVENTO.verificacao, {
+    commit: outro, recibo: chaveDoReciboDeProva(f.raiz, f.id, outro), veredito: 'verdade sustentada', parcial: false,
+    check: { modo: 'agile', origem: 'manifesto' }, claims: claims.map((c) => ({ id: c.id,
+      verificarSha256: impressaoDosComandos(c.verificar), verificado: true, motivo: null })),
+  });
+  const bundle = JSON.parse(fs.readFileSync(f.preparar(), 'utf8'));
+  assert.equal(bundle.derivacao, undefined);
+}));
+
+test('P1: CLI avisa quando o bundle sai sem derivacao', async () => comFixture(async (f) => {
+  f.claim('claim sem verify');
+  const cli = path.resolve(__dirname, '../src/index.js');
+  const r = spawnSync(process.execPath, [cli, 'ci', 'prepare', f.id], {
+    cwd: f.wt, env: { ...process.env, LANG: 'pt_BR.UTF-8' }, encoding: 'utf8',
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.stdout.includes('Rode `ork verify ' + f.id + '` e prepare de novo'));
 }));
 
 test('P2: preparo nao deriva quando a lista executada nao cobre as claims ativas', async () => comFixture(async (f) => {
