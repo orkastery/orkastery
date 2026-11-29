@@ -78,7 +78,8 @@ export const ROADMAP_PT_BR = {
     vinculo: (thread: string, fonte: string) => `• vínculo ${thread}: ${fonte}`,
     indisponiveis: (funcoes: string) => `Funções indisponíveis: ${funcoes}`,
     lacunasGlobais: 'Lacunas globais de vínculo',
-    semItens: 'Nenhum item com vínculo inequívoco na janela.',
+    // S2 do CHECK do GO: o vínculo não depende da janela; item ligado e sem fato na semana sai com zeros.
+    semItens: 'Nenhum item com vínculo inequívoco.',
   },
 };
 
@@ -142,6 +143,6 @@ export const ROADMAP_EN: typeof ROADMAP_PT_BR = {
     vinculo: (thread, fonte) => `• link ${thread}: ${fonte}`,
     indisponiveis: (funcoes) => `Unavailable functions: ${funcoes}`,
     lacunasGlobais: 'Global linkage gaps',
-    semItens: 'No item has an unambiguous link in the window.',
+    semItens: 'No item has an unambiguous link.',
   },
 };

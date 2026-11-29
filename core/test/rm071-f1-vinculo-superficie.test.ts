@@ -212,14 +212,17 @@ const PROIBIDOS = ['nao-publicar-maquina', 'nao-publicar-diretorio', 'nao-public
 
 interface ProjetoDoFluxo { dir: string; casa: string }
 
-/** Um projeto com as paginas RM-071 e RM-072, uma thread de cada item e uma thread sem item, com fatos fixos na terça. */
+/**
+ * Um projeto com as paginas RM-071, RM-072 e RM-073, uma thread de cada um dos dois primeiros itens e uma thread sem
+ * item, com fatos fixos na terça; a RM-073 tem pagina e nenhuma thread ligada.
+ */
 function projetoDoFluxo(t: TestContext): ProjetoDoFluxo {
   const p = projetoTemporario('rm071-fluxo');
   const casa = dirTemporario('rm071-fluxo-casa');
   definirFusoDoDono(FUSO_DE_BRASILIA);
   t.after(() => { p.limpar(); fs.rmSync(casa, { recursive: true, force: true }); definirFusoDoDono(undefined); ativarLocale(undefined); });
   fs.mkdirSync(path.join(p.dir, 'docs', 'roadmap'), { recursive: true });
-  for (const pagina of ['RM-071-fluxo-simulado', 'RM-072-outro-simulado']) {
+  for (const pagina of ['RM-071-fluxo-simulado', 'RM-072-outro-simulado', 'RM-073-sem-thread-simulado']) {
     fs.writeFileSync(path.join(p.dir, 'docs', 'roadmap', `${pagina}.md`), `# ${pagina}\n`);
   }
   gravarThread(p.dir, 'ork-fluxo-campo', [
@@ -349,6 +352,34 @@ test('RM-071 F1: ork roadmap fluxo aceita um item e imprime texto e JSON do mesm
       assert.equal(texto.stdout.includes(proibido), false, proibido);
       assert.equal(json.stdout.includes(proibido), false, proibido);
     }
+  });
+});
+
+// S2 do CHECK do GO, recusada na forma do JSON: o item com página e sem thread ligada segue sem resultado do item, a
+// consulta pura recortada nele; o texto diz que nenhum item tem vínculo, sem sugerir um filtro de janela.
+test('RM-071 F1: ork roadmap fluxo de item sem thread ligada sai sem resultado do item e com itens vazio', (t) => {
+  const p = projetoDoFluxo(t);
+  comRelogioDoComando(t, () => {
+    const texto = cli(p, PT, 'roadmap', 'fluxo', 'RM-073');
+    assert.deepEqual([texto.status, texto.stderr], [0, '']);
+    assert.equal(texto.stdout, [
+      'Fluxo dos itens do roadmap',
+      'Janela: 23/11 00:00 até 25/11 12:00',
+      'Horários de Brasília.',
+      'Nenhum item com vínculo inequívoco.',
+      '',
+      'Lacunas globais de vínculo',
+      '• lacuna thread_sem_item; fonte thread:roadmap',
+      '',
+    ].join('\n'));
+    assert.ok(cli(p, EN, 'roadmap', 'fluxo', 'RM-073').stdout.includes('\nNo item has an unambiguous link.\n'));
+    const json = cli(p, PT, 'roadmap', 'fluxo', 'RM-073', '--json');
+    assert.equal(json.status, 0, json.stderr);
+    const consulta = JSON.parse(json.stdout) as ConsultaDoFluxo;
+    assert.deepEqual(consulta.itens, []);
+    assert.deepEqual(consulta.janela, { inicio: SEGUNDA, fim: QUARTA });
+    assert.deepEqual(consulta.lacunasGlobais.map((lacuna) => [lacuna.codigo, lacuna.thread]),
+      [['thread_sem_item', 'ork-fluxo-sem-item']]);
   });
 });
 

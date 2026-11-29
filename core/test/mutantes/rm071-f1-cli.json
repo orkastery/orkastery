@@ -181,6 +181,15 @@
       "para": "; fonte ${fonte}",
       "teste": "rm071-f1-vinculo-superficie",
       "nome": "^RM-071 F1: (o texto omite o ano|ork roadmap fluxo aceita)"
+    },
+    {
+      "id": "m-s2-sem-itens-na-janela",
+      "descricao": "volta a dizer que nenhum item tem vínculo na janela, como se o vínculo dependesse dela",
+      "modulo": "locale-roadmap",
+      "de": "semItens: 'Nenhum item com vínculo inequívoco.'",
+      "para": "semItens: 'Nenhum item com vínculo inequívoco na janela.'",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo de item sem thread"
     }
   ]
 }
