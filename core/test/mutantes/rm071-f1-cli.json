@@ -172,6 +172,15 @@
       "para": "if (true)",
       "teste": "rm071-f1-vinculo-superficie",
       "nome": "^RM-071 F1: ork roadmap fluxo recusa"
+    },
+    {
+      "id": "m-s3-lacuna-sem-motivo",
+      "descricao": "tira o motivo da linha de lacuna do texto pt-BR",
+      "modulo": "locale-roadmap",
+      "de": "${motivo ? `; motivo ${motivo}` : ''}; fonte ${fonte}",
+      "para": "; fonte ${fonte}",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: (o texto omite o ano|ork roadmap fluxo aceita)"
     }
   ]
 }

@@ -1006,14 +1006,15 @@ export function representarConsultaDoFluxoTexto(consulta: ConsultaDoFluxo): stri
       linhas.push(l.cobertura(motivo, coberturaDoMotivo.estado, coberturaDoMotivo.usados,
         coberturaDoMotivo.elegiveis));
     }
-    for (const lacuna of item.lacunas) linhas.push(l.lacuna(lacuna.codigo, lacuna.fonte));
+    // S3 do CHECK do GO: a linha da lacuna traz o motivo, quando há, como o JSON.
+    for (const lacuna of item.lacunas) linhas.push(l.lacuna(lacuna.codigo, lacuna.fonte, lacuna.motivo));
     linhas.push(l.threads(item.threads.join(', ')));
     for (const vinculo of item.vinculos) linhas.push(l.vinculo(vinculo.thread, vinculo.fonte));
     linhas.push(l.indisponiveis(Object.entries(item.funcoes).map(([funcao, estado]) => `${funcao}: ${estado}`).join(', ')));
   }
   if (consulta.lacunasGlobais.length) {
     linhas.push('', l.lacunasGlobais);
-    for (const lacuna of consulta.lacunasGlobais) linhas.push(l.lacuna(lacuna.codigo, lacuna.fonte));
+    for (const lacuna of consulta.lacunasGlobais) linhas.push(l.lacuna(lacuna.codigo, lacuna.fonte, lacuna.motivo));
   }
   return linhas.join('\n');
 }

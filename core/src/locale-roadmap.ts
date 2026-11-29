@@ -72,7 +72,8 @@ export const ROADMAP_PT_BR = {
       `• ${inicio} até ${fim} (${duracao}): ${principal}; concorrentes: ${concorrentes}`,
     cobertura: (motivo: string, estado: string, usados: number | null, elegiveis: number | null) =>
       `• cobertura ${motivo}: ${estado}; usados ${usados ?? 'indisponível'} de ${elegiveis ?? 'indisponível'}`,
-    lacuna: (codigo: string, fonte: string) => `• lacuna ${codigo}; fonte ${fonte}`,
+    lacuna: (codigo: string, fonte: string, motivo: string | null = null) =>
+      `• lacuna ${codigo}${motivo ? `; motivo ${motivo}` : ''}; fonte ${fonte}`,
     threads: (threads: string) => `Threads consideradas: ${threads || 'nenhuma'}`,
     vinculo: (thread: string, fonte: string) => `• vínculo ${thread}: ${fonte}`,
     indisponiveis: (funcoes: string) => `Funções indisponíveis: ${funcoes}`,
@@ -136,7 +137,7 @@ export const ROADMAP_EN: typeof ROADMAP_PT_BR = {
       `• ${inicio} to ${fim} (${duracao}): ${principal}; concurrent: ${concorrentes}`,
     cobertura: (motivo, estado, usados, elegiveis) =>
       `• ${motivo} coverage: ${estado}; used ${usados ?? 'unavailable'} of ${elegiveis ?? 'unavailable'}`,
-    lacuna: (codigo, fonte) => `• gap ${codigo}; source ${fonte}`,
+    lacuna: (codigo, fonte, motivo = null) => `• gap ${codigo}${motivo ? `; reason ${motivo}` : ''}; source ${fonte}`,
     threads: (threads) => `Threads considered: ${threads || 'none'}`,
     vinculo: (thread, fonte) => `• link ${thread}: ${fonte}`,
     indisponiveis: (funcoes) => `Unavailable functions: ${funcoes}`,
