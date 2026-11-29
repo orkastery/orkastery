@@ -35,6 +35,19 @@ function semNetworkEmpresa(texto: string): string {
   return partes.join('');
 }
 
+/**
+ * RM-071 F1 (D4): `roadmap fluxo` entrou na família `roadmap` da ajuda, e a fixture recebeu só este bloco, logo depois de
+ * `roadmap status`. O recorte confere que o bloco aparece uma vez, com estes bytes, na ajuda gerada e na fixture.
+ */
+const BLOCO_ROADMAP_FLUXO =
+  '  roadmap fluxo <RM-NNN> [--json]           Espera do item por motivo na semana corrente, no fuso do dono, com cobertura\n' +
+  '                                            e lacunas tipadas; F2 a F8 saem como indisponíveis (RM-071)\n';
+
+function comRoadmapFluxo(texto: string, origem: string): string {
+  assert.equal(texto.split(BLOCO_ROADMAP_FLUXO).length, 2, `${origem}: ajuda de roadmap fluxo existe uma vez, com os bytes esperados`);
+  return texto;
+}
+
 test('locale pt-BR F2a: doctor, onboarding, experiencia, thread, phase e ajuda iguais byte a byte a base', () => {
   const esperado = JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as Record<string, string>;
   const obtido = gerarCasos();
@@ -43,6 +56,10 @@ test('locale pt-BR F2a: doctor, onboarding, experiencia, thread, phase e ajuda i
     const ajuda = nome.startsWith('ajuda cli:');
     const semTelemetria = ajuda ? semAdicaoDaTelemetria(obtido[nome]) : obtido[nome];
     const semFamiliasNovas = ajuda ? semNetworkEmpresa(semTelemetria) : semTelemetria;
+    if (ajuda) {
+      comRoadmapFluxo(semFamiliasNovas, `${nome} gerada`);
+      comRoadmapFluxo(esperado[nome], `${nome} na fixture`);
+    }
     assert.equal(semFamiliasNovas, esperado[nome], nome);
   }
 });

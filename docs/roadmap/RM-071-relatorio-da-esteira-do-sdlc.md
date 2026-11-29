@@ -6,12 +6,12 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-11-23T11:02:31-03:00
+atualizado_em: 2026-11-29T03:31:23-03:00
 estado:
-  ciclo: Discovery
-  documentacao: Rascunho
-  codigo: Não iniciado
-  testes: Não iniciados
+  ciclo: Em desenvolvimento
+  documentacao: Em revisão
+  codigo: Branch criada
+  testes: Em execução
   deploy: Não implantado
   exposicao: Flag desligada
   habilitacao: Pendente
@@ -20,11 +20,13 @@ evidencias:
     commit: null
     pr: null
 sdlc:
-  thread: null
-  modo: null
+  thread: ork-rm071f1esper
+  modo: "#Auto"
+  fase: GO
+  status: aberta
 ---
 
-# RM-071 — Fluxo da fábrica por item
+# RM-071: Fluxo da fábrica por item
 
 > **Em uma frase:** o relatório semanal mostra espera, vazão útil, ritmo, fluidez, qualidade, gargalo, previsão e custo por item com fórmulas reproduzíveis, e exporta os mesmos fatos pela telemetria existente.
 
@@ -32,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Discovery | Não iniciado | Não iniciados | Não implantado | Flag desligada |
+| Em desenvolvimento | Branch criada | Em execução | Não implantado | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -92,14 +94,14 @@ F1 começa com uma lista fechada: `dono`, `cota`, `vaga pesada`, `CI` e `máquin
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** frente B do realinhamento. F1 e F2 avançam em paralelo com a frente A; F3 a F6 vêm em seguida; F7 e F8 fecham a frente D. Decisão do dono em 23/11/2026.
-- **Horizonte / alvo / previsão / confiança / marcos:** Discovery; marcos F1 a F8 na ordem de dependência acima. A própria F7 produzirá previsão quando houver amostra; esta página não antecipa data.
+- **Horizonte / alvo / previsão / confiança / marcos:** em desenvolvimento pela F1; marcos F1 a F8 na ordem de dependência acima. A própria F7 produzirá previsão quando houver amostra; esta página não antecipa data.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** [RM-076](RM-076-fila-pesada-com-prioridade.md) para vaga pesada; [RM-077](RM-077-revisao-independente-pelo-construtor-do-head.md) para revisão; [RM-089](RM-089-orkastery-network-coletiva-da-empresa.md) para soma coletiva; [RM-090](RM-090-telemetria-opentelemetry-para-sdlc-analytics.md) para exportação; [RM-095](RM-095-resultado-de-producao-vira-proposta.md) para deploy e incidente. Owner: Julio; revisão antes do PLAN.
 - **Premissas / riscos / mitigação:** merge pode ser revertido depois da janela; a série conserva o evento e reapresenta a entrega. Percentis com amostra pequena parecem precisos; o relatório mostra tamanho e cobertura da amostra. Gargalo pode mudar por item; F6 não generaliza sem janela e agrupamento. Identificador operacional pode expor dado privado; a superfície coletiva usa pseudônimo estável e mantém o mapa fora do relatório.
-- **Decisões, alternativas e ADRs (ID, decisor, data, link):** o dono substituiu o relatório anterior pelo fluxo em oito fatias e determinou relatório semanal e RM-090 como canais, sem backend novo, em 23/11/2026.
+- **Decisões, alternativas e ADRs (ID, decisor, data, link):** o dono substituiu o relatório anterior pelo fluxo em oito fatias e determinou relatório semanal e RM-090 como canais, sem backend novo, em 23/11/2026. O nome público da F1, `ork roadmap fluxo <RM-NNN> [--json]`, foi ratificado pelo dono em 29/11/2026 (D4 do PLAN da F1), contra as alternativas `ork roadmap espera` e `ork fluxo`.
 
 ## Estado com evidências
 
-O item está em Discovery. A reformulação documental não declara fatia implementada.
+A F1 é conduzida pela thread `ork-rm071f1esper`, no #Auto. A entrega só vale com merge e recibo; o estado de código, testes e deploy fica na tabela abaixo, gerada pelo `ork docs sincronizar`. As fatias F2 a F8 não começaram.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -107,23 +109,35 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Discovery | — | 2026-11-23 | Julio |
-| Documentação | Rascunho | — | 2026-11-23 | Julio |
-| Código | Não iniciado | — | 2026-11-23 | Julio |
-| Testes | Não iniciados | — | 2026-11-23 | Julio |
-| Deploy | Não implantado | — | 2026-11-23 | Julio |
-| Exposição | Flag desligada | — | 2026-11-23 | Julio |
-| Habilitação | Pendente | — | 2026-11-23 | Julio |
+| Ciclo do item | Em desenvolvimento | — | 2026-11-29 | Julio |
+| Documentação | Em revisão | — | 2026-11-29 | Julio |
+| Código | Branch criada | — | 2026-11-29 | Julio |
+| Testes | Em execução | — | 2026-11-29 | Julio |
+| Deploy | Não implantado | — | 2026-11-29 | Julio |
+| Exposição | Flag desligada | — | 2026-11-29 | Julio |
+| Habilitação | Pendente | — | 2026-11-29 | Julio |
 
 <!-- ork-docs:estado:fim -->
+
+### F1: espera por motivo
+
+- **Comando:** `ork roadmap fluxo <RM-NNN> [--json]` mostra a espera do item na semana corrente, de segunda-feira à meia-noite até a consulta, no fuso do dono. Texto e `--json` saem do mesmo resultado: total único, total por motivo, segmentos com o motivo primário e os concorrentes, cobertura por motivo, lacunas tipadas e as threads consideradas.
+- **Fonte de dono, parcial:** só o pedido HITL v2 com resposta aceita tem par completo. O bloqueio de dono gravado sem o pedido (`human.pending`, `runtime.workspace-untrusted` e `runtime.consent-pending`) vira a lacuna `dono_sem_par`.
+- **Cota e vaga pesada, confirmadas:** a cota abre no bloqueio de conta e fecha no primeiro despacho posterior da thread ou na retomada da fila do mesmo pedido, cortada no limite declarado, com lacuna no trecho sem prova. A vaga pesada usa a espera gravada em `filaPesada` do `verify_run`, antes da execução da rodada.
+- **CI e máquina fora, lacunas:** os eventos atuais não provam abertura e terminal correlacionados. Os dois motivos saem com cobertura `desconhecida`, nunca zero, até existir contrato histórico próprio.
+- **Vínculo:** o item vem do campo `roadmap` da thread ou da reserva durável no ledger dela. Thread sem item inequívoco e linha ilegível do ledger viram lacunas globais, fora das razões do item.
+- **Fila pesada:** sem `filaPesada` gravada, a espera vira lacuna, como na baseline. A persistência dos eventos da fila pesada fora do `verify_run`, como espera, recusa e reserva de vaga, fica com a [RM-076](RM-076-fila-pesada-com-prioridade.md).
+- **Indisponíveis:** F2 a F8 aparecem como `indisponível` no texto e no `--json`, nunca como zero.
+- **Telemetria:** `ork telemetria enviar` leva o resultado de cada item da última semana encerrada pelo canal da [RM-090](RM-090-telemetria-opentelemetry-para-sdlc-analytics.md), com pseudônimo estável, sem identificador de máquina, conta ou diretório e sem agregado gravado no ledger.
 
 ## Responsabilidades e histórico
 
 - **RACI (R / A / C / I):** R: futuras threads das fatias; A: Julio; C: produto, telemetria, CI, forja e rede coletiva; I: builders e times da empresa.
-- **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO do realinhamento reformulou somente a documentação aprovada; fórmulas públicas e contratos de implementação serão ratificados no PLAN correspondente.
-- **Próxima ação, responsável e prazo:** planejar F1 e F2; responsável: futuras threads da frente B; sem data declarada.
+- **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO do realinhamento reformulou a documentação aprovada. A thread `ork-rm071f1esper` conduz a F1 no #Auto, com GOAL, PLAN e decisões no ledger dela; o dono ratificou o nome público do comando (D4).
+- **Próxima ação, responsável e prazo:** fechar CHECK, SHIP e MASTER da F1 na thread `ork-rm071f1esper` e planejar a F2; responsável: frente B; sem data declarada.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-10-21 | Item criado como relatório da esteira do SDLC | Pedido do dono por visibilidade do consumo e dos ciclos da fábrica | Julio |
 | 2026-11-23 | Item reformulado como fluxo da fábrica por item, em oito fatias | Requisitos 003 e 004 e realinhamento aprovado | Julio aprovou o resultado; sessão GO estruturou as fórmulas |
+| 2026-11-29 | F1 em desenvolvimento, sem SHIP: `ork roadmap fluxo <RM-NNN> [--json]` registrado na ajuda e nas referências do CLI | D4 ratificada pelo dono; GO da thread `ork-rm071f1esper` | Dono ratificou o nome; a sessão GO decidiu o restante no #Auto |
