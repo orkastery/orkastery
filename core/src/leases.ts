@@ -387,7 +387,7 @@ function comFilaDeRetomada(caminho: string, retomar: (aindaCandidato: () => bool
 }
 
 /** O fd e a fila exclusiva ficam presos ao inode antigo ate concluir o novo wx. */
-function retomarArquivo(caminho: string, corpo: string, referencia:Date=new Date()): Retomada | 'indisponivel' {
+function retomarArquivo(caminho: string, corpo: string, relogio:()=>number=Date.now): Retomada | 'indisponivel' {
   let fd: number | undefined;
   try {
     fd = fs.openSync(caminho, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
@@ -403,8 +403,9 @@ function retomarArquivo(caminho: string, corpo: string, referencia:Date=new Date
     return comFilaDeRetomada(caminho, (aindaCandidato) => {
       let atual: Lease | null = null;
       try { atual = JSON.parse(fs.readFileSync(descritor, 'utf8')) as Lease; } catch { /* corrompido */ }
-      if ((atual && !expirado(atual,referencia)) ||
-          (!atual && referencia.getTime() - fs.fstatSync(descritor).mtimeMs < 5_000)) return 'ocupado';
+      const referencia = relogio();
+      if ((atual && !expirado(atual, new Date(referencia))) ||
+          (!atual && referencia - fs.fstatSync(descritor).mtimeMs < 5_000)) return 'ocupado';
       const agoraNoPath = fs.lstatSync(caminho);
       if (!agoraNoPath.isFile() || agoraNoPath.dev !== stat.dev || agoraNoPath.ino !== stat.ino) return 'ocupado';
       if (!aindaCandidato()) return 'fila-expirada';
@@ -414,7 +415,7 @@ function retomarArquivo(caminho: string, corpo: string, referencia:Date=new Date
       fs.unlinkSync(caminho);
       fs.writeFileSync(caminho, corpo, { encoding: 'utf8', flag: 'wx' });
       return 'retomado';
-    },()=>referencia.getTime());
+    }, relogio);
   } catch (e) {
     if (['ENOENT', 'EEXIST'].includes((e as NodeJS.ErrnoException).code ?? '')) return 'ocupado';
     if (['ELOOP', 'EACCES', 'EPERM', 'ENOSYS'].includes((e as NodeJS.ErrnoException).code ?? '')) return 'indisponivel';
@@ -541,7 +542,9 @@ export function adquirir(raiz: string, nome: string, opcoes: OpcoesDeLease): Res
   const caminho = caminhoLease(raiz, nome);
   fs.mkdirSync(path.dirname(caminho), { recursive: true });
   const ttl = opcoes.ttlMs ?? TTL_PADRAO_MS;
-  const referencia=opcoes.agora ?? new Date();
+  const instanteFixo = opcoes.agora?.getTime();
+  const relogio = instanteFixo === undefined ? Date.now : () => instanteFixo;
+  const referencia = new Date(relogio());
   const lease: Lease = {
     nome,
     thread: opcoes.thread,
@@ -570,10 +573,10 @@ export function adquirir(raiz: string, nome: string, opcoes: OpcoesDeLease): Res
     if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
     const atual = lerLease(raiz, nome);
     if (opcoes.retomarVencido === false || (atual && !expirado(atual,referencia)) ||
-        (!atual && escritaRecente(caminho,referencia.getTime()))) {
+        (!atual && escritaRecente(caminho, relogio()))) {
       return { ok: false, lease: null, ocupadoPor: atual, tomadoDeVencido: false };
     }
-    const retomada = retomarArquivo(caminho, corpo, referencia);
+    const retomada = retomarArquivo(caminho, corpo, relogio);
     if (retomada === 'retomado') return { ok: true, lease, ocupadoPor: null, tomadoDeVencido: true };
     if (retomada === 'fila-expirada') return { ok: false, lease: null, ocupadoPor: lerLease(raiz, nome),
       tomadoDeVencido: false, falhaRetomada: 'lease.resume-unavailable', filaRetomadaExpirada: true };
