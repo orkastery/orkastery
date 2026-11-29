@@ -1,7 +1,7 @@
 /**
  * RM-037 (fatia 3, defeito 4), com o MCP real: o `ork_git_commit` recusava com `mcp.git.lease.busy` o
- * arquivo cujo lease vencido era de uma thread ja fechada (a ork-companybrai3, em 29/09). Integracao
- * local, como o `mcp-git.test.ts`: o worker do commit e o sandbox do verify rodam de verdade.
+ * arquivo cujo lease vencido era de outra thread. Integracao local, como o `mcp-git.test.ts`: o worker
+ * do commit e o sandbox do verify rodam de verdade.
  */
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
@@ -73,16 +73,15 @@ test('defeito 4: o commit pelo MCP solta o lease vencido e a fila da thread fech
   } finally { p.limpar(); }
 }));
 
-test('defeito 4: lease vencido de thread aberta segue barrando o commit pelo MCP, preservado', () => comHomeIsolado(async () => {
+test('defeito 4: lease vencido de thread aberta nao barra o commit pelo MCP', () => comHomeIsolado(async () => {
   const p = projetoTemporario('rm037-f3-lease-mcp-aberta');
   try {
     const aberta = novaThread(p.carregado, { nome: 'thread aberta', modo: 'auto' }).thread.id;
-    const lease = adquirir(p.dir, `path:${ARQUIVO}`, { thread: aberta, motivo: 'GO em curso', ttlMs: -1 }).lease;
+    adquirir(p.dir, `path:${ARQUIVO}`, { thread: aberta, motivo: 'GO em curso', ttlMs: -1 });
     const { pedido } = threadViva(p);
     const r = await commitMcp(p.dir, pedido);
-    assert.equal(r.ok, false);
-    assert.match(String(r.erro), /mcp\.git\.lease\.busy/);
-    assert.deepEqual(lerLease(p.dir, `path:${ARQUIVO}`), lease);
+    assert.equal(r.ok, true, r.erro ?? '');
+    assert.equal(lerLease(p.dir, `path:${ARQUIVO}`), null);
   } finally { p.limpar(); }
 }));
 

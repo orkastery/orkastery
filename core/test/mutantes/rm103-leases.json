@@ -1,0 +1,60 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "descricao": "RM-103, GO-FIX do CHECK independente da ork-rm103leases: cada mutante desfaz uma correção ou apaga a observação que uma prova pedida pelo parecer exige. Cada claim Mutante roda um deles pelo core/scripts/mutante.cjs.",
+  "mutantes": [
+    {
+      "id": "B1-sem-prazo",
+      "descricao": "B1: a posse própria volta a valer como reentrada sem cobrir o prazo do lease temporário do commit",
+      "modulo": "mcp-git",
+      "de": "return Date.parse(lease.expiraEm) >= referencia.getTime() + TTL ? 'proprio' : 'proprio-curto';",
+      "para": "return 'proprio';",
+      "teste": "rm103-leases-commit",
+      "nome": "^corrida: posse própria que vence antes do prazo"
+    },
+    {
+      "id": "B1-fronteira",
+      "descricao": "B1: a posse que termina exatamente no prazo do commit deixa de cobrir a escrita",
+      "modulo": "mcp-git",
+      "de": "Date.parse(lease.expiraEm) >= referencia.getTime() + TTL",
+      "para": "Date.parse(lease.expiraEm) > referencia.getTime() + TTL",
+      "teste": "rm103-leases-commit",
+      "nome": "^corrida: posse própria que cobre o prazo"
+    },
+    {
+      "id": "A1-sem-colidente-unico",
+      "descricao": "A1 (M8 do parecer): a reentrada deixa de exigir colidente único e idêntico à posse canônica",
+      "modulo": "mcp-git",
+      "de": "const posseExata = anterior !== null && colidentes.length === 1 && mesmoLease(colidentes[0], anterior);",
+      "para": "const posseExata = anterior !== null;",
+      "teste": "rm103-leases-commit",
+      "nome": "^guarda:"
+    },
+    {
+      "id": "A2-adquirir-relogio-real",
+      "descricao": "A2 (M5 do parecer): adquirir ignora o instante injetado e julga a validade pelo relógio real",
+      "modulo": "leases",
+      "de": "const relogio = instanteFixo === undefined ? Date.now : () => instanteFixo;",
+      "para": "const relogio = Date.now;",
+      "teste": "rm103-leases-commit",
+      "nome": "^fonte temporal: adquirir julga"
+    },
+    {
+      "id": "A2-regiao-relogio-real",
+      "descricao": "A2 (M6 do parecer): adquirirRegiao ignora o instante injetado na colisão de glob",
+      "modulo": "leases",
+      "de": "const referencia = opcoes.agora ?? new Date();",
+      "para": "const referencia = new Date();",
+      "teste": "rm103-leases-commit",
+      "nome": "^fonte temporal: adquirirRegiao julga"
+    },
+    {
+      "id": "A5-corrompido-sempre-barra",
+      "descricao": "A5: o arquivo path corrompido volta a barrar o commit mesmo sem escrita recente",
+      "modulo": "leases",
+      "de": "(!atual && escritaRecente(caminho, relogio()))",
+      "para": "(!atual)",
+      "teste": "rm103-leases-commit",
+      "nome": "^corrompido:"
+    }
+  ]
+}

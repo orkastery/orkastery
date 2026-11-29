@@ -12,27 +12,24 @@ PLAN phase (F2): sliced tasks with `touch_paths` and a verify per task, decision
 
 1. Reads the real state of the thread before anything else:
 
-```bash
-ork thread status <thread>
-```
+   ```bash
+   ork thread status <thread>
+   ```
 
 2. Dispatches the phase:
 
-```bash
-ork phase run <thread> PLAN --prompt "<o que o plano precisa cobrir>"
-```
+   ```bash
+   ork phase run <thread> PLAN --prompt "<o que o plano precisa cobrir>"
+   ```
 
-3. Reserves the regions the plan declared it would touch, so that another thread does not write over them:
-
-```bash
-ork lease acquire "path:<glob>" --thread <thread> --motivo "PLAN reservou a regiao"
-```
+3. Records each task's `touch_paths` in the plan. PLAN does not acquire the internal `path:`
+   lease used by the commit. `ork_git_commit` takes that lease when it records the paths.
 
 4. Exports the typed handoff to the next phase, instead of relying on the session's memory:
 
-```bash
-ork handoff export <thread> --proxima-fase GO
-```
+   ```bash
+   ork handoff export <thread> --proxima-fase GO
+   ```
 
 5. If the mode pauses, presents the tradeoffs with options and a recommendation, and waits for the verdict.
 

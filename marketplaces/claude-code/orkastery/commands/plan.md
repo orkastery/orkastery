@@ -12,27 +12,24 @@ Fase PLAN (F2): tarefas fatiadas com `touch_paths` e verify por tarefa, decisoes
 
 1. Le o estado real da thread antes de qualquer coisa:
 
-```bash
-ork thread status <thread>
-```
+   ```bash
+   ork thread status <thread>
+   ```
 
 2. Despacha a fase:
 
-```bash
-ork phase run <thread> PLAN --prompt "<o que o plano precisa cobrir>"
-```
+   ```bash
+   ork phase run <thread> PLAN --prompt "<o que o plano precisa cobrir>"
+   ```
 
-3. Reserva as regioes que o plano declarou tocar, para que outra thread nao escreva por cima:
-
-```bash
-ork lease acquire "path:<glob>" --thread <thread> --motivo "PLAN reservou a regiao"
-```
+3. Registra no plano os `touch_paths` de cada tarefa. O PLAN nao adquire o lease `path:`
+   interno do commit. O `ork_git_commit` toma esse lease quando registra os caminhos.
 
 4. Exporta o handoff tipado para a fase seguinte, em vez de confiar na memoria da sessao:
 
-```bash
-ork handoff export <thread> --proxima-fase GO
-```
+   ```bash
+   ork handoff export <thread> --proxima-fase GO
+   ```
 
 5. Se o modo pausa, apresenta os tradeoffs com opcoes e uma recomendacao, e espera o veredito.
 
