@@ -3426,17 +3426,30 @@ function comandoRoadmap(args: Args): number {
  * do catalogo e saida 2 (no `--json`, a recusa tipada `roadmap.fluxo.uso`). O item passa pela mesma conferencia da
  * reserva (`roadmap.item`). A consulta le so o estado deste projeto; texto e JSON saem do mesmo objeto, com o resultado
  * do item pedido e as lacunas globais de vinculo, que nenhuma razao por item absorve.
+ *
+ * S1 do CHECK do GO: com a opcao `json` presente, ate com valor (em `--json RM-071` o parser le o item como valor dela),
+ * toda recusa sai em JSON no stderr, com o codigo e a mensagem sem ele, como `cli.option.repeated`: quem consome o
+ * `--json` recebe um formato so de recusa.
  */
 function comandoRoadmapFluxo(raiz: string, args: Args): number {
   const bruto = args.posicionais[2];
   const json = args.opcoes.json === true;
+  const recusaEmJson = args.opcoes.json !== undefined;
   if (bruto === undefined || args.posicionais.length !== 3 || Object.keys(args.opcoes).some((nome) => nome !== 'json') ||
       (args.opcoes.json !== undefined && !json)) {
     const uso = msg().cli.roadmapFluxoUso;
-    console.error(json ? JSON.stringify({ error: 'roadmap.fluxo.uso', message: uso }) : uso);
+    console.error(recusaEmJson ? JSON.stringify({ error: 'roadmap.fluxo.uso', message: uso }) : uso);
     return 2;
   }
-  const item = exigirItem(raiz, bruto);
+  let item: string;
+  try {
+    item = exigirItem(raiz, bruto);
+  } catch (e) {
+    const mensagem = mensagemDoErro(e);
+    if (!json || !mensagem.startsWith('roadmap.item: ')) throw e;
+    console.error(JSON.stringify({ error: 'roadmap.item', message: mensagem.slice('roadmap.item: '.length) }));
+    return 1;
+  }
   const consulta = consultarFluxoDosItens(raiz);
   const doItem = { ...consulta, itens: consulta.itens.filter((resultado) => resultado.item === item) };
   console.log(json ? representarConsultaDoFluxoJson(doItem) : representarConsultaDoFluxoTexto(doItem));

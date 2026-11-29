@@ -87,7 +87,7 @@
       "id": "m-t4-recusa-json-em-texto",
       "descricao": "devolve a recusa do --json em texto, sem o código roadmap.fluxo.uso",
       "modulo": "index",
-      "de": "console.error(json ? JSON.stringify({ error: 'roadmap.fluxo.uso', message: uso }) : uso);",
+      "de": "console.error(recusaEmJson ? JSON.stringify({ error: 'roadmap.fluxo.uso', message: uso }) : uso);",
       "para": "console.error(uso);",
       "teste": "rm071-f1-vinculo-superficie",
       "nome": "^RM-071 F1: ork roadmap fluxo recusa"
@@ -154,6 +154,24 @@
       "para": "",
       "teste": "rm071-f1-vinculo-superficie",
       "nome": "^RM-071 F1: (ork roadmap fluxo aceita|a rota roadmap fluxo)"
+    },
+    {
+      "id": "m-s1-uso-com-valor-em-texto",
+      "descricao": "devolve em texto a recusa de uso quando a opção json vem com valor",
+      "modulo": "index",
+      "de": "const recusaEmJson = args.opcoes.json !== undefined;",
+      "para": "const recusaEmJson = json;",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo recusa"
+    },
+    {
+      "id": "m-s1-item-em-texto",
+      "descricao": "devolve em texto a recusa roadmap.item mesmo com --json",
+      "modulo": "index",
+      "de": "if (!json || !mensagem.startsWith('roadmap.item: '))",
+      "para": "if (true)",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo recusa"
     }
   ]
 }

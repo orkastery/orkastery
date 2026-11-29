@@ -355,21 +355,30 @@ test('RM-071 F1: ork roadmap fluxo aceita um item e imprime texto e JSON do mesm
 test('RM-071 F1: ork roadmap fluxo recusa uso inválido com saída 2 e o uso do catálogo', (t) => {
   const p = projetoDoFluxo(t);
   comRelogioDoComando(t, () => {
-    for (const args of [[], ['RM-071', 'RM-072'], ['RM-071', '--desde', 'x'], ['RM-071', '--json=sim']]) {
+    for (const args of [[], ['RM-071', 'RM-072'], ['RM-071', '--desde', 'x']]) {
       const r = cli(p, PT, 'roadmap', 'fluxo', ...args);
       assert.deepEqual([r.status, r.stdout, r.stderr], [2, '', `${USO}\n`], args.join(' ') || 'sem item');
     }
-    const recusa = cli(p, PT, 'roadmap', 'fluxo', 'RM-071', 'RM-072', '--json');
-    assert.deepEqual([recusa.status, recusa.stdout], [2, '']);
-    assert.deepEqual(JSON.parse(recusa.stderr), { error: 'roadmap.fluxo.uso', message: USO });
+    // S1 do CHECK do GO: com a opção json presente, até com valor, a recusa sai em JSON no stderr. Em `--json RM-071`
+    // o parser lê o item como valor da opção.
+    for (const args of [['RM-071', 'RM-072', '--json'], ['RM-071', '--json=sim'], ['--json', 'RM-071']]) {
+      const recusa = cli(p, PT, 'roadmap', 'fluxo', ...args);
+      assert.deepEqual([recusa.status, recusa.stdout], [2, ''], args.join(' '));
+      assert.deepEqual(JSON.parse(recusa.stderr), { error: 'roadmap.fluxo.uso', message: USO }, args.join(' '));
+    }
     const ingles = cli(p, EN, 'roadmap', 'fluxo');
     assert.deepEqual([ingles.status, ingles.stdout, ingles.stderr], [2, '', 'usage: ork roadmap fluxo <RM-NNN> [--json]\n']);
-    const malformado = cli(p, PT, 'roadmap', 'fluxo', 'XX-1');
-    assert.deepEqual([malformado.status, malformado.stdout], [1, '']);
-    assert.equal(malformado.stderr, 'erro: roadmap.item: "XX-1" nao e um item do roadmap (esperado RM-NNN)\n');
-    const ausente = cli(p, PT, 'roadmap', 'fluxo', 'RM-999');
-    assert.deepEqual([ausente.status, ausente.stdout], [1, '']);
-    assert.equal(ausente.stderr, 'erro: roadmap.item: RM-999 nao existe em docs/roadmap\n');
+    const recusasDoItem = [
+      ['XX-1', '"XX-1" nao e um item do roadmap (esperado RM-NNN)'],
+      ['RM-999', 'RM-999 nao existe em docs/roadmap'],
+    ];
+    for (const [item, mensagem] of recusasDoItem) {
+      const texto = cli(p, PT, 'roadmap', 'fluxo', item);
+      assert.deepEqual([texto.status, texto.stdout, texto.stderr], [1, '', `erro: roadmap.item: ${mensagem}\n`], item);
+      const json = cli(p, PT, 'roadmap', 'fluxo', item, '--json');
+      assert.deepEqual([json.status, json.stdout], [1, ''], `${item} --json`);
+      assert.deepEqual(JSON.parse(json.stderr), { error: 'roadmap.item', message: mensagem }, `${item} --json`);
+    }
   });
 });
 
