@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.14",
-  "publicadoEm": "2026-11-29T19:06:17.293Z",
+  "publicadoEm": "2026-11-29T19:07:55.795Z",
   "threads": [
     {
       "id": "ork-rm037fusoaut",
@@ -14,18 +14,18 @@
       "status": "aberta",
       "roadmap": "RM-037",
       "branch": "ork/ork-rm037fusoaut-full",
-      "atualizadaEm": "2026-11-29T19:06:02.252Z",
+      "atualizadaEm": "2026-11-29T19:07:55.618Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": null,
-      "modelo": null,
-      "esforco": null,
+      "runtime": "claude-bg",
+      "modelo": "opus",
+      "esforco": "max",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-11-29T19:06:04.759Z",
-        "motivo": "nenhuma sessão despachada na fase GOAL"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
@@ -80,18 +80,18 @@
       "status": "aberta",
       "roadmap": "RM-101",
       "branch": "ork/ork-rm101pendaut-full",
-      "atualizadaEm": "2026-11-29T19:05:52.368Z",
+      "atualizadaEm": "2026-11-29T19:07:54.870Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": null,
-      "modelo": null,
-      "esforco": null,
+      "runtime": "claude-bg",
+      "modelo": "opus",
+      "esforco": "max",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-11-29T19:05:54.429Z",
-        "motivo": "nenhuma sessão despachada na fase GOAL"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
