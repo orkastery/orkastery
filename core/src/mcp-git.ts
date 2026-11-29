@@ -1,6 +1,7 @@
 /** Commit estreito no núcleo instalado. Repositórios com hooks/helpers que as operações
  * executariam ficam explicitamente indisponíveis; nenhum hook ou configuração é desativado. */
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
@@ -36,6 +37,10 @@ export interface ResultadoCommitMcp {
   estadoAuditado: boolean;
   /** Identifica derivacao conferida; nao afirma que o artefato verificou a si mesmo. */
   artefatosDerivados?: ArtefatoDerivadoCommitMcp[];
+}
+/** Canal interno das provas; não faz parte do pedido nem do schema da ferramenta MCP. */
+export interface GanchosDeTesteCommitMcp {
+  depoisDoAdd: () => void | Promise<void>;
 }
 const GIT = '/usr/bin/git', LIMITE = 262144, TTL = 120000;
 const LIMITE_BUNDLE = 16 * 1024 * 1024;
@@ -174,6 +179,17 @@ function git(wt: string, args: string[], input?: string): string {
   // O subcomando e sempre o primeiro argumento interno, nunca entrada do cliente.
   if(r.status!==0 || r.signal || r.error) falha(`command.failed: git ${args[0]} ${comoOGitSaiu(r)}`);
   return r.stdout;
+}
+
+/** O worker só recebe este canal criado pelo processo pai; o cliente MCP nunca escolhe caminho nem sinal. */
+function esperarTesteDepoisDoAdd(diretorio?: string): void {
+  if (!diretorio) return;
+  const real = fs.realpathSync(diretorio), tmp = fs.realpathSync(os.tmpdir());
+  if (path.dirname(real) !== tmp || !path.basename(real).startsWith('ork-mcp-git-teste-') || !fs.statSync(real).isDirectory())
+    falha('worker.invalid');
+  fs.writeFileSync(path.join(real, 'adicionado'), '', { flag: 'wx', mode: 0o600 });
+  const pausa = new Int32Array(new SharedArrayBuffer(4));
+  while (!fs.existsSync(path.join(real, 'liberar'))) Atomics.wait(pausa, 0, 0, 10);
 }
 /** Lista positiva de configuração passiva. Não é blacklist de shell. */
 function configPassiva(chave: string, valor: string, credenciaisInertes = false, redeInerte = false): boolean {
@@ -381,7 +397,7 @@ export function estadoGitMcp(raiz:string,threadId:string) {
 }
 
 /** Somente o worker dedicado chama este corpo; não altera env do servidor. */
-function executar(raiz: string,p: PedidoCommitMcp,dispatchId?: string): ResultadoCommitMcp {
+function executar(raiz: string,p: PedidoCommitMcp,dispatchId?: string,testeDepoisDoAdd?:string): ResultadoCommitMcp {
   const proprias: Lease[]=[]; let commit: string|null=null, estadoAuditado=false;
   let artefatosDerivados:ArtefatoDerivadoCommitMcp[]=[];
   try {
@@ -458,6 +474,7 @@ function executar(raiz: string,p: PedidoCommitMcp,dispatchId?: string): Resultad
         if(antigos.length) {indiceTocado=true;git(wt,['add','-u','--',...antigos]);}
         const staged=git(wt,['diff','--cached','--name-only','-z']).split('\0').filter(Boolean).sort();
         if(!staged.length || staged.some(f=>!p.paths.includes(f))) falha('index.selection');
+        esperarTesteDepoisDoAdd(testeDepoisDoAdd);
         conferir();
         conferirDerivadosNoIndice(wt,artefatosDerivados);
         git(wt,['commit','-m',p.mensagem]);
@@ -493,21 +510,34 @@ function executar(raiz: string,p: PedidoCommitMcp,dispatchId?: string): Resultad
   }
 }
 /** Entrada do servidor: argumentos nunca escolhem executável/env/cwd/opções Git. */
-export async function commitMcp(raiz: string,pedido: PedidoCommitMcp,signal?: AbortSignal,dispatchId?: string): Promise<ResultadoCommitMcp> {
+export async function commitMcp(raiz: string,pedido: PedidoCommitMcp,signal?: AbortSignal,dispatchId?: string,
+  ganchosDeTeste?:GanchosDeTesteCommitMcp): Promise<ResultadoCommitMcp> {
   validar(pedido);
   if(signal?.aborted) return {ok:false,commit:null,erro:'mcp.git.cancelled',estadoAuditado:false};
   return new Promise(resolve=>{
+    const canalDeTeste=ganchosDeTeste
+      ? fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'ork-mcp-git-teste-'))) : undefined;
     const child=spawn(process.execPath,[__filename,'--worker'],{env:ambiente(),detached:true,stdio:['pipe','pipe','pipe']});
-    let stdout='',erro=false,fechou=false,inicio:string|undefined;
+    let stdout='',erro=false,fechou=false,inicio:string|undefined,ganchoExecutando=false;
     const identidade=()=>{try {const st=fs.readFileSync(`/proc/${child.pid}/stat`,'utf8');return st.slice(st.lastIndexOf(')')+2).split(' ')[19];}catch{return undefined;}};
     const terminar=()=>{erro=true;if(!fechou && inicio && identidade()===inicio) {try{process.kill(-child.pid!,'SIGKILL');}catch{}}};
-    child.once('spawn',()=>{inicio=identidade();if(!inicio){erro=true;child.stdin.end();return;}child.stdin.end(JSON.stringify({raiz,pedido,dispatchId}));});
+    const rodarGancho=()=>{
+      if(!canalDeTeste || ganchoExecutando || !fs.existsSync(path.join(canalDeTeste,'adicionado')))return;
+      ganchoExecutando=true;
+      Promise.resolve().then(()=>ganchosDeTeste!.depoisDoAdd()).then(()=>{
+        fs.writeFileSync(path.join(canalDeTeste,'liberar'),'',{flag:'wx',mode:0o600});
+      }).catch(()=>terminar());
+    };
+    const watcher=canalDeTeste ? fs.watch(canalDeTeste,()=>rodarGancho()) : undefined;
+    child.once('spawn',()=>{inicio=identidade();if(!inicio){erro=true;child.stdin.end();return;}
+      child.stdin.end(JSON.stringify({raiz,pedido,dispatchId,testeDepoisDoAdd:canalDeTeste}));rodarGancho();});
     child.stdin.on('error',()=>{erro=true;});
     child.on('error',()=>{erro=true;});
     child.stdout.on('data',(b:Buffer)=>{if(Buffer.byteLength(stdout)+b.length>LIMITE) terminar();else stdout+=b.toString();});
     child.stderr.on('data',()=>{erro=true;});
     signal?.addEventListener('abort',terminar,{once:true});const timer=setTimeout(terminar,45000);
     child.on('close',(code,signalExit)=>{fechou=true;if(code!==0 || signalExit)erro=true;clearTimeout(timer);signal?.removeEventListener('abort',terminar);
+      watcher?.close();if(canalDeTeste)fs.rmSync(canalDeTeste,{recursive:true,force:true});
       if(!erro)try {const r=JSON.parse(stdout) as ResultadoCommitMcp;if(typeof r.ok==='boolean' && (r.commit===null || /^[a-f0-9]{40}$/.test(r.commit)))return resolve(r);}catch{}
       resolve({ok:false,commit:null,erro:'mcp.git.worker.incomplete: conferir HEAD, indice e leases antes de repetir',estadoAuditado:false});
     });
@@ -515,7 +545,8 @@ export async function commitMcp(raiz: string,pedido: PedidoCommitMcp,signal?: Ab
 }
 if(require.main===module && process.argv[2]==='--worker') {
   try {const raw=fs.readFileSync(0,'utf8');if(Buffer.byteLength(raw)>LIMITE)falha('request.invalid');
-    const p=JSON.parse(raw) as {raiz:string;pedido:PedidoCommitMcp;dispatchId?:string};process.stdout.write(JSON.stringify(executar(p.raiz,p.pedido,p.dispatchId)));}
+    const p=JSON.parse(raw) as {raiz:string;pedido:PedidoCommitMcp;dispatchId?:string;testeDepoisDoAdd?:string};
+    process.stdout.write(JSON.stringify(executar(p.raiz,p.pedido,p.dispatchId,p.testeDepoisDoAdd)));}
   catch {process.stdout.write(JSON.stringify({ok:false,commit:null,erro:'mcp.git.worker.invalid',estadoAuditado:false}));}
 }
 

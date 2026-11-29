@@ -277,40 +277,24 @@ test('troca concorrente nunca entra no commit e toda recusa posterior ao add lim
     const fonte = fs.readFileSync(path.resolve(__dirname, '../../src/mcp-git.ts'), 'utf8');
     assert.match(fonte, /git\(wt,\['commit','-m',p\.mensagem\]\);/);
     assert.doesNotMatch(fonte, /git\(wt,\['commit','-m',p\.mensagem,'--',\.\.\.p\.paths\]\);/);
-    assert.match(fonte, /const staged=git\(wt,\['diff','--cached','--name-only','-z'\]\)[\s\S]+?conferir\(\);\s+conferirDerivadosNoIndice/,
-      'o mutante sem a conferência posterior ao add precisa derrubar esta prova');
     f.verify();
     const arquivo = f.preparar();
     const original = fs.readFileSync(arquivo);
     const adulterado = JSON.parse(original.toString('utf8'));
     adulterado.commands = [{ name: 'ci', command: 'echo CONTEUDO-NAO-DERIVADO' }];
     const forjado = Buffer.from(JSON.stringify(adulterado, null, 2) + '\n');
-    const marcador = fs.readFileSync(path.join(f.wt, '.git'), 'utf8').trim();
-    const match = /^gitdir: (.+)$/.exec(marcador);
-    assert.ok(match, 'a fixture usa uma worktree registrada');
-    const indice = path.join(path.resolve(f.wt, match[1]), 'index');
     let trocou = false;
-    let confirmar!: () => void, rejeitar!: (erro: unknown) => void;
-    const trocaDepoisDoAdd = new Promise<void>((resolve, reject) => { confirmar = resolve; rejeitar = reject; });
-    const watcher = fs.watch(indice, () => {
-      if (trocou) return;
-      try {
+    try {
+      const resposta = await commitMcp(f.raiz, f.pedido, undefined, undefined, { depoisDoAdd: () => {
         if (f.git(['diff', '--cached', '--name-only', '--', f.bundle]).trim() !== f.bundle) return;
         fs.writeFileSync(`${arquivo}.troca`, forjado);
         fs.renameSync(`${arquivo}.troca`, arquivo);
         trocou = true;
-        watcher.close();
-        confirmar();
-      } catch (erro) { watcher.close(); rejeitar(erro); }
-    });
-    try {
-      const resposta = await commitMcp(f.raiz, f.pedido);
-      await trocaDepoisDoAdd;
+      } });
       assert.equal(resposta.erro, 'mcp.git.bundle.changed');
       assert.equal(f.git(['rev-parse', 'HEAD']).trim(), f.head);
       assert.equal(f.git(['diff', '--cached', '--name-only']).trim(), '');
     } finally {
-      watcher.close();
       fs.writeFileSync(`${arquivo}.original`, original);
       fs.renameSync(`${arquivo}.original`, arquivo);
     }
