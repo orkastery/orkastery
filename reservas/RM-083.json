@@ -3,9 +3,9 @@
   "item": "RM-083",
   "por": "Julio Pessoa",
   "maquina": "vps",
-  "thread": null,
+  "thread": "ork-rm083estado",
   "nota": null,
   "desdeEm": "2026-11-29T06:16:04.104Z",
-  "atualizadaEm": "2026-11-29T06:16:04.104Z",
+  "atualizadaEm": "2026-11-29T06:16:12.276Z",
   "operationId": "op-d8ae79cc-c1a4-4cea-8ae2-941b141d6d5b"
 }
