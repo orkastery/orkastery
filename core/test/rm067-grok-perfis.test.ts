@@ -62,16 +62,73 @@ function despachar(c: ReturnType<typeof cenario>, fase: Fase, opcoes: { perfil?:
 const resultadoDa = (c: ReturnType<typeof cenario>, sid: string) =>
   c.eventos().find((e) => e.tipo === 'phase_result' && e.sessionId === sid);
 
-/** Todo arquivo comum abaixo de `raiz`, sem seguir link. */
-function arquivos(raiz: string): string[] {
+type ListarDiretorio = (diretorio: string) => fs.Dirent[];
+
+/** Todo arquivo comum abaixo de `raiz`, sem seguir link; diretório removido durante a descida conta como ausente. */
+function arquivos(raiz: string, listar: ListarDiretorio =
+  (diretorio) => fs.readdirSync(diretorio, { withFileTypes: true })): string[] {
   const achados: string[] = [];
-  for (const e of fs.readdirSync(raiz, { withFileTypes: true })) {
+  let entradas: fs.Dirent[];
+  try { entradas = listar(raiz); }
+  catch (erro) {
+    if ((erro as NodeJS.ErrnoException).code === 'ENOENT') return achados;
+    throw erro;
+  }
+  for (const e of entradas) {
     const caminho = path.join(raiz, e.name);
-    if (e.isDirectory()) achados.push(...arquivos(caminho));
+    if (e.isDirectory()) achados.push(...arquivos(caminho, listar));
     else if (e.isFile()) achados.push(caminho);
   }
   return achados;
 }
+
+/** A trava HITL pode sair depois da listagem; outro erro de leitura continua sendo falha da prova. */
+function arquivoContem(arquivo: string, marca: string): boolean {
+  try { return fs.readFileSync(arquivo).includes(marca); }
+  catch (erro) {
+    if ((erro as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw erro;
+  }
+}
+
+test('GP2 corrida: trava HITL que some entre listagem e leitura conta como ausente', () => {
+  const raiz = dirTemporario('grok-perfis-lock-sumiu');
+  try {
+    const lock = path.join(raiz, 'threads', 'ork-rodizio', 'ledger.jsonl.hitl-lock');
+    fs.mkdirSync(lock, { recursive: true });
+    const pid = path.join(lock, 'pid');
+    fs.writeFileSync(pid, String(process.pid));
+    const listados = arquivos(raiz);
+    fs.unlinkSync(pid);
+    fs.rmdirSync(lock);
+    assert.deepEqual(listados.filter((arquivo) => arquivoContem(arquivo, MARCA)), []);
+    assert.throws(() => listados.filter((arquivo) => fs.readFileSync(arquivo).includes(MARCA)),
+      (erro: NodeJS.ErrnoException) => erro.code === 'ENOENT', 'o mutante sem tratar a ausência reproduz a queda do CI');
+  } finally { fs.rmSync(raiz, { recursive: true, force: true }); }
+});
+
+test('GP2 corrida: trava HITL que some entre a listagem do pai e a descida conta como diretório vazio', () => {
+  const raiz = dirTemporario('grok-perfis-diretorio-sumiu');
+  try {
+    const thread = path.join(raiz, 'threads', 'ork-rodizio');
+    const lock = path.join(thread, 'ledger.jsonl.hitl-lock');
+    fs.mkdirSync(lock, { recursive: true });
+    fs.writeFileSync(path.join(thread, 'ledger.jsonl'), '{}\n');
+    fs.writeFileSync(path.join(lock, 'pid'), String(process.pid));
+    let removeu = false;
+    const listar: ListarDiretorio = (diretorio) => {
+      const entradas = fs.readdirSync(diretorio, { withFileTypes: true });
+      if (diretorio === thread) {
+        fs.unlinkSync(path.join(lock, 'pid'));
+        fs.rmdirSync(lock);
+        removeu = true;
+      }
+      return entradas;
+    };
+    assert.deepEqual(arquivos(raiz, listar), [path.join(thread, 'ledger.jsonl')]);
+    assert.equal(removeu, true, 'a prova remove a trava depois de listar o diretório pai');
+  } finally { fs.rmSync(raiz, { recursive: true, force: true }); }
+});
 
 test('GP1: o store aceita o perfil grok com grokHome, e o inventario de sessoes consulta a conta dele (F4)', () => {
   const c = cenario('store');
@@ -147,7 +204,7 @@ test('GP2: com dois perfis simulados, esgotar o primeiro move a thread para o se
     const depois = fs.statSync(path.join(casaA, 'auth.json'));
     assert.equal(depois.mtimeMs, authA.mtimeMs);
     assert.equal(fs.readFileSync(path.join(casaA, 'auth.json'), 'utf8'), JSON.stringify({ token: MARCA }));
-    const comMarca = arquivos(c.p.dir).filter((f) => fs.readFileSync(f).includes(MARCA));
+    const comMarca = arquivos(c.p.dir).filter((f) => arquivoContem(f, MARCA));
     assert.deepEqual(comMarca, [], 'a credencial nao sai da casa do perfil');
     assert.equal(c.stub.xaiVisto(), false, 'D1 b: o filho autentica pela assinatura do perfil, nunca pela chave');
   } finally {
