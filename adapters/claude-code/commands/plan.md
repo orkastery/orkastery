@@ -22,11 +22,8 @@ ork thread status <thread>
 ork phase run <thread> PLAN --prompt "<o que o plano precisa cobrir>"
 ```
 
-3. Reserva as regioes que o plano declarou tocar, para que outra thread nao escreva por cima:
-
-```bash
-ork lease acquire "path:<glob>" --thread <thread> --motivo "PLAN reservou a regiao"
-```
+3. Registra no plano os `touch_paths` de cada tarefa. O PLAN nao adquire o lease `path:`
+   interno do commit. O `ork_git_commit` toma esse lease quando registra os caminhos.
 
 4. Exporta o handoff tipado para a fase seguinte, em vez de confiar na memoria da sessao:
 
