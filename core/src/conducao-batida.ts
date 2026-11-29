@@ -41,7 +41,7 @@ import { ExecutorDoGh, ghPadrao, githubDoRemoto, pendenciaDoDono } from './parad
 import { rodarFase } from './phase';
 import { executarRetry, planejarRetry } from './retry';
 import { dirThread, lerThread, listarIds, pedidoDaThread } from './thread';
-import { CanalDeConducao, EventoLedger, Fase, Thread } from './types';
+import { CanalDeConducao, Fase, Thread } from './types';
 import { exec } from './util';
 import { AcaoPendente, agirNaVarredura, buscarBase, lerSessoes, MOTIVOS_DO_BLOQUEIO, MotivoDoBloqueio, OpcoesDaDeteccao,
   trabalhoNaWorktree, VarreduraQueAge } from './varredura-acoes';
@@ -49,6 +49,9 @@ import { branchDaWorktree } from './worktree';
 import { reconciliarSessaoSemWatcher } from './session-watcher';
 import { arcoDoPasso, ArcosDaRaiz, lerArcosDaRaiz, MOTIVO_DA_GUARDA, MOTIVO_DO_ARCO_ILEGIVEL } from './noctum-guarda';
 import { ehMergeInapto } from './bloqueios-resumo-pr';
+import { avaliarOfertaDeMerge, CheckObrigatorioParaOferta } from './oferta-de-merge';
+
+export { avaliarOfertaDeMerge, avaliarPr } from './oferta-de-merge';
 
 export const CONTRATO_DA_BATIDA = 'ork.conducao-batida/v1' as const;
 export const ARQUIVO_DA_BATIDA = 'conducao-batida.json';
@@ -116,7 +119,7 @@ export interface PrAberto {
 }
 
 /** Um check obrigatorio do PR (`gh pr checks --required`): `bucket` e pass, fail, pending, skipping ou cancel. */
-export interface CheckObrigatorio { nome: string; bucket: string }
+export type CheckObrigatorio = CheckObrigatorioParaOferta;
 
 export interface OpcoesDaBatida extends OpcoesDaDeteccao {
   autorizacao?: LeituraDaAutorizacao;
@@ -196,62 +199,6 @@ export function comandoDoMerge(forja: { host: string; repositorio: string }, thr
   // O titulo do PR vem do agente que o abriu: entre aspas simples, `$(...)` e crase colados no terminal nao rodam.
   return `gh pr merge ${pr.numero} --repo ${forja.host}/${forja.repositorio} --merge --match-head-commit ${pr.head} ` +
     `--subject ${citarNoShell(assuntoDoMerge(thread, pr))}`;
-}
-
-/**
- * O estado do merge, puro: o que o PR precisa antes de entrar. `pronto` so com os checks obrigatorios todos verdes (ou
- * pulados) e o PR limpo; `atualizar` quando a branch ficou para tras ou conflita (o merge da base resolve, ou diz o
- * conflito em codigo); o resto e espera da batida ou bloqueio do dono.
- */
-export function avaliarPr(pr: PrAberto, checks: readonly CheckObrigatorio[]):
-  { estado: 'pronto' } | { estado: 'atualizar' } | { estado: 'espera'; motivo: MotivoDaEspera; detalhe: string } |
-  { estado: 'dono'; motivo: MotivoDoBloqueio; detalhe: string } {
-  if (pr.rascunho || pr.estado === 'DRAFT') return { estado: 'dono', motivo: 'pr-rascunho', detalhe: `o PR #${pr.numero} está em rascunho` };
-  if (pr.mergeable === 'CONFLICTING' || pr.estado === 'DIRTY' || pr.estado === 'BEHIND') return { estado: 'atualizar' };
-  const vermelhos = checks.filter((c) => c.bucket === 'fail' || c.bucket === 'cancel');
-  if (vermelhos.length) {
-    return { estado: 'dono', motivo: 'checks-vermelhos', detalhe: `check obrigatório vermelho: ${vermelhos.map((c) => c.nome).join(', ').slice(0, 200)}` };
-  }
-  const pendentes = checks.filter((c) => c.bucket === 'pending' || !['pass', 'skipping'].includes(c.bucket));
-  if (pendentes.length) {
-    return { estado: 'espera', motivo: 'checks-pendentes', detalhe: `${pendentes.length} de ${checks.length} check(s) obrigatório(s) pendente(s)` };
-  }
-  if (!checks.length) {
-    return { estado: 'dono', motivo: 'sem-checks-obrigatorios', detalhe: 'a base não exige check nenhum: o merge sem check obrigatório verde fica com o dono' };
-  }
-  if (pr.estado === 'CLEAN' || pr.estado === 'HAS_HOOKS') return { estado: 'pronto' };
-  if (pr.estado === 'BLOCKED') return { estado: 'dono', motivo: 'pr-bloqueado', detalhe: 'o GitHub bloqueia o merge com os checks obrigatórios verdes' };
-  if (pr.estado === 'UNSTABLE') return { estado: 'dono', motivo: 'pr-instavel', detalhe: 'há check não obrigatório vermelho' };
-  return { estado: 'espera', motivo: 'estado-desconhecido', detalhe: `o GitHub ainda não calculou o estado do merge (${pr.estado})` };
-}
-
-/**
- * O CHECK que libera a oferta de merge é o resultado oficial do observador, com PASSOU e o verify ligado ao mesmo HEAD.
- * A elegibilidade geral do revisor continua na RM-077; esta leitura só impede que um recibo de outro candidato seja usado.
- */
-export function avaliarOfertaDeMerge(pr: PrAberto, checks: readonly CheckObrigatorio[], eventos: readonly EventoLedger[]):
-  ReturnType<typeof avaliarPr> {
-  const estado = avaliarPr(pr, checks);
-  if (estado.estado !== 'pronto') return estado;
-  const resultado = eventos.filter((e) => e.tipo === 'phase_result' && e.fase === 'CHECK' && e.origem === 'sessions.watch' &&
-    typeof e.sensorResultId === 'string' && !!e.sensorResultId).at(-1);
-  if (!resultado) {
-    return { estado: 'dono', motivo: 'check-pendente', detalhe: `o CHECK oficial ainda não aprovou o HEAD ${pr.head.slice(0, 8)}` };
-  }
-  const prova = (resultado.provaOrk ?? {}) as { ok?: unknown; veredito?: unknown; verify?: { commit?: unknown } | null };
-  const veredito = typeof prova.veredito === 'string' ? prova.veredito : null;
-  if (resultado.classificacao !== 'fase_concluida' || resultado.ok !== true || prova.ok !== true || veredito !== 'PASSOU') {
-    return { estado: 'dono', motivo: 'check-pendente', detalhe: veredito
-      ? `o CHECK concluiu ${veredito} para o PR #${pr.numero}`
-      : `o CHECK oficial não aprovou o PR #${pr.numero}` };
-  }
-  const revisado = typeof prova.verify?.commit === 'string' ? prova.verify.commit : null;
-  if (revisado !== pr.head) {
-    return { estado: 'dono', motivo: 'check-pendente', detalhe: revisado
-      ? `o CHECK aprovou outro HEAD (${revisado.slice(0, 8)}); o PR #${pr.numero} está em ${pr.head.slice(0, 8)}`
-      : `o CHECK aprovado não registra o HEAD revisado do PR #${pr.numero}` };
-  }
-  return estado;
 }
 
 // ---------------------------------------------------------------------------
@@ -377,9 +324,12 @@ function mesclarProntos(ctx: ContextoDaBatida, threads: Thread[], opcoes: Opcoes
     if (arco) { anotar(ctx, item('espera', arco.motivo, arco.detalhe)); continue; }
     const checks = lerChecksObrigatorios(executor, forja, pr.numero);
     if (!checks.ok) { anotar(ctx, item('espera', 'estado-desconhecido', checks.erro)); continue; }
-    const avaliacao = avaliarOfertaDeMerge(pr, checks.checks, eventos);
+    const avaliacao = avaliarOfertaDeMerge(pr, checks.checks, eventos, { raiz, thread: t.id, remoto });
     if (avaliacao.estado === 'espera') { anotar(ctx, item('espera', avaliacao.motivo, avaliacao.detalhe)); continue; }
-    if (avaliacao.estado === 'dono') { anotar(ctx, item('dono', avaliacao.motivo, avaliacao.detalhe)); continue; }
+    if (avaliacao.estado === 'dono') {
+      anotar(ctx, item(ehMergeInapto(avaliacao.motivo) ? 'espera' : 'dono', avaliacao.motivo, avaliacao.detalhe));
+      continue;
+    }
     // Pronto ou para atualizar: primeiro o estado (quem trabalha na thread, o que espera o dono, a branch local e o
     // CHECK), e so depois a autorizacao: o dono so recebe "pronto" do PR que esta pronto de verdade.
     const atualizar = avaliacao.estado === 'atualizar';

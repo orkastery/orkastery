@@ -5,14 +5,14 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { ParadoNoCondutor } from './parado-no-condutor';
+import { raizDoEstado } from './estado-thread';
 
 const ARQUIVO = 'conducao-batida.json';
 const CONTRATO = 'ork.conducao-batida/v1';
 const VALIDADE_MS = 45 * 60 * 1000;
 
 export const MOTIVOS_DE_MERGE_INAPTO = ['pr-rascunho', 'checks-vermelhos', 'checks-pendentes', 'check-pendente',
-  'sem-checks-obrigatorios', 'pr-bloqueado', 'pr-instavel', 'estado-desconhecido', 'merge-sem-prova',
-  'branch-nao-publicada'] as const;
+  'sem-checks-obrigatorios', 'estado-desconhecido', 'merge-sem-prova'] as const;
 
 export function ehMergeInapto(motivo: unknown): boolean {
   return typeof motivo === 'string' && (MOTIVOS_DE_MERGE_INAPTO as readonly string[]).includes(motivo);
@@ -21,7 +21,7 @@ export function ehMergeInapto(motivo: unknown): boolean {
 /** Bloqueios válidos da última batida, já no formato da seção do condutor. */
 export function bloqueiosDeMergeDaUltimaBatida(raiz: string, quando: string): ParadoNoCondutor[] {
   let bruto: unknown;
-  try { bruto = JSON.parse(fs.readFileSync(path.join(raiz, '.orkastery', 'monitor', ARQUIVO), 'utf8')); }
+  try { bruto = JSON.parse(fs.readFileSync(path.join(raizDoEstado(raiz), '.orkastery', 'monitor', ARQUIVO), 'utf8')); }
   catch { return []; }
   if (!bruto || typeof bruto !== 'object') return [];
   const retrato = bruto as Record<string, unknown>;

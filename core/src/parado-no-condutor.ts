@@ -53,6 +53,7 @@ import { exec } from './util';
 import { branchDaWorktree } from './worktree';
 import { branchRegistradaDaEntrega, mergesDasEntregasNaBase } from './merge-da-entrega';
 import { bloqueiosDeMergeDaUltimaBatida } from './bloqueios-resumo-pr';
+import { avaliarOfertaDeMerge } from './oferta-de-merge';
 
 export const CONTRATO_PRS = 'ork.prs-abertos/v1' as const;
 /** D4: duas batidas do pulse. Abaixo disto o condutor pode estar agindo. */
@@ -1063,9 +1064,18 @@ export function entregasDoProjeto(carregado: ManifestoCarregado, opcoes: OpcoesD
         passo = `corrigir o check ${s.vermelho} vermelho do PR #${aberto.numero} e despachar a correção`;
         evidencia.push(`gh pr list: PR #${aberto.numero} com o check ${s.vermelho} vermelho`);
       } else if (aberto && s && (s.situacao === 'verde' || s.semChecks) && s.desdeEm && valeDesde(s.desdeEm)) {
-        caso = 'pr-verde'; desde = maisTarde(s.desdeEm, fimOuVeredito);
-        passo = `${aberto.rascunho ? `tirar o PR #${aberto.numero} do rascunho` : `mergear o PR #${aberto.numero}`}` +
-          `${s.semChecks ? ', que não tem checks' : ''}${autorizacao}`;
+        desde = maisTarde(s.desdeEm, fimOuVeredito);
+        const bucket = { verde: 'pass', vermelho: 'fail', pendente: 'pending' } as const;
+        const avaliacao = avaliarOfertaDeMerge({ numero: aberto.numero, branch: aberto.branch, head: aberto.head, base: baseBranch,
+          rascunho: aberto.rascunho, mergeable: 'MERGEABLE', estado: aberto.rascunho ? 'DRAFT' : 'CLEAN' },
+        aberto.checks.map((c) => ({ nome: c.nome, bucket: bucket[c.situacao] })), eventos, { raiz, thread: t.id, remoto });
+        if (avaliacao.estado === 'pronto' || avaliacao.estado === 'atualizar') {
+          caso = 'pr-verde';
+          passo = `mergear o PR #${aberto.numero}${autorizacao}`;
+        } else {
+          caso = 'merge-bloqueado';
+          passo = avaliacao.detalhe;
+        }
         evidencia.push(s.semChecks ? `gh pr list: PR #${aberto.numero} sem checks e sem merge`
           : `gh pr list: PR #${aberto.numero} com ${aberto.checks.length} check(s) verde(s) e sem merge`);
       } else if (!aberto && !f.comProduto && f.merge && !f.mergeRegistrado) {
