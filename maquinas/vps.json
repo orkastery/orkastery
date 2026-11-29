@@ -3,8 +3,8 @@
   "maquina": "vps",
   "por": "Julio Pessoa",
   "projeto": "orkastery",
-  "versaoOrk": "0.6.13",
-  "publicadoEm": "2026-11-29T16:06:17.628Z",
+  "versaoOrk": "0.6.14",
+  "publicadoEm": "2026-11-29T16:30:04.341Z",
   "threads": [
     {
       "id": "ork-rm037verifyc",
@@ -36,7 +36,7 @@
       "status": "aberta",
       "roadmap": "RM-063",
       "branch": "ork/ork-rm063resumo-go",
-      "atualizadaEm": "2026-11-29T15:50:34.107Z",
+      "atualizadaEm": "2026-11-29T16:16:38.225Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -45,9 +45,9 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-11-29T16:20:04.099Z",
+        "motivo": "sessão 01a227ee encerrada (completed)"
       }
     },
     {
@@ -93,24 +93,6 @@
         "desdeEm": "2026-11-29T12:13:59.522Z",
         "motivo": "sessão 6145159c encerrada (done)"
       }
-    },
-    {
-      "id": "ork-versao0614",
-      "nome": "versao0614",
-      "modo": "#Fast",
-      "fase": "GO",
-      "status": "aberta",
-      "roadmap": null,
-      "branch": "ork/ork-versao0614-go",
-      "atualizadaEm": "2026-11-29T15:42:59.015Z",
-      "entregue": "729d062",
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "xhigh",
-      "sessao": null
     }
   ]
 }
