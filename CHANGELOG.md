@@ -17,6 +17,8 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
   própria thread só vale quando cobre o prazo do lease temporário do commit; mais curta, o commit
   recusa com `mcp.git.lease.busy`. Posse ativa de outra thread continua recusando.
 
+- **Retirada recusada sai como recusa (RM-079):** nas cinco recusas tipadas da retirada (`claims.retirada-sem-substituta` e as quatro `claims.substituta.*`), `ork claims retirar` sai com código 1 e um bloco no stderr com o código tipado, a claim que continua ativa, o detalhe, a correção e, sem substituta, o id do pedido ao dono; o stdout fica vazio e o resumo da retirada não aparece mais. Com `--json`, a recusa sai como objeto JSON no stdout, e a ferramenta MCP `ork_claim_withdraw` devolve o mesmo objeto com `isError`. A recusa `claims.substituta.inativa` passa a pedir outra substituta ativa e verde. A retirada aceita não muda.
+
 ## [0.6.14] - 2026-11-29
 
 A 0.6.14 entrega o novo `ork roadmap fluxo`, que mostra a espera de um item na semana corrente por motivo, com lacunas tipadas no lugar de zeros, e faz o `ork telemetria enviar` levar a última semana encerrada pelo canal da RM-090.
