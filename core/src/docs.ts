@@ -193,6 +193,48 @@ export interface OpcoesDeVerificacao {
    * docs que o sincroniza. O indice, ao contrario, e derivado do proprio checkout e reprova nos dois.
    */
   pr?: boolean;
+  /**
+   * RM-083 (F1, D6 e D8): a thread da worktree registrada onde o comando roda, calculada uma vez pelo CLI. Com `--pr`,
+   * ela conta como entregue pelo PR mesmo antes do bundle. Sem ela (o CI, o #Noctum, teste de funcao), so os bundles.
+   */
+  threadDaWorktree?: string | null;
+}
+
+/**
+ * RM-083 (F1, D3, D8 e D9): o que o verificador sabe da candidata, calculado uma vez por rodada. `entregues` so tem
+ * thread com `--pr`; vazio quando o PR nao traz bundle de thread nem roda numa worktree registrada.
+ */
+interface ContextoDaCandidata {
+  pr: boolean;
+  entregues: ReadonlySet<string>;
+}
+
+/** RM-083 (F1, D8): o bundle de uma thread em `.ork-ci/`, com o padrao de id de `arquivoDoBundle` (`core/src/ci.ts`). */
+const BUNDLE_DE_THREAD = /^\.ork-ci\/(ork-[a-z0-9-]+)\.json$/;
+
+/**
+ * RM-083 (F1, D8): as threads que o PR entrega: as dos bundles `.ork-ci/<thread>.json` acrescentados ou mudados em
+ * `base...HEAD`, mais a thread da worktree registrada, que conta antes do bundle. O `bundle.json` legado nao conta, e
+ * `--no-renames` impede que o bundle novo parecido com um apagado saia como renomeacao e fique de fora. `docs.ts` nao
+ * importa `ci.ts`: o `ci.ts` ja chega a este modulo pela cadeia de imports, e o import inverso fecharia um ciclo.
+ */
+function threadsEntregues(raiz: string, base: string, daWorktree: string | null): Set<string> {
+  const entregues = new Set<string>();
+  const r = git(raiz, ['diff', '--name-only', '--no-renames', '--diff-filter=AM', `${base}...HEAD`, '--', '.ork-ci']);
+  if (r.ok) {
+    for (const linha of r.saida.split('\n')) {
+      const m = BUNDLE_DE_THREAD.exec(linha.trim());
+      if (m) entregues.add(m[1]);
+    }
+  }
+  if (daWorktree) entregues.add(daWorktree);
+  return entregues;
+}
+
+/** O `sdlc.thread` da pagina, ou vazio. */
+function threadDaPagina(d: Documento): string {
+  const sdlc = ehMapa(d.dados.sdlc) ? d.dados.sdlc : null;
+  return sdlc && typeof sdlc.thread === 'string' ? sdlc.thread.trim() : '';
 }
 
 /**
@@ -288,6 +330,9 @@ export function verificarDocs(raiz: string, opcoes: OpcoesDeVerificacao = {}): {
     }
   }
   const comandos = opcoes.ajudaDoCli ? comandosDaAjuda(opcoes.ajudaDoCli) : null;
+  // RM-083 (F1, D8): so com `--pr` o PR entrega alguma thread; sem ele, a candidata so avisa (D3).
+  const candidata: ContextoDaCandidata = { pr: opcoes.pr === true,
+    entregues: opcoes.pr && base ? threadsEntregues(raiz, base, opcoes.threadDaWorktree ?? null) : new Set<string>() };
 
   for (const d of docs) {
     if (!TIPOS.includes(d.tipo)) continue;
@@ -296,7 +341,7 @@ export function verificarDocs(raiz: string, opcoes: OpcoesDeVerificacao = {}): {
     verificarLeitura(d, achados);
     verificarFontes(raiz, d, comandos, achados);
     if (d.tipo === 'roadmap') {
-      verificarEstadoDoRoadmap(raiz, d, base, achados);
+      verificarEstadoDoRoadmap(raiz, d, base, achados, candidata);
       if (base) verificarMergeDaThread(raiz, d, base, achados, opcoes.pr === true);
       verificarTabelasDeEstado(d, achados);
     }
@@ -569,11 +614,10 @@ function escapar(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function verificarEstadoDoRoadmap(raiz: string, d: Documento, base: string | null, achados: Achado[]): void {
+function verificarEstadoDoRoadmap(raiz: string, d: Documento, base: string | null, achados: Achado[],
+  candidata: ContextoDaCandidata): void {
   const e = ehMapa(d.dados.estado) ? d.dados.estado : {};
-  const ev = ehMapa(d.dados.evidencias) ? d.dados.evidencias : {};
-  const codigoEv = ehMapa(ev.codigo) ? ev.codigo : {};
-  const commit = codigoEv.commit === undefined || codigoEv.commit === null ? '' : String(codigoEv.commit);
+  const commit = commitDaEvidencia(d);
   const [ciclo, codigo, testes, deploy] = [e.ciclo, e.codigo, e.testes, e.deploy].map((v) => String(v ?? ''));
 
   // Coerencia entre dimensoes (padrao 3.6): o status nao pode esconder o que falta.
@@ -592,14 +636,50 @@ function verificarEstadoDoRoadmap(raiz: string, d: Documento, base: string | nul
   if (codigo === 'Mesclado' && !commit) {
     achados.push(erro(d.arquivo, d.id, 'docs.paridade.git', (m) => m.mescladoSemCommit, (m) => m.mescladoSemCommitCorrecao));
   }
+  const thread = threadDaPagina(d);
+  let prospectivo = false;
   if (commit && base) {
+    const naBase = base;
     // RM-047: o commit vem do frontmatter do clone; só sha hexadecimal vai ao git.
-    if (!shaValido(commit) || !git(raiz, ['cat-file', '-e', `${commit}^{commit}`]).ok) {
-      achados.push(erro(d.arquivo, d.id, 'docs.paridade.git', (m) => m.commitInexistente(commit)));
-    } else if (codigo === 'Mesclado' && !git(raiz, ['merge-base', '--is-ancestor', commit, base]).ok) {
-      const naBase = base;
-      achados.push(erro(d.arquivo, d.id, 'docs.paridade.git', (m) => m.commitForaDaBase(commit, naBase), (m) => m.commitForaDaBaseCorrecao));
+    const existe = shaValido(commit) && git(raiz, ['cat-file', '-e', `${commit}^{commit}`]).ok;
+    if (codigo !== 'Mesclado') {
+      if (!existe) achados.push(erro(d.arquivo, d.id, 'docs.paridade.git', (m) => m.commitInexistente(commit)));
+    } else if (existe && git(raiz, ['merge-base', '--is-ancestor', commit, base]).ok) {
+      // O commit esta na base: o merge aconteceu, como antes.
+    } else if (existe && naCandidata(raiz, commit, base)) {
+      // RM-083 (F1, D3 e D9): o estado de candidata, que so vale quando o commit entrar na base. Na base, `base..HEAD` e
+      // vazio e ele nunca chega aqui. Com `--pr` e thread entregue conhecida, ele so vale no item dela; no item sem
+      // `sdlc.thread` ou de thread que o PR nao entrega, ele veio de edicao a mao e reprova.
+      prospectivo = true;
+      if (candidata.pr && candidata.entregues.size > 0 && !candidata.entregues.has(thread)) {
+        achados.push(erro(d.arquivo, d.id, 'docs.paridade.prospectivo', (m) => m.prospectivoAlheio(commit, naBase, thread),
+          (m) => m.prospectivoAlheioCorrecao(naBase)));
+      } else {
+        achados.push(aviso(d.arquivo, d.id, 'docs.estado.prospectivo', (m) => m.estadoProspectivo(commit, naBase),
+          (m) => m.estadoProspectivoCorrecao(naBase)));
+      }
+    } else {
+      // RM-083 (F1, D3, A1 e A3 do CHECK do PLAN): fora da base e de `base..HEAD`, ou ausente deste clone. Com o merge da
+      // thread na base, o estado chegou sem o commit candidato (squash, rebase ou copia da pagina), e a mensagem diz
+      // isso tambem quando a branch apagada levou o commit. Com `--pr`, no item de thread que o PR nao entrega, a
+      // divergencia e da base e so avisa, como o `docs.paridade.merge`: o push da base segue reprovando.
+      const merge = thread ? mergesDaThreadNoGit(raiz, thread, base)[0] : undefined;
+      if (merge) {
+        const daBase = candidata.pr && !candidata.entregues.has(thread);
+        achados.push((daBase ? aviso : erro)(d.arquivo, d.id, 'docs.paridade.git',
+          (m) => m.commitSemCandidato(commit, naBase, thread, merge.slice(0, 7), daBase), (m) => m.commitSemCandidatoCorrecao(naBase, d.id)));
+      } else if (!existe) {
+        achados.push(erro(d.arquivo, d.id, 'docs.paridade.git', (m) => m.commitInexistente(commit)));
+      } else {
+        achados.push(erro(d.arquivo, d.id, 'docs.paridade.git', (m) => m.commitForaDaBase(commit, naBase), (m) => m.commitForaDaBaseCorrecao));
+      }
     }
+  }
+  // RM-083 (F1, D3): so com `--pr`, o item da thread que o PR entrega precisa chegar com o estado pos-merge.
+  if (candidata.pr && base && thread && candidata.entregues.has(thread) && !prospectivo) {
+    const naBase = base;
+    achados.push(erro(d.arquivo, d.id, 'docs.paridade.prospectivo', (m) => m.prospectivoAusente(thread, naBase),
+      (m) => m.prospectivoAusenteCorrecao(thread)));
   }
 }
 

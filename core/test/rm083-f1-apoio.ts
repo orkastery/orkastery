@@ -189,6 +189,43 @@ export function mesclar(e: Entrega): string {
   return git(e.p.dir, 'rev-parse', 'HEAD');
 }
 
+/** O bundle minimo da thread, `.ork-ci/<thread>.json`, commitado na branch: e ele que diz ao CI qual thread o PR entrega. */
+export function commitarBundle(e: Entrega): string {
+  return commitar(e.wt, `.ork-ci/${e.thread}.json`, `${JSON.stringify({ thread: e.thread, branch: e.branch }, null, 2)}\n`,
+    `ci(${e.thread}): bundle do gate`);
+}
+
+/** O merge sem o commit candidato: `git merge --squash` e um commit com o assunto `ship(<thread>): ...` na `main`, publicado. */
+export function mesclarPorSquash(e: Entrega): string {
+  git(e.p.dir, 'merge', '-q', '--squash', e.branch);
+  git(e.p.dir, 'commit', '-q', '-m', `ship(${e.thread}): a entrega (#1)`);
+  git(e.p.dir, 'push', '-q', 'origin', 'main');
+  return git(e.p.dir, 'rev-parse', 'HEAD');
+}
+
+/** A copia da pagina: a pagina e o indice da branch levados a `main` por `git show`, num commit sem assunto de entrega. */
+export function copiarPagina(e: Entrega): string {
+  for (const arquivo of [ITEM, INDICE]) {
+    const blob = exec('git', ['show', `${e.branch}:${arquivo}`], e.p.dir);
+    assert.equal(blob.ok, true, blob.stderr);
+    fs.writeFileSync(path.join(e.p.dir, arquivo), blob.stdout);
+  }
+  git(e.p.dir, 'add', '--', ITEM, INDICE);
+  git(e.p.dir, 'commit', '-q', '-m', 'docs: a página da RM-001 copiada da branch');
+  git(e.p.dir, 'push', '-q', 'origin', 'main');
+  return git(e.p.dir, 'rev-parse', 'HEAD');
+}
+
+/** Um clone do remoto, so com a `main`: a branch da thread nunca foi publicada, como a branch apagada depois do PR. */
+export function cloneDaBase(e: Entrega): { dir: string; limpar: () => void } {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm083-clone-')));
+  git(os.tmpdir(), 'clone', '-q', String(e.p.remoto), dir);
+  git(dir, 'config', 'user.email', 'teste@exemplo.invalid');
+  git(dir, 'config', 'user.name', 'Teste');
+  git(dir, 'config', 'commit.gpgsign', 'false');
+  return { dir, limpar: () => fs.rmSync(dir, { recursive: true, force: true }) };
+}
+
 /**
  * Checkout destacado fora da worktree da thread, num commit dado e sem registro de thread: o do CI e o da arvore
  * temporaria do #Noctum.
