@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.14",
-  "publicadoEm": "2026-11-29T20:54:08.215Z",
+  "publicadoEm": "2026-11-29T20:54:26.770Z",
   "threads": [
     {
       "id": "ork-rm037fusoaut",
@@ -32,11 +32,11 @@
       "id": "ork-rm079retiaut",
       "nome": "rm079retiaut",
       "modo": "#Auto",
-      "fase": "PLAN",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": "RM-079",
       "branch": "ork/ork-rm079retiaut-full",
-      "atualizadaEm": "2026-11-29T19:49:25.165Z",
+      "atualizadaEm": "2026-11-29T20:54:26.193Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -45,9 +45,9 @@
       "modelo": "opus",
       "esforco": "max",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-11-29T20:24:34.185Z",
-        "motivo": "sessão 69a60bb3 encerrada (done)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
@@ -85,9 +85,9 @@
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": "claude-bg",
-      "modelo": "opus",
-      "esforco": "max",
+      "runtime": "codex",
+      "modelo": "gpt-5.6-sol",
+      "esforco": "xhigh",
       "sessao": {
         "viva": true,
         "desdeEm": null,
