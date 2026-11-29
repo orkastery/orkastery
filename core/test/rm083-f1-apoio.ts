@@ -12,7 +12,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { commitar, envPtBr, projetoTemporario, ProjetoDeTeste } from './apoio';
 import { iniciarDocs, separarFrontmatter, sincronizarDocs } from '../src/docs';
-import { lerThread, novaThread } from '../src/thread';
+import { gravarThread, lerThread, novaThread } from '../src/thread';
 import { garantirWorktree } from '../src/worktree';
 import { lerYaml } from '../src/yaml';
 import { exec } from '../src/util';
@@ -176,6 +176,17 @@ export function candidata(e: Entrega): { codigo: string; pagina: string } {
   git(e.wt, 'add', '--', 'docs');
   git(e.wt, 'commit', '-q', '-m', `docs(${e.thread}): o estado pós-merge da RM-001`);
   return { codigo, pagina: git(e.wt, 'rev-parse', 'HEAD') };
+}
+
+/**
+ * A base depois do merge: a thread em SHIP, como no fluxo real (o `ork ship` e a batida mesclam na fase SHIP), e o
+ * `git merge --no-ff` da branch na `main` com o assunto `ship(<thread>): ...`, publicado. Devolve o commit do merge.
+ */
+export function mesclar(e: Entrega): string {
+  gravarThread(e.p.dir, { ...lerThread(e.p.dir, e.thread), faseAtual: 'SHIP' });
+  git(e.p.dir, 'merge', '-q', '--no-ff', e.branch, '-m', `ship(${e.thread}): a entrega`);
+  git(e.p.dir, 'push', '-q', 'origin', 'main');
+  return git(e.p.dir, 'rev-parse', 'HEAD');
 }
 
 /**

@@ -866,6 +866,19 @@ function naCandidata(raiz: string, commit: string, base: string): boolean {
   return shaValido(commit) && ancestral(raiz, commit, 'HEAD') === true && ancestral(raiz, commit, base) === false;
 }
 
+/**
+ * RM-083 (F1, D4): o commit da evidencia entrou na base pelo merge da thread. Ele e SHA valido, ancestral da base e nao
+ * ancestral do primeiro pai do merge (`<merge>^1`): veio pelo lado da branch, como o candidato que o PR levou. O proprio
+ * merge, a evidencia das paginas de antes da F1, tambem fica. Quando o git nao responde (clone raso, objeto ausente), a
+ * evidencia nao fica: a troca pelo merge, o comportamento de antes, aparece no diff do sincronizar.
+ */
+function entrouPeloMerge(raiz: string, commit: string, merge: string, base: string): boolean {
+  if (!shaValido(commit) || ancestral(raiz, commit, base) !== true) return false;
+  const primeiroPai = git(raiz, ['rev-parse', '--verify', '--quiet', `${merge}^1^{commit}`]);
+  if (!primeiroPai.ok || !shaValido(primeiroPai.saida)) return false;
+  return ancestral(raiz, commit, primeiroPai.saida) === false;
+}
+
 /** O `evidencias.codigo.commit` da pagina, ou vazio. */
 function commitDaEvidencia(d: Documento): string {
   const ev = ehMapa(d.dados.evidencias) ? d.dados.evidencias : {};
@@ -951,7 +964,10 @@ export function sincronizarDocs(raiz: string, opcoes: OpcoesDeSync = {}): { muda
       const merge = mergeDaThread(raiz, thread, base);
       if (merge) {
         definir('estado.codigo', 'Mesclado', merge.fonte);
-        definir('evidencias.codigo.commit', merge.sha, merge.fonte);
+        // RM-083 (F1, D4): o candidato que o PR levou e entrou pelo merge da thread fica; sem isso, a base pediria um PR
+        // de sincronizacao so para trocar a evidencia pelo merge. Nos outros casos, o merge, como antes.
+        const atual = commitDaEvidencia(d);
+        definir('evidencias.codigo.commit', entrouPeloMerge(raiz, atual, merge.sha, base) ? atual : merge.sha, merge.fonte);
       } else if (temBranch(raiz, thread)) {
         // So avanca: um PR aberto registrado por humano nao volta para "Branch criada".
         const atual = String((ehMapa(d.dados.estado) ? d.dados.estado.codigo : null) ?? 'Não iniciado');
