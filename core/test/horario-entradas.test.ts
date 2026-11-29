@@ -116,6 +116,7 @@ const ENTRADAS: { arquivo: string; registra?: 'no main' | 'na entrada'; razao?: 
   { arquivo: 'core/src/maestro-runtime.ts', razao: '--native devolve ao Maestro o JSON das observações nativas, sem horário' },
   { arquivo: 'core/src/mcp-ship.ts', razao: '--worker devolve ao servidor MCP o resultado do ship em JSON (dado de máquina)' },
   { arquivo: 'core/src/mcp-git.ts', razao: '--worker devolve ao servidor MCP o resultado do commit em JSON (dado de máquina)' },
+  { arquivo: 'core/src/mcp-ci.ts', razao: '--worker devolve ao servidor MCP o resultado do preparo em JSON (dado de máquina)' },
   { arquivo: 'core/src/mcp-experiencia.ts', razao: '--consulta-experiencia devolve ao servidor MCP painéis em JSON (dado de máquina), sem apresentar horários a pessoas' },
   { arquivo: 'core/src/mcp-grafo-worker.ts', razao: 'devolve ao servidor MCP o JSON da consulta do grafo (ork.code-graph-query/v0), que não tem horário' },
   { arquivo: 'core/src/mcp-verify-worker.ts', razao: 'grava instantes ISO no estado da rodada e devolve dado de máquina ao servidor MCP, sem mostrar horário a pessoas' },

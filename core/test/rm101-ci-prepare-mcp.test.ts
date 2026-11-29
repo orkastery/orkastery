@@ -12,6 +12,7 @@ import { dirThread, gravarThread, novaThread } from '../src/thread';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from '../src/ledger';
 import { exec } from '../src/util';
 import type { ManifestoCarregado } from '../src/manifest';
+import { ambienteDoWorkerCi, executarPreparoMcpNoProcesso, lerResultadoDoWorkerCi, mapearFalhaDoPreparo } from '../src/mcp-ci';
 
 isolarConfiguracaoGlobalDoGit('rm101-ci-prepare-mcp');
 
@@ -83,6 +84,8 @@ test('P6: escrita por descritor recusa troca concorrente da pasta sem fuga', asy
 }));
 
 test('P6: recusa no modo MCP acontece antes de arquivo e evento', async () => comFixture(async (f) => {
+  adicionarClaim(f.raiz, f.id, { arquivo: 'README.md', alegacao: 'claim com aviso de lint', fase: 'GO',
+    verificar: ['node -e "console.log(\'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\')"'] });
   assert.throws(() => prepararBundleDaThread(f.carregado, f.id, { mcp: { expectedHead: f.head } }),
     /ci\.rodada\.ausente/);
   assert.equal(fs.existsSync(path.join(f.wt, '.ork-ci')), false);
@@ -92,3 +95,39 @@ test('P6: recusa no modo MCP acontece antes de arquivo e evento', async () => co
     /ci\.bundle\.head-divergente/);
   assert.equal(fs.existsSync(path.join(f.wt, '.ork-ci')), false);
 }));
+
+test('P6: equivalencia usa os mesmos bytes e acrescenta origem e vinculo ao recibo', async () => comFixture(async (f) => {
+  f.rodada();
+  const arquivoCli = prepararBundleCi(f.carregado, f.id);
+  const bytesCli = fs.readFileSync(arquivoCli);
+  const r = executarPreparoMcpNoProcesso(f.raiz, { threadId: f.id, expectedHead: f.head });
+  assert.equal(r.ok, true, r.ok ? '' : r.erro);
+  if (!r.ok) return;
+  assert.equal(r.contrato, 'ork.ci-prepare-mcp/v1');
+  assert.deepEqual(fs.readFileSync(path.join(f.wt, r.arquivo)), bytesCli);
+  const evento = lerLedger(dirThread(f.raiz, f.id)).filter((e) => e.tipo === 'ci_bundle_prepared').at(-1)!;
+  assert.equal(evento.origem, 'mcp.ci');
+  assert.equal(evento.sha256, r.sha256);
+}));
+
+test('P6: recusa valida pedido e saída do worker sem forma completa', async () => comFixture(async (f) => {
+  const pedido = executarPreparoMcpNoProcesso(f.raiz, { threadId: f.id, expectedHead: 'curto' } as never);
+  assert.deepEqual(pedido, { contrato: 'ork.ci-prepare-mcp/v1', ok: false, erro: 'mcp.ci.request.invalid' });
+  const worker = lerResultadoDoWorkerCi('{"ok":true}');
+  assert.deepEqual(worker, { contrato: 'ork.ci-prepare-mcp/v1', ok: false, erro: 'mcp.ci.worker.incomplete' });
+}));
+
+test('P6: worker limpa ambiente Git e preserva as fontes da lista privada', () => {
+  const env = ambienteDoWorkerCi({ HOME: '/tmp/casa-rm101', GIT_DIR: '/tmp/git-hostil',
+    ORK_TERMOS_PRIVADOS: '/tmp/termos-rm101', ORK_USUARIO_DIR: '/tmp/usuario-rm101',
+    ORKASTERY_HOME: '/tmp/estado-rm101' });
+  assert.equal(env.GIT_DIR, undefined);
+  assert.equal(env.ORK_TERMOS_PRIVADOS, '/tmp/termos-rm101');
+  assert.equal(env.ORK_USUARIO_DIR, '/tmp/usuario-rm101');
+  assert.equal(env.ORKASTERY_HOME, '/tmp/estado-rm101');
+});
+
+test('P6: recusa mapeia lint e dado privado para os códigos públicos', () => {
+  assert.equal(mapearFalhaDoPreparo(Error('claims.lint: recusa')).erro, 'mcp.ci.lint.refused');
+  assert.equal(mapearFalhaDoPreparo(Error('privado.achado: termo 1')).erro, 'mcp.ci.privado.achado');
+});

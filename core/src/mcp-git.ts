@@ -202,6 +202,22 @@ export function conferirDerivadosNoCommit(wt:string,expectedHead:string,commit:s
 export function commitQueFicou(head:string|null,criado:string,esperado:string):string|null {
   return head===esperado ? null : criado;
 }
+
+/** Vinculo da sessao conferido no ledger e no registro nativo da thread. */
+export function vinculoDoDespacho(raiz:string,t:ReturnType<typeof lerThread>,dispatchId?:string):
+  {sessionId:string;despachoEm:string}|undefined {
+  if(dispatchId===undefined)return undefined;
+  if(!/^[a-f0-9-]{36}$/.test(dispatchId))falha('session.invalid');
+  const despachos=lerLedger(dirThread(raiz,t.id)).filter(e=>e.tipo==='phase_dispatch');
+  const despacho=despachos.filter(e=>(e.identidade as {dispatchId?:string}|undefined)?.dispatchId===dispatchId).at(-1);
+  const proximo=despacho ? despachos[despachos.indexOf(despacho)+1] : undefined;
+  const sessoes=despacho ? t.sessoes.filter(s=>s.sessionId===despacho.sessionId && s.origem!=='adocao' &&
+    s.fase===despacho.fase && s.promptSha256===despacho.promptSha256 && typeof s.despachadaEm==='string' &&
+    Date.parse(s.despachadaEm)>=Date.parse(despacho.ts) &&
+    (!proximo || Date.parse(s.despachadaEm)<Date.parse(proximo.ts))) : [];
+  if(sessoes.length!==1)falha('session.invalid');
+  return {sessionId:sessoes[0].sessionId!,despachoEm:sessoes[0].despachadaEm!};
+}
 /**
  * Fatia 2 do ensaio da 0.5.0 (P8): como o git saiu, sem o stderr, que pode citar caminho e conteudo.
  * O sinal vem antes do erro (CHECK, rodada 1, S4): prazo estourado e saida acima do limite matam o git
@@ -475,18 +491,7 @@ export function executarCommitMcpNoProcesso(raiz: string,p: PedidoCommitMcp,disp
     const t=lerThread(raiz,p.threadId),wt=t.worktree;
     // Identidade vem do startup do servidor, nunca dos argumentos públicos da tool.
     // Sem vínculo conhecido, o recibo continua sem atribuição de sessão.
-    if(dispatchId!==undefined) {
-      if(!/^[a-f0-9-]{36}$/.test(dispatchId)) falha('session.invalid');
-      const despachos=lerLedger(dirThread(raiz,t.id)).filter(e=>e.tipo==='phase_dispatch');
-      const despacho=despachos.filter(e=>(e.identidade as {dispatchId?:string}|undefined)?.dispatchId===dispatchId).at(-1);
-      const proximo=despacho ? despachos[despachos.indexOf(despacho)+1] : undefined;
-      const sessoes=despacho ? t.sessoes.filter(s=>s.sessionId===despacho.sessionId && s.origem!=='adocao' &&
-        s.fase===despacho.fase && s.promptSha256===despacho.promptSha256 && typeof s.despachadaEm==='string' &&
-        Date.parse(s.despachadaEm)>=Date.parse(despacho.ts) &&
-        (!proximo || Date.parse(s.despachadaEm)<Date.parse(proximo.ts))) : [];
-      if(sessoes.length!==1) falha('session.invalid');
-      vinculo={sessionId:sessoes[0].sessionId!,despachoEm:sessoes[0].despachadaEm!};
-    }
+    vinculo=vinculoDoDespacho(raiz,t,dispatchId);
     if(!wt || t.status==='fechada' || !blocoDaThread(t,t.faseAtual).fases.includes('GO') || wt===raiz) falha('thread.invalid');
     // I-42 (D7): ciclo sem PLAN nem CHECK nao commita contrato publico; a mudanca vira iniciativa.
     if(cicloSemCheck(t) && contratosTocados(p.paths).length) falha('contract.protected');
