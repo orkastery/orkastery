@@ -25,6 +25,7 @@ import { montarPulse } from '../src/pulse';
 import { dirThread, gravarThread, lerThread, novaThread } from '../src/thread';
 import { garantirWorktree, branchDaWorktree } from '../src/worktree';
 import { exec } from '../src/util';
+import { main } from '../src/index';
 
 const codexAnterior = process.env.CODEX_HOME;
 before(() => { process.env.CODEX_HOME = dirTemporario('rm063-f7-codex'); });
@@ -33,7 +34,6 @@ after(() => { if (codexAnterior === undefined) delete process.env.CODEX_HOME; el
 const HORA = 3600_000;
 const FORJA = { host: 'github.com', repositorio: 'acme/app' };
 const SEM_SESSOES = { fantasmas: () => [], vivas: () => [] };
-const CLI = path.resolve(__dirname, '../../dist/index.js');
 
 function autorizar(p: ProjetoDeTeste, pode: string[], campos: Record<string, unknown> = {}): void {
   const arquivo = caminhoDaAutorizacao(p.dir);
@@ -168,7 +168,7 @@ test('F7: com a autorizacao, o PR pronto entra pela batida e a entrega e registr
   } finally { p.limpar(); }
 });
 
-test('F7: check pendente espera a proxima batida, na faixa automatica do pulse; nada e mesclado', () => {
+test('F7: check pendente bloqueia o condutor no pulse; nada e mesclado nem contado para o dono', () => {
   const { p, thread, branch, gh } = cenario('rm063-f7-pendente');
   try {
     autorizar(p, ['merge', 'registrar']);
@@ -180,8 +180,9 @@ test('F7: check pendente espera a proxima batida, na faixa automatica do pulse; 
     assert.deepEqual(r.pendentes.map((x) => [x.acao, x.resultado, x.motivo]), [['merge', 'espera', 'checks-pendentes']]);
     assert.equal(merges(gh).length, 0);
     const pulse = montarPulse(p.carregado, { fontes: () => ({}), consulta: { ok: true, sessoes: [], detalhe: '' } });
-    assert.ok(pulse.acoesAutomaticas.some((i) => i.id === `varredura:merge:${thread}`), 'o merge pendente sumiu da fila automatica');
+    assert.ok(!pulse.acoesAutomaticas.some((i) => i.id === `varredura:merge:${thread}`), 'PR inapto não é ação automática');
     assert.ok(!pulse.precisaDeHumanoAgora.some((i) => i.id === `varredura:merge:${thread}`), 'check pendente nao e do dono');
+    assert.match(pulse.paradoNoCondutor?.find((x) => x.thread === thread)?.proximoPasso ?? '', /pendente/);
     assert.equal(lerLedger(dirThread(p.dir, thread)).filter((e) => e.acao === 'merge').length, 0, 'espera nao vira linha no ledger');
   } finally { p.limpar(); }
 });
@@ -329,20 +330,34 @@ test('F7: o despacho pelo nucleo abre a sessao de fundo com o runtime falso, nun
 
 test('F7: ork conducao batida pelo CLI, sem autorizacao: nada sozinho, e o texto diz o que ficou com o dono', () => {
   const p = projetoTemporario('rm063-f7-cli');
+  const cwd = process.cwd(), log = console.log, error = console.error;
+  const chaves = ['ORK_DISPATCH_ID', 'ORK_DISPATCH_THREAD', 'ORK_CANAL', 'CLAUDECODE', 'LC_ALL', 'LANG', 'ORK_MAQUINA'] as const;
+  const anteriores = new Map(chaves.map((chave) => [chave, process.env[chave]]));
   try {
-    const env: NodeJS.ProcessEnv = { ...process.env, LANG: 'C.UTF-8', ORK_MAQUINA: nomeDaMaquina() };
-    for (const k of ['ORK_DISPATCH_ID', 'ORK_DISPATCH_THREAD', 'ORK_CANAL', 'CLAUDECODE', 'LC_ALL']) delete env[k];
-    const json = spawnSync(process.execPath, [CLI, 'conducao', 'batida', '--json'], { cwd: p.dir, encoding: 'utf8', env });
+    process.chdir(p.dir); process.env.LANG = 'C.UTF-8'; process.env.ORK_MAQUINA = nomeDaMaquina();
+    for (const chave of ['ORK_DISPATCH_ID', 'ORK_DISPATCH_THREAD', 'ORK_CANAL', 'CLAUDECODE', 'LC_ALL']) delete process.env[chave];
+    const executar = (args: string[]) => {
+      const stdout: string[] = [], stderr: string[] = [];
+      console.log = (...partes: unknown[]) => stdout.push(partes.map(String).join(' '));
+      console.error = (...partes: unknown[]) => stderr.push(partes.map(String).join(' '));
+      const status = main(['conducao', 'batida', ...args]);
+      return { status, stdout: stdout.join('\n'), stderr: stderr.join('\n') };
+    };
+    const json = executar(['--json']);
     assert.equal(json.status, 0, json.stderr);
     const r = JSON.parse(json.stdout) as { contrato: string; autorizacao: { valida: boolean; motivo: string }; feitas: unknown[] };
     assert.deepEqual([r.contrato, r.autorizacao.valida, r.autorizacao.motivo, r.feitas.length],
       ['ork.conducao-batida/v1', false, 'autorizacao.ausente', 0]);
-    const texto = spawnSync(process.execPath, [CLI, 'conducao', 'batida'], { cwd: p.dir, encoding: 'utf8', env });
+    const texto = executar([]);
     assert.match(texto.stdout, /^Sem autorização durável válida \(autorizacao\.ausente\): nada foi feito sozinho/);
     assert.match(texto.stdout, /Nada voltou a andar nesta batida\./);
     const log = fs.readFileSync(path.join(p.dir, '.orkastery', 'monitor', 'hitl.log'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
     assert.equal(log.filter((l) => l.tipo === 'varredura_acoes').length, 2, 'cada rodada vai ao hitl.log');
-  } finally { p.limpar(); }
+  } finally {
+    console.log = log; console.error = error; process.chdir(cwd);
+    for (const [chave, valor] of anteriores) { if (valor === undefined) delete process.env[chave]; else process.env[chave] = valor; }
+    p.limpar();
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -449,7 +464,7 @@ test('GO-FIX 6: o comando do merge dado ao dono nunca executa o titulo do PR', (
   assert.equal(eco.stdout, 'ship(ork-x): fatia $(id) `whoami` "x" (#9)', 'o shell recebe o titulo como texto');
 });
 
-test('GO-FIX 8 e 9: a falha passageira do gh nao apaga o merge pendente, e a espera de mais de 2 h vira item do dono', () => {
+test('GO-FIX 8 e 9: a falha passageira do gh nao apaga o merge pendente, que continua bloqueio do condutor', () => {
   const { p, thread, branch, gh } = cenario('rm063-gofix-espera');
   try {
     autorizar(p, ['merge']);
@@ -461,16 +476,16 @@ test('GO-FIX 8 e 9: a falha passageira do gh nao apaga o merge pendente, e a esp
     const quebrado: ExecutorDoGh = (args) => args[1] === 'list' ? { status: 1, stdout: '', stderr: 'gh: connection reset' } : gh.executor(args, 1000);
     const segunda = baterConducao(p.carregado, opcoesDe(gh, { executorGh: quebrado }));
     assert.deepEqual(segunda.ocupada ? null : segunda.pendentes.filter((x) => x.acao === 'merge').map((x) => [x.thread, x.desdeEm]), [[thread, desde]]);
-    // A espera envelhece: com o desde de 3 h atras, o pulse a leva ao dono.
+    // A espera envelhece sem transformar PR inapto em decisão do dono.
     const arquivo = path.join(p.dir, '.orkastery', 'monitor', ARQUIVO_DA_BATIDA);
     const retrato = JSON.parse(fs.readFileSync(arquivo, 'utf8'));
     retrato.pendentes = retrato.pendentes.map((x: { desdeEm: string }) => ({ ...x, desdeEm: new Date(Date.now() - 3 * HORA).toISOString() }));
     fs.writeFileSync(arquivo, JSON.stringify(retrato));
     const pendentes = pendentesDaUltimaBatida(p.dir, new Date().toISOString());
-    assert.deepEqual(pendentes.map((x) => [x.acao, x.motivoDoBloqueio]), [['merge', 'espera-longa']]);
-    const item = montarPulse(p.carregado, { fontes: () => ({}), consulta: { ok: true, sessoes: [], detalhe: '' } }).precisaDeHumanoAgora
-      .find((i) => i.id === `varredura:merge:${thread}`);
-    assert.match(String(item?.pergunta), /a batida espera há mais de 2 h/);
+    assert.deepEqual(pendentes, [], 'o merge inapto não entra na fila do dono');
+    const pulse = montarPulse(p.carregado, { fontes: () => ({}), consulta: { ok: true, sessoes: [], detalhe: '' } });
+    assert.ok(!pulse.precisaDeHumanoAgora.some((i) => i.id === `varredura:merge:${thread}`));
+    assert.match(pulse.paradoNoCondutor?.find((x) => x.thread === thread)?.proximoPasso ?? '', /pendente/);
   } finally { p.limpar(); }
 });
 

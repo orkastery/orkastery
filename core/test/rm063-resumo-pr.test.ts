@@ -14,6 +14,7 @@ import { lerAutorizacao } from '../src/autorizacao-duravel';
 import { resumirHitl, textoDoResumo } from '../src/hitl-resumo';
 import { montarMonitor } from '../src/orquestracao';
 import { comporPulse, varreduraDoPulse } from '../src/pulse';
+import { bloqueiosDeMergeDaUltimaBatida } from '../src/bloqueios-resumo-pr';
 import { novaThread } from '../src/thread';
 import { EventoLedger, RadarDeSessoes } from '../src/types';
 
@@ -35,7 +36,7 @@ const casos = JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as Caso[];
 function eventosDoCheck(caso: Caso): EventoLedger[] {
   const passou = caso.check.veredito === 'PASSOU';
   return [{
-    tipo: 'phase_result', ts: AGORA, fase: 'CHECK', sessionId: `sessao-${caso.id}`, despachoEm: AGORA,
+    tipo: 'phase_result', ts: AGORA, thread: `fixture-${caso.id}`, fase: 'CHECK', sessionId: `sessao-${caso.id}`, despachoEm: AGORA,
     classificacao: passou ? 'fase_concluida' : 'gate_blocked', ok: passou, origem: 'sessions.watch', sensorResultId: 'c'.repeat(64),
     provaOrk: { ok: passou, fonte: 'fixture hermética', veredito: caso.check.veredito, verify: { commit: caso.check.head } },
   } as EventoLedger];
@@ -77,14 +78,16 @@ test('RM-063: somente a fixture apta vira oferta de merge e as demais viram bloq
     const pendentes = pendentesDaUltimaBatida(p.dir, AGORA);
     const leitura = lerAutorizacao(p.dir, { projeto: p.carregado.manifesto.project.name, agora: new Date(AGORA) });
     const varredura = varreduraDoPulse(leitura, pendentes, []);
-    assert.deepEqual(varredura.pendentes.map((x) => [x.thread, x.quemFaz]), itens.map((x, indice) =>
-      [x.thread, indice === 0 ? 'dono' : 'condutor']));
+    assert.deepEqual(varredura.pendentes.map((x) => [x.thread, x.quemFaz]), [[itens[0].thread, 'dono']]);
+    const bloqueios = bloqueiosDeMergeDaUltimaBatida(p.dir, AGORA);
+    assert.deepEqual(bloqueios.map((x) => x.thread), itens.slice(1).map((x) => x.thread));
 
     const radar: RadarDeSessoes = { consultadoEm: AGORA, atencaoMin: 30, runtimeConsultado: true, runtimeDetalhe: 'fixture',
       logsLidos: true, raiz: p.dir, sessoes: [], resumo: { total: 0, precisamDeHumano: 0, hitl: 0, abandonadas: 0, falhas: 0,
         trabalhando: 0, desconhecidas: 0, acimaDoLimite: 0, foraDoOrk: 0 } };
     const pulse = comporPulse(p.carregado, { radar, monitor: montarMonitor(p.carregado, { agora: AGORA, estados: new Map() }), batch: [], orfas: [],
-      entregas: { estados: [], parados: [], doCondutor: { gates: new Set(), sessoes: new Set(), turnosEncerrados: new Set() }, prs: null }, varredura });
+      entregas: { estados: [], parados: bloqueios, doCondutor: { gates: new Set(), sessoes: new Set(), turnosEncerrados: new Set() }, prs: null },
+      varredura });
 
     assert.deepEqual(pulse.precisaDeHumanoAgora.map((x) => x.thread), [itens[0].thread], 'só o PR apto conta para o dono');
     assert.equal(pulse.resumo.humanos, 1);
