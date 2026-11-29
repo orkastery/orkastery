@@ -104,11 +104,18 @@ function cenario(nome: string, opcoes: { pedido?: string; semProduto?: boolean }
   return { p, thread: thread.id, wt, branch, gh: ghFalso(p) };
 }
 
-/** O parecer do CHECK com o veredito PASSOU, gravado agora (depois do ultimo commit de produto do cenario). */
+/** O resultado canônico do CHECK com PASSOU ligado ao HEAD atual da worktree. */
 function checkPassou(p: ProjetoDeTeste, thread: string): void {
   const docs = path.join(dirThread(p.dir, thread), 'docs');
   fs.mkdirSync(docs, { recursive: true });
   fs.writeFileSync(path.join(docs, 'check.md'), '# CHECK simulado\n\nVeredito: PASSOU\n');
+  const t = lerThread(p.dir, thread);
+  const head = exec('git', ['rev-parse', 'HEAD'], t.worktree as string).stdout.trim();
+  registrar(dirThread(p.dir, thread), thread, 'phase_result', {
+    fase: 'CHECK', sessionId: '00000000-0000-4000-8000-000000000063', despachoEm: '2026-10-13T12:00:00.000Z',
+    classificacao: 'fase_concluida', ok: true, origem: 'sessions.watch', sensorResultId: 'a'.repeat(64),
+    provaOrk: { ok: true, fonte: 'fixture do CHECK', veredito: 'PASSOU', verify: { commit: head } },
+  });
 }
 
 const opcoesDe = (gh: ReturnType<typeof ghFalso>, extra: OpcoesDaBatida = {}): OpcoesDaBatida =>

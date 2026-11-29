@@ -1,0 +1,64 @@
+[
+  {
+    "id": "apto",
+    "draft": false,
+    "checks": [
+      { "nome": "ork-verify", "bucket": "pass" },
+      { "nome": "documentacao", "bucket": "skipping" }
+    ],
+    "check": { "veredito": "PASSOU", "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+    "motivo": null,
+    "detalhe": "PR apto"
+  },
+  {
+    "id": "rascunho",
+    "draft": true,
+    "checks": [
+      { "nome": "ork-verify", "bucket": "pass" }
+    ],
+    "check": { "veredito": "PASSOU", "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+    "motivo": "pr-rascunho",
+    "detalhe": "rascunho"
+  },
+  {
+    "id": "ci-vermelho",
+    "draft": false,
+    "checks": [
+      { "nome": "ork-verify", "bucket": "pass" },
+      { "nome": "documentacao", "bucket": "fail" }
+    ],
+    "check": { "veredito": "PASSOU", "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+    "motivo": "checks-vermelhos",
+    "detalhe": "documentacao"
+  },
+  {
+    "id": "ci-pendente",
+    "draft": false,
+    "checks": [
+      { "nome": "ork-verify", "bucket": "pending" }
+    ],
+    "check": { "veredito": "PASSOU", "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+    "motivo": "checks-pendentes",
+    "detalhe": "pendente"
+  },
+  {
+    "id": "check-mudanca",
+    "draft": false,
+    "checks": [
+      { "nome": "ork-verify", "bucket": "pass" }
+    ],
+    "check": { "veredito": "PRECISA DE MUDANÇA", "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+    "motivo": "check-pendente",
+    "detalhe": "PRECISA DE MUDANÇA"
+  },
+  {
+    "id": "check-head-anterior",
+    "draft": false,
+    "checks": [
+      { "nome": "ork-verify", "bucket": "pass" }
+    ],
+    "check": { "veredito": "PASSOU", "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
+    "motivo": "check-pendente",
+    "detalhe": "outro HEAD"
+  }
+]
