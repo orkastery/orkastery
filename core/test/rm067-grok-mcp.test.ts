@@ -39,7 +39,7 @@ const entradaDe = (texto: string) => (parse(texto) as { mcp_servers: Record<stri
 const semPrefixo = (nomes: readonly string[]) => nomes.map((n) => n.replace(/^mcp__orkastery__/, ''));
 const CONSULTAS = ['ork_thread_status', 'ork_phase_list', 'ork_hitl_pending', 'ork_observe', 'ork_artifact_read', 'ork_claims_list', 'ork_verify_status'];
 const MUTACOES = ['ork_artifact_write', 'ork_claim_add', 'ork_claim_withdraw', 'ork_decision_record', 'ork_request_conduction',
-  'ork_git_commit', 'ork_verify', 'ork_ship'];
+  'ork_git_commit', 'ork_ci_prepare', 'ork_verify', 'ork_ship'];
 
 /** Um cliente MCP em memoria ligado ao servidor, fechado no fim. */
 async function comCliente<T>(server: Server, corpo: (c: Client) => Promise<T>): Promise<T> {

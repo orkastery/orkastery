@@ -13,6 +13,8 @@ import { lerLedger, registrar, TIPOS_DE_EVENTO } from '../src/ledger';
 import { exec } from '../src/util';
 import type { ManifestoCarregado } from '../src/manifest';
 import { ambienteDoWorkerCi, executarPreparoMcpNoProcesso, lerResultadoDoWorkerCi, mapearFalhaDoPreparo } from '../src/mcp-ci';
+import { CONSULTAS_MCP, MUTACOES_WORKTREE } from '../src/adapters/claude-bg';
+import { politicasFilhoCodex, TOOLS_FILHO_CODEX } from '../src/mcp-install';
 
 isolarConfiguracaoGlobalDoGit('rm101-ci-prepare-mcp');
 
@@ -130,4 +132,11 @@ test('P6: worker limpa ambiente Git e preserva as fontes da lista privada', () =
 test('P6: recusa mapeia lint e dado privado para os códigos públicos', () => {
   assert.equal(mapearFalhaDoPreparo(Error('claims.lint: recusa')).erro, 'mcp.ci.lint.refused');
   assert.equal(mapearFalhaDoPreparo(Error('privado.achado: termo 1')).erro, 'mcp.ci.privado.achado');
+});
+
+test('P6: perfil worktree concede o preparo, sem ampliar o perfil interactive', () => {
+  assert.ok(MUTACOES_WORKTREE.includes('mcp__orkastery__ork_ci_prepare'));
+  assert.equal(CONSULTAS_MCP.includes('mcp__orkastery__ork_ci_prepare' as never), false);
+  assert.ok(TOOLS_FILHO_CODEX.includes('ork_ci_prepare'));
+  assert.equal((politicasFilhoCodex({}).tools.ork_ci_prepare as { approval_mode: string }).approval_mode, 'approve');
 });
