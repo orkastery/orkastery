@@ -1,0 +1,60 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "descricao": "RM-071 F1, comando ork roadmap fluxo (D4): ajuda nas duas línguas, fixture F2a, rota de locale, parser e referências.",
+  "mutantes": [
+    {
+      "id": "m-t3-ajuda-en-sem-fluxo",
+      "descricao": "tira da ajuda inglesa as duas linhas de roadmap fluxo",
+      "modulo": "locale-ajuda",
+      "de": "  roadmap fluxo <RM-NNN> [--json]           Item wait by reason in the current week, in the owner time zone, with coverage\n                                            and typed gaps; F2 to F8 come out as unavailable (RM-071)\n",
+      "para": "",
+      "teste": "locale-ajuda",
+      "nome": "^locale en F2a ajuda: a inglesa tem as mesmas linhas"
+    },
+    {
+      "id": "m-t3-ajuda-pt-alterada",
+      "descricao": "muda o texto pt-BR da linha de roadmap fluxo que a fixture congela",
+      "modulo": "locale-ajuda",
+      "de": "Espera do item por motivo na semana corrente",
+      "para": "Espera do item na semana corrente",
+      "teste": "locale-f2a-snapshot",
+      "nome": "^locale pt-BR F2a:"
+    },
+    {
+      "id": "m-t3-ajuda-pt-duplicada",
+      "descricao": "repete o bloco pt-BR de roadmap fluxo na ajuda",
+      "modulo": "locale-ajuda",
+      "de": "  roadmap fluxo <RM-NNN> [--json]           Espera do item por motivo na semana corrente, no fuso do dono, com cobertura\n                                            e lacunas tipadas; F2 a F8 saem como indisponíveis (RM-071)\n",
+      "para": "  roadmap fluxo <RM-NNN> [--json]           Espera do item por motivo na semana corrente, no fuso do dono, com cobertura\n                                            e lacunas tipadas; F2 a F8 saem como indisponíveis (RM-071)\n  roadmap fluxo <RM-NNN> [--json]           Espera do item por motivo na semana corrente, no fuso do dono, com cobertura\n                                            e lacunas tipadas; F2 a F8 saem como indisponíveis (RM-071)\n",
+      "teste": "locale-f2a-snapshot",
+      "nome": "^locale pt-BR F2a:"
+    },
+    {
+      "id": "m-t3-rota-sem-fluxo",
+      "descricao": "tira roadmap fluxo da lista de comandos que seguem o locale",
+      "modulo": "locale",
+      "de": "'roadmap feat', 'roadmap fluxo', 'roadmap ?',",
+      "para": "'roadmap feat', 'roadmap ?',",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: a rota roadmap fluxo"
+    },
+    {
+      "id": "m-t3-familia-sem-fluxo",
+      "descricao": "tira fluxo dos subcomandos conhecidos da família roadmap",
+      "modulo": "locale",
+      "de": "'pegar', 'soltar', 'fluxo'] }]",
+      "para": "'pegar', 'soltar'] }]",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: a rota roadmap fluxo"
+    },
+    {
+      "id": "m-t3-uso-en-em-pt",
+      "descricao": "deixa o uso inglês de roadmap fluxo em pt-BR",
+      "modulo": "locale",
+      "de": "roadmapFluxoUso: 'usage: ork roadmap fluxo <RM-NNN> [--json]'",
+      "para": "roadmapFluxoUso: 'uso: ork roadmap fluxo <RM-NNN> [--json]'",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo recusa"
+    }
+  ]
+}

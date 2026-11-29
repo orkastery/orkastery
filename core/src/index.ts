@@ -12,6 +12,7 @@ import { publicHitlVerifiers } from './hitl-public-receipt';
 import { apresentarDecisao, ofertaDoPedido, prazoLocalDoPedido } from './hitl-presentation';
 import { desdeDoPedido, entradaDoPedido, montarPedidoCurto, textoDoPedidoCurto } from './hitl-curto';
 import { montarStatusDoRoadmap, textoDoStatusDoRoadmap } from './roadmap-status';
+import { consultarFluxoDosItens, representarConsultaDoFluxoJson, representarConsultaDoFluxoTexto } from './fluxo-do-item';
 import { exigirNotaSemHost, marcaDeHost, pedirNota, textoDoPedidoDeNota } from './master-nota';
 import { readNativeOfferStdin } from './hitl-native-offer';
 import { prepararRecibosParaDespacho } from './hitl-ingress-receipt';
@@ -241,8 +242,8 @@ import { avisoDaWorktree, avisoDeThreadSemBase, avisoDeWorktreeQueFalharia, cami
   threadsDaListagem,
 } from './thread';
 import { escopoPadraoDoSync, iniciarDocs, sincronizarDocs, textoDaSincronizacao, textoDaVerificacao, verificarDocs } from './docs';
-import { BRANCH_DE_RESERVAS, leituraDasReservas, listarReservas, PainelDeReservas, pegarItem, REMOTO_PADRAO, reservarFeat, reservasOrfas,
-  soltarItem, soltarReservasOrfas, textoDasReservas } from './roadmap-reservas';
+import { BRANCH_DE_RESERVAS, exigirItem, leituraDasReservas, listarReservas, PainelDeReservas, pegarItem, REMOTO_PADRAO, reservarFeat,
+  reservasOrfas, soltarItem, soltarReservasOrfas, textoDasReservas } from './roadmap-reservas';
 import { lerFabrica, publicarMaquina, registrarPublicacao, removerMaquina, textoDaFabrica, textoDasOutrasMaquinas } from './fabrica-estado';
 import { exigirRemoto } from './branch-de-estado';
 import { ErroDoPedidoDeProjeto, montarPanoramaDaRede, SAIDA_DO_PEDIDO, textoDoPanoramaDaRede } from './network-roadmap';
@@ -3350,6 +3351,7 @@ function comandoRoadmap(args: Args): number {
     console.log(args.opcoes.json === true ? JSON.stringify(status, null, 2) : textoDoStatusDoRoadmap(status));
     return 0;
   }
+  if (sub === 'fluxo') return comandoRoadmapFluxo(carregado.raiz, args);
   // RM-037 (rm037noite, defeito 6): o numero da FEAT nova sai da mesma branch de reservas.
   if (sub === 'feat') {
     const r = comLocale('pt-BR', () => reservarFeat(carregado.raiz, { remoto, por: texto(args.opcoes.por), maquina: texto(args.opcoes.maquina),
@@ -3415,6 +3417,29 @@ function comandoRoadmap(args: Args): number {
   if (r.reserva && r.acao !== 'soltou') console.log(mr.com(r.reserva.por, r.reserva.maquina, r.reserva.thread ?? null));
   if (r.commit) console.log(mr.branch(r.commit.slice(0, 7)));
   if (cobertura) console.log(textoDaCoberturaEmpresa(cobertura, localeAtivo()));
+  return 0;
+}
+
+/**
+ * RM-071 F1 (D4, ratificada pelo dono): `ork roadmap fluxo <item> [--json]`, a espera do item por motivo na semana
+ * corrente, no fuso do dono (D8). Aceita exatamente um item e, no maximo, `--json`; o resto e uso invalido, com o uso
+ * do catalogo e saida 2 (no `--json`, a recusa tipada `roadmap.fluxo.uso`). O item passa pela mesma conferencia da
+ * reserva (`roadmap.item`). A consulta le so o estado deste projeto; texto e JSON saem do mesmo objeto, com o resultado
+ * do item pedido e as lacunas globais de vinculo, que nenhuma razao por item absorve.
+ */
+function comandoRoadmapFluxo(raiz: string, args: Args): number {
+  const bruto = args.posicionais[2];
+  const json = args.opcoes.json === true;
+  if (bruto === undefined || args.posicionais.length !== 3 || Object.keys(args.opcoes).some((nome) => nome !== 'json') ||
+      (args.opcoes.json !== undefined && !json)) {
+    const uso = msg().cli.roadmapFluxoUso;
+    console.error(json ? JSON.stringify({ error: 'roadmap.fluxo.uso', message: uso }) : uso);
+    return 2;
+  }
+  const item = exigirItem(raiz, bruto);
+  const consulta = consultarFluxoDosItens(raiz);
+  const doItem = { ...consulta, itens: consulta.itens.filter((resultado) => resultado.item === item) };
+  console.log(json ? representarConsultaDoFluxoJson(doItem) : representarConsultaDoFluxoTexto(doItem));
   return 0;
 }
 
