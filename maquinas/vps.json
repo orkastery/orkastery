@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.13",
-  "publicadoEm": "2026-11-29T13:00:06.080Z",
+  "publicadoEm": "2026-11-29T13:15:04.533Z",
   "threads": [
     {
       "id": "ork-rm037verifyc",
@@ -14,7 +14,7 @@
       "status": "aberta",
       "roadmap": "RM-037",
       "branch": "ork/ork-rm037verifyc-go",
-      "atualizadaEm": "2026-11-29T11:01:09.373Z",
+      "atualizadaEm": "2026-11-29T13:13:22.646Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -89,9 +89,9 @@
       "modelo": "opus",
       "esforco": "max",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-11-29T12:13:59.522Z",
+        "motivo": "sessão 6145159c encerrada (done)"
       }
     },
     {
@@ -102,7 +102,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-versao0614-go",
-      "atualizadaEm": "2026-11-29T12:59:59.771Z",
+      "atualizadaEm": "2026-11-29T13:04:24.586Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -111,9 +111,9 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-11-29T13:07:19.098Z",
+        "motivo": "sessão 01a22754 encerrada (completed)"
       }
     }
   ]
