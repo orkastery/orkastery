@@ -21,13 +21,13 @@
     "ci: lint do bundle com claim anterior ao lint": "{\n \"recusas\": [],\n \"avisos\": [\n  \"C1 roda a suite inteira (npm --prefix core test); rode só o teste da claim (`node --test` no arquivo do teste, ou o comando do projeto que roda um arquivo) ou um script hermético do projeto (claim anterior ao lint: so aviso)\"\n ]\n}",
     "ci: lint do bundle com recusa": "{\n \"recusas\": [\n  \"C2 roda a suite inteira (npm --prefix core test); rode só o teste da claim (`node --test` no arquivo do teste, ou o comando do projeto que roda um arquivo) ou um script hermético do projeto\"\n ],\n \"avisos\": []\n}",
     "cli ci: prepare sem thread": "[saida 2]\n[stderr]\nuso: ork ci prepare <thread-id>\n",
-    "cli ci: prepare": "[saida 0]\nBundle de CI: <REPO>/.ork-ci/ork-cia.json\n",
+    "cli ci: prepare": "[saida 0]\nAVISO: bundle sem derivação nem recibo de preparo: a thread não tem rodada de verify; o ork_git_commit recusa este bundle. Rode `ork verify ork-cia` e prepare de novo\nBundle de CI: <REPO>/.ork-ci/ork-cia.json\n",
     "cli ci: run sem thread": "[saida 2]\n[stderr]\nuso: ork ci run <thread-id> [--json] | ork ci run --bundle <arquivo> | ork ci run --branch <branch>\n",
     "cli ci: run": "[saida 0]\nCI APROVADO: ork verify aprovado no runner independente\n",
     "cli ci: status com sha curto": "[saida 2]\n[stderr]\nerro: ci status: --sha exige o sha completo, de 40 caracteres hexadecimais minusculos (git rev-parse HEAD); o check e consultado no commit exato, nunca por ref nem prefixo\nuso: ork ci status --sha <sha de 40 caracteres> [--remoto origin]\n",
     "cli ci: status": "[saida 0]\nCI VERDE: gate de CI não exigido pelo manifesto\n",
     "cli ci: subcomando desconhecido": "[saida 2]\n[stderr]\nsubcomando desconhecido: ci voar\n",
-    "cli ci: prepare com a worktree que sumiu": "[saida 0]\nAVISO: a worktree <REPO>/.claude/worktrees/ork-cib da thread nao existe mais; o bundle vai para a raiz do projeto\nBundle de CI: <REPO>/.ork-ci/ork-cib.json\n",
+    "cli ci: prepare com a worktree que sumiu": "[saida 0]\nAVISO: a worktree <REPO>/.claude/worktrees/ork-cib da thread nao existe mais; o bundle vai para a raiz do projeto\nAVISO: bundle sem derivação nem recibo de preparo: a thread não tem rodada de verify; o ork_git_commit recusa este bundle. Rode `ork verify ork-cib` e prepare de novo\nBundle de CI: <REPO>/.ork-ci/ork-cib.json\n",
     "cli ci: prepare com a suite inteira": "[saida 1]\n[stderr]\nerro: claims.lint: o bundle nao foi gerado; retire a claim e registre de novo com o comando focado:\n  C2 roda a suite inteira (npm --prefix core test); rode só o teste da claim (`node --test` no arquivo do teste, ou o comando do projeto que roda um arquivo) ou um script hermético do projeto\n"
   },
   "setup": {

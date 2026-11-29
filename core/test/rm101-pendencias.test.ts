@@ -1,6 +1,7 @@
 /** RM-101: pendencias de 27/11 no preparo e no commit do bundle. */
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
+import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { projetoTemporario, isolarConfiguracaoGlobalDoGit } from './apoio';
@@ -27,6 +28,7 @@ interface Fixture {
   claim: (alegacao: string, comandos?: string[]) => ReturnType<typeof adicionarClaim>;
   verify: (executadas?: string[]) => EventoLedger & MetadadosDoNovoEvento;
   preparar: () => string;
+  prepararComoAntes: () => string;
   git: (args: string[]) => string;
 }
 
@@ -58,9 +60,23 @@ async function comFixture(fn: (f: Fixture) => Promise<void>): Promise<void> {
         })),
       }) as EventoLedger & MetadadosDoNovoEvento;
     };
+    const prepararComoAntes = () => {
+      const rodada = lerLedger(dirThread(p.dir, thread.id)).filter((e) => e.tipo === TIPOS_DE_EVENTO.verificacao).at(-1)!;
+      const claimsSha256 = (rodada.recibo as { claimsSha256: string }).claimsSha256;
+      const derivacao = { contrato: 'ork.ci-bundle-derivacao/v1', thread: thread.id, head: rodada.commit,
+        verifyRun: rodada.eventId, claimsSha256 };
+      const texto = JSON.stringify({ schema: 'ork.ci-bundle/v1', thread: thread.id, branch: thread.base.branch,
+        base: 'main', claims: lerClaims(p.dir, thread.id), commands: [], derivacao }, null, 2) + '\n';
+      const arquivo = path.join(wt, bundle);
+      fs.mkdirSync(path.dirname(arquivo), { recursive: true });
+      fs.writeFileSync(arquivo, texto);
+      registrar(dirThread(p.dir, thread.id), thread.id, 'ci_bundle_prepared', { arquivo: bundle, ...derivacao,
+        sha256: createHash('sha256').update(texto).digest('hex') });
+      return arquivo;
+    };
     await fn({ raiz: p.dir, carregado: p.carregado, wt, id: thread.id, head, bundle,
       pedido: { threadId: thread.id, expectedHead: head, paths: [bundle], mensagem: 'ci: bundle RM-101' },
-      claim, verify, preparar: () => prepararBundleCi(p.carregado, thread.id), git });
+      claim, verify, preparar: () => prepararBundleCi(p.carregado, thread.id), prepararComoAntes, git });
   } finally {
     p.limpar();
   }
@@ -107,12 +123,30 @@ test('P2: claim ativa ausente da lista executada invalida o bundle', async () =>
   const primeira = f.claim('claim executada');
   const segunda = f.claim('claim fora da lista executada');
   f.verify([primeira.id]);
-  f.preparar();
+  f.prepararComoAntes();
   const r = await commitMcp(f.raiz, f.pedido);
   assert.equal(r.erro, 'mcp.git.bundle.claims.stale');
   assert.ok(lerLedger(dirThread(f.raiz, f.id)).some((e) => e.tipo === 'ci_bundle_prepared'));
   assert.notEqual(primeira.id, segunda.id);
   semEfeito(f);
+}));
+
+test('P1: preparo sem rodada grava bundle sem derivacao nem recibo de preparo', async () => comFixture(async (f) => {
+  f.claim('claim sem rodada');
+  const arquivo = f.preparar();
+  const bundle = JSON.parse(fs.readFileSync(arquivo, 'utf8'));
+  assert.equal(bundle.derivacao, undefined);
+  assert.equal(lerLedger(dirThread(f.raiz, f.id)).some((e) => e.tipo === 'ci_bundle_prepared'), false);
+}));
+
+test('P2: preparo nao deriva quando a lista executada nao cobre as claims ativas', async () => comFixture(async (f) => {
+  const primeira = f.claim('claim executada');
+  f.claim('claim nao executada');
+  f.verify([primeira.id]);
+  const arquivo = f.preparar();
+  const bundle = JSON.parse(fs.readFileSync(arquivo, 'utf8'));
+  assert.equal(bundle.derivacao, undefined);
+  assert.equal(lerLedger(dirThread(f.raiz, f.id)).some((e) => e.tipo === 'ci_bundle_prepared'), false);
 }));
 
 test('P1: rodada de outro HEAD continua recusada antes da derivacao', async () => comFixture(async (f) => {

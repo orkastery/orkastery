@@ -752,6 +752,16 @@ const PT_BR = {
         // GO-FIX 1: o lint do bundle nasce em pt-BR, que e o que vai ao ledger, e a impressao o remonta no locale do comando.
         anteriorAoLint: (linha: string) => `${linha} (claim anterior ao lint: so aviso)`,
         worktreeSumiu: (worktree: string) => `a worktree ${worktree} da thread nao existe mais; o bundle vai para a raiz do projeto`,
+        semDerivacao: (thread: string, causa: 'ausente' | 'reprovada' | 'parcial' | 'sem-recibo' | 'head' | 'claims', commit: string | null) => {
+          const motivo = causa === 'ausente' ? 'a thread não tem rodada de verify'
+            : causa === 'reprovada' ? 'a última rodada de verify não é verde'
+            : causa === 'parcial' ? 'a última rodada de verify é parcial'
+            : causa === 'sem-recibo' ? 'a última rodada de verify não tem recibo'
+            : causa === 'head' ? `a última rodada de verify é do HEAD ${(commit ?? 'ausente').slice(0, 8)}, não do HEAD atual`
+            : 'a última rodada de verify não cobre os ids e comandos das claims ativas';
+          return `bundle sem derivação nem recibo de preparo: ${motivo}; o ork_git_commit recusa este bundle. ` +
+            `Rode \`ork verify ${thread}\` e prepare de novo`;
+        },
         lintRecusado: (recusas: string) =>
           `claims.lint: o bundle nao foi gerado; retire a claim e registre de novo com o comando focado:\n  ${recusas}`,
         reciboAusente: (branch: string) => `ci.recibo.ausente: a branch ${branch} nao tem recibo do verify vigente; ` +
@@ -1310,6 +1320,16 @@ const EN: Mensagens = {
         desconhecido: (sub) => `unknown subcommand: ci ${sub}`,
         anteriorAoLint: (line) => `${line} (claim predates the lint: warning only)`,
         worktreeSumiu: (worktree) => `the thread worktree ${worktree} no longer exists; the bundle goes to the project root`,
+        semDerivacao: (thread, cause, commit) => {
+          const reason = cause === 'ausente' ? 'the thread has no verify round'
+            : cause === 'reprovada' ? 'the latest verify round is not green'
+            : cause === 'parcial' ? 'the latest verify round is partial'
+            : cause === 'sem-recibo' ? 'the latest verify round has no receipt'
+            : cause === 'head' ? `the latest verify round belongs to HEAD ${(commit ?? 'missing').slice(0, 8)}, not to the current HEAD`
+            : 'the latest verify round does not cover the ids and commands of the active claims';
+          return `bundle without a derivation or preparation receipt: ${reason}; ork_git_commit refuses this bundle. ` +
+            `Run \`ork verify ${thread}\` and prepare it again`;
+        },
         lintRecusado: (refusals) =>
           `claims.lint: the bundle was not generated; withdraw the claim and register it again with the focused command:\n  ${refusals}`,
         reciboAusente: (branch) => `ci.recibo.ausente: branch ${branch} has no receipt for the current verify; ` +

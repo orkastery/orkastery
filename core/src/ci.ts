@@ -41,7 +41,7 @@ import { CONTRATO_PROVA_NOTIFICACAO_EXCECAO, registrarNotificacaoAuditavel, vali
   type PortaGeridaDaNotificacaoDaExcecao, type ProvaProtegidaDaNotificacao } from './excecao-notificacao';
 import { resolverExcecaoDeRecibo, type FonteProtegidaDaExcecao } from './excecao-recibo';
 import { createHash } from 'node:crypto';
-import { CONTRATO_DERIVACAO_BUNDLE_CI, type DerivacaoDoBundleCi } from './ci-bundle-derivacao';
+import { rodadaVigente, type DerivacaoDoBundleCi, type ResultadoDaRodadaVigente } from './ci-bundle-derivacao';
 
 export type EstadoCi = 'disabled' | 'success' | 'pending' | 'failure' | 'missing' | 'unavailable';
 
@@ -548,6 +548,26 @@ export function destinoDoBundle(carregado: ManifestoCarregado, threadId: string)
 
 export function prepararBundleCi(carregado: ManifestoCarregado, threadId: string,
   opcoes: { aoAvisar?: (linha: string) => void; aoInformar?: (linha: string) => void } = {}): string {
+  return prepararBundleDaThread(carregado, threadId, opcoes).caminho;
+}
+
+export interface ResultadoDoPreparoDoBundle {
+  arquivo: string;
+  caminho: string;
+  sha256: string;
+  derivacao?: DerivacaoDoBundleCi;
+  rodada: ResultadoDaRodadaVigente;
+  eventId?: string;
+}
+
+export function rodadaVigenteDaThread(raiz: string, threadId: string, head: string): ResultadoDaRodadaVigente {
+  return rodadaVigente({ thread: threadId, eventos: lerLedger(dirThread(raiz, threadId)),
+    claims: lerClaims(raiz, threadId), head });
+}
+
+/** Domicilio unico do preparo usado pelo CLI e pelo worker MCP. */
+export function prepararBundleDaThread(carregado: ManifestoCarregado, threadId: string,
+  opcoes: { aoAvisar?: (linha: string) => void; aoInformar?: (linha: string) => void } = {}): ResultadoDoPreparoDoBundle {
   const commands = comandosDoBundle(carregado);
   const nomeDoArquivo = arquivoDoBundle(threadId);
   const branch = branchDaWorktree(lerThread(carregado.raiz, threadId));
@@ -570,6 +590,7 @@ export function prepararBundleCi(carregado: ManifestoCarregado, threadId: string
   if (registrada && destino !== registrada) {
     opcoes.aoAvisar?.(textoDoCatalogo((m) => m.operacao.produto.ci.worktreeSumiu(registrada)));
   }
+  const rodada = rodadaVigenteDaThread(carregado.raiz, threadId, commitReal(destino));
   const classified = activeClaims.map((claim) => ({
     claim,
     reason: motivoDiferimentoCi(claim, destino),
@@ -584,7 +605,7 @@ export function prepararBundleCi(carregado: ManifestoCarregado, threadId: string
       .filter((item) => item.reason !== null)
       .map((item) => ({ id: item.claim.id, reason: item.reason! })),
     commands,
-    ...derivacaoDoUltimoVerify(carregado.raiz, threadId),
+    ...(rodada.ok ? { derivacao: rodada.derivacao } : {}),
     ...(carregado.manifesto.ci.politica_recibo
       ? projecaoDoUltimoVerify(carregado, threadId, activeClaims, commands)
       : reciboDoUltimoVerify(carregado.raiz, threadId)),
@@ -595,29 +616,21 @@ export function prepararBundleCi(carregado: ManifestoCarregado, threadId: string
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, nomeDoArquivo);
   fs.writeFileSync(file, texto, 'utf8');
+  const sha256 = createHash('sha256').update(texto, 'utf8').digest('hex');
+  let eventId: string | undefined;
   if (bundle.derivacao) {
-    registrar(dirThread(carregado.raiz, threadId), threadId, 'ci_bundle_prepared', {
+    const evento = registrar(dirThread(carregado.raiz, threadId), threadId, 'ci_bundle_prepared', {
       arquivo: path.posix.join(DIR_DO_BUNDLE, nomeDoArquivo),
       contrato: bundle.derivacao.contrato,
       head: bundle.derivacao.head,
       verifyRun: bundle.derivacao.verifyRun,
       claimsSha256: bundle.derivacao.claimsSha256,
-      sha256: createHash('sha256').update(texto, 'utf8').digest('hex'),
+      sha256,
     });
+    eventId = typeof evento.eventId === 'string' ? evento.eventId : undefined;
   }
-  return file;
-}
-
-/** O vinculo nasce somente da rodada mais recente, integral e verde. */
-function derivacaoDoUltimoVerify(raiz: string, threadId: string): { derivacao?: DerivacaoDoBundleCi } {
-  const ultimo = lerLedger(dirThread(raiz, threadId)).filter((e) => e.tipo === TIPOS_DE_EVENTO.verificacao).at(-1);
-  const recibo = ultimo?.recibo as Record<string, unknown> | undefined;
-  if (ultimo?.veredito !== 'verdade sustentada' || ultimo.parcial === true ||
-      typeof ultimo.commit !== 'string' || !/^[a-f0-9]{40}$/.test(ultimo.commit) ||
-      typeof ultimo.eventId !== 'string' || !ultimo.eventId ||
-      typeof recibo?.claimsSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(recibo.claimsSha256)) return {};
-  return { derivacao: { contrato: CONTRATO_DERIVACAO_BUNDLE_CI, thread: threadId,
-    head: ultimo.commit, verifyRun: ultimo.eventId, claimsSha256: recibo.claimsSha256 } };
+  return { arquivo: path.posix.join(DIR_DO_BUNDLE, nomeDoArquivo), caminho: file, sha256,
+    ...(bundle.derivacao ? { derivacao: bundle.derivacao } : {}), rodada, ...(eventId ? { eventId } : {}) };
 }
 
 /** O último verify decide: uma reprovação ou rodada parcial posterior não reaproveita um verde antigo. */
