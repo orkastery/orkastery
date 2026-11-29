@@ -10,7 +10,7 @@ import { lerClaims } from './claims';
 import { branchDaWorktree } from './worktree';
 import { diagnosticoNomeForaDeUtf8, validarArquivosEstadoMcp } from './mcp-artifacts';
 import { comEstadoParaGit, auditarEstado, raizDoEstado } from './estado-thread';
-import { adquirirRegiao, lerLease, liberar, leasesColidentes, podarRegioesDeThreadsFechadas } from './leases';
+import { adquirirRegiao, argumentoDeLease, expirado, lerLease, liberar, leasesColidentes, podarRegioesDeThreadsFechadas, tipoDoLease } from './leases';
 import { lerLedger, registrar } from './ledger';
 import { contratosTocados } from './contrato-publico';
 import { cicloSemCheck } from './prova-minima';
@@ -380,8 +380,33 @@ export function estadoGitMcp(raiz:string,threadId:string) {
     scope:'local-only' as const,observedAt:new Date().toISOString()};
 }
 
-/** Somente o worker dedicado chama este corpo; não altera env do servidor. */
-function executar(raiz: string,p: PedidoCommitMcp,dispatchId?: string): ResultadoCommitMcp {
+export type SituacaoDoLeaseNoCommit = 'livre' | 'vencido' | 'proprio' | 'proprio-curto' | 'ocupado';
+
+/**
+ * Classifica somente a posse exata que a aquisição temporária do commit encontrou.
+ * A operação não infere equivalência por glob, motivo ou família.
+ *
+ * B1 do CHECK da RM-103: a posse própria só substitui o lease temporário quando vale pelo menos
+ * até o prazo dele (`referencia` mais o `TTL` do commit). Mais curta, ela venceria no meio do
+ * commit, e outra thread a retomaria como vencida para commitar o mesmo caminho ao mesmo tempo.
+ */
+export function situacaoDoLeaseNoCommit(lease: Lease|null,nome: string,thread: string,
+  referencia: Date=new Date()):SituacaoDoLeaseNoCommit {
+  if(!lease)return 'livre';
+  if(lease.nome!==nome || tipoDoLease(nome)!=='path')return 'ocupado';
+  if(expirado(lease,referencia))return 'vencido';
+  if(lease.thread!==thread)return 'ocupado';
+  return Date.parse(lease.expiraEm)>=referencia.getTime()+TTL?'proprio':'proprio-curto';
+}
+
+function mesmoLease(a:Lease,b:Lease):boolean {
+  return a.nome===b.nome && a.thread===b.thread && a.motivo===b.motivo && a.pid===b.pid &&
+    a.adquiridoEm===b.adquiridoEm && a.expiraEm===b.expiraEm;
+}
+
+/** O worker dedicado e a suíte hermética chamam este corpo; ele não altera o env do servidor. */
+export function executarCommitMcpNoProcesso(raiz: string,p: PedidoCommitMcp,dispatchId?: string,
+  referencia:Date=new Date()): ResultadoCommitMcp {
   const proprias: Lease[]=[]; let commit: string|null=null, estadoAuditado=false;
   let artefatosDerivados:ArtefatoDerivadoCommitMcp[]=[];
   try {
@@ -438,8 +463,18 @@ function executar(raiz: string,p: PedidoCommitMcp,dispatchId?: string): Resultad
     // RM-037 (fatia 3, defeito 4): lease e fila de thread fechada sao orfaos e saem antes da conferencia.
     podarRegioesDeThreadsFechadas(raiz,regioes,t.id);
     for(const nome of regioes) {
-      if(lerLease(raiz,nome) || leasesColidentes(raiz,nome).length) falha('lease.busy');
-      const r=adquirirRegiao(raiz,nome,{thread:t.id,motivo:'MCP git_commit delimitado',ttlMs:TTL,retomarVencido:false});
+      const anterior=lerLease(raiz,nome),situacao=situacaoDoLeaseNoCommit(anterior,nome,t.id,referencia);
+      const colidentes=leasesColidentes(raiz,nome,undefined,referencia);
+      // A única reentrada aceita é a posse canônica exata desta thread. Outra cópia ou outro glob
+      // continua sendo conflito, inclusive quando declara a mesma thread.
+      const posseExata=anterior!==null && colidentes.length===1 && mesmoLease(colidentes[0],anterior);
+      if(situacao==='proprio' && posseExata)continue;
+      // A posse que vence antes do prazo do commit não cobre a escrita: recusa e preserva o lease da dona.
+      if(situacao==='proprio-curto' && posseExata)falha(`lease.busy: o lease ${nome} desta thread vence antes do prazo `+
+        `do commit; espere o vencimento ou solte com ork lease release ${argumentoDeLease(nome)} --thread ${t.id}`);
+      if((situacao==='ocupado' && anterior) || colidentes.length)falha('lease.busy');
+      const r=adquirirRegiao(raiz,nome,{thread:t.id,motivo:'MCP git_commit delimitado',ttlMs:TTL,
+        retomarVencido:tipoDoLease(nome)==='path'?undefined:false,agora:referencia});
       if(!r.ok || !r.lease) falha('lease.busy');
       proprias.push(r.lease!);
     }
@@ -515,9 +550,11 @@ export async function commitMcp(raiz: string,pedido: PedidoCommitMcp,signal?: Ab
 }
 if(require.main===module && process.argv[2]==='--worker') {
   try {const raw=fs.readFileSync(0,'utf8');if(Buffer.byteLength(raw)>LIMITE)falha('request.invalid');
-    const p=JSON.parse(raw) as {raiz:string;pedido:PedidoCommitMcp;dispatchId?:string};process.stdout.write(JSON.stringify(executar(p.raiz,p.pedido,p.dispatchId)));}
+    const p=JSON.parse(raw) as {raiz:string;pedido:PedidoCommitMcp;dispatchId?:string};process.stdout.write(JSON.stringify(executarCommitMcpNoProcesso(p.raiz,p.pedido,p.dispatchId)));}
   catch {process.stdout.write(JSON.stringify({ok:false,commit:null,erro:'mcp.git.worker.invalid',estadoAuditado:false}));}
 }
 
 /** Guards internos compartilhados: não expõem opções ao cliente MCP. */
 export { perfil as perfilGitMcp, git as gitPassivoMcp, fisico as caminhoFisicoGitMcp, arvoreMetadados as metadadosGitMcp, configPassiva as configuracaoPassivaGitMcp, ambiente as ambienteGitMcp };
+/** O prazo do lease temporário do commit, que a posse própria reaproveitada precisa cobrir (B1 da RM-103). */
+export { TTL as PRAZO_DO_LEASE_DO_COMMIT_MS };
