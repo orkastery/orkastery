@@ -1,0 +1,450 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm063resumo",
+  "branch": "ork/ork-rm063resumo-go",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/test/rm063-resumo-pr.test.ts",
+      "alegacao": "PR em rascunho permanece bloqueio do condutor e nunca vira oferta de merge; o mutante que trata rascunho como apto derruba a fixture rascunho.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T11:26:18.469Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/test/rm063-resumo-pr.test.ts",
+      "alegacao": "CI obrigatório vermelho permanece bloqueio do condutor e nunca vira oferta de merge; o mutante que aceita bucket fail derruba a fixture ci-vermelho.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T11:26:18.528Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/test/rm063-conducao-batida.test.ts",
+      "alegacao": "A fixture de CHECK da batida registra PASSOU ligado ao HEAD real; o mutante que volta a aceitar apenas o arquivo de parecer deixa a prova exata sem efeito e é derrubado pela suíte dedicada.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-conducao-batida.test.js"
+      ],
+      "criadoEm": "2026-11-29T11:26:18.578Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/rm063-resumo-pr.json",
+      "alegacao": "PR inapto não entra na fila nem na decisão pendente do dono; o mutante que roteia bloqueio de merge para dono aumenta a fila e derruba o retrato hermético.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T11:26:18.626Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/src/conducao-batida.ts",
+      "alegacao": "PR em rascunho não vira oferta de merge no resumo periódico. Mutante que derruba: tratar pr-rascunho como pronto.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T11:39:11.564Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/src/conducao-batida.ts",
+      "alegacao": "CI obrigatório vermelho ou pendente não vira oferta de merge no resumo periódico. Mutante que derruba: tratar checks-vermelhos ou checks-pendentes como pronto.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T11:39:11.671Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/src/conducao-batida.ts",
+      "alegacao": "CHECK só libera merge quando o resultado oficial PASSOU referencia o HEAD atual do PR. Mutante que derruba: aceitar o CHECK aprovado de outro HEAD.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T11:39:11.720Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/src/varredura-acoes.ts",
+      "alegacao": "Os motivos tipados de CI pendente, estado desconhecido e merge sem prova permanecem bloqueios do condutor. Mutante que derruba: remover esses motivos do vocabulário de bloqueio.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T11:39:11.788Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/src/pulse.ts",
+      "alegacao": "PR inapto fica no bloqueio do condutor e não entra na fila nem no total de decisões do dono. Mutante que derruba: classificar merge bloqueado como ação do dono.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T11:39:11.854Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/src/locale-pulse.ts",
+      "alegacao": "O catálogo descreve os estados não aptos sem apresentá-los como decisão do dono. Mutante que derruba: remover os novos motivos do catálogo tipado.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T11:39:11.928Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/src/parado-no-condutor.ts",
+      "alegacao": "O resumo aceita o caso tipado de merge bloqueado na seção do condutor. Mutante que derruba: remover merge-bloqueado dos casos do condutor.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T11:39:11.986Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/src/bloqueios-resumo-pr.ts",
+      "alegacao": "O retrato local transforma cada estado de merge inapto em bloqueio do condutor. Mutante que derruba: devolver o bloqueio como ação pendente do dono.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm063-resumo-pr.test.js"
+      ],
+      "criadoEm": "2026-11-29T11:44:53.841Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "O changelog em Não publicado informa que o resumo só oferece merge para PR apto. Mutante que derruba: remover a entrada de Corrigido.",
+      "negativa": false,
+      "verificar": [
+        "core/node_modules/.bin/markdownlint-cli2 CHANGELOG.md docs/roadmap/RM-063-fabrica-que-nao-para.md docs/roadmap/README.md",
+        "node core/dist/index.js docs verificar --pr"
+      ],
+      "criadoEm": "2026-11-29T11:46:46.211Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-063-fabrica-que-nao-para.md",
+      "alegacao": "A RM-063 marca o acréscimo do resumo como entregue e registra a prova hermética. Mutante que derruba: restaurar o estado não entregue.",
+      "negativa": false,
+      "verificar": [
+        "core/node_modules/.bin/markdownlint-cli2 CHANGELOG.md docs/roadmap/RM-063-fabrica-que-nao-para.md docs/roadmap/README.md",
+        "node core/dist/index.js docs verificar --pr"
+      ],
+      "criadoEm": "2026-11-29T11:46:46.314Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice do roadmap reflete o frontmatter atualizado da RM-063. Mutante que derruba: manter a linha anterior à sincronização.",
+      "negativa": false,
+      "verificar": [
+        "core/node_modules/.bin/markdownlint-cli2 CHANGELOG.md docs/roadmap/RM-063-fabrica-que-nao-para.md docs/roadmap/README.md",
+        "node core/dist/index.js docs verificar --pr"
+      ],
+      "criadoEm": "2026-11-29T11:46:46.374Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-rm063resumo",
+      "fase": "GO",
+      "arquivo": "core/test/rm037-fatia4-parado-no-condutor.test.ts",
+      "alegacao": "O caso 3 da RM-037 segue o contrato da RM-063: PR verde sem merge continua no passo \"mergear o PR #39\" e checks rodando não viram oferta; com o retrato da batida, PR em rascunho e PR sem checks viram bloqueio do condutor com o motivo que a batida gravou, fora da fila e da contagem do dono no pulse. Mutantes que derrubam: devolver o merge inapto à fila do dono, ignorar o retrato da batida no resumo, voltar a pedir merge no rascunho, trocar o motivo por oferta de merge, ou tirar pr-rascunho ou sem-checks-obrigatorios dos motivos inaptos.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm037-fatia4-parado-no-condutor.test.js"
+      ],
+      "criadoEm": "2026-11-29T12:45:46.068Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-rm063resumo",
+    "head": "8e8f90db26526c7c610eacdfdc67a3a0046940e2",
+    "verifyRun": "68ee4f1e-81a2-4dfc-af32-31b92266b53b",
+    "claimsSha256": "8e4c24b3db1dbf25854ffd44778ed98fe8998a07a1c54cc0d5513d0926baaa02"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "8e8f90db26526c7c610eacdfdc67a3a0046940e2",
+    "sha256": "e203fb9c253fffe4d2cd0c667ec82e15abcef14246be0acc7c8a49d6dc396323"
+  }
+}
