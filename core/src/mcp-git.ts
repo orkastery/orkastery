@@ -15,8 +15,7 @@ import { lerLedger, registrar } from './ledger';
 import { contratosTocados } from './contrato-publico';
 import { cicloSemCheck } from './prova-minima';
 import { Lease } from './types';
-import { CONTRATO_DERIVACAO_BUNDLE_CI } from './ci-bundle-derivacao';
-import { materialDasClaims } from './recibo-prova';
+import { CONTRATO_DERIVACAO_BUNDLE_CI, rodadaVigente } from './ci-bundle-derivacao';
 
 export interface PedidoCommitMcp { threadId: string; expectedHead: string; paths: string[]; mensagem: string }
 export interface ArtefatoDerivadoCommitMcp {
@@ -115,10 +114,11 @@ function conferirBundleDerivado(raiz:string,threadId:string,wt:string,expectedHe
   const reciboDoUltimo=ultimoVerify.recibo as Record<string,unknown>|undefined;
   if(!reciboDoUltimo || typeof reciboDoUltimo.claimsSha256!=='string' ||
       !/^[a-f0-9]{64}$/.test(reciboDoUltimo.claimsSha256))falha('bundle.verify.invalid');
+  if(ultimoVerify.commit!==expectedHead)falha('bundle.head.stale');
   const derivacao=bundle!.derivacao as Record<string,unknown>|undefined;
   if(!derivacao || derivacao.contrato!==CONTRATO_DERIVACAO_BUNDLE_CI)falha('bundle.receipt.missing');
   if(bundle!.thread!==threadId || derivacao.thread!==threadId)falha('bundle.thread.invalid');
-  if(derivacao.head!==expectedHead || ultimoVerify.commit!==expectedHead)falha('bundle.head.stale');
+  if(derivacao.head!==expectedHead)falha('bundle.head.stale');
   if(typeof derivacao.verifyRun!=='string' || derivacao.verifyRun!==ultimoVerify.eventId)
     falha('bundle.verify.invalid');
   if(derivacao.claimsSha256!==reciboDoUltimo.claimsSha256)falha('bundle.verify.invalid');
@@ -135,8 +135,13 @@ function conferirBundleDerivado(raiz:string,threadId:string,wt:string,expectedHe
   if(preparo.claimsSha256!==derivacao.claimsSha256)falha('bundle.verify.invalid');
   const sha256=createHash('sha256').update(bytes).digest('hex');
   if(preparo.sha256!==sha256)falha('bundle.changed');
-  const claimsSha256Atual=createHash('sha256').update(JSON.stringify(materialDasClaims(claims).claims)).digest('hex');
-  if(derivacao.claimsSha256!==claimsSha256Atual)falha('bundle.claims.stale');
+  const vigente=rodadaVigente({thread:threadId,eventos,claims,head:expectedHead});
+  if(!vigente.ok) {
+    if(vigente.causa==='head')falha('bundle.head.stale');
+    if(vigente.causa==='claims')falha('bundle.claims.stale');
+    falha('bundle.verify.invalid');
+  }
+  if(derivacao.claimsSha256!==vigente.derivacao.claimsSha256)falha('bundle.claims.stale');
   const oid=createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
   return {arquivo:esperado,contrato:CONTRATO_DERIVACAO_BUNDLE_CI,thread:threadId,head:expectedHead,
     verifyRun:derivacao.verifyRun,claimsSha256:derivacao.claimsSha256 as string,sha256,oid};

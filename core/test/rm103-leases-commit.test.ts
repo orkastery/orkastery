@@ -5,14 +5,14 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { projetoTemporario, isolarConfiguracaoGlobalDoGit } from './apoio';
 import * as claimsDoNucleo from '../src/claims';
-import { adicionarClaim } from '../src/claims';
+import { adicionarClaim, lerClaims } from '../src/claims';
 import { prepararBundleCi } from '../src/ci';
 import {
   executarCommitMcpNoProcesso, PRAZO_DO_LEASE_DO_COMMIT_MS, situacaoDoLeaseNoCommit,
   type PedidoCommitMcp, type ResultadoCommitMcp,
 } from '../src/mcp-git';
 import type { ManifestoCarregado } from '../src/manifest';
-import { chaveDoReciboDeProva } from '../src/recibo-prova';
+import { chaveDoReciboDeProva, impressaoDosComandos } from '../src/recibo-prova';
 import { adquirir, adquirirRegiao, caminhoLease, lerLease, regravarLease } from '../src/leases';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from '../src/ledger';
 import { dirThread, gravarThread, novaThread } from '../src/thread';
@@ -254,6 +254,9 @@ test('bundle de CI usa a mesma compatibilidade com lease path da própria thread
   const rodada = registrar(dirThread(f.raiz, f.id), f.id, TIPOS_DE_EVENTO.verificacao, {
     commit: f.head,
     recibo: chaveDoReciboDeProva(f.raiz, f.id, f.head),
+    claims: lerClaims(f.raiz, f.id).filter((c) => c.estado !== 'retirada').map((c) => ({
+      id: c.id, verificarSha256: impressaoDosComandos(c.verificar), verificado: true, motivo: null,
+    })),
     veredito: 'verdade sustentada',
     parcial: false,
     check: { modo: 'agile', origem: 'manifesto' },
