@@ -279,8 +279,8 @@ export function verificarDocs(raiz: string, opcoes: OpcoesDeVerificacao = {}): {
   const base = opcoes.semGit ? null : baseAtual ? baseAtual.ref : resolverBase(raiz, opcoes.baseBranch);
   if (!opcoes.semGit && !base) {
     if (opcoes.pr && baseAtual?.motivo === 'base.remota-indisponivel') {
-      achados.push(erro('.', undefined, 'docs.git.base-remota-indisponivel', () => baseAtual.detalhe,
-        () => 'confira o acesso ao remoto e atualize a referência da branch base antes de repetir'));
+      achados.push(erro('.', undefined, 'docs.git.base-remota-indisponivel', (m) => m.baseRemotaIndisponivel(baseAtual.detalhe),
+        (m) => m.baseRemotaIndisponivelCorrecao));
     } else {
       achados.push(aviso('.', undefined, 'docs.git.base',
         (m) => m.baseAusente(opcoes.baseBranch ?? 'main'), (m) => m.baseAusenteCorrecao));

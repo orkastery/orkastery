@@ -63,6 +63,7 @@ import { comandosNoAgile, ComandosDoAgile, executorDaClaimNoAgile, executorDaCla
 import { esperaDoGrupo, rodarEmParalelo } from './check-paralelo';
 import { ENV_CPUS_DA_LANE, ENV_CPUS_DOCKER, ENV_WORKERS, MedicaoCpuDoGrupo, PlanoCpuDoGrupo, workersDaReserva } from './agendador-cpu';
 import { changelogAplicavel, checarChangelog } from './changelog-check';
+import type { MotivoDoChangelog } from './changelog-check';
 import { anexarRelatorioJUnit, caminhoJUnitDoComando, marcacaoDeRelogioDoComando, prepararRelatorioJUnit,
   RelatorioJUnitPreparado } from './junit';
 import { planejarSelecaoNativa } from './check-selecao';
@@ -527,13 +528,17 @@ export function selecaoDaRodadaAnterior(eventos: readonly EventoLedger[], manife
 }
 
 /** A regra estrutural do CHANGELOG entra no mesmo veredito e na mesma baseline dos comandos do manifesto. */
+export function codigoDeSaidaDoChangelog(ok: boolean, motivo: MotivoDoChangelog | null): number {
+  return ok ? 0 : motivo === 'changelog.base-indisponivel' || motivo === 'changelog.base-remota-indisponivel' ? 2 : 1;
+}
+
 function verificarChangelog(cwd: string, base: string, baseCarimbada?: string | null): ResultadoDeComando | null {
   if (!changelogAplicavel(cwd)) return null;
   const inicio = Date.now();
   const comando = `node core/scripts/checar-changelog.cjs --base "${base}"`;
   const r = checarChangelog(cwd, { base, head: 'HEAD', baseCarimbada });
   return {
-    nome: 'changelog', comando, ok: r.ok, code: r.ok ? 0 : r.motivo === 'changelog.base-indisponivel' ? 2 : 1,
+    nome: 'changelog', comando, ok: r.ok, code: codigoDeSaidaDoChangelog(r.ok, r.motivo),
     resumo: r.ok ? r.detalhe : `${r.motivo}: ${r.detalhe}\ncorrecao: ${r.correcao ?? 'corrija o CHANGELOG'}`,
     causa: 'exit', prazoMs: 0, duracaoMs: Date.now() - inicio, executado: true,
   };

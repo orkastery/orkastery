@@ -5,6 +5,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { branchValida } from './branch-de-estado';
+import { redigirCredenciaisUrl } from './redacao-url';
 
 export const CHANGELOG = 'CHANGELOG.md';
 export const SECAO_NAO_PUBLICADO = 'Não publicado';
@@ -34,7 +35,8 @@ export interface ResultadoDoChangelog {
 function git(raiz: string, args: string[], prazoMs = 60_000): { ok: boolean; saida: string; erro: string } {
   const r = spawnSync('git', args, { cwd: raiz, encoding: 'utf8', timeout: prazoMs, maxBuffer: 64 * 1024 * 1024,
     env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
-  return { ok: r.status === 0, saida: r.stdout ?? '', erro: (r.stderr ?? '').trim().split('\n').at(-1) ?? '' };
+  const erro = (r.stderr ?? '').trim().split('\n').at(-1) ?? '';
+  return { ok: r.status === 0, saida: r.stdout ?? '', erro: redigirCredenciaisUrl(erro) };
 }
 
 export interface BaseAtual {
@@ -77,7 +79,9 @@ export function resolverBaseAtual(raiz: string, preferida = 'main', remoto = 'or
       detalhe: `a base local ${preferida} está atrás de ${remoto}/${preferida}, mas a ponta remota não pôde ser conferida` +
         (atualizada.erro ? `: ${atualizada.erro}` : '') };
   }
-  const ref = shaRemotaAntes ? remota : shaLocal ? local : null;
+  const localAdiantada = !!shaLocal && !!shaRemotaAntes && shaLocal !== shaRemotaAntes
+    && git(raiz, ['merge-base', '--is-ancestor', shaRemotaAntes, shaLocal]).ok;
+  const ref = localAdiantada ? local : shaRemotaAntes ? remota : shaLocal ? local : null;
   return ref ? { ref, motivo: null, detalhe: `base ${ref} usada sem prova de atraso local` }
     : { ref: null, motivo: 'base.ausente', detalhe: `a base ${preferida} não existe neste repositório` };
 }
