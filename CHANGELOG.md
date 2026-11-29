@@ -6,6 +6,11 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Corrigido
+
+- **Leases do commit MCP (RM-103):** `ork_git_commit` ignora leases `path:` vencidos,
+  reutiliza a posse exata da própria thread e continua recusando posse ativa de outra thread.
+
 ## [0.6.13] - 2026-11-27
 
 A 0.6.13 torna estável a impressão digital de uniões de tipos equivalentes e impede que o security scan estoure com relatório grande (RM-102). Sem claim artificial, o MCP passa a commitar somente o bundle de CI derivado da rodada verde, preso aos bytes conferidos; os demais arquivos seguem exigindo claim (RM-101).
