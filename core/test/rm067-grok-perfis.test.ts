@@ -73,6 +73,28 @@ function arquivos(raiz: string): string[] {
   return achados;
 }
 
+/** A trava HITL pode sair depois da listagem; outro erro de leitura continua sendo falha da prova. */
+function arquivoContem(arquivo: string, marca: string): boolean {
+  try { return fs.readFileSync(arquivo).includes(marca); }
+  catch (erro) {
+    if ((erro as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw erro;
+  }
+}
+
+test('GP2 corrida: trava HITL que some entre listagem e leitura conta como ausente', () => {
+  const raiz = dirTemporario('grok-perfis-lock-sumiu');
+  try {
+    const lock = path.join(raiz, '.hitl.lock');
+    fs.writeFileSync(lock, String(process.pid));
+    const listados = arquivos(raiz);
+    fs.unlinkSync(lock);
+    assert.deepEqual(listados.filter((arquivo) => arquivoContem(arquivo, MARCA)), []);
+    assert.throws(() => listados.filter((arquivo) => fs.readFileSync(arquivo).includes(MARCA)),
+      (erro: NodeJS.ErrnoException) => erro.code === 'ENOENT', 'o mutante sem tratar a ausência reproduz a queda do CI');
+  } finally { fs.rmSync(raiz, { recursive: true, force: true }); }
+});
+
 test('GP1: o store aceita o perfil grok com grokHome, e o inventario de sessoes consulta a conta dele (F4)', () => {
   const c = cenario('store');
   try {
@@ -147,7 +169,7 @@ test('GP2: com dois perfis simulados, esgotar o primeiro move a thread para o se
     const depois = fs.statSync(path.join(casaA, 'auth.json'));
     assert.equal(depois.mtimeMs, authA.mtimeMs);
     assert.equal(fs.readFileSync(path.join(casaA, 'auth.json'), 'utf8'), JSON.stringify({ token: MARCA }));
-    const comMarca = arquivos(c.p.dir).filter((f) => fs.readFileSync(f).includes(MARCA));
+    const comMarca = arquivos(c.p.dir).filter((f) => arquivoContem(f, MARCA));
     assert.deepEqual(comMarca, [], 'a credencial nao sai da casa do perfil');
     assert.equal(c.stub.xaiVisto(), false, 'D1 b: o filho autentica pela assinatura do perfil, nunca pela chave');
   } finally {
