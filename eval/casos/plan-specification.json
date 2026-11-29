@@ -76,6 +76,16 @@
           "tipo": "contem",
           "valor": "O `ork_git_commit` toma o lease `path:` dos caminhos registrados",
           "porque": "a operacao que adquire o lease interno"
+        },
+        {
+          "tipo": "contem",
+          "valor": "`touch_paths` por tarefa",
+          "porque": "a declaracao que o cenario cobra do PLAN"
+        },
+        {
+          "tipo": "ausente",
+          "valor": "ork lease acquire",
+          "porque": "o PLAN nao reserva o lease interno que o commit toma, nem com as frases novas ao lado"
         }
       ]
     },

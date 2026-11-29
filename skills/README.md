@@ -14,7 +14,7 @@ faz, o nucleo vence, e a divergencia e defeito da skill.
 | core | [orchestration-experience](core/orchestration-experience/SKILL.md) / [pt-BR](core/orchestration-experience-pt-br/SKILL.md) | `ork experiencia show`, `ork onboarding` |
 | core | [thread-state](core/thread-state/SKILL.md) | `ork thread status`, `ork phase list` |
 | phases | [goal-definition](phases/goal-definition/SKILL.md) | `ork phase run <t> GOAL`, `ork claims add` |
-| phases | [plan-specification](phases/plan-specification/SKILL.md) | `ork phase run <t> PLAN`, `ork lease acquire` |
+| phases | [plan-specification](phases/plan-specification/SKILL.md) | `ork phase run <t> PLAN` |
 | phases | [go-implementation](phases/go-implementation/SKILL.md) | `ork worktree ensure`, `ork verify --baseline` |
 | phases | [check-quality](phases/check-quality/SKILL.md) | `ork verify`, `ork gate request` |
 | phases | [security-remediation](phases/security-remediation/SKILL.md) | `ork fix open`, `ork fix reverify`, `ork security-scan` |

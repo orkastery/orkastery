@@ -273,7 +273,16 @@ test('bundle de CI usa a mesma compatibilidade com lease path da própria thread
 test('orientação do PLAN deixa o lease path para o ork_git_commit', () => {
   const raiz = path.resolve(__dirname, '../../..');
   const texto = fs.readFileSync(path.join(raiz, 'adapters/claude-code/commands/plan.md'), 'utf8');
-  assert.doesNotMatch(texto, /ork lease acquire\s+["']?path:/);
+  assert.doesNotMatch(texto, /ork lease acquire\b[^\n]*path:/);
   assert.match(texto, /O PLAN nao adquire o lease `path:`/);
   assert.match(texto, /O `ork_git_commit` toma esse lease/);
+});
+
+test('índice das skills roteia o PLAN como a skill, sem ork lease acquire', () => {
+  const raiz = path.resolve(__dirname, '../../..');
+  const indice = fs.readFileSync(path.join(raiz, 'skills/README.md'), 'utf8');
+  const linha = indice.split('\n').find((l) => l.includes('(phases/plan-specification/SKILL.md)'));
+  assert.ok(linha, 'a linha da plan-specification no índice das skills');
+  assert.doesNotMatch(linha, /ork lease acquire/);
+  assert.match(linha, /`ork phase run <t> PLAN`/);
 });
