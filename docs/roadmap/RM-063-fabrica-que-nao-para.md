@@ -125,7 +125,7 @@ Proposta para a VPS incluir na RM-059 ou conduzir aqui, o que o dono decidir:
 ## Estado com evidências
 
 - Em produção na versão 0.6.0 (tag `v0.6.0` e `@orkastery/cli` 0.6.0 no npm, publicado em 27/10/2026): a fatia 2 (F4, a escada de recuperação do runtime; F6, a máquina ociosa; e a varredura que age) e a fatia 3 (F7, o condutor autônomo na autorização durável, e os hosts H1 a H4); a fatia 1 já estava no código da `v0.5.6`. Os mods M1 a M5 seguem.
-- Acréscimo de 27/11/2026 (thread `ork-rm063resumo`): mesclado na `main` pelo PR #319 (merge `ae074655`) e sai na 0.6.15. O resumo só oferece merge para PR apto e mantém rascunho, CI não verde e CHECK sem aprovação do HEAD atual como bloqueios do condutor.
+- Acréscimo de 27/11/2026 (thread `ork-rm063resumo`): mesclado na `main` pelo PR #319 (merge `ae074655`) e publicado na 0.6.15. O resumo só oferece merge para PR apto e mantém rascunho, CI não verde e CHECK sem aprovação do HEAD atual como bloqueios do condutor.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 

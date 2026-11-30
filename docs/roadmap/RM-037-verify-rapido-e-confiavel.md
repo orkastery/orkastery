@@ -187,7 +187,7 @@ worker e igualdade do resultado canônico no mesmo HEAD. A página pública est�
 - Lote de 19 e 20/10/2026 (thread `ork-rm037defeit2`): os quatro defeitos de condução com testes `rm037-defeitos2010-*` e os mutantes M1 a M17, com os achados de três CHECKs independentes, decisões no ledger; PR a abrir pela condutora.
 - Em produção na versão 0.6.0 (tag `v0.6.0` e `@orkastery/cli` 0.6.0 no npm, publicado em 27/10/2026): a fatia das esperas (PR #158), a saída completa no `ork verify` (PR #170), os testes instáveis de 13/10, o snapshot pt-BR com sha só de letras (PRs #179 e #182), os defeitos de condução de 19 e 20/10 (PR #185) e os tipos que o Claude Code grava nos mods (PR #195).
 - Classificação por teste de 29/10/2026: implementada localmente na thread `ork-overifycompa`, com teste focado verde; ainda não mesclada, publicada ou lançada.
-- Acréscimo de 27/11/2026 (thread `ork-rm037verifyc`): mesclado na `main` pelo PR #315 (merge `7548c251`) e sai na 0.6.15. O verify local executa o mesmo markdownlint do CI, confere a ponta remota da base no CHANGELOG e no `docs verificar --pr`, e as provas de corrida do bundle e da trava HITL ficam determinísticas.
+- Acréscimo de 27/11/2026 (thread `ork-rm037verifyc`): mesclado na `main` pelo PR #315 (merge `7548c251`) e publicado na 0.6.15. O verify local executa o mesmo markdownlint do CI, confere a ponta remota da base no CHANGELOG e no `docs verificar --pr`, e as provas de corrida do bundle e da trava HITL ficam determinísticas.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
