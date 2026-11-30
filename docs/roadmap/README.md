@@ -101,7 +101,7 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-068](RM-068-security-scan-no-check.md) | Security scan no CHECK | Disponível | Mesclado | Aprovados | Produção | 2026-11-26 |
 | [RM-069](RM-069-dsn-fora-do-ambiente-dos-agentes.md) | DSN com senha fora do ambiente dos agentes | Disponível | Mesclado | Aprovados | Produção | 2026-10-27 |
 | [RM-070](RM-070-grok-bot-como-camada-de-conducao.md) | Grok Bot como camada de condução do Orkastery | Backlog | Não iniciado | Não iniciados | Não implantado | 2026-11-23 |
-| [RM-071](RM-071-relatorio-da-esteira-do-sdlc.md) | Fluxo da fábrica por item | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-11-29 |
+| [RM-071](RM-071-relatorio-da-esteira-do-sdlc.md) | Fluxo da fábrica por item | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-11-29 |
 | [RM-072](RM-072-check-cinco-vezes-mais-rapido.md) | Agile Check e Classic Check: o CHECK rápido como padrão, sem perder cobertura | Disponível | Mesclado | Aprovados | Produção | 2026-10-27 |
 | [RM-073](RM-073-modelos-de-decisao-no-ork-e-no-orkmind.md) | Modelos de decisão no ork e no OrkMind | Backlog | Não iniciado | Não iniciados | Não implantado | 2026-11-23 |
 | [RM-074](RM-074-agile-check-tres-vezes-mais-rapido.md) | Agile Check mais rápido que o Classic pelo paralelismo, sem perder cobertura | Concluído | Mesclado | Aprovados | Produção | 2026-11-23 |
@@ -109,11 +109,11 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-076](RM-076-fila-pesada-com-prioridade.md) | Fila pesada com prioridade e reserva de vaga | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-23 |
 | [RM-077](RM-077-revisao-independente-pelo-construtor-do-head.md) | Revisão independente medida pelo construtor do HEAD | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-27 |
 | [RM-078](RM-078-recibo-valido-enquanto-nada-muda.md) | Recibo de verify e de revisão válido enquanto HEAD, claims e plano não mudam | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-11-23 |
-| [RM-079](RM-079-claims-que-a-correcao-passa.md) | Claims de revisão que a correção passa e retirada tipada com substituta | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-11-26 |
+| [RM-079](RM-079-claims-que-a-correcao-passa.md) | Claims de revisão que a correção passa e retirada tipada com substituta | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-11-29 |
 | [RM-080](RM-080-saida-completa-e-causa-tipada-no-verify.md) | Verify diz a causa e guarda a saída inteira | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-11-26 |
 | [RM-081](RM-081-check-por-qualquer-runner.md) | CHECK que entende qualquer runner de teste e só roda de novo o necessário | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-11-23 |
 | [RM-082](RM-082-credenciais-redigidas-em-toda-superficie.md) | Credenciais redigidas em toda superfície de comando, motivo e detalhe | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-07 |
-| [RM-083](RM-083-estado-do-roadmap-acompanha-a-entrega.md) | Estado do roadmap acompanha a entrega | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-27 |
+| [RM-083](RM-083-estado-do-roadmap-acompanha-a-entrega.md) | Estado do roadmap acompanha a entrega | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-11-29 |
 | [RM-084](RM-084-sessao-continua-com-muitos-objetos-soltos-do-git.md) | Sessão continua com muitos objetos soltos do Git | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-26 |
 | [RM-085](RM-085-verify-com-escopo-causal-mensagem-de-assercao-e-check-fast.md) | Verify com escopo causal, mensagem de asserção e CHECK independente no #Fast | Descontinuado | Não iniciado | Não iniciados | Não implantado | 2026-11-23 |
 | [RM-086](RM-086-kimi-code-homologado.md) | Kimi Code homologado ao lado de Codex e Claude Code | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-23 |
@@ -131,7 +131,7 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-100](RM-100-fundacao-do-nucleo.md) | Fundação do núcleo: blocos B0 a B6 | Concluído | Mesclado | Aprovados | Produção | 2026-09-24 |
 | [RM-101](RM-101-commit-do-bundle-de-ci-pelo-mcp.md) | Commit do bundle de CI pelo MCP | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-11-29 |
 | [RM-102](RM-102-security-scan-estavel-com-relatorio-grande.md) | Security scan estável com relatório grande | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-11-27 |
-| [RM-103](RM-103-leases-compativeis-com-o-commit.md) | Leases compatíveis com o commit da própria thread | Em validação | Branch criada | Em execução | Não implantado | 2026-11-29 |
+| [RM-103](RM-103-leases-compativeis-com-o-commit.md) | Leases compatíveis com o commit da própria thread | Em validação | Mesclado | Em execução | Não implantado | 2026-11-29 |
 | [RM-104](RM-104-colecoes-grandes-sem-estouro-de-pilha-ou-de-memoria.md) | Coleções grandes sem estouro de pilha ou de memória | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-27 |
 
 <!-- ork-docs:indice:fim -->

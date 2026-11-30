@@ -4,24 +4,26 @@ tipo: roadmap
 titulo: Estado do roadmap acompanha a entrega
 categoria: iniciativa
 pai: null
-features: []
+features: [FEAT-018]
 owner: Julio
-atualizado_em: 2026-11-27T16:45:00-03:00
+atualizado_em: 2026-11-29T06:05:22-03:00
 estado:
-  ciclo: Discovery
-  documentacao: Rascunho
-  codigo: Não iniciado
-  testes: Não iniciados
+  ciclo: Em desenvolvimento
+  documentacao: Em revisão
+  codigo: Mesclado
+  testes: Em execução
   deploy: Não implantado
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
   codigo:
-    commit: null
+    commit: b5930d3
     pr: null
 sdlc:
-  thread: null
-  modo: null
+  thread: ork-rm083estado
+  modo: "#Auto"
+  fase: SHIP
+  status: aberta
 ---
 
 # RM-083: Estado do roadmap acompanha a entrega
@@ -32,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Discovery | Não iniciado | Não iniciados | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -77,6 +79,14 @@ sdlc:
   1. Corrigir no MASTER: tarde demais para o CI da base e exige nova mudança depois do merge.
   2. Corrigir em `ship registrar-pr`: o merge já deixou a base divergente.
   3. Levar o estado prospectivo no próprio PR e usar `ship registrar-pr` só para registrar o fato (recomendada).
+- **Fatias:** F1, o PR de entrega leva o estado pós-merge e o verificador separa candidata e base, implementada pela thread `ork-rm083estado`; F2, o caminho tipado para o merge que contorna o contrato (item futuro 1).
+- **Itens futuros:**
+  1. Merge que contorna o contrato: divergência tipada no status da thread e no `registrar-pr` quando a base recebe o estado sem o commit candidato, ou o merge sem o estado, e recuperação explícita de registro e sincronização pelo núcleo, sem PR manual de docs.
+  2. O fecho do GO e a skill do GO nomeiam o passo do estado pós-merge antes do verify final.
+  3. O vínculo de `sdlc.thread` a partir da thread aberta com `--roadmap`, para o item sem vínculo também receber o estado.
+  4. O número do PR na página sem PR de docs.
+  5. Depois do MASTER, o `ork docs sincronizar` fora da worktree propõe `sdlc.fase` e `sdlc.status` da thread fechada; falta decidir se a página guarda o estado da entrega ou o do encerramento.
+  6. O comentário do passo de paridade do workflow de CI ainda diz que o índice divergente só avisa no PR; o índice reprova nos dois modos.
 
 ## Estado com evidências
 
@@ -86,13 +96,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Discovery | — | 2026-11-27 | Julio |
-| Documentação | Rascunho | — | 2026-11-27 | Julio |
-| Código | Não iniciado | — | 2026-11-27 | Julio |
-| Testes | Não iniciados | — | 2026-11-27 | Julio |
-| Deploy | Não implantado | — | 2026-11-27 | Julio |
-| Exposição | Flag desligada | — | 2026-11-27 | Julio |
-| Habilitação | Pendente | — | 2026-11-27 | Julio |
+| Ciclo do item | Em desenvolvimento | — | 2026-11-29 | Julio |
+| Documentação | Em revisão | — | 2026-11-29 | Julio |
+| Código | Mesclado | commit `b5930d3` | 2026-11-29 | Julio |
+| Testes | Em execução | — | 2026-11-29 | Julio |
+| Deploy | Não implantado | — | 2026-11-29 | Julio |
+| Exposição | Flag desligada | — | 2026-11-29 | Julio |
+| Habilitação | Pendente | — | 2026-11-29 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -100,10 +110,11 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: a sessão condutora da thread que pegar o item; A: Julio; C: a definir; I: a definir.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** item aberto pela condução a pedido do builder; revisor humano: Julio.
-- **Próxima ação, responsável e prazo:** a condução planeja a transição prospectiva do PR e o estado pós-merge; responsável: Julio.
+- **Próxima ação, responsável e prazo:** CHECK independente da F1 e SHIP com merge por commit de merge, sem squash nem rebase; depois, a F2; responsável: a condução da thread.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-11-07 | Item criado em Discovery | CI da `main` reprovou após a RM-079 até um PR separado executar a sincronização documental | Builder (pedido de 07/11/2026) |
 | 2026-11-23 | prioridade elevada | Realinhamento aprovado pelo dono exige que o próprio PR leve o estado pós-merge | Julio |
 | 2026-11-27 | Evidência ampliada com duas entregas que deixaram a página atrasada após o merge | RM-101 e RM-102 só voltaram a deixar a documentação da base verde quando o PR de versão sincronizou as páginas | sessão GO `ork-achadosdacon` (#Fast) |
+| 2026-11-29 | F1 em desenvolvimento: o PR de entrega leva o estado pós-merge, e o verificador separa candidata e base | GOAL, PLAN e CHECK do PLAN da thread `ork-rm083estado`; claims C1 a C7 | sessão GO da thread `ork-rm083estado` (#Auto) |

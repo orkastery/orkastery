@@ -80,7 +80,9 @@ Copie [o modelo](../roadmap/_modelo-item.md) para cada item. O frontmatter guard
 
 Revisite itens ativos na cadência do time e sempre após decisão, PR relevante, teste, deploy, alteração de flag ou medição de resultado. A cada revisão, compare roadmap, documentação da feature, código, contratos e evidências de produção; anote divergências com owner e prazo. Agentes podem sugerir atualização de status a partir de eventos do repositório, mas um PR mesclado atualiza somente a dimensão **código** até que deploy e exposição sejam comprovados. Registre a data de atualização e mantenha histórico das decisões e mudanças de escopo.
 
-No Orkastery, `ork docs sincronizar` é esse agente: ele atualiza `estado.codigo` e `evidencias.codigo.commit` a partir do ledger (`ship_done`) e do git, e a seção `sdlc` a partir da thread. **Ele nunca mexe em ciclo, documentação, deploy, exposição ou habilitação** — essas dimensões são decisão de pessoa, e o verificador só cobra que estejam coerentes com o código. Na worktree de uma thread, ele só toca o item dela e os índices, para que o PR de uma thread não mude o item de outra; `--so RM-NNN` escolhe os itens, e `--todos` (o padrão na raiz do projeto, onde o condutor sincroniza depois do merge) volta a todos.
+No Orkastery, `ork docs sincronizar` é esse agente: ele atualiza `estado.codigo` e `evidencias.codigo.commit` a partir do ledger (`ship_done`) e do git, e a seção `sdlc` a partir da thread. **Ele nunca mexe em ciclo, documentação, deploy, exposição ou habilitação**: essas dimensões são decisão de pessoa, e o verificador só cobra que estejam coerentes com o código. Na worktree de uma thread, ele só toca o item dela e os índices, para que o PR de uma thread não mude o item de outra; `--so RM-NNN` escolhe os itens, e `--todos` (o padrão na raiz do projeto, onde o condutor sincroniza depois do merge) volta a todos.
+
+Na worktree da thread que entrega o item, o `ork docs sincronizar --escrever` grava o estado que vale depois do merge: `codigo: Mesclado` com um commit da própria branch, em `base..HEAD`, a fase e o status da entrega, as tabelas e o índice. O `ork docs verificar` trata esse estado como candidato (`docs.estado.prospectivo`, aviso); com `--pr`, reprova o PR que entrega a thread do item sem esse estado e o estado pós-merge em item que o PR não entrega (`docs.paridade.prospectivo`). Fora da worktree, o sincronizar mantém o commit que entrou na base pelo merge da thread.
 
 ## 6. Três leitores e fatos de SDLC (adaptação Orkastery)
 
@@ -92,10 +94,10 @@ O que muda no roadmap é o bloco `sdlc`, que liga o item ao método Orkastery **
 | --- | --- | --- |
 | `sdlc.thread` | ID da thread que entrega o item | pessoa, ao abrir a thread |
 | `sdlc.modo` | `#Classic`, `#Maestro`, `#Auto` ou `#Fast` | pessoa |
-| `sdlc.fase`, `sdlc.status` | fase atual e status da thread | `ork docs sincronizar` |
+| `sdlc.fase`, `sdlc.status` | fase atual e status da thread; no PR de entrega, a fase da entrega (SHIP, quando o ciclo tem SHIP) | `ork docs sincronizar` |
 | `sdlc.check` | último veredito do CHECK independente | pessoa, a partir do parecer |
 
-O estado do código acompanha o git nos dois sentidos: `codigo: Mesclado` exige o commit do merge na base, e o merge `ship(<thread>)` da thread em `sdlc.thread` exige `codigo: Mesclado`. O `ork docs verificar` reprova a divergência e o índice que não bate com o frontmatter; no PR (`--pr`), os dois só avisam, porque a divergência é da `main`. O `ork docs sincronizar --escrever`, num PR de docs depois do merge, corrige os dois.
+O estado do código acompanha o git nos dois sentidos. Na base, `codigo: Mesclado` exige o commit na base, e o merge `ship(<thread>)` da thread em `sdlc.thread` exige `codigo: Mesclado`. No PR de entrega, o item da thread já chega com o estado pós-merge, e o commit da evidência só fica ancestral da base quando o HEAD do PR entra nela por um merge com commit de merge. No PR (`--pr`), o merge de outra thread fora de `Mesclado` e o estado dela sem o commit candidato só avisam, porque a divergência é da `main`; o índice que não bate com o frontmatter reprova nos dois modos. Merge por squash ou rebase leva o estado sem o commit candidato, e o push da `main` reprova em `docs.paridade.git`; a saída é o PR de docs com `ork docs sincronizar --escrever --so RM-NNN`.
 
 Micro-decisões de condução (claims recadastradas, GO-FIX de teste, sessão que caiu) **não entram no item**: vivem no ledger da thread, que é o registro de auditoria do método.
 

@@ -100,7 +100,8 @@ import {
   textoDoAchado,
 } from './divida';
 import { definicaoDaVariante, parseVariante, tabelaDeVariantes, VARIANTES } from './ciclos';
-import { adicionarClaim, anexarComando, MotivoTipoDaRetirada, retirarClaim, retirarClaimTipada, tabelaDeClaims } from './claims';
+import { adicionarClaim, anexarComando, ErroDaRetirada, MotivoTipoDaRetirada, recusaSemSubstituta, ResultadoDaRetiradaTipada,
+  retirarClaim, retirarClaimTipada, tabelaDeClaims } from './claims';
 import { conferirClaims, ErroDeConferencia, FORMATO_DA_CONFERENCIA, idsDeClaims, textoDaConferencia } from './claims-conferir';
 import { exigirCatalogoDoPacote } from './catalogo';
 import { doctor, doctorJson } from './doctor';
@@ -1464,6 +1465,17 @@ function comandoCadenciaDoPulse(args: Args): number {
   return 0;
 }
 
+/**
+ * RM-079 (acréscimo de 29/11/2026): a recusa tipada da retirada sai com o codigo 1. Com `--json`, o objeto da recusa
+ * (em pt-BR) vai ao stdout; sem, o bloco (o codigo, a claim que continua ativa, o detalhe, a correcao e, sem
+ * substituta, o pedido) vai ao stderr, com o stdout vazio.
+ */
+function imprimirRecusaDaRetirada(recusada: ErroDaRetirada, json: boolean): number {
+  if (json) console.log(JSON.stringify(recusada.recusa, null, 2));
+  else console.error(recusada.texto());
+  return 1;
+}
+
 function comandoClaims(args: Args): number {
   const carregado = exigirManifesto();
   const sub = args.posicionais[1];
@@ -1559,6 +1571,7 @@ function comandoClaims(args: Args): number {
     return 0;
   }
   if (sub === 'retirar') {
+    const json = args.opcoes.json === true;
     const id = args.posicionais[2];
     const claimId = args.posicionais[3];
     const motivo = texto(args.opcoes.motivo);
@@ -1581,15 +1594,19 @@ function comandoClaims(args: Args): number {
       console.log(mc.historicoContinua);
       return 0;
     }
-    const resultado = comLocale('pt-BR', () => retirarClaimTipada(carregado.raiz, id, claimId,
-      { motivoTipo, substituidaPor, motivo, autor }));
+    // RM-079 (acréscimo de 29/11/2026): a recusa tipada sai como recusa, nunca no formato do recibo; os erros de
+    // entrada seguem ao catch geral, como antes.
+    let resultado: ResultadoDaRetiradaTipada;
+    try {
+      resultado = comLocale('pt-BR', () => retirarClaimTipada(carregado.raiz, id, claimId,
+        { motivoTipo, substituidaPor, motivo, autor }));
+    } catch (e) {
+      if (!(e instanceof ErroDaRetirada)) throw e;
+      return imprimirRecusaDaRetirada(e, json);
+    }
     if (resultado.estado === 'pendente-do-dono') {
-      abrirPedidoGate(carregado.raiz, id, resultado.motivo);
-      console.log(mc.retiradaPendente(claimId));
-      console.log(mc.retiradaTipada(true));
-      console.log(mc.autorDaRetirada(autor.tipo, autor.id));
-      console.log(mc.campoMotivo(motivoSeguro));
-      return 1;
+      const pedido = abrirPedidoGate(carregado.raiz, id, resultado.motivo);
+      return imprimirRecusaDaRetirada(recusaSemSubstituta(id, resultado.claim, pedido.id), json);
     }
     console.log(mc.retirada(resultado.claim.id, id));
     console.log(mc.retiradaTipada(true));
@@ -3517,10 +3534,11 @@ function comandoDocs(args: Args): number {
   if (sub === 'verificar') {
     // RM-037 (fatia 3, GO-FIX 2): o CI passa --pr no pull_request; no push da main as duas regras novas reprovam.
     // RM-061 (F3b, G4): verifica no escopo pt-BR, como o `--json` leva os achados; o texto os remonta no locale do comando.
+    // RM-083 (F1, D6): a thread da worktree registrada, uma vez; com `--pr`, ela conta como entregue antes do bundle.
     const threadDaWorktree = escopoPadraoDoSync(raiz).thread;
     const baseCarimbada = threadDaWorktree ? lerThread(raiz, threadDaWorktree).base?.commit : undefined;
     const { docs, achados } = comLocale('pt-BR', () => verificarDocs(raiz,
-      { baseBranch, baseCarimbada, ajudaDoCli: AJUDA, pr: args.opcoes.pr === true }));
+      { baseBranch, baseCarimbada, ajudaDoCli: AJUDA, pr: args.opcoes.pr === true, threadDaWorktree }));
     if (args.opcoes.json === true) {
       console.log(JSON.stringify({ paginas: docs.length, erros: achados.filter((a) => a.gravidade === 'erro').length,
         achados }, null, 2));
@@ -3540,6 +3558,9 @@ function comandoDocs(args: Args): number {
       return 2;
     }
     const so = texto(args.opcoes.so);
+    // RM-083 (F1, D6): a thread da worktree sai uma vez daqui e vai ao sincronizar tambem com `--so` e `--todos`;
+    // so o item dela recebe o estado pos-merge. Fora de worktree registrada, nenhuma.
+    const padrao = escopoPadraoDoSync(raiz);
     let itens: string[] | undefined;
     let escopo = md.escopoTodos;
     if (so) {
@@ -3551,13 +3572,12 @@ function comandoDocs(args: Args): number {
       }
       escopo = md.escopoSo(itens.join(', '));
     } else if (args.opcoes.todos !== true) {
-      const padrao = escopoPadraoDoSync(raiz);
       if (padrao.itens) {
         itens = padrao.itens;
         escopo = md.escopoDaThread(itens.join(', '), String(padrao.thread));
       }
     }
-    const r = comLocale('pt-BR', () => sincronizarDocs(raiz, { baseBranch, escrever, itens }));
+    const r = comLocale('pt-BR', () => sincronizarDocs(raiz, { baseBranch, escrever, itens, threadDaWorktree: padrao.thread }));
     console.log(args.opcoes.json === true ? JSON.stringify({ ...r, escopo: itens ?? null }, null, 2)
       : `${md.escopo(escopo)}\n${textoDaSincronizacao(r, escrever)}`);
     return 0;

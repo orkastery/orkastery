@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-11-29T08:46:00-03:00
+atualizado_em: 2026-11-29T20:29:38-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -17,15 +17,16 @@ estado:
   habilitacao: Em andamento
 evidencias:
   codigo:
-    commit: adc973d
-    pr: 144
+    commit: ae07465
+    pr: 319
+    anteriores: "adc973d (PR #144)"
   deploy:
     release: v0.6.0 (F4, F6, F7 e H1 a H4), @orkastery/cli no npm
 sdlc:
   thread: ork-rm063resumo
   modo: fast
   fase: GO
-  status: aberta
+  status: fechada
 ---
 
 # RM-063 — Fábrica que não para
@@ -124,6 +125,7 @@ Proposta para a VPS incluir na RM-059 ou conduzir aqui, o que o dono decidir:
 ## Estado com evidências
 
 - Em produção na versão 0.6.0 (tag `v0.6.0` e `@orkastery/cli` 0.6.0 no npm, publicado em 27/10/2026): a fatia 2 (F4, a escada de recuperação do runtime; F6, a máquina ociosa; e a varredura que age) e a fatia 3 (F7, o condutor autônomo na autorização durável, e os hosts H1 a H4); a fatia 1 já estava no código da `v0.5.6`. Os mods M1 a M5 seguem.
+- Acréscimo de 27/11/2026 (thread `ork-rm063resumo`): mesclado na `main` pelo PR #319 (merge `ae074655`) e sai na 0.6.15. O resumo só oferece merge para PR apto e mantém rascunho, CI não verde e CHECK sem aprovação do HEAD atual como bloqueios do condutor.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -133,7 +135,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Em desenvolvimento | — | 2026-11-29 | Julio |
 | Documentação | Em revisão | — | 2026-11-29 | Julio |
-| Código | Mesclado | commit `adc973d` · PR #144 | 2026-11-29 | Julio |
+| Código | Mesclado | commit `ae07465` · PR #319 · anteriores: adc973d (PR #144) | 2026-11-29 | Julio |
 | Testes | Em execução | — | 2026-11-29 | Julio |
 | Deploy | Produção | release: v0.6.0 (F4, F6, F7 e H1 a H4), @orkastery/cli no npm | 2026-11-29 | Julio |
 | Exposição | Parcial | — | 2026-11-29 | Julio |
@@ -162,3 +164,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-11-26 | Escopo ampliado com F8 para encerramento e diagnóstico das árvores do sandbox; a causa da recomendação prematura foi domiciliada na RM-077, consumida por esta página | Achados da condução da versão 0.6.11 sobre `roadmap status` e processos `codex-linux-sandbox` órfãos | sessão GO `ork-achados0611` (#Fast) |
 | 2026-11-27 | Escopo ampliado para impedir oferta de merge antes de PR, CI e CHECK estarem aptos | Resumo de 26/11/2026 ofereceu merge de PR em rascunho com CI vermelho e CHECK pedindo mudança | sessão GO `ork-achadosdacon` (#Fast) |
 | 2026-11-29 | Acréscimo entregue: apenas PR apto vira oferta de merge; os demais estados ficam no bloqueio do condutor e fora da contagem do dono | Testes `core/test/rm063-resumo-pr.test.ts` e `core/test/rm063-conducao-batida.test.ts`; commit `9d705108` | sessão GO `ork-rm063resumo` (#Fast) |
+| 2026-11-29 | Acréscimo de 27/11/2026 mesclado na `main` e incluído na 0.6.15 | PR #319, merge `ae074655`; seção 0.6.15 do CHANGELOG | thread `ork-rm063resumo` na entrega; thread `ork-versao06152` na versão |

@@ -1,0 +1,629 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm079retiaut",
+  "branch": "ork/ork-rm079retiaut-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-rm079retiaut",
+      "fase": "GOAL",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "Recusa visível no texto: nas cinco recusas tipadas da retirada (claims.retirada-sem-substituta, claims.substituta.inativa, claims.substituta.verify-head, claims.substituta.nao-verificada e claims.substituta.alterada-depois-do-verify), ork claims retirar sai com código 1, imprime no stderr o código tipado, a claim que continua ativa, o detalhe e a correção, e o id do pedido ao dono quando não há substituta; deixa o stdout vazio e não imprime autor, motivo, alegação, a linha da retirada tipada nem a do histórico; a recusa sem substituta continua gravando gate_blocked e abrindo o pedido, com a claim ativa. O mutante que volta a imprimir o resumo da retirada no stdout e sair com 0 derruba a claim.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm079-recusa-texto.test.js"
+      ],
+      "criadoEm": "2026-11-29T19:33:49.257Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-rm079retiaut",
+      "fase": "GOAL",
+      "arquivo": "core/src/claims.ts",
+      "alegacao": "JSON da recusa: com --json, as cinco recusas tipadas da retirada saem como um único objeto JSON no stdout, com stderr vazio e código 1, com ok false, motivo igual ao código tipado, thread, claim, verificarSha256 da claim que continua ativa, substituidaPor, pedidoId (o id do pedido aberto ao dono na recusa sem substituta e null nas demais), detalhe e correcao em pt-BR, sem os comandos verificar e sem o motivo digitado. O mutante que ignora --json na recusa e imprime o texto derruba a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm079-recusa-json.test.js"
+      ],
+      "criadoEm": "2026-11-29T19:33:53.462Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-rm079retiaut",
+      "fase": "GOAL",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "Retirada aceita inalterada: a retirada tipada com substituta verde no último verify_run e a retirada livre imprimem no stdout as mesmas linhas da base (cabeçalho da retirada, retirada tipada ou não tipada, autor, substituta quando houver, alegação, motivo seguro e histórico), com stderr vazio e código 0, com ou sem --json, e a claim fica retirada no claims.jsonl. O mutante que tira a linha do histórico da retirada tipada aceita, ou que a faz sair em JSON com --json, derruba a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm079-recusa-sucesso.test.js"
+      ],
+      "criadoEm": "2026-11-29T19:33:57.305Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-rm079retiaut",
+      "fase": "GOAL",
+      "arquivo": "core/src/locale-claims.ts",
+      "alegacao": "Paridade de idioma: com LANG=en_US.UTF-8, a recusa sem substituta e a recusa claims.substituta.verify-head saem no stderr em inglês (cabeçalho, rótulos, detalhe e correção, sem linha em português fora dos dados), com o mesmo código tipado e código 1, e o stdout do --json é igual byte a byte em pt-BR e em inglês. O mutante que devolve o texto pt-BR na entrada inglesa da recusa derruba a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm079-recusa-en.test.js"
+      ],
+      "criadoEm": "2026-11-29T19:34:01.564Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-rm079retiaut",
+      "fase": "GOAL",
+      "arquivo": "core/src/mcp-server.ts",
+      "alegacao": "Paridade MCP: ork_claim_withdraw devolve a recusa sem substituta e a recusa claims.substituta.verify-head com isError true e conteúdo igual ao objeto que ork claims retirar --json imprime para a mesma claim, sem os comandos da claim, com a claim ainda ativa; a retirada com substituta verde continua sem isError e com estado retirada. O mutante que devolve a recusa sem substituta sem isError, como antes, derruba a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm079-recusa-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T19:34:05.664Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-rm079retiaut",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-079-claims-que-a-correcao-passa.md",
+      "alegacao": "Registro: a página da RM-079 tem o acréscimo de 29/11/2026 com a evidência e os códigos claims.retirada-sem-substituta e claims.substituta.verify-head; o CHANGELOG tem em ## Não publicado, seção Corrigido, a entrada de claims retirar; o markdownlint dos documentos tocados e o docs verificar --pr passam. O mutante que remove a entrada do CHANGELOG, a move para outra seção ou remove o acréscimo derruba a claim.",
+      "negativa": false,
+      "verificar": [
+        "core/node_modules/.bin/markdownlint-cli2 CHANGELOG.md docs/roadmap/RM-079-claims-que-a-correcao-passa.md docs/roadmap/README.md docs/referencia/cli.md docs/referencia/cli.en.md && node core/dist/index.js docs verificar --pr && node -e 'const fs=require(\"fs\");const p=fs.readFileSync(\"docs/roadmap/RM-079-claims-que-a-correcao-passa.md\",\"utf8\");const a=p.indexOf(\"### Acréscimo de 29/11/2026\");const pa=p.slice(a+4).search(/\\n#{2,3} /);const s=a<0?\"\":p.slice(a,pa<0?p.length:a+4+pa);const c=fs.readFileSync(\"CHANGELOG.md\",\"utf8\");const u=c.indexOf(\"## Não publicado\");const n=u<0?\"\":c.slice(u,(x=>x<0?c.length:u+3+x)(c.slice(u+3).search(/\\n## /)));const k=n.indexOf(\"### Corrigido\");const pk=n.slice(k+4).search(/\\n#{2,3} /);const r=k<0?\"\":n.slice(k,pk<0?n.length:k+4+pk);if(!s.includes(\"claims.retirada-sem-substituta\")||!s.includes(\"claims.substituta.verify-head\")||!r.includes(\"claims retirar\"))process.exit(1)'"
+      ],
+      "criadoEm": "2026-11-29T19:34:17.221Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-rm079retiaut",
+      "fase": "GO",
+      "arquivo": "core/test/rm079-recusa-apoio.ts",
+      "alegacao": "Apoio dos cenários da retirada (N1 do PLAN, parte de C1 a C5): o apoio monta num projeto temporário uma thread para cada uma das cinco recusas tipadas e uma para a retirada aceita, com o ledger de cada caso, e roda ork claims retirar em processo pelo cliNoProcesso, com ambiente injetado (HOME e ORKASTERY_HOME temporários, LANG, TZ e PATH, sem variável de despacho), de modo que o autor sai dono:terminal-local. Os mutantes M6 e M7 de core/test/mutantes/rm079-recusa.json derrubam a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm079-recusa-sucesso.test.js"
+      ],
+      "criadoEm": "2026-11-29T22:02:23.625Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-rm079retiaut",
+      "fase": "GO",
+      "arquivo": "core/test/rm079-recusa-sucesso.test.ts",
+      "alegacao": "Teste da C3 (N2 do PLAN): a retirada tipada com substituta verde e a retirada livre, cada uma sem e com --json no fim, saem com código 0, stderr vazio e stdout igual, byte a byte, às linhas literais de antes, e a claim fica retirada no claims.jsonl. Os mutantes M6 e M7 de core/test/mutantes/rm079-recusa.json derrubam a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm079-recusa-sucesso.test.js"
+      ],
+      "criadoEm": "2026-11-29T22:02:25.718Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-rm079retiaut",
+      "fase": "GO",
+      "arquivo": "core/test/rm079-recusa-texto.test.ts",
+      "alegacao": "Teste da C1 (N3 do PLAN): nas cinco recusas tipadas da retirada, ork claims retirar sai com código 1, stdout vazio e stderr igual ao bloco pt-BR literal (código tipado, claim que continua ativa, detalhe, correção e, sem substituta, o pedido aberto ao dono), sem as linhas do recibo, a alegação, o motivo cru ou redigido, os comandos verificar nem a credencial; a claim segue ativa, e a recusa sem substituta grava um gate_blocked e um hitl_requested com o pedido impresso. Os mutantes M1, M2 e M3 de core/test/mutantes/rm079-recusa.json derrubam a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm079-recusa-texto.test.js"
+      ],
+      "criadoEm": "2026-11-29T22:09:59.378Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-rm079retiaut",
+      "fase": "GO",
+      "arquivo": "core/test/rm079-claims.test.ts",
+      "alegacao": "Provas antigas da RM-079 sem afrouxar (N4 do PLAN): a credencial do motivo fica fora de toda saída da CLI (o motivo sai redigido nas retiradas aceitas e some da recusa sem substituta, que sai com 1 e stdout vazio), a recusa da substituta inativa é ErroDaRetirada que pede outra substituta, e a resposta MCP da retirada não traz os comandos da claim. Os mutantes M1, M2, M3, M4, M7 e M8 de core/test/mutantes/rm079-retirada-head.json derrubam a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm079-claims.test.js"
+      ],
+      "criadoEm": "2026-11-29T22:10:02.239Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-rm079retiaut",
+      "fase": "GO",
+      "arquivo": "core/test/rm079-recusa-json.test.ts",
+      "alegacao": "Teste da C2 (N5 do PLAN): com --json no fim, cada uma das cinco recusas tipadas sai com código 1, stderr vazio e um único objeto JSON no stdout com as nove chaves na ordem ok, motivo, thread, claim, verificarSha256, substituidaPor, pedidoId, detalhe e correcao, em pt-BR, com pedidoId igual ao do pedido aberto na recusa sem substituta e null nas demais, sem os comandos verificar, o motivo digitado, a credencial nem o autor; um erro de entrada (substituta igual à retirada) com --json segue no stderr como erro:, com stdout vazio. Os mutantes M4 e M5 de core/test/mutantes/rm079-recusa.json derrubam a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm079-recusa-json.test.js"
+      ],
+      "criadoEm": "2026-11-29T22:16:21.089Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-rm079retiaut",
+      "fase": "GO",
+      "arquivo": "core/src/locale-ajuda.ts",
+      "alegacao": "Ajuda de claims retirar (N6 do PLAN): a linha de ork claims retirar na ajuda termina em [--json] e ganha a linha da recusa tipada (sai com 1, bloco no stderr ou JSON com --json), em pt-BR e em inglês, com as mesmas flags na mesma ordem. A troca que tira o [--json] da linha pt-BR da ajuda, aplicada num clone com o dist-test recompilado, derruba a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/locale-ajuda.test.js core/dist-test/test/locale-f2a-snapshot.test.js"
+      ],
+      "criadoEm": "2026-11-29T22:16:23.719Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-rm079retiaut",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/locale-f2a-pt-BR.json",
+      "alegacao": "Retrato F2a (N7 do PLAN): as cinco entradas ajuda cli do retrato pt-BR batem byte a byte com a ajuda que traz [--json] e a linha da recusa tipada em claims retirar; nenhuma outra entrada mudou. A troca que devolve à entrada ajuda cli: --help a linha de antes, aplicada num clone, derruba a claim.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/locale-f2a-snapshot.test.js"
+      ],
+      "criadoEm": "2026-11-29T22:16:26.021Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-rm079retiaut",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/locale-f3b-pt-BR.json",
+      "alegacao": "Retrato F3b (N8 do PLAN): a entrada cli claims: retirar sem argumentos do retrato pt-BR bate byte a byte com o uso de claims retirar, que termina em [--json]; nenhuma outra entrada mudou. A troca que devolve a essa entrada o uso de antes, aplicada num clone, derruba a claim.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/locale-f3b-snapshot.test.js"
+      ],
+      "criadoEm": "2026-11-29T22:16:28.118Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-rm079retiaut",
+      "fase": "GO",
+      "arquivo": "core/test/locale-claims.test.ts",
+      "alegacao": "Uso inglês de claims retirar (N9 do PLAN): o uso inglês de ork claims retirar termina em [--json], e o resto da família claims segue em inglês como antes. A troca que tira o [--json] do usoRetirar inglês, aplicada num clone com o dist-test recompilado, derruba a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/locale-claims.test.js"
+      ],
+      "criadoEm": "2026-11-29T22:16:29.837Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-rm079retiaut",
+      "fase": "GO",
+      "arquivo": "core/test/rm079-recusa-en.test.ts",
+      "alegacao": "Teste da C4 (N10 do PLAN): com LANG=en_US.UTF-8, a recusa sem substituta e a claims.substituta.verify-head (e também a inativa, a reprovada e a alterada) saem com código 1, stdout vazio e stderr igual ao bloco inglês literal, com o mesmo código tipado e nenhuma linha em português fora dos dados; o stdout do --json da mesma recusa, na mesma thread, é igual byte a byte em pt-BR e em inglês. O mutante M8 de core/test/mutantes/rm079-recusa.json derruba a claim.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm079-recusa-en.test.js"
+      ],
+      "criadoEm": "2026-11-29T22:20:24.821Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-rm079retiaut",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-artifacts.ts",
+      "alegacao": "Transporte MCP da retirada (N11 do PLAN): retirarClaimMcp devolve o objeto da recusa nas cinco recusas tipadas, com o pedido aberto ao dono na recusa sem substituta, igual ao --json do CLI para a mesma claim, e a retirada aceita como antes, com a projeção da claim sem a lista verificar. O mutante M10 de core/test/mutantes/rm079-recusa.json derruba a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm079-recusa-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T22:23:49.046Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-rm079retiaut",
+      "fase": "GO",
+      "arquivo": "core/test/rm079-recusa-mcp.test.ts",
+      "alegacao": "Teste da C5 (N12 do PLAN): na mesma thread, a ork_claim_withdraw devolve a recusa sem substituta (chamada com o locale inglês ativo no processo) e a claims.substituta.verify-head com isError true e conteúdo igual ao objeto do --json do CLI para a mesma claim, com o mesmo pedidoId, sem os comandos verificar, o motivo digitado nem a credencial, e a claim segue ativa; depois do verify_run no HEAD com a substituta verde, a retirada pelo MCP sai sem isError, com estado retirada e a projeção com verificarSha256 e sem verificar. Os mutantes M9 e M10 de core/test/mutantes/rm079-recusa.json derrubam a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm079-recusa-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T22:23:51.922Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-rm079retiaut",
+      "fase": "GO",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "Referência pt-BR (N13 do PLAN): a referência pt-BR traz [--json] no fim da invocação de ork claims retirar e diz a recusa tipada (código 1, bloco no stderr com o código tipado, a claim que continua ativa, o detalhe, a correção e, sem substituta, o pedido; com --json, o objeto da ork_claim_withdraw no stdout), com as mesmas invocações da referência inglesa. A troca que tira o [--json] da invocação, aplicada num clone, derruba a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm044-paridade-cli-md.test.js core/dist-test/test/locale-f3a-referencia.test.js && core/node_modules/.bin/markdownlint-cli2 docs/referencia/cli.md docs/referencia/cli.en.md && grep -qF '[--substituida-por <claim-id>] --motivo \"<motivo>\" [--json]' docs/referencia/cli.md && grep -qF 'A recusa tipada' docs/referencia/cli.md"
+      ],
+      "criadoEm": "2026-11-29T22:27:15.641Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-rm079retiaut",
+      "fase": "GO",
+      "arquivo": "docs/referencia/cli.en.md",
+      "alegacao": "Referência inglesa (N14 do PLAN): a referência inglesa traz [--json] no fim da invocação de ork claims retirar e diz a recusa tipada em inglês, com as mesmas invocações da referência pt-BR. A troca que remove a frase da recusa da referência inglesa, aplicada num clone, derruba a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm044-paridade-cli-md.test.js core/dist-test/test/locale-f3a-referencia.test.js && core/node_modules/.bin/markdownlint-cli2 docs/referencia/cli.md docs/referencia/cli.en.md && grep -qF '[--substituida-por <claim-id>] --motivo \"<motivo>\" [--json]' docs/referencia/cli.en.md && grep -qF 'A typed refusal' docs/referencia/cli.en.md"
+      ],
+      "criadoEm": "2026-11-29T22:27:18.583Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-rm079retiaut",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "Índice do roadmap (N15 do PLAN): a linha da RM-079 no índice é a que o frontmatter da página gera, com a data do acréscimo de 29/11/2026, e o docs sincronizar não tem nada a propor no item. A troca que devolve a data da linha da RM-079 no índice à de antes, aplicada num clone, derruba a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && node core/dist/index.js docs sincronizar --so RM-079 --json | node -e 'const r=JSON.parse(require(\"fs\").readFileSync(0,\"utf8\"));process.exit(r.mudancas.length===0&&r.indices.length===0?0:1)'"
+      ],
+      "criadoEm": "2026-11-29T22:27:21.041Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-rm079retiaut",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "CHANGELOG (N16 do PLAN): a entrada da RM-079 sobre ork claims retirar está em ## Não publicado, seção Corrigido, e cumpre a regra do CHANGELOG para a mudança de produto da branch. A troca que remove a entrada, commitada num clone, derruba a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && node core/scripts/checar-changelog.cjs --base origin/main"
+      ],
+      "criadoEm": "2026-11-29T22:27:22.841Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-rm079retiaut",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm079-recusa.json",
+      "alegacao": "Mutantes da recusa da retirada (N17 do PLAN): cada um dos mutantes M1 a M11 de core/test/mutantes/rm079-recusa.json se aplica uma única vez ao JS compilado (core/dist e core/dist-test/src) e derruba o teste da claim dele, com o controle sem a troca passando: M1 a M3 a C1, M4 e M5 a C2, M6 e M7 a C3, M8 a C4, M9 a M11 a C5 (o M11 é o da sugestão A8 do CHECK do PLAN, o objeto nascido no locale ativo). Uma especificação em que um mutante troca o trecho por ele mesmo com um comentário acrescentado, sem mudar o comportamento, faz o mutante.cjs sair 1 e derruba a claim.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node core/scripts/mutante.cjs core/test/mutantes/rm079-recusa.json M1 && node core/scripts/mutante.cjs core/test/mutantes/rm079-recusa.json M2 && node core/scripts/mutante.cjs core/test/mutantes/rm079-recusa.json M3 && node core/scripts/mutante.cjs core/test/mutantes/rm079-recusa.json M4 && node core/scripts/mutante.cjs core/test/mutantes/rm079-recusa.json M5 && node core/scripts/mutante.cjs core/test/mutantes/rm079-recusa.json M6 && node core/scripts/mutante.cjs core/test/mutantes/rm079-recusa.json M7 && node core/scripts/mutante.cjs core/test/mutantes/rm079-recusa.json M8 && node core/scripts/mutante.cjs core/test/mutantes/rm079-recusa.json M9 && node core/scripts/mutante.cjs core/test/mutantes/rm079-recusa.json M10 && node core/scripts/mutante.cjs core/test/mutantes/rm079-recusa.json M11"
+      ],
+      "criadoEm": "2026-11-29T22:31:25.646Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-rm079retiaut",
+    "head": "ac8a10a6eb904a806f3f352c8571b05e62d20ae9",
+    "verifyRun": "c24b9429-c117-43e6-9ba6-e855b4405bd5",
+    "claimsSha256": "ee4461ab3f3fb2bdd9e0f3b02090ff1afc3102fc7a5fab519365b11d37fab276"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "ac8a10a6eb904a806f3f352c8571b05e62d20ae9",
+    "sha256": "68ce2971c4289e44bcc02a16fefd94f95153225d2db542a0203ddd682861d8c7"
+  }
+}

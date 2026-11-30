@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-11-26T09:50:38-03:00
+atualizado_em: 2026-11-29T19:25:43-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -65,7 +65,7 @@ sdlc:
   - `ork claims retirar ... --substituida-por <Cn>` com motivo tipado (`substituicao`, `obsoleta`, `erro`) e autor (sessão ou dono) no ledger, conferindo que a substituta existe, está ativa e passou no último `verify_run`;
   - o `verify_run` guarda a impressão SHA-256 da lista `verificar` e a impressão do comando original para comparar a prova; o próprio `verify_run`, os recibos e as execuções do verify redigem o texto público sem alterar execução nem identidade;
   - motivos e textos do `fix` vindo do parecer passam pela redação geral antes de recibo, ledger ou saída da CLI;
-  - as três respostas de `claims retirar` na CLI mostram o mesmo motivo seguro, e a resposta MCP omite a lista `verificar` e devolve sua impressão;
+  - as duas retiradas aceitas de `claims retirar` na CLI (a livre e a com substituta) mostram o mesmo motivo seguro, e a recusa tipada não mostra o motivo (acréscimo de 29/11/2026); a resposta MCP omite a lista `verificar` e devolve sua impressão;
   - retirada sem substituta abre pedido tipado ao dono (por exemplo `claims.retirada-sem-substituta`);
   - `ork fix open` lê o veredito e os achados estruturados de `docs/check.md`; `ork fix status` mostra arquivo, linha, estado, commit de fechamento e o que falta.
 - **Entregáveis e critérios de aceite:**
@@ -89,6 +89,22 @@ sdlc:
   - o pedido nomeia a claim, o motivo e as três alternativas reais, preservando-a até a decisão;
   - um exemplo com `Veredito:` dentro de bloco de código não conta como segundo veredito nem altera o gate;
   - uma retirada feita pela condução no terminal registra a condução como autora, sem atribuí-la ao dono.
+
+### Acréscimo de 29/11/2026
+
+- **Evidência:** em 29/11/2026, uma retirada tipada sem substituta (`ork claims retirar <thread> C12 --motivo-tipo erro --motivo ...`) foi recusada com `claims.retirada-sem-substituta`, gravada como `gate_blocked` no ledger, mas o comando imprimiu o resumo da alegação, com autor e motivo, no formato do recibo da retirada aceita. A condução leu como retirada feita e perdeu uma rodada de verify. A recusa `claims.substituta.verify-head` saía como erro genérico de uma linha, em pt-BR também no locale inglês, e a `ork_claim_withdraw` devolvia a recusa sem substituta como sucesso.
+- **Incluído:**
+  - nas cinco recusas tipadas (`claims.retirada-sem-substituta`, `claims.substituta.inativa`, `claims.substituta.verify-head`, `claims.substituta.nao-verificada` e `claims.substituta.alterada-depois-do-verify`), `ork claims retirar` sai com código 1, imprime no stderr um bloco de recusa (o código tipado, a claim que continua ativa, o detalhe, a correção e, sem substituta, o id do pedido ao dono) e deixa o stdout vazio, sem autor, motivo, alegação nem histórico;
+  - com `--json`, a recusa sai no stdout como objeto JSON em pt-BR (`ok`, `motivo`, `thread`, `claim`, `verificarSha256`, `substituidaPor`, `pedidoId`, `detalhe` e `correcao`), e a `ork_claim_withdraw` devolve o mesmo objeto com `isError`;
+  - os textos da recusa no catálogo `claims`, em pt-BR e em inglês; a recusa `claims.substituta.inativa` passa a pedir outra substituta ativa e verde.
+- **Critérios de aceite:**
+  - quem lê só o stdout não recebe nada no formato do recibo quando a retirada é recusada;
+  - a retirada aceita mantém a saída de antes, com ou sem `--json`;
+  - o `--json` da recusa é igual nas duas línguas e igual à resposta da `ork_claim_withdraw`.
+- **Fica para depois:**
+  - JSON da retirada aceita e dos erros de entrada com `--json`;
+  - correção com o comando que existe fora do repositório do produto (`ork verify <thread>`);
+  - correção da `claims.substituta.nao-verificada` que separa a substituta reprovada da que ainda não entrou no recibo.
 
 ## F2 — A claim roda no CI como a sessão escreveu
 
@@ -139,13 +155,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-11-26 | Julio |
-| Documentação | Em revisão | — | 2026-11-26 | Julio |
-| Código | Mesclado | commit `96a7b5c` | 2026-11-26 | Julio |
-| Testes | Em execução | — | 2026-11-26 | Julio |
-| Deploy | Não implantado | — | 2026-11-26 | Julio |
-| Exposição | Flag desligada | — | 2026-11-26 | Julio |
-| Habilitação | Pendente | — | 2026-11-26 | Julio |
+| Ciclo do item | Em desenvolvimento | — | 2026-11-29 | Julio |
+| Documentação | Em revisão | — | 2026-11-29 | Julio |
+| Código | Mesclado | commit `96a7b5c` | 2026-11-29 | Julio |
+| Testes | Em execução | — | 2026-11-29 | Julio |
+| Deploy | Não implantado | — | 2026-11-29 | Julio |
+| Exposição | Flag desligada | — | 2026-11-29 | Julio |
+| Habilitação | Pendente | — | 2026-11-29 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -163,3 +179,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-11-06 | GO-FIX 3 fechou a redação de comandos, das três saídas CLI e da resposta MCP, com mutantes por regra | bloqueadores A1 a A5 do segundo CHECK | sessão Codex (#Auto) |
 | 2026-11-07 | GO-FIX 4 separou a identidade original do texto público e delimitou a narrativa às superfícies entregues | A6 e A4 do terceiro CHECK; A7–A12 seguem como dívida da `main` | sessão Codex (#Auto) |
 | 2026-11-26 | Escopo ampliado para dar contexto e alternativas reais ao pedido sem substituta, registrar a identidade efetiva nas retiradas e ignorar `Veredito:` de exemplo no gate | Achados da condução da versão 0.6.11 sobre retirada de claim, autoria do terminal e gate do CHECK | sessão GO `ork-achados0611` (#Fast) |
+| 2026-11-29 | Acréscimo de 29/11/2026: a retirada recusada sai como recusa no texto, no `--json` e na `ork_claim_withdraw` | evidência do acréscimo e claims C1 a C6 da thread | sessão GO `ork-rm079retiaut` (#Auto) |

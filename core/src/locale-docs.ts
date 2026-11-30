@@ -25,6 +25,8 @@ export const DOCS_PT_BR = {
   /** Uma mudanca da sincronizacao; o campo e os valores sao dado do `--json` e so a impressao os traduz. */
   linhaDaMudanca: (id: string, campo: string, de: string, para: string, fonte: string) =>
     `  ${id.padEnd(7)} ${campo}: ${de || TRAVESSAO} \u2192 ${para}  (${fonte})`,
+  /** RM-083 (F1): a fonte das mudancas da escrita pos-merge, na worktree da thread que entrega o item. */
+  fontePosMerge: (thread: string, base: string) => `estado pós-merge da thread ${thread}, candidato em ${base}..HEAD`,
   indice: (arquivo: string) => `  índice  ${arquivo}`,
   nadaGravado: 'Nada foi gravado. Para gravar: ork docs sincronizar --escrever',
   escopo: (escopo: string) => `Escopo: ${escopo}.`,
@@ -115,6 +117,23 @@ export const DOCS_PT_BR = {
   commitInexistente: (commit: string) => `o commit ${commit} não existe neste repositório`,
   commitForaDaBase: (commit: string, base: string) => `o commit ${commit} não está na ${base}: o merge não aconteceu`,
   commitForaDaBaseCorrecao: 'volte o estado.codigo para "PR aberto" ou "Branch criada" até o merge',
+  // RM-083 (F1): o estado pós-merge que o PR de entrega leva, e o que chega à base sem o commit candidato.
+  estadoProspectivo: (commit: string, base: string) =>
+    `estado de candidata: o commit ${commit} está em ${base}..HEAD, e o Mesclado só vale quando ele entrar na ${base}`,
+  estadoProspectivoCorrecao: (base: string) => `mescle o PR na ${base} com commit de merge, sem squash nem rebase`,
+  prospectivoAusente: (thread: string, base: string) =>
+    `o PR entrega a thread ${thread}, e o item não traz o estado pós-merge (estado.codigo Mesclado com um commit de ${base}..HEAD)`,
+  prospectivoAusenteCorrecao: (thread: string) =>
+    `rode ork docs sincronizar --escrever na worktree da thread ${thread}, commite a página e o índice e rode o verify de novo`,
+  prospectivoAlheio: (commit: string, base: string, thread: string) =>
+    `estado pós-merge com o commit ${commit} de ${base}..HEAD em item que o PR não entrega (sdlc.thread: ${thread || 'vazio'})`,
+  prospectivoAlheioCorrecao: (base: string) =>
+    `devolva estado.codigo e evidencias.codigo.commit ao que a ${base} diz: o estado pós-merge só vale no item da thread que o PR entrega`,
+  commitSemCandidato: (commit: string, base: string, thread: string, merge: string, pr: boolean) =>
+    `o commit ${commit} não está na ${base}, e a thread ${thread} entrou nela pelo merge ${merge}: o estado chegou sem o commit ` +
+    `candidato (squash, rebase ou cópia da página)${pr ? ' (no PR, aviso: o push da main reprova)' : ''}`,
+  commitSemCandidatoCorrecao: (base: string, id: string) =>
+    `abra um PR de docs sobre a ${base} atualizada com ork docs sincronizar --escrever --so ${id}, que grava o merge como evidência`,
   mergeDaThread: (thread: string, base: string, merge: string, codigo: string, pr: boolean) =>
     `a thread ${thread} entrou na ${base} pelo merge ${merge} (ship(${thread})), e o estado.codigo diz "${codigo || 'vazio'}"` +
     (pr ? ' (no PR, aviso: o push da main reprova)' : ''),
@@ -142,6 +161,7 @@ export const DOCS_EN: MensagensDeDocs = {
     const v = (x: string) => MUDANCAS_EN[x] ?? x;
     return `  ${id.padEnd(7)} ${v(campo)}: ${v(de) || '-'} \u2192 ${v(para)}  (${fonte})`;
   },
+  fontePosMerge: (thread, base) => `post-merge state of thread ${thread}, candidate in ${base}..HEAD`,
   indice: (arquivo) => `  index   ${arquivo}`,
   nadaGravado: 'Nothing was written. To write: `ork docs sincronizar --escrever`',
   escopo: (escopo) => `Scope: ${escopo}.`,
@@ -231,6 +251,22 @@ export const DOCS_EN: MensagensDeDocs = {
   commitInexistente: (commit) => `commit ${commit} does not exist in this repository`,
   commitForaDaBase: (commit, base) => `commit ${commit} is not in ${base}: the merge did not happen`,
   commitForaDaBaseCorrecao: 'set estado.codigo back to "PR aberto" or "Branch criada" until the merge',
+  estadoProspectivo: (commit, base) =>
+    `candidate state: commit ${commit} is in ${base}..HEAD, and Mesclado only holds once it enters ${base}`,
+  estadoProspectivoCorrecao: (base) => `merge the PR into ${base} with a merge commit, without squash or rebase`,
+  prospectivoAusente: (thread, base) =>
+    `the PR delivers thread ${thread}, and the item does not carry the post-merge state (estado.codigo Mesclado with a commit from ${base}..HEAD)`,
+  prospectivoAusenteCorrecao: (thread) =>
+    `run \`ork docs sincronizar --escrever\` in the worktree of thread ${thread}, commit the page and the index, and run the verify again`,
+  prospectivoAlheio: (commit, base, thread) =>
+    `post-merge state with commit ${commit} from ${base}..HEAD in an item the PR does not deliver (sdlc.thread: ${thread || 'empty'})`,
+  prospectivoAlheioCorrecao: (base) =>
+    `restore estado.codigo and evidencias.codigo.commit to what ${base} says: the post-merge state only holds in the item of the thread the PR delivers`,
+  commitSemCandidato: (commit, base, thread, merge, pr) =>
+    `commit ${commit} is not in ${base}, and thread ${thread} entered it through merge ${merge}: the state arrived without the ` +
+    `candidate commit (squash, rebase or a copied page)${pr ? ' (in the PR, a warning: the push to main fails)' : ''}`,
+  commitSemCandidatoCorrecao: (base, id) =>
+    `open a docs PR on the updated ${base} with \`ork docs sincronizar --escrever --so ${id}\`, which records the merge as the evidence`,
   mergeDaThread: (thread, base, merge, codigo, pr) =>
     `thread ${thread} entered ${base} through merge ${merge} (ship(${thread})), and estado.codigo says "${codigo || 'empty'}"` +
     (pr ? ' (in the PR, a warning: the push to main fails)' : ''),
