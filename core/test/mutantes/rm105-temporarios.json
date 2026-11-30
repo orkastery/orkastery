@@ -24,8 +24,8 @@
       "id": "C3",
       "descricao": "o reaper encerra o registro sem fechar o diretório da rodada interrompida",
       "modulo": "temporarios",
-      "de": "estado.identidade && removerSeProprio(registro, estado))",
-      "para": "estado.identidade && (fs.rmSync(registro, { force: true }), true))",
+      "de": "removerSeProprio(registro, estado);",
+      "para": "fs.rmSync(registro, { force: true });",
       "teste": "rm105-temporarios",
       "nome": "^RM-105 verify interrompido remove temporarios$"
     },
