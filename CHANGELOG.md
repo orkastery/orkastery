@@ -6,6 +6,8 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+- Corrige o ciclo de vida dos diretórios temporários do verify, do security scan e dos testes, com diagnóstico antes da limpeza e avisos do doctor sem remoção.
+
 ## [0.6.16] - 2026-11-30
 
 A 0.6.16 faz o verify local rodar os testes no fuso do CI (RM-037), faz a retirada recusada de claim sair como recusa (RM-079), fecha as pendências de 27/11 e oferece `ork_ci_prepare` pelo MCP (RM-101), e leva o estado pós-merge no PR de entrega (RM-083).
