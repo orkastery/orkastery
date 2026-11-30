@@ -1541,32 +1541,6 @@
       ]
     },
     {
-      "id": "C67",
-      "thread": "ork-rm105tempora",
-      "fase": "GO",
-      "arquivo": "core/test/mutantes/rm105-temporarios.json",
-      "alegacao": "O contra-mutante KB3 devolve o worker ao TMPDIR fixo do transporte e morre pela prova que observa a raiz recebida.",
-      "negativa": false,
-      "verificar": [
-        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json KB3"
-      ],
-      "criadoEm": "2026-11-30T20:34:31.070Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
       "id": "C68",
       "thread": "ork-rm105tempora",
       "fase": "GO",
@@ -1736,13 +1710,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm105tempora",
-    "head": "1f6d21697e6c015b0a49675b942ac167fbb7ecdb",
-    "verifyRun": "aeaa4ba8-fc96-478b-820e-77dee285819a",
-    "claimsSha256": "e66573b9b1d7411395eaf21fcbb13dcc546fa7d93cc7eb26248af82ee7dcd4ee"
+    "head": "49d46d30a6f07a04a048f47cd105b40c1b2238a4",
+    "verifyRun": "286aa00e-d1b9-4308-bdf6-f828cea3fb47",
+    "claimsSha256": "448a3ebafee5db740756ca2af3119cc0445223ba6966b91f308118b86faf59ea"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "1f6d21697e6c015b0a49675b942ac167fbb7ecdb",
-    "sha256": "4dc91fc19e2e8c5fa7626dd5bfc332470e7f3b8243cd3f0273eb092a43b73109"
+    "head": "49d46d30a6f07a04a048f47cd105b40c1b2238a4",
+    "sha256": "78b311f6f211dcbd7c5b97bc7dce9f2f13c592aa5ba85b67bdff8dfd3d016101"
   }
 }
