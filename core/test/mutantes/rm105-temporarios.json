@@ -118,6 +118,15 @@
       "para": "const nome = 'temporario efetivo'; if (opcoes.diretorio) fs.rmSync(path.join(opcoes.diretorio, 'sentinela'), { force: true });",
       "teste": "rm105-doctor-temporario",
       "nome": "^RM-105 doctor nao apaga entradas$"
+    },
+    {
+      "id": "KB3",
+      "descricao": "o worker do SHIP volta ao TMPDIR fixo do transporte",
+      "modulo": "mcp-ship",
+      "de": "const env = { ...f.env, TMPDIR: temporario.caminho };",
+      "para": "const env = { ...f.env };",
+      "teste": "mcp-ship",
+      "nome": "^SHIP MCP: cancelar VERIFY encerra descendentes e não deixa temporários$"
     }
   ]
 }

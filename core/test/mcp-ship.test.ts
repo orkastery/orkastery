@@ -221,7 +221,7 @@ test('SHIP MCP: cancelar VERIFY encerra descendentes e não deixa temporários',
   process.env.TMPDIR=temporario;
   try {
     adicionarClaim(f.raiz,f.id,{arquivo:'entrega.md',alegacao:'contraprova de cleanup',fase:'GO',verificar:[
-      'echo $$ > pid-fixture; while :; do date +%s%N > heartbeat-fixture; sleep .05; done'
+      'printf \'%s\\n\' "$TMPDIR" > tmpdir-worker-fixture; echo $$ > pid-fixture; while :; do date +%s%N > heartbeat-fixture; sleep .05; done'
     ]});
     const entradasAntes=fs.readdirSync(temporario).sort();
     const c=new AbortController(),run=shipMcp(criarPerfilShipMcp(f.raiz,'bare-local'),f.pedido,c.signal);
@@ -232,7 +232,25 @@ test('SHIP MCP: cancelar VERIFY encerra descendentes e não deixa temporários',
     const antes=fs.readFileSync(file,'utf8');await new Promise(r=>setTimeout(r,200));assert.equal(fs.readFileSync(file,'utf8'),antes);
     assert.equal(r.cleanupConfirmado,true,'subreaper deve confirmar ausência de descendentes; PID interno não é PID do host');
     assert.equal(f.git(['rev-parse','main']).trim(),f.pedido.expectedDestination);
+    const tmpdirDoWorker=path.resolve(fs.readFileSync(path.join(f.wt,'tmpdir-worker-fixture'),'utf8').trim());
+    const relativo=path.relative(path.resolve(temporario),tmpdirDoWorker);
+    assert.equal(relativo==='..'||relativo.startsWith(`..${path.sep}`)||path.isAbsolute(relativo),false,
+      'o TMPDIR observado no worker deve ficar dentro da raiz comparada pela prova');
     assert.deepEqual(fs.readdirSync(temporario).sort(),entradasAntes);
+  } finally {
+    if(anterior===undefined)delete process.env.TMPDIR;else process.env.TMPDIR=anterior;
+    fs.rmSync(temporario,{recursive:true,force:true});
+  }
+}));
+
+test('SHIP MCP: cancelar antes do worker fecha o temporário supervisionado',async()=>fixture(async f=>{
+  const temporario=dirTemporario('mcp-ship-sem-worker-temporario'),anterior=process.env.TMPDIR;
+  process.env.TMPDIR=temporario;
+  try {
+    const c=new AbortController(),run=shipMcp(criarPerfilShipMcp(f.raiz,'bare-local'),f.pedido,c.signal);
+    c.abort();const r=await run;
+    assert.equal(r.ok,false);
+    assert.deepEqual(fs.readdirSync(temporario),[]);
   } finally {
     if(anterior===undefined)delete process.env.TMPDIR;else process.env.TMPDIR=anterior;
     fs.rmSync(temporario,{recursive:true,force:true});
