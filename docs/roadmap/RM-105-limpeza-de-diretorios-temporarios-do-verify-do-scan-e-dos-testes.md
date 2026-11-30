@@ -73,6 +73,13 @@ F2 tratará a limpeza segura de sobras antigas. A inspeção será o padrão. Um
 
 F3 tratará a área temporária gerenciada das sessões de revisão. O núcleo criará a área vinculada ao despacho, concederá acesso exato ao runtime, moverá o diagnóstico persistente e fechará a área somente depois de provar que nenhum processo a usa.
 
+### Itens futuros preservados pelo CHECK
+
+- O apoio comum da suíte ainda usa limpeza manual sem registro supervisionado.
+- O reaper ainda pode ser encerrado pelo namespace de PID do sandbox do Codex.
+- Verify e SHIP ainda mantêm um processo por temporário para observar o ciclo de vida.
+- `security-scan-agil.test.js` ainda pode deixar sobras de `ork-test-fake-docker-*` e `ork-test-scan-agil-cache-*`.
+
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** correção priorizada após a reprodução de sobras e a leitura dos pontos de aquisição. Não há pontuação declarada.
@@ -83,7 +90,11 @@ F3 tratará a área temporária gerenciada das sessões de revisão. O núcleo c
 
 ## Estado com evidências
 
-O código está na branch da thread. Verify oficial, CHECK e entrega ainda não foram concluídos.
+O código está na branch da thread. O verify oficial do GO-FIX 3 ficou verde no commit `016489ce`, com o `verify_run` `c4ef9863`: build, testes, security scan, changelog e claims ativas passaram. O bundle derivado está no commit `614b95af`.
+
+O CHECK independente da rodada 2 aprovou o GO no commit `614b95af`, sem bloqueador, em modo Agile Check. O parecer tem SHA-256 `3a37ceb7`.
+
+O SHIP MCP abre um TMPDIR supervisionado `ork-mcp-ship-worker-*` para cada worker, entrega essa raiz ao supervisor e ao worker e só a fecha depois da confirmação de limpeza. A prova do SHIP cancelado observa o TMPDIR recebido dentro da mesma raiz que compara por sobras.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -105,7 +116,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão da thread; A: condução do roadmap; C: CHECK independente e manutenção do núcleo; I: builders que executam verify e security scan.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa dentro do PLAN e registra decisões autônomas no ledger. CHECK e gates do núcleo mantêm revisão e entrega separadas.
-- **Próxima ação, responsável e prazo:** concluir o verify oficial e seguir os gates do ciclo; responsável: condução da thread; sem prazo declarado.
+- **Próxima ação, responsável e prazo:** executar o verify oficial do GO-FIX 4, preparar o bundle derivado e devolver o GO à condução; responsável: sessão GO da thread; sem prazo declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
