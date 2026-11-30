@@ -1,0 +1,159 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "descricao": "RM-083 F1: cada mutante desfaz uma propriedade do estado pós-merge no PR de entrega, e o teste da claim dela precisa cair.",
+  "mutantes": [
+    {
+      "id": "M1",
+      "descricao": "a condição da escrita pós-merge fica sempre falsa",
+      "modulo": "docs",
+      "de": "if (candidata && thread === daWorktree) {",
+      "para": "if (candidata && thread === daWorktree && process.env.ORK_MUTANTE_NUNCA === 'x') {",
+      "teste": "rm083-f1-escritor",
+      "nome": "^RM-083 F1 C1:"
+    },
+    {
+      "id": "M2",
+      "descricao": "o item da thread entregue sem o estado pós-merge não gera achado no --pr",
+      "modulo": "docs",
+      "de": "if (candidata.pr && base && thread && candidata.entregues.has(thread) && !prospectivo) {",
+      "para": "if (candidata.pr && base && thread && candidata.entregues.has(thread) && !prospectivo && process.env.ORK_MUTANTE_NUNCA === 'x') {",
+      "teste": "rm083-f1-verificar-pr",
+      "nome": "^RM-083 F1 C2:"
+    },
+    {
+      "id": "M3",
+      "descricao": "a regra de permanência nunca mantém o commit atual: o sincronizar fora da worktree troca o candidato pelo merge",
+      "modulo": "docs",
+      "de": "entrouPeloMerge(raiz, atual, merge.sha, base) ? atual : merge.sha",
+      "para": "merge.sha",
+      "teste": "rm083-f1-merge",
+      "nome": "^RM-083 F1 C3:"
+    },
+    {
+      "id": "M4",
+      "descricao": "a condição da thread da worktree igual à sdlc.thread vira o item ter sdlc.thread: a escrita roda fora da worktree",
+      "modulo": "docs",
+      "de": "if (candidata && thread === daWorktree) {",
+      "para": "if (candidata && thread) {",
+      "teste": "rm083-f1-sem-merge",
+      "nome": "^RM-083 F1 C4:"
+    },
+    {
+      "id": "M5",
+      "descricao": "o teste do commit ancestral do HEAD vira o commit existir: a base aceita Mesclado com commit que só a branch tem",
+      "modulo": "docs",
+      "de": "ancestral(raiz, commit, 'HEAD') === true && ancestral(raiz, commit, base) === false;",
+      "para": "ancestral(raiz, commit, base) === false;",
+      "teste": "rm083-f1-sem-commit",
+      "nome": "^RM-083 F1 C5:"
+    },
+    {
+      "id": "M6",
+      "descricao": "o texto inglês de estadoProspectivo vira o texto pt-BR",
+      "modulo": "locale-docs",
+      "de": "`candidate state: commit ${commit} is in ${base}..HEAD, and Mesclado only holds once it enters ${base}`",
+      "para": "`estado de candidata: o commit ${commit} está em ${base}..HEAD, e o Mesclado só vale quando ele entrar na ${base}`",
+      "teste": "rm083-f1-idiomas",
+      "nome": "^RM-083 F1 C7:"
+    },
+    {
+      "id": "M7",
+      "descricao": "o escritor regera a página e não grava o índice do roadmap",
+      "modulo": "docs",
+      "de": "README.md`, tabelaDoRoadmap(docs), opcoes.escrever === true)",
+      "para": "README.md`, tabelaDoRoadmap(docs), false)",
+      "teste": "rm083-f1-escritor",
+      "nome": "^RM-083 F1 C1:"
+    },
+    {
+      "id": "M8",
+      "descricao": "a mesma troca de M7, pelo --pr: o índice que o escritor não gravou diverge",
+      "modulo": "docs",
+      "de": "README.md`, tabelaDoRoadmap(docs), opcoes.escrever === true)",
+      "para": "README.md`, tabelaDoRoadmap(docs), false)",
+      "teste": "rm083-f1-verificar-pr",
+      "nome": "^RM-083 F1 C2:"
+    },
+    {
+      "id": "M9",
+      "descricao": "o comandoDocs passa null como thread da worktree ao sincronizar",
+      "modulo": "index",
+      "de": "threadDaWorktree: padrao.thread })",
+      "para": "threadDaWorktree: null })",
+      "teste": "rm083-f1-escritor",
+      "nome": "^RM-083 F1 C1:"
+    },
+    {
+      "id": "M10",
+      "descricao": "o comandoDocs passa null como thread da worktree ao verificar",
+      "modulo": "index",
+      "de": "pr: args.opcoes.pr === true, threadDaWorktree }",
+      "para": "pr: args.opcoes.pr === true, threadDaWorktree: null }",
+      "teste": "rm083-f1-verificar-pr",
+      "nome": "^RM-083 F1 C2:"
+    },
+    {
+      "id": "M11",
+      "descricao": "o estado pós-merge em item que o PR não entrega vira aviso",
+      "modulo": "docs",
+      "de": "if (candidata.pr && candidata.entregues.size > 0 && !candidata.entregues.has(thread)) {",
+      "para": "if (candidata.pr && candidata.entregues.size > 0 && !candidata.entregues.has(thread) && process.env.ORK_MUTANTE_NUNCA === 'x') {",
+      "teste": "rm083-f1-verificar-pr",
+      "nome": "^RM-083 F1 C2:"
+    },
+    {
+      "id": "M12",
+      "descricao": "o docs.paridade.git ignora o merge da thread na base e usa a mensagem de hoje",
+      "modulo": "docs",
+      "de": "const merge = thread ? mergesDaThreadNoGit(raiz, thread, base)[0] : undefined;",
+      "para": "const merge = undefined;",
+      "teste": "rm083-f1-sem-commit",
+      "nome": "^RM-083 F1 C5:"
+    },
+    {
+      "id": "M13",
+      "descricao": "a escrita toma sempre o HEAD, sem manter o candidato que segue em base..HEAD",
+      "modulo": "docs",
+      "de": "naCandidata(raiz, atual, base) ? atual : candidata",
+      "para": "candidata",
+      "teste": "rm083-f1-escritor",
+      "nome": "^RM-083 F1 C1:"
+    },
+    {
+      "id": "M14",
+      "descricao": "A2: a regra de permanência mantém todo commit ancestral da base, sem o teste do primeiro pai do merge",
+      "modulo": "docs",
+      "de": "return ancestral(raiz, commit, primeiroPai.saida) === false;",
+      "para": "return true;",
+      "teste": "rm083-f1-merge",
+      "nome": "^RM-083 F1 C3:"
+    },
+    {
+      "id": "M15",
+      "descricao": "A10: o comandoDocs passa a thread da worktree ao sincronizar só no escopo padrão, sem --so nem --todos",
+      "modulo": "index",
+      "de": "threadDaWorktree: padrao.thread })",
+      "para": "threadDaWorktree: so || args.opcoes.todos === true ? null : padrao.thread })",
+      "teste": "rm083-f1-escritor",
+      "nome": "^RM-083 F1 C1:"
+    },
+    {
+      "id": "M16",
+      "descricao": "A1: com --pr, o docs.paridade.git do item de thread que o PR não entrega, com merge na base, segue erro",
+      "modulo": "docs",
+      "de": "const daBase = candidata.pr && !candidata.entregues.has(thread);",
+      "para": "const daBase = false;",
+      "teste": "rm083-f1-sem-commit",
+      "nome": "^RM-083 F1 C5:"
+    },
+    {
+      "id": "M17",
+      "descricao": "A3: o commit ausente do clone ignora o merge da thread na base e sai com a mensagem de commit inexistente",
+      "modulo": "docs",
+      "de": "            if (merge) {\n                const daBase",
+      "para": "            if (merge && existe) {\n                const daBase",
+      "teste": "rm083-f1-sem-commit",
+      "nome": "^RM-083 F1 C5:"
+    }
+  ]
+}

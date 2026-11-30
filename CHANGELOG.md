@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Alterado
+
+- **Estado pós-merge no PR de entrega (RM-083, F1):** na worktree da thread, `ork docs sincronizar --escrever` grava no item dela o estado que vale depois do merge: `Mesclado` com um commit da própria branch, a fase e o status da entrega, as tabelas e o índice. `ork docs verificar` avisa esse estado de candidata (`docs.estado.prospectivo`) e, com `--pr`, reprova o PR que entrega a thread sem ele ou que leva o estado a item de outra thread (`docs.paridade.prospectivo`). Com merge por commit de merge, a `main` passa sem PR de sincronização; o estado que chega a ela sem o commit candidato reprova em `docs.paridade.git` com a causa e, nos PRs das outras frentes, só avisa. Entregas em andamento rodam o sincronizar uma vez na worktree, com um CLI que já traga esta mudança, e o verify de novo.
+
 ### Corrigido
 
 - **Retirada recusada sai como recusa (RM-079):** nas cinco recusas tipadas da retirada (`claims.retirada-sem-substituta` e as quatro `claims.substituta.*`), `ork claims retirar` sai com código 1 e um bloco no stderr com o código tipado, a claim que continua ativa, o detalhe, a correção e, sem substituta, o id do pedido ao dono; o stdout fica vazio e o resumo da retirada não aparece mais. Com `--json`, a recusa sai como objeto JSON no stdout, e a ferramenta MCP `ork_claim_withdraw` devolve o mesmo objeto com `isError`. A recusa `claims.substituta.inativa` passa a pedir outra substituta ativa e verde. A retirada aceita não muda.

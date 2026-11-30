@@ -4,7 +4,7 @@ tipo: feature
 titulo: Documentação como código
 estado: vigente
 pai: MOD-05
-roadmap: [RM-044]
+roadmap: [RM-044, RM-083]
 owner: Julio
 aprovador: Julio
 verificado_em: 2026-09-24T21:30:00-03:00
@@ -34,7 +34,7 @@ fontes:
 
 - **Estado:** vigente · **Verificado em:** 2026-09-24 · **Versão:** main@f9d9bc1
 - **Onde fica:** [PLAT-01](PLAT-01-orkastery.md) > [SYS-01](SYS-01-nucleo-ork.md) > [MOD-05](MOD-05-memoria-e-registro.md)
-- **Roadmap:** [RM-044](../roadmap/RM-044-documentacao-como-codigo.md)
+- **Roadmap:** [RM-044](../roadmap/RM-044-documentacao-como-codigo.md), [RM-083](../roadmap/RM-083-estado-do-roadmap-acompanha-a-entrega.md)
 - **Dono da página / aprovador:** Julio / Julio
 
 ## Comportamento
@@ -45,12 +45,12 @@ fontes:
 
   1. `ork docs init` instala padrões, modelos, índices e o lint de Markdown, sem sobrescrever.
   2. `ork docs verificar` cobra frontmatter, leitura rápida, referências, fontes, símbolos, contratos, comandos do CLI e commits na base.
-  3. `ork docs sincronizar --escrever` grava só fatos (merge, fase) e regera tabelas e índices.
+  3. `ork docs sincronizar --escrever` grava só fatos (merge, fase) e regera tabelas e índices; na worktree da thread que entrega o item, grava nele o estado pós-merge, com um commit da própria branch, que o PR de entrega leva.
 
 - **Alternativas, erros e recuperação:** sem `--escrever` o sincronizador só mostra; sem histórico do git a paridade com o git vira aviso.
 - **Pós-condições:** páginas e índices atualizados; o CI reprova divergência em todo PR.
-- **Regras de negócio:** BR-018-01: o sincronizador nunca muda ciclo, documentação, deploy, exposição ou habilitação. BR-018-02: `codigo: Mesclado` exige o commit na base. BR-018-03: o merge `ship(<thread>)` da thread do item na base exige `codigo: Mesclado` (`docs.paridade.merge`), e o índice de `docs/roadmap/README.md` e de `docs/produto/README.md` é o que o frontmatter gera (`docs.paridade.indice`); o que as duas regras acusam, o `ork docs sincronizar --escrever` corrige. No PR (`ork docs verificar --pr`), as duas só avisam, e o push da `main` reprova.
-- **Critérios de aceite e testes:** Dado um item com `codigo: Mesclado` e commit fora da `main`, quando o verificador roda, então reprova com `docs.paridade.git` (`core/test/docs.test.ts`). Dado o merge `ship(<thread>)` na base com o item em "Branch criada", quando o verificador roda, então reprova com `docs.paridade.merge` e a correção `ork docs sincronizar --escrever --so RM-NNN` (`core/test/rm037-fatia3-estado-do-merge.test.ts`).
+- **Regras de negócio:** BR-018-01: o sincronizador nunca muda ciclo, documentação, deploy, exposição ou habilitação. BR-018-02: `codigo: Mesclado` exige o commit na base. BR-018-03: o merge `ship(<thread>)` da thread do item na base exige `codigo: Mesclado` (`docs.paridade.merge`), e o índice de `docs/roadmap/README.md` e de `docs/produto/README.md` é o que o frontmatter gera (`docs.paridade.indice`); o que as duas regras acusam, o `ork docs sincronizar --escrever` corrige. No PR (`ork docs verificar --pr`), o merge de outra thread fora de `Mesclado` só avisa, e o push da `main` reprova; o índice reprova nos dois modos. BR-018-04: o estado pós-merge com o commit em `base..HEAD` é de candidata e só avisa (`docs.estado.prospectivo`); no PR, o item da thread entregue precisa dele, e o item que o PR não entrega não pode levá-lo (`docs.paridade.prospectivo`). Na base, o estado que chega sem o commit candidato reprova em `docs.paridade.git`, com a causa.
+- **Critérios de aceite e testes:** Dado um item com `codigo: Mesclado` e commit fora da `main`, quando o verificador roda, então reprova com `docs.paridade.git` (`core/test/docs.test.ts`). Dado o merge `ship(<thread>)` na base com o item em "Branch criada", quando o verificador roda, então reprova com `docs.paridade.merge` e a correção `ork docs sincronizar --escrever --so RM-NNN` (`core/test/rm037-fatia3-estado-do-merge.test.ts`). Dado o PR que entrega a thread do item, quando o verificador roda com `--pr`, então aceita o estado pós-merge com aviso e reprova o item sem ele (`core/test/rm083-f1-verificar-pr.test.ts`). Dado o merge com commit de merge desse PR, quando o sincronizar roda na base, então não propõe mudança (`core/test/rm083-f1-merge.test.ts`).
 - **Interface e acessibilidade:** Saída de texto em tópicos curtos; `--json` com regras tipadas para agentes.
 
 ## Dados e contratos
@@ -71,3 +71,4 @@ fontes:
 | --- | --- | --- | --- |
 | 2026-09-24 | página criada no padrão v1.1 | Claude (agente) / Julio, revisão pendente | RM-044 |
 | 2026-10-01 | o verificador confere os dois sentidos do merge e o índice gerado | Claude (agente) / Julio, revisão pendente | RM-037 |
+| 2026-11-29 | o PR de entrega leva o estado pós-merge, e o verificador separa candidata e base | agente da thread / revisão pelo CHECK independente | RM-083 |
