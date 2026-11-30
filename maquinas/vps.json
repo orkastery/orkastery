@@ -4,6 +4,29 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.16",
-  "publicadoEm": "2026-11-30T12:15:03.982Z",
-  "threads": []
+  "publicadoEm": "2026-11-30T12:27:37.303Z",
+  "threads": [
+    {
+      "id": "ork-rm105tempora",
+      "nome": "rm105tempora",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-rm105tempora-full",
+      "atualizadaEm": "2026-11-30T12:27:29.129Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-11-30T12:27:36.688Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
+      }
+    }
+  ]
 }
