@@ -3,7 +3,8 @@ import { spawnSync } from 'node:child_process';
 import * as path from 'node:path';
 import { test } from 'node:test';
 import { analisarComando, regraFatalDeClaim } from '../src/claim-lint';
-import { adicionarClaim, anexarComando, lerClaims, montarClaim, retirarClaim, retirarClaimTipada } from '../src/claims';
+import { adicionarClaim, anexarComando, ErroDaRetirada, lerClaims, montarClaim, retirarClaim, retirarClaimTipada } from '../src/claims';
+import { redigirSegredos } from '../src/hitl';
 import { lintDoBundle } from '../src/ci';
 import { abrirPedidoGate } from '../src/hitl-gates';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from '../src/ledger';
@@ -147,10 +148,17 @@ test('RM079 retirada: substituta retirada depois do verify_run e recusada', () =
       motivos: [], veredito: 'verdade sustentada',
     });
     retirarClaim(p.dir, thread.id, nova.id, 'a substituta foi retirada');
+    // Acréscimo de 29/11/2026: repetir o verify nao reativa a substituta retirada; a correcao pede outra substituta.
     assert.throws(() => retirarClaimTipada(p.dir, thread.id, antiga.id, {
       motivoTipo: 'substituicao', substituidaPor: nova.id, motivo: 'regra corrigida',
       autor: { tipo: 'sessao', id: 'dispatch-teste' },
-    }), /claims\.substituta\.inativa.*rode node core\/dist\/index\.js verify/);
+    }), (e: unknown) => {
+      assert.ok(e instanceof ErroDaRetirada, String(e));
+      assert.match(e.message, /claims\.substituta\.inativa.*informe em --substituida-por outra claim ativa e verde/);
+      assert.equal(e.recusa.motivo, 'claims.substituta.inativa');
+      assert.equal(e.recusa.pedidoId, null);
+      return true;
+    });
   } finally { p.limpar(); }
 });
 
@@ -198,21 +206,28 @@ test('RM079 retirada: motivo livre chega redigido ao estado e ao ledger', () => 
   } finally { p.limpar(); }
 });
 
-test('RM079 retirada CLI: motivo sai redigido nos fluxos livre, pendente e com substituta', () => {
+test('RM079 retirada CLI: motivo sai redigido nos fluxos livre e com substituta e fica fora da recusa sem substituta', () => {
   const p = projetoTemporario('rm079-retirada-cli-redacao');
   const generica = 'sk-' + 'ant-' + 'D'.repeat(24);
   const url = 'postgres://' + 'usuario:' + 'segredo' + '@host/banco';
   const motivo = `troca ${generica} por ${url}`;
   const rodar = (...args: string[]) => spawnSync(process.execPath, [CLI, 'claims', 'retirar', ...args],
     { cwd: p.dir, encoding: 'utf8', timeout: 30_000 });
-  const conferir = (saida: ReturnType<typeof rodar>, status: number) => {
+  // Acréscimo de 29/11/2026: a recusa sem substituta sai no stderr, sem o motivo cru nem o redigido.
+  const conferir = (saida: ReturnType<typeof rodar>, status: number, comMotivo = true) => {
     assert.equal(saida.error, undefined);
     assert.equal(saida.status, status, `${saida.stdout}\n${saida.stderr}`);
     const texto = `${saida.stdout}\n${saida.stderr}`;
     assert.doesNotMatch(texto, new RegExp(generica));
     assert.doesNotMatch(texto, /segredo@/);
-    assert.match(texto, /\[redigido\]/);
-    assert.match(texto, /\[credencial redigida\]@host\/banco/);
+    if (comMotivo) {
+      assert.match(texto, /\[redigido\]/);
+      assert.match(texto, /\[credencial redigida\]@host\/banco/);
+      return;
+    }
+    assert.equal(saida.stdout, '');
+    assert.equal(texto.includes(redigirSegredos(motivo)), false);
+    assert.doesNotMatch(texto, /\[redigido\]|\[credencial redigida\]/);
   };
   try {
     const { thread } = novaThread(p.carregado, { nome: 'retirada cli redacao', modo: 'auto' });
@@ -223,7 +238,7 @@ test('RM079 retirada CLI: motivo sai redigido nos fluxos livre, pendente e com s
       verificar: ['node --version'], semProvaLocal: true });
 
     conferir(rodar(thread.id, livre.id, '--motivo', motivo), 0);
-    conferir(rodar(thread.id, pendente.id, '--motivo-tipo', 'erro', '--motivo', motivo), 1);
+    conferir(rodar(thread.id, pendente.id, '--motivo-tipo', 'erro', '--motivo', motivo), 1, false);
 
     registrar(dirThread(p.dir, thread.id), thread.id, TIPOS_DE_EVENTO.verificacao, {
       commit: commitReal(p.dir), claims: [{ id: nova.id, verificarSha256: impressaoDosComandos(nova.verificar), verificado: true }],
@@ -246,13 +261,33 @@ test('RM079 retirada: transporte MCP aplica a guarda e devolve o pedido tipado',
       claimId: claim.id, motivoTipo: 'erro', motivo: 'a regra precisa de decisao do dono',
       autor: { tipo: 'sessao', id: 'dispatch-mcp' },
     });
-    assert.equal(resultado.estado, 'pendente-do-dono');
-    if (!('pedidoId' in resultado)) assert.fail('a retirada pendente precisa devolver o pedido tipado');
-    assert.match(resultado.pedidoId, /^[a-f0-9-]{36}$/);
-    assert.equal('verificar' in resultado.claim, false);
-    assert.equal(resultado.claim.verificarSha256, impressaoDosComandos(claim.verificar));
+    // Acréscimo de 29/11/2026: a recusa sem substituta volta como o objeto da recusa, com o pedido tipado.
+    if (!('ok' in resultado)) assert.fail('a retirada sem substituta precisa voltar como recusa');
+    assert.equal(resultado.ok, false);
+    assert.equal(resultado.motivo, 'claims.retirada-sem-substituta');
+    assert.match(String(resultado.pedidoId), /^[a-f0-9-]{36}$/);
+    assert.equal(resultado.verificarSha256, impressaoDosComandos(claim.verificar));
+    assert.equal('verificar' in resultado, false);
     assert.doesNotMatch(JSON.stringify(resultado), new RegExp(generica));
     assert.doesNotMatch(JSON.stringify(resultado), /segredo@/);
     assert.notEqual(lerClaims(p.dir, thread.id).find((c) => c.id === claim.id)?.estado, 'retirada');
+
+    // A retirada aceita segue com a projecao da claim, sem a lista verificar.
+    const nova = adicionarClaim(p.dir, thread.id, { arquivo: 'README.md', alegacao: 'regra nova',
+      verificar: ['node --version'], semProvaLocal: true });
+    registrar(dirThread(p.dir, thread.id), thread.id, TIPOS_DE_EVENTO.verificacao, {
+      commit: commitReal(p.dir), claims: [{ id: nova.id, verificarSha256: impressaoDosComandos(nova.verificar), verificado: true }],
+      motivos: [], veredito: 'verdade sustentada',
+    });
+    const aceita = retirarClaimMcp(p.dir, thread.id, {
+      claimId: claim.id, motivoTipo: 'substituicao', substituidaPor: nova.id, motivo: 'a regra nova substitui a antiga',
+      autor: { tipo: 'sessao', id: 'dispatch-mcp' },
+    });
+    if ('ok' in aceita) assert.fail('a retirada com substituta verde precisa ser aceita');
+    assert.equal(aceita.estado, 'retirada');
+    assert.equal('verificar' in aceita.claim, false);
+    assert.equal(aceita.claim.verificarSha256, impressaoDosComandos(claim.verificar));
+    assert.doesNotMatch(JSON.stringify(aceita), new RegExp(generica));
+    assert.doesNotMatch(JSON.stringify(aceita), /segredo@/);
   } finally { p.limpar(); }
 });
