@@ -1,0 +1,1602 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm105tempora",
+  "branch": "ork/ork-rm105tempora-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-rm105tempora",
+      "fase": "GOAL",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "Uma execução concluída do verify remove todos os diretórios temporários que criou.",
+      "negativa": true,
+      "verificar": [
+        "node --test --test-name-pattern \"RM-105 verify concluido remove temporarios\" core/dist-test/test/rm105-temporarios.test.js"
+      ],
+      "criadoEm": "2026-11-30T13:04:07.775Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-rm105tempora",
+      "fase": "GOAL",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "Uma execução do verify que falha remove todos os diretórios temporários que criou.",
+      "negativa": true,
+      "verificar": [
+        "node --test --test-name-pattern \"RM-105 verify com falha remove temporarios\" core/dist-test/test/rm105-temporarios.test.js"
+      ],
+      "criadoEm": "2026-11-30T13:04:07.847Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-rm105tempora",
+      "fase": "GOAL",
+      "arquivo": "core/src/verify-sandbox.ts",
+      "alegacao": "Uma execução interrompida do verify remove seus diretórios depois que os processos consumidores terminam.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern \"RM-105 verify interrompido remove temporarios\" core/dist-test/test/rm105-temporarios.test.js"
+      ],
+      "criadoEm": "2026-11-30T13:04:07.925Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-rm105tempora",
+      "fase": "GOAL",
+      "arquivo": "core/src/security-scan/run.ts",
+      "alegacao": "Uma execução concluída do security scan remove todos os diretórios temporários que criou.",
+      "negativa": true,
+      "verificar": [
+        "node --test --test-name-pattern \"RM-105 security scan concluido remove temporarios\" core/dist-test/test/rm105-temporarios.test.js"
+      ],
+      "criadoEm": "2026-11-30T13:04:08.012Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-rm105tempora",
+      "fase": "GOAL",
+      "arquivo": "core/src/security-scan/run.ts",
+      "alegacao": "Uma execução do security scan que falha remove todos os diretórios temporários que criou.",
+      "negativa": true,
+      "verificar": [
+        "node --test --test-name-pattern \"RM-105 security scan com falha remove temporarios\" core/dist-test/test/rm105-temporarios.test.js"
+      ],
+      "criadoEm": "2026-11-30T13:04:08.089Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-rm105tempora",
+      "fase": "GOAL",
+      "arquivo": "core/src/security-scan/guard.ts",
+      "alegacao": "Uma execução interrompida do security scan remove seus diretórios depois que os processos consumidores terminam.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern \"RM-105 security scan interrompido remove temporarios\" core/dist-test/test/rm105-temporarios.test.js"
+      ],
+      "criadoEm": "2026-11-30T13:04:08.175Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-rm105tempora",
+      "fase": "GOAL",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "O diagnóstico preservado por uma rodada fica no estado da thread e não depende do diretório temporário.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern \"RM-105 diagnostico persiste no estado da thread\" core/dist-test/test/rm105-temporarios.test.js"
+      ],
+      "criadoEm": "2026-11-30T13:04:08.269Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-rm105tempora",
+      "fase": "GOAL",
+      "arquivo": "core/test/apoio.ts",
+      "alegacao": "Um teste que falha libera os diretórios obtidos pelo apoio comum da suíte.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern \"RM-105 teste com falha remove temporarios\" core/dist-test/test/rm105-temporarios-da-suite.test.js"
+      ],
+      "criadoEm": "2026-11-30T13:04:08.368Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-rm105tempora",
+      "fase": "GOAL",
+      "arquivo": "core/scripts/test-lanes.cjs",
+      "alegacao": "Uma execução interrompida da suíte libera os diretórios temporários que registrou.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern \"RM-105 suite interrompida remove temporarios\" core/dist-test/test/rm105-temporarios-da-suite.test.js"
+      ],
+      "criadoEm": "2026-11-30T13:04:08.468Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-rm105tempora",
+      "fase": "GOAL",
+      "arquivo": "core/scripts/test-ci.js",
+      "alegacao": "Uma rodada isolada da suíte termina sem diretório residual dos prefixos temporários do Orkastery.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern \"RM-105 rodada da suite nao deixa prefixos\" core/dist-test/test/rm105-temporarios-da-suite.test.js"
+      ],
+      "criadoEm": "2026-11-30T13:04:08.557Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-rm105tempora",
+      "fase": "GOAL",
+      "arquivo": "core/src/doctor.ts",
+      "alegacao": "O doctor emite temporario.inodes-baixos quando a fração livre de inodes atinge o limite configurado.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern \"RM-105 doctor avisa inodes baixos\" core/dist-test/test/rm105-doctor-temporario.test.js"
+      ],
+      "criadoEm": "2026-11-30T13:04:08.689Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-rm105tempora",
+      "fase": "GOAL",
+      "arquivo": "core/src/doctor.ts",
+      "alegacao": "O doctor emite temporario.espaco-baixo quando a fração livre de espaço atinge o limite configurado.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern \"RM-105 doctor avisa espaco baixo\" core/dist-test/test/rm105-doctor-temporario.test.js"
+      ],
+      "criadoEm": "2026-11-30T13:04:08.783Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-rm105tempora",
+      "fase": "GOAL",
+      "arquivo": "core/src/doctor.ts",
+      "alegacao": "A verificação do diretório temporário pelo doctor não remove nem altera entradas existentes.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern \"RM-105 doctor nao apaga entradas\" core/dist-test/test/rm105-doctor-temporario.test.js"
+      ],
+      "criadoEm": "2026-11-30T13:04:08.883Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-rm105tempora",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "A página RM-105 está indexada e a documentação do roadmap satisfaz o contrato do verificador.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist/index.js docs verificar --pr"
+      ],
+      "criadoEm": "2026-11-30T13:04:08.968Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/src/temporarios.ts",
+      "alegacao": "O proprietário persiste o diagnóstico antes de remover somente o diretório cuja identidade adquiriu.",
+      "negativa": false,
+      "verificar": [
+        "sh -c 'saida=$(TZ=UTC node --test-name-pattern \"RM-105 proprietario persiste diagnostico antes de remover\" core/dist-test/test/rm105-temporarios.test.js); codigo=$?; printf \"%s\\n\" \"$saida\"; [ \"$codigo\" -eq 0 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^ok [0-9][0-9]* - RM-105 proprietario persiste diagnostico antes de remover$\")\" -eq 1 ]'"
+      ],
+      "criadoEm": "2026-11-30T14:34:53.210Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/rm105-temporarios.test.ts",
+      "alegacao": "O teste troca o caminho adquirido por link e prova que a sentinela externa não é removida.",
+      "negativa": false,
+      "verificar": [
+        "sh -c 'saida=$(TZ=UTC node --test-name-pattern \"RM-105 proprietario nao segue link\" core/dist-test/test/rm105-temporarios.test.js); codigo=$?; printf \"%s\\n\" \"$saida\"; [ \"$codigo\" -eq 0 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^ok [0-9][0-9]* - RM-105 proprietario nao segue link$\")\" -eq 1 ]'"
+      ],
+      "criadoEm": "2026-11-30T14:34:53.312Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/horario-entradas.test.ts",
+      "alegacao": "A entrada do reaper declara que não apresenta horários a pessoas.",
+      "negativa": false,
+      "verificar": [
+        "sh -c 'saida=$(TZ=UTC node --test-name-pattern \"entradas de processo registram o fuso do dono ou dizem por que não mostram horário\" core/dist-test/test/horario-entradas.test.js); codigo=$?; printf \"%s\\n\" \"$saida\"; [ \"$codigo\" -eq 0 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^ok [0-9][0-9]* - entradas de processo registram o fuso do dono ou dizem por que não mostram horário$\")\" -eq 1 ]'"
+      ],
+      "criadoEm": "2026-11-30T14:34:53.433Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "O changelog não publicado registra a correção do ciclo de vida dos temporários.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/checar-changelog.cjs --base \"origin/main\""
+      ],
+      "criadoEm": "2026-11-30T14:34:57.510Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/src/check-agil.ts",
+      "alegacao": "O relatório do Agile é adquirido pelo proprietário supervisionado e fechado mesmo quando a rodada lança exceção.",
+      "negativa": false,
+      "verificar": [
+        "sh -c 'saida=$(TZ=UTC node --test-name-pattern \"AG59: excecao fecha relatorio e temporario da rodada no verify e na baseline\" core/dist-test/test/check-agil.test.js); codigo=$?; printf \"%s\\n\" \"$saida\"; [ \"$codigo\" -eq 0 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^ok [0-9][0-9]* - AG59: excecao fecha relatorio e temporario da rodada no verify e na baseline$\")\" -eq 1 ]'"
+      ],
+      "criadoEm": "2026-11-30T14:53:48.463Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/src/security-scan/agil.ts",
+      "alegacao": "A varredura Agile adquire sua área temporária pelo guard e a fecha no fim da rodada.",
+      "negativa": false,
+      "verificar": [
+        "sh -c 'saida=$(TZ=UTC node --test-name-pattern \"SA7: as pecas do Agile vao ao relatorio (check.pecas) e ao ORK_CHECK_RELATORIO do verify\" core/dist-test/test/security-scan-agil.test.js); codigo=$?; printf \"%s\\n\" \"$saida\"; [ \"$codigo\" -eq 0 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -F -c \"ok 1 - SA7: as pecas do Agile vao ao relatorio (check.pecas) e ao ORK_CHECK_RELATORIO do verify\")\" -eq 1 ]'"
+      ],
+      "criadoEm": "2026-11-30T14:57:05.989Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/forja-contrato-script.test.ts",
+      "alegacao": "As fixtures de forja usam o registro comum de temporários do caso e são fechadas por afterEach.",
+      "negativa": false,
+      "verificar": [
+        "sh -c 'saida=$(TZ=UTC node --test-name-pattern \"RM-105 rodada da suite fecha forja bin e saida\" core/dist-test/test/rm105-temporarios-da-suite.test.js); codigo=$?; printf \"%s\\n\" \"$saida\"; [ \"$codigo\" -eq 0 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^ok [0-9][0-9]* - RM-105 rodada da suite fecha forja bin e saida$\")\" -eq 1 ]'"
+      ],
+      "criadoEm": "2026-11-30T15:04:56.001Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/rm105-temporarios-da-suite.test.ts",
+      "alegacao": "Uma falha no corpo da fixture ainda executa o fechamento comum e remove seu temporário.",
+      "negativa": false,
+      "verificar": [
+        "sh -c 'saida=$(TZ=UTC node --test-name-pattern \"RM-105 teste com falha remove temporarios\" core/dist-test/test/rm105-temporarios-da-suite.test.js); codigo=$?; printf \"%s\\n\" \"$saida\"; [ \"$codigo\" -eq 0 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^ok [0-9][0-9]* - RM-105 teste com falha remove temporarios$\")\" -eq 1 ]'"
+      ],
+      "criadoEm": "2026-11-30T15:04:56.092Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/scripts/temporarios.cjs",
+      "alegacao": "O controlador encaminha o sinal ao filho, aguarda seu término e conserva o código convencional do sinal.",
+      "negativa": false,
+      "verificar": [
+        "sh -c 'saida=$(TZ=UTC node --test-name-pattern \"RM-105 suite interrompida remove temporarios\" core/dist-test/test/rm105-temporarios-da-suite.test.js); codigo=$?; printf \"%s\\n\" \"$saida\"; [ \"$codigo\" -eq 0 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^ok [0-9][0-9]* - RM-105 suite interrompida remove temporarios$\")\" -eq 1 ]'"
+      ],
+      "criadoEm": "2026-11-30T15:11:39.856Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/scripts/casa-temporaria.cjs",
+      "alegacao": "O roteiro da casa temporária fecha o recurso depois do processo consumidor e não deixa o prefixo na raiz controlada.",
+      "negativa": false,
+      "verificar": [
+        "sh -c 'saida=$(TZ=UTC node --test-name-pattern \"RM-105 rodada da suite nao deixa prefixos\" core/dist-test/test/rm105-temporarios-da-suite.test.js); codigo=$?; printf \"%s\\n\" \"$saida\"; [ \"$codigo\" -eq 0 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^ok [0-9][0-9]* - RM-105 rodada da suite nao deixa prefixos$\")\" -eq 1 ]'"
+      ],
+      "criadoEm": "2026-11-30T15:11:40.595Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/src/maquina.ts",
+      "alegacao": "A gravação da configuração da máquina preserva os limites privados de temporários.",
+      "negativa": false,
+      "verificar": [
+        "sh -c 'saida=$(TZ=UTC node --test-name-pattern \"RM-105 doctor declara metrica indisponivel e preserva configuracao\" core/dist-test/test/rm105-doctor-temporario.test.js); codigo=$?; printf \"%s\\n\" \"$saida\"; [ \"$codigo\" -eq 0 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^ok [0-9][0-9]* - RM-105 doctor declara metrica indisponivel e preserva configuracao$\")\" -eq 1 ]'"
+      ],
+      "criadoEm": "2026-11-30T15:25:10.960Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/src/locale.ts",
+      "alegacao": "O novo check do diretório temporário tem nome e mensagem equivalentes em pt-BR e inglês.",
+      "negativa": false,
+      "verificar": [
+        "sh -c 'saida=$(TZ=UTC node --test-name-pattern \"RM-105 doctor declara metrica indisponivel e preserva configuracao\" core/dist-test/test/rm105-doctor-temporario.test.js); codigo=$?; printf \"%s\\n\" \"$saida\"; [ \"$codigo\" -eq 0 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^ok [0-9][0-9]* - RM-105 doctor declara metrica indisponivel e preserva configuracao$\")\" -eq 1 ]'"
+      ],
+      "criadoEm": "2026-11-30T15:25:11.064Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/rm105-doctor-temporario.test.ts",
+      "alegacao": "A suíte focada prova limites inclusivos, métrica indisponível, preservação da configuração e ausência de remoção pelo doctor.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node --test core/dist-test/test/rm105-doctor-temporario.test.js"
+      ],
+      "criadoEm": "2026-11-30T15:25:11.158Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/locale-f2a-snapshot.test.ts",
+      "alegacao": "O retrato pt-BR mantém a base congelada e recorta somente a linha local acrescentada pela RM-105.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node --test core/dist-test/test/locale-f2a-snapshot.test.js"
+      ],
+      "criadoEm": "2026-11-30T15:25:11.275Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C31",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "Cada claim C1 a C13 tem um mutante exato cujo controle passa e cuja alteração é derrubada pelo teste nomeado.",
+      "negativa": false,
+      "verificar": [
+        "for id in C1 C2 C3 C4 C5 C6 C7 C8 C9 C10 C11 C12 C13; do TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json \"$id\" || exit 1; done"
+      ],
+      "criadoEm": "2026-11-30T15:28:53.323Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/rm105-docs.test.ts",
+      "alegacao": "A prova documental em cópia descartável passa com a linha da RM-105 e reprova com docs.paridade.indice quando ela é removida.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node --test core/dist-test/test/rm105-docs.test.js"
+      ],
+      "criadoEm": "2026-11-30T15:28:53.392Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-105-limpeza-de-diretorios-temporarios-do-verify-do-scan-e-dos-testes.md",
+      "alegacao": "A página RM-105 documenta a fatia atual, os limites privados, as decisões, as dependências e as fatias futuras sem declarar entrega inexistente.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/dist/index.js docs verificar --pr"
+      ],
+      "criadoEm": "2026-11-30T15:31:21.351Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-037-verify-rapido-e-confiavel.md",
+      "alegacao": "A RM-037 registra os defeitos futuros do observador e do fechamento administrativo sem afirmá-los corrigidos.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/dist/index.js docs verificar --pr"
+      ],
+      "criadoEm": "2026-11-30T15:31:21.410Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C35",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-092-ratificacao-autenticada-de-contrato-publico-no-auto.md",
+      "alegacao": "A RM-092 registra o defeito futuro de autoria da retirada de claim sem afirmá-lo corrigido.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/dist/index.js docs verificar --pr"
+      ],
+      "criadoEm": "2026-11-30T15:31:21.506Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C36",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/src/security-scan/guard.ts",
+      "alegacao": "O reaper da rodada interrompida lê o estado antes de encerrar o guard e remove a worktree, a saída bruta e o contêiner registrados.",
+      "negativa": false,
+      "verificar": [
+        "sh -c 'saida=$(TZ=UTC node --test-name-pattern \"^a round killed by SIGTERM leaves no worktree, no raw output dir and no container behind$\" core/dist-test/test/security-scan-run.test.js); codigo=$?; printf \"%s\\n\" \"$saida\"; [ \"$codigo\" -eq 0 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^ok [0-9][0-9]* - a round killed by SIGTERM leaves no worktree, no raw output dir and no container behind$\")\" -eq 1 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^# tests 1$\")\" -eq 1 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^# pass 1$\")\" -eq 1 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^# fail 0$\")\" -eq 1 ]'"
+      ],
+      "criadoEm": "2026-11-30T16:18:42.927Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C37",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/scripts/retrato-do-classic.cjs",
+      "alegacao": "O retrato do Classic normaliza os UUIDs dos temporários supervisionados sem alterar nem ocultar os argumentos entregues ao contêiner.",
+      "negativa": false,
+      "verificar": [
+        "sh -c 'saida=$(TZ=UTC node --test-name-pattern \"^CL2: o Classic preserva a base, exceto pela sonda portátil do daemon$\" core/dist-test/test/check-classic-intacto.test.js); codigo=$?; printf \"%s\\n\" \"$saida\"; [ \"$codigo\" -eq 0 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^ok [0-9][0-9]* - CL2: o Classic preserva a base, exceto pela sonda portátil do daemon$\")\" -eq 1 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^# tests 1$\")\" -eq 1 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^# pass 1$\")\" -eq 1 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^# fail 0$\")\" -eq 1 ]'"
+      ],
+      "criadoEm": "2026-11-30T16:18:43.020Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C38",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/src/security-scan/agil.ts",
+      "alegacao": "A prova SA7 executa exatamente o caso pai e seu subteste, e confirma as peças do Agile no relatório e no ORK_CHECK_RELATORIO.",
+      "negativa": false,
+      "verificar": [
+        "sh -c 'saida=$(TZ=UTC node --test-name-pattern \"^SA7: as pecas do Agile vao ao relatorio (check\\\\.pecas|\\\\(check\\\\.pecas\\\\)) e ao ORK_CHECK_RELATORIO do verify$\" core/dist-test/test/security-scan-agil.test.js); codigo=$?; printf \"%s\\n\" \"$saida\"; [ \"$codigo\" -eq 0 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -F -c \"ok 1 - SA7: as pecas do Agile vao ao relatorio (check.pecas) e ao ORK_CHECK_RELATORIO do verify\")\" -eq 1 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^# tests 2$\")\" -eq 1 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^# pass 2$\")\" -eq 1 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^# fail 0$\")\" -eq 1 ]'"
+      ],
+      "criadoEm": "2026-11-30T16:18:43.163Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C39",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/security-scan-agil.test.ts",
+      "alegacao": "O padrão da claim SA7 seleciona exatamente o caso pai e o subteste nomeado, com contagem obrigatória de dois testes aprovados.",
+      "negativa": false,
+      "verificar": [
+        "sh -c 'saida=$(TZ=UTC node --test-name-pattern \"^SA7: as pecas do Agile vao ao relatorio (check\\\\.pecas|\\\\(check\\\\.pecas\\\\)) e ao ORK_CHECK_RELATORIO do verify$\" core/dist-test/test/security-scan-agil.test.js); codigo=$?; printf \"%s\\n\" \"$saida\"; [ \"$codigo\" -eq 0 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -F -c \"ok 1 - SA7: as pecas do Agile vao ao relatorio (check.pecas) e ao ORK_CHECK_RELATORIO do verify\")\" -eq 1 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^# tests 2$\")\" -eq 1 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^# pass 2$\")\" -eq 1 ] && [ \"$(printf \"%s\\n\" \"$saida\" | grep -c \"^# fail 0$\")\" -eq 1 ]'"
+      ],
+      "criadoEm": "2026-11-30T16:18:43.282Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C40",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "O mutante C1 tem controle verde e é derrubado isoladamente pelo teste nomeado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C1"
+      ],
+      "criadoEm": "2026-11-30T16:18:43.367Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C41",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "O mutante C2 tem controle verde e é derrubado isoladamente pelo teste nomeado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C2"
+      ],
+      "criadoEm": "2026-11-30T16:18:43.448Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C42",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "O mutante C3 tem controle verde e é derrubado isoladamente pelo teste nomeado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C3"
+      ],
+      "criadoEm": "2026-11-30T16:18:43.523Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C43",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "O mutante C4 tem controle verde e é derrubado isoladamente pelo teste nomeado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C4"
+      ],
+      "criadoEm": "2026-11-30T16:18:43.587Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C44",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "O mutante C5 tem controle verde e é derrubado isoladamente pelo teste nomeado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C5"
+      ],
+      "criadoEm": "2026-11-30T16:18:43.649Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C45",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "O mutante C6 tem controle verde e é derrubado isoladamente pelo teste nomeado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C6"
+      ],
+      "criadoEm": "2026-11-30T16:18:43.716Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C46",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "O mutante C7 tem controle verde e é derrubado isoladamente pelo teste nomeado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C7"
+      ],
+      "criadoEm": "2026-11-30T16:18:43.782Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C47",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "O mutante C8 tem controle verde e é derrubado isoladamente pelo teste nomeado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C8"
+      ],
+      "criadoEm": "2026-11-30T16:18:43.846Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C48",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "O mutante C9 tem controle verde e é derrubado isoladamente pelo teste nomeado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C9"
+      ],
+      "criadoEm": "2026-11-30T16:18:43.898Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C49",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "O mutante C10 tem controle verde e é derrubado isoladamente pelo teste nomeado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C10"
+      ],
+      "criadoEm": "2026-11-30T16:18:43.953Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C50",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "O mutante C11 tem controle verde e é derrubado isoladamente pelo teste nomeado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C11"
+      ],
+      "criadoEm": "2026-11-30T16:18:44.010Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C51",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "O mutante C12 tem controle verde e é derrubado isoladamente pelo teste nomeado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C12"
+      ],
+      "criadoEm": "2026-11-30T16:18:44.070Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C52",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "O mutante C13 tem controle verde e é derrubado isoladamente pelo teste nomeado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C13"
+      ],
+      "criadoEm": "2026-11-30T16:18:44.153Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C53",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/rm105-temporarios.test.ts",
+      "alegacao": "As provas de interrupção observam um sinal terminal do reaper e reprovam imediatamente se o diretório correspondente permanecer.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C3",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C6"
+      ],
+      "criadoEm": "2026-11-30T16:55:29.860Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C54",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/rm105-temporarios-da-suite.test.ts",
+      "alegacao": "A rodada isolada cria uma pasta ork-casa- sob a raiz controlada, registra essa aquisição e comprova que o fechamento a remove.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C10"
+      ],
+      "criadoEm": "2026-11-30T16:55:29.916Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C55",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/src/temporarios.ts",
+      "alegacao": "O reaper termina quando proprietário e consumidores acabaram: remove apenas o registro se o caminho sumiu e preserva o diagnóstico sem seguir o caminho quando a identidade mudou.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm105-temporarios.test.js"
+      ],
+      "criadoEm": "2026-11-30T18:43:47.327Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C56",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/src/security-scan/guard.ts",
+      "alegacao": "O guard do security scan mantém os registros da saída e da árvore e só os conclui depois de encerrar contêineres e grupos de processo consumidores.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm105-temporarios.test.js",
+        "TZ=UTC node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/security-scan-run.test.js"
+      ],
+      "criadoEm": "2026-11-30T18:43:47.414Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C57",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/rm105-temporarios.test.ts",
+      "alegacao": "As provas observam o término dos reapers e comprovam que a ferramenta do scan termina antes da remoção da saída, sem registro residual.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm105-temporarios.test.js"
+      ],
+      "criadoEm": "2026-11-30T18:43:47.492Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C58",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/security-scan-run.test.ts",
+      "alegacao": "A prova do scan interrompido considera os registros supervisionados entre as sobras proibidas.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/security-scan-run.test.js"
+      ],
+      "criadoEm": "2026-11-30T18:43:47.559Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C59",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "O mutante C5 recoloca a criação não registrada da árvore no temporário efetivo e a prova nomeada o derruba.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C5"
+      ],
+      "criadoEm": "2026-11-30T18:43:47.619Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C60",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/rm105-temporarios-da-suite.test.ts",
+      "alegacao": "As provas da suíte removem suas raízes temporárias também quando a própria asserção falha.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/rm105-temporarios-da-suite.test.js"
+      ],
+      "criadoEm": "2026-11-30T18:43:47.685Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C63",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "O mutante C3 acompanha o ramo atual do reaper e prova que apagar somente o registro não satisfaz a limpeza da rodada interrompida.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C3"
+      ],
+      "criadoEm": "2026-11-30T19:07:09.875Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C64",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "O mutante C6 acompanha o bloco atual do cleanup e prova que ignorar as saídas registradas quebra a interrupção do security scan.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json C6"
+      ],
+      "criadoEm": "2026-11-30T19:28:16.530Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [
+    {
+      "id": "C61",
+      "reason": "local-integration-required"
+    },
+    {
+      "id": "C62",
+      "reason": "local-integration-required"
+    }
+  ],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-rm105tempora",
+    "head": "016489ce0f4400271ee965e7eb33b6e378e901f8",
+    "verifyRun": "c4ef9863-f429-4cd2-8ab5-522743956838",
+    "claimsSha256": "dfc7317d1e9660a59dc97d5b78e3c500247672e560eda6387ecac5c9fd15896c"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "016489ce0f4400271ee965e7eb33b6e378e901f8",
+    "sha256": "4ca7d8ab423b85a3b386fe708c935f42fb6e8ad4088f37ae5943286158571b51"
+  }
+}
