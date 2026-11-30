@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: [FEAT-004, FEAT-014, FEAT-020]
 owner: Julio
-atualizado_em: 2026-11-29T20:29:38-03:00
+atualizado_em: 2026-11-30T06:34:59+00:00
 estado:
   ciclo: Piloto
   documentacao: Em revisão
@@ -17,9 +17,9 @@ estado:
   habilitacao: Em andamento
 evidencias:
   codigo:
-    commit: 7548c25
-    pr: 315
-    anteriores: "aa3681f (PR #185), baf065e (PR #28), a61e1e4 (PR #18), 10ca416 (Orkastery 0.3.0)"
+    commit: "2157474"
+    pr: 321
+    anteriores: "7548c25 (PR #315), aa3681f (PR #185), baf065e (PR #28), a61e1e4 (PR #18), 10ca416 (Orkastery 0.3.0)"
   testes:
     ci: verde no push dos merges (runs 36560460823, 36663174203 e 36725816649) e no da v0.5.0 (run 36815186450)
   deploy:
@@ -27,7 +27,7 @@ evidencias:
 sdlc:
   thread: ork-rm037fusoaut
   modo: "#Auto"
-  fase: GO
+  fase: MASTER
   status: fechada
 ---
 
@@ -188,6 +188,7 @@ worker e igualdade do resultado canônico no mesmo HEAD. A página pública est�
 - Em produção na versão 0.6.0 (tag `v0.6.0` e `@orkastery/cli` 0.6.0 no npm, publicado em 27/10/2026): a fatia das esperas (PR #158), a saída completa no `ork verify` (PR #170), os testes instáveis de 13/10, o snapshot pt-BR com sha só de letras (PRs #179 e #182), os defeitos de condução de 19 e 20/10 (PR #185) e os tipos que o Claude Code grava nos mods (PR #195).
 - Classificação por teste de 29/10/2026: implementada localmente na thread `ork-overifycompa`, com teste focado verde; ainda não mesclada, publicada ou lançada.
 - Acréscimo de 27/11/2026 (thread `ork-rm037verifyc`): mesclado na `main` pelo PR #315 (merge `7548c251`) e publicado na 0.6.15. O verify local executa o mesmo markdownlint do CI, confere a ponta remota da base no CHANGELOG e no `docs verificar --pr`, e as provas de corrida do bundle e da trava HITL ficam determinísticas.
+- Acréscimo de 29/11/2026 (thread `ork-rm037fusoaut`): mesclado na `main` pelo PR #321 e sai na 0.6.16. O verify local roda os comandos de verificação no fuso do CI.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -195,13 +196,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Piloto | — | 2026-11-29 | Julio |
-| Documentação | Em revisão | — | 2026-11-29 | Julio |
-| Código | Mesclado | commit `7548c25` · PR #315 · anteriores: aa3681f (PR #185), baf065e (PR #28), a61e1e4 (PR #18), 10ca416 (Orkastery 0.3.0) | 2026-11-29 | Julio |
-| Testes | Aprovados | ci: verde no push dos merges (runs 36560460823, 36663174203 e 36725816649) e no da v0.5.0 (run 36815186450) | 2026-11-29 | Julio |
-| Deploy | Produção | release: v0.6.0 (as esperas, a saída completa, os defeitos de 19 e 20/10 e os tipos do motor), v0.5.0 (PR | 2026-11-29 | Julio |
-| Exposição | Parcial | — | 2026-11-29 | Julio |
-| Habilitação | Em andamento | — | 2026-11-29 | Julio |
+| Ciclo do item | Piloto | — | 2026-11-30 | Julio |
+| Documentação | Em revisão | — | 2026-11-30 | Julio |
+| Código | Mesclado | commit `2157474` · PR #321 · anteriores: 7548c25 (PR #315), aa3681f (PR #185), baf065e (PR #28), a61e1e4 (PR #18), 10ca416 (Orkastery 0.3.0) | 2026-11-30 | Julio |
+| Testes | Aprovados | ci: verde no push dos merges (runs 36560460823, 36663174203 e 36725816649) e no da v0.5.0 (run 36815186450) | 2026-11-30 | Julio |
+| Deploy | Produção | release: v0.6.0 (as esperas, a saída completa, os defeitos de 19 e 20/10 e os tipos do motor), v0.5.0 (PR | 2026-11-30 | Julio |
+| Exposição | Parcial | — | 2026-11-30 | Julio |
+| Habilitação | Em andamento | — | 2026-11-30 | Julio |
 
 <!-- ork-docs:estado:fim -->
 

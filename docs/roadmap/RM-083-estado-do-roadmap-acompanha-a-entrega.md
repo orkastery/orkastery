@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: [FEAT-018]
 owner: Julio
-atualizado_em: 2026-11-29T06:05:22-03:00
+atualizado_em: 2026-11-30T06:34:59+00:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,12 +18,13 @@ estado:
 evidencias:
   codigo:
     commit: b5930d3
-    pr: null
+    pr: 318
+    anteriores: b5930d3
 sdlc:
   thread: ork-rm083estado
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 ---
 
 # RM-083: Estado do roadmap acompanha a entrega
@@ -90,19 +91,21 @@ sdlc:
 
 ## Estado com evidências
 
+A F1 foi mesclada na `main` pelo PR #318 e sai na 0.6.16.
+
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
 <!-- ork-docs:estado:inicio -->
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-11-29 | Julio |
-| Documentação | Em revisão | — | 2026-11-29 | Julio |
-| Código | Mesclado | commit `b5930d3` | 2026-11-29 | Julio |
-| Testes | Em execução | — | 2026-11-29 | Julio |
-| Deploy | Não implantado | — | 2026-11-29 | Julio |
-| Exposição | Flag desligada | — | 2026-11-29 | Julio |
-| Habilitação | Pendente | — | 2026-11-29 | Julio |
+| Ciclo do item | Em desenvolvimento | — | 2026-11-30 | Julio |
+| Documentação | Em revisão | — | 2026-11-30 | Julio |
+| Código | Mesclado | commit `b5930d3` · PR #318 · anteriores: b5930d3 | 2026-11-30 | Julio |
+| Testes | Em execução | — | 2026-11-30 | Julio |
+| Deploy | Não implantado | — | 2026-11-30 | Julio |
+| Exposição | Flag desligada | — | 2026-11-30 | Julio |
+| Habilitação | Pendente | — | 2026-11-30 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
