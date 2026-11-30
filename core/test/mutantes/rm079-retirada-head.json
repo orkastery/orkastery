@@ -42,7 +42,7 @@
       "id": "M5",
       "descricao": "o verify_run volta a gravar o texto bruto da lista verificar",
       "modulo": "verify",
-      "de": "verificarSha256: impressaoDosComandos(c.claim.verificar),",
+      "de": "verificarSha256: (0, recibo_prova_1.impressaoDosComandos)(c.claim.verificar),",
       "para": "verificar: c.claim.verificar,",
       "teste": "verify-timeout",
       "nome": "^verify: estouro vira verify.timeout"
@@ -77,7 +77,7 @@
     {
       "id": "M9",
       "descricao": "a impressão deixa de distinguir a ordem canônica da lista verificar",
-      "modulo": "verify",
+      "modulo": "recibo-prova",
       "de": ".update(JSON.stringify(verificar))",
       "para": ".update(JSON.stringify([...verificar].sort()))",
       "teste": "rm079-claims",

@@ -6,6 +6,16 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Alterado
+
+- **Estado pós-merge no PR de entrega (RM-083, F1):** na worktree da thread, `ork docs sincronizar --escrever` grava no item dela o estado que vale depois do merge: `Mesclado` com um commit da própria branch, a fase e o status da entrega, as tabelas e o índice. `ork docs verificar` avisa esse estado de candidata (`docs.estado.prospectivo`) e, com `--pr`, reprova o PR que entrega a thread sem ele ou que leva o estado a item de outra thread (`docs.paridade.prospectivo`). Com merge por commit de merge, a `main` passa sem PR de sincronização; o estado que chega a ela sem o commit candidato reprova em `docs.paridade.git` com a causa e, nos PRs das outras frentes, só avisa. Entregas em andamento rodam o sincronizar uma vez na worktree, com um CLI que já traga esta mudança, e o verify de novo.
+
+### Corrigido
+
+- **Pendências da RM-101 e preparo do bundle pelo MCP (RM-101):** o `ork ci prepare` só deriva o bundle da rodada de verify que cobre os ids e comandos das claims ativas no HEAD; sem ela, grava o bundle para o CI sem derivação e avisa a causa. A ferramenta `ork_ci_prepare` prepara o bundle no worker do servidor MCP, para a sessão fechar o GO quando o sandbox não grava a raiz. O `ork_git_commit` devolve o commit efetivo no sucesso e grava no ledger a falha ao desfazer.
+- **Retirada recusada sai como recusa (RM-079):** nas cinco recusas tipadas da retirada (`claims.retirada-sem-substituta` e as quatro `claims.substituta.*`), `ork claims retirar` sai com código 1 e um bloco no stderr com o código tipado, a claim que continua ativa, o detalhe, a correção e, sem substituta, o id do pedido ao dono; o stdout fica vazio e o resumo da retirada não aparece mais. Com `--json`, a recusa sai como objeto JSON no stdout, e a ferramenta MCP `ork_claim_withdraw` devolve o mesmo objeto com `isError`. A recusa `claims.substituta.inativa` passa a pedir outra substituta ativa e verde. A retirada aceita não muda.
+- **Fuso do CI no verify local (RM-037):** o verify roda todo comando de verificação em UTC, como o CI, qualquer que seja o fuso da máquina, inclusive no executor confinado do `ork claims conferir` e do SHIP pelo MCP; o processo do `ork` e o que ele mostra ao dono seguem no fuso do dono. A claim ou o teste que só passa no fuso da máquina passa a reprovar no verify local, como já reprovava no CI.
+
 ## [0.6.15] - 2026-11-29
 
 A 0.6.15 faz o commit pelo MCP ignorar lease de caminho vencido e aceitar a posse exata da própria thread quando ela cobre o prazo do lease temporário do commit; posse ativa de outra thread continua recusando (RM-103). O verify local executa o mesmo markdownlint do CI, confere a ponta remota da base no CHANGELOG e no docs verificar --pr e torna determinísticas as provas de corrida do bundle e da trava HITL (RM-037). O resumo ao dono oferece merge somente para PR apto e mantém rascunho, CI não verde e CHECK sem aprovação do HEAD atual como bloqueios do condutor (RM-063).

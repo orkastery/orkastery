@@ -420,6 +420,14 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
       thread(args.threadId);livre(args.threadId);
       const r=await commitMcp(raiz,args,extra.signal,opcoes.dispatchId);return {...resposta(r),...(r.ok?{}:{isError:true})};
     });
+  registrarTool('ork_ci_prepare',{description:'Prepara o bundle de CI da thread no worker do servidor, com a derivacao e o recibo do ork ci prepare, so com a rodada vigente no HEAD esperado. Nao commita, nao roda claim nem o CI.',
+    inputSchema:daThread.extend({expectedHead:z.string().regex(/^[a-f0-9]{40}$/)}).strict(),
+    annotations:{readOnlyHint:false,destructiveHint:false}},async(args,extra)=>{
+      thread(args.threadId);livre(args.threadId);
+      const {prepararBundleMcp}=await import('./mcp-ci');
+      const r=await prepararBundleMcp(raiz,args,extra.signal,opcoes.dispatchId);
+      return {...resposta(r),...(r.ok?{}:{isError:true})};
+    });
   const documento=daThread.extend({tipo:z.enum(['goal','plan','check'])}).strict();
   registrarTool('ork_artifact_read',{description:'Le documento GOAL, PLAN ou CHECK da thread, com hash para revisao; nao le caminhos arbitrarios.',
     inputSchema:documento,annotations:{readOnlyHint:true}},async({threadId,tipo})=>{
@@ -473,7 +481,9 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
     annotations:{readOnlyHint:false,destructiveHint:true}},async({threadId,...entrada})=>{
       thread(threadId);livre(threadId);
       const autor={tipo:'sessao' as const,id:opcoes.dispatchId??`mcp:${opcoes.host}`};
-      return resposta(retirarClaimMcp(raiz,threadId,{...entrada,autor}));
+      // RM-079 (acréscimo de 29/11/2026): a recusa tipada volta como erro, com o mesmo objeto do --json do CLI.
+      const retirada=retirarClaimMcp(raiz,threadId,{...entrada,autor});
+      return {...resposta(retirada),...('ok' in retirada?{isError:true}:{})};
     });
   registrarTool('ork_thread_status',{description:'Estado canonico de uma thread deste projeto; pausas previstas nao sao pedidos abertos.',
     inputSchema:daThread,annotations:{readOnlyHint:true}}, async ({threadId}) => {

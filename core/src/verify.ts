@@ -67,7 +67,8 @@ import type { MotivoDoChangelog } from './changelog-check';
 import { anexarRelatorioJUnit, caminhoJUnitDoComando, marcacaoDeRelogioDoComando, prepararRelatorioJUnit,
   RelatorioJUnitPreparado } from './junit';
 import { planejarSelecaoNativa } from './check-selecao';
-import { chaveDoReciboDeProva } from './recibo-prova';
+import { chaveDoReciboDeProva, impressaoDosComandos } from './recibo-prova';
+export { impressaoDosComandos } from './recibo-prova';
 import { ENV_TMPDIR_DA_RODADA, selecionarTemporario } from './temporario-das-lanes';
 import { ambienteFuncionalDosTestes, ENV_PATH_FUNCIONAL_DA_RODADA,
   transporteDoAmbienteFuncional } from './ambiente-funcional';
@@ -76,18 +77,6 @@ import { type Category } from './security-scan/types';
 
 /** Teto de tempo de um comando de verificacao (build e suite completa cabem). */
 export const TIMEOUT_VERIFY_MS = 10 * 60 * 1000;
-
-/**
- * RM-079 GO-FIX 2: identidade estável da lista `verificar` sem persistir o texto.
- * A ordem faz parte da prova; o prefixo permite trocar a forma canônica sem
- * confundir recibos produzidos por versões diferentes.
- */
-export function impressaoDosComandos(verificar: readonly string[]): string {
-  return createHash('sha256')
-    .update('ork.verify-command-list/v1\0')
-    .update(JSON.stringify(verificar))
-    .digest('hex');
-}
 
 /** RM-079 GO-FIX 4: identidade do comando executável, separada da sua projeção pública. */
 export function impressaoDoComando(comando: string): string {
@@ -173,9 +162,19 @@ const VARIAVEIS_DA_RODADA: ReadonlySet<string> = new Set([
   ENV_PATH_FUNCIONAL_DA_RODADA,
 ]);
 
+/**
+ * RM-037 (D1 e D2 da ork-rm037fusoaut): o fuso em que todo comando de verificacao roda, o mesmo do CI. Sem ele, o
+ * comando herdava o fuso da maquina, e o teste que so passava nesse fuso saia verde no verify local e vermelho no CI.
+ * So o ambiente do comando muda: o processo do `ork`, e o que ele mostra ao dono, seguem no fuso de quem chamou. O
+ * comando que declara o proprio `TZ=` roda nele, porque a atribuicao vence o ambiente no `bash -c`.
+ */
+export const FUSO_DO_CI = 'UTC';
+
 export function ambienteDoVerify(base: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
-  return Object.fromEntries(Object.entries(base).filter(([chave]) => !chave.startsWith(PREFIXO_BLOQUEADO_NO_VERIFY)
+  const herdado = Object.fromEntries(Object.entries(base).filter(([chave]) => !chave.startsWith(PREFIXO_BLOQUEADO_NO_VERIFY)
     && !VARIAVEIS_DA_RODADA.has(chave) && chave !== 'BASH_ENV' && chave !== 'ENV'));
+  // RM-037 (D1): o fuso do CI por cima do herdado, num objeto novo; `process.env` nunca e escrito.
+  return { ...herdado, TZ: FUSO_DO_CI };
 }
 
 /** I-37 (D2): o prazo de um comando, resolvido uma vez por rodada (D3). */

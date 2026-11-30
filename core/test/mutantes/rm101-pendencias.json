@@ -1,0 +1,159 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "descricao": "RM-101: rodada vigente, commit efetivo e falha ao desfazer.",
+  "mutantes": [
+    {
+      "id": "P1-retirada",
+      "descricao": "a regra deixa de conferir as claims ativas",
+      "modulo": "ci-bundle-derivacao",
+      "de": "if (!coberturaDasClaims(ultimo, entrada.claims))",
+      "para": "if (false)",
+      "teste": "rm101-pendencias",
+      "nome": "^P1:"
+    },
+    {
+      "id": "P1-head",
+      "descricao": "a regra deixa de conferir o commit da rodada contra o HEAD",
+      "modulo": "ci-bundle-derivacao",
+      "de": "if (commit !== entrada.head)",
+      "para": "if (false)",
+      "teste": "rm101-pendencias",
+      "nome": "^P1:"
+    },
+    {
+      "id": "P1-aviso",
+      "descricao": "o comando ci prepare deixa de imprimir o aviso da rodada que não serve",
+      "modulo": "index",
+      "de": "if (!resultado.rodada.ok)",
+      "para": "if (false)",
+      "teste": "rm101-pendencias",
+      "nome": "^P1:"
+    },
+    {
+      "id": "P2-comandos",
+      "descricao": "o material das claims passa a levar só os ids",
+      "modulo": "recibo-prova",
+      "de": "claims: ativas.map((c) => ({ id: c.id, verificar: [...c.verificar] })),",
+      "para": "claims: ativas.map((c) => ({ id: c.id, verificar: [] })),",
+      "teste": "rm101-pendencias",
+      "nome": "^P2:"
+    },
+    {
+      "id": "P2-lista",
+      "descricao": "a conferência da lista executada sempre aceita",
+      "modulo": "ci-bundle-derivacao",
+      "de": "function listaExecutadaCobreAsClaims(rodada, claims) {",
+      "para": "function listaExecutadaCobreAsClaims(rodada, claims) { return true;",
+      "teste": "rm101-pendencias",
+      "nome": "^P2:"
+    },
+    {
+      "id": "P3-validacao",
+      "descricao": "o leitor do worker volta a aceitar sucesso com commit nulo",
+      "modulo": "mcp-git",
+      "de": "if (r.ok === true && typeof r.commit === 'string' && /^[a-f0-9]{40}$/.test(r.commit) && r.erro === null) {",
+      "para": "if (r.ok === true && (r.commit === null || typeof r.commit === 'string' && /^[a-f0-9]{40}$/.test(r.commit)) && r.erro === null) {",
+      "teste": "rm101-pendencias",
+      "nome": "^P3:"
+    },
+    {
+      "id": "P4-sem-evento",
+      "descricao": "a falha ao desfazer deixa de gravar o evento",
+      "modulo": "mcp-git",
+      "de": "if (registro)",
+      "para": "if (false && registro)",
+      "teste": "rm101-pendencias",
+      "nome": "^P4:"
+    },
+    {
+      "id": "P4-commit-que-ficou",
+      "descricao": "a resposta sempre informa o commit criado mesmo quando a ref voltou",
+      "modulo": "mcp-git",
+      "de": "return head === esperado ? null : criado;",
+      "para": "return criado;",
+      "teste": "rm101-pendencias",
+      "nome": "^P4:"
+    },
+    {
+      "id": "P6-sem-rodada",
+      "descricao": "o worker chama o preparo sem a opção mcp",
+      "modulo": "mcp-ci",
+      "de": "mcp: { expectedHead: p.expectedHead, vinculo }, aoAvisar: (linha) => avisos.push(linha), aoInformar: (linha) => avisos.push(linha),",
+      "para": "aoAvisar: (linha) => avisos.push(linha), aoInformar: (linha) => avisos.push(linha),",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: recusa"
+    },
+    {
+      "id": "P6-link",
+      "descricao": "a conferência do caminho do bundle sempre aceita",
+      "modulo": "ci",
+      "de": "function conferirCaminhoDoBundle(destino, nome) {",
+      "para": "function conferirCaminhoDoBundle(destino, nome) { return;",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: escrita"
+    },
+    {
+      "id": "P6-pos-rename",
+      "descricao": "a validação posterior ao rename sempre aceita",
+      "modulo": "ci",
+      "de": "if (!posRenameConfere)",
+      "para": "if (false)",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: escrita confinada"
+    },
+    {
+      "id": "P6-proc",
+      "descricao": "a abertura do temporário volta a depender de proc",
+      "modulo": "ci",
+      "de": "temporarioFd = fs.openSync(temporario,",
+      "para": "temporarioFd = fs.openSync(`/proc/self/fd/${dirFd}/${temporario}`,",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: escrita portátil"
+    },
+    {
+      "id": "P6-perfil",
+      "descricao": "o worker deixa de reconferir o perfil Git antes da escrita",
+      "modulo": "mcp-ci",
+      "de": "antesDeEscrever: () => {",
+      "para": "antesDeEscrever: () => { return;",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: worker reconfere"
+    },
+    {
+      "id": "P6-concessao",
+      "descricao": "a lista do perfil worktree deixa de conceder ork_ci_prepare",
+      "modulo": "adapters/claude-bg",
+      "de": "'mcp__orkastery__ork_request_conduction', 'mcp__orkastery__ork_git_commit', 'mcp__orkastery__ork_ci_prepare', 'mcp__orkastery__ork_verify',",
+      "para": "'mcp__orkastery__ork_request_conduction', 'mcp__orkastery__ork_git_commit', 'mcp__orkastery__ork_verify',",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: perfil worktree"
+    },
+    {
+      "id": "P6-codex",
+      "descricao": "a lista do filho codex deixa de conceder ork_ci_prepare",
+      "modulo": "mcp-install",
+      "de": "'ork_git_commit', 'ork_ci_prepare', 'ork_verify', 'ork_verify_status', 'ork_ship'];",
+      "para": "'ork_git_commit', 'ork_verify', 'ork_verify_status', 'ork_ship'];",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: perfil worktree"
+    },
+    {
+      "id": "P6-fecho",
+      "descricao": "o fecho do GO em pt-BR volta a citar só o ork ci prepare",
+      "modulo": "locale-prompts",
+      "de": "`Com o veredito verde, gere o bundle com \\`ork_ci_prepare\\` e o \\`source.head\\` do \\`ork_git_status\\`; sem a ferramenta, rode \\`ork ci prepare ${t}\\`. Faça o commit atômico final \\`ci(${t}): bundle ...\\` e siga para CHECK e SHIP conforme os gates.`,",
+      "para": "`Com o veredito verde, gere o bundle com \\`ork ci prepare ${t}\\`, faça o commit atômico final \\`ci(${t}): bundle ...\\` e siga para CHECK e SHIP conforme os gates.`,",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: fecho"
+    },
+    {
+      "id": "P6-registro",
+      "descricao": "o registro do ork_ci_prepare não acontece",
+      "modulo": "mcp-server",
+      "de": "registrarTool('ork_ci_prepare',",
+      "para": "false && registrarTool('ork_ci_prepare',",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: equivalencia"
+    }
+  ]
+}
