@@ -251,6 +251,63 @@ test('RM-105 security scan com falha remove temporarios', () => {
   } finally { f.limpar(); }
 });
 
+test('RM-105 close com ferramenta viva e lider filho direto conclui registros por evento', async () => {
+  const f = fixture('scan-close-filho-direto');
+  const ferramenta = path.join(f.raiz, 'ferramenta.cjs');
+  const pronto = path.join(f.raiz, 'ferramenta-pronta');
+  let terminal = false, codigo: number | null = null, filho: ReturnType<typeof spawn> | null = null, erro = '';
+  try {
+    fs.writeFileSync(ferramenta,
+      `require('node:fs').writeFileSync(${JSON.stringify(pronto)},String(process.pid));setInterval(()=>{},1000);`);
+    const modulo = path.resolve(__dirname, '../src/security-scan/guard.js');
+    const programa = `const fs=require("node:fs"),{spawn}=require("node:child_process"),` +
+      `{RoundGuard}=require(${JSON.stringify(modulo)});` +
+      `const g=new RoundGuard(${JSON.stringify(f.raiz)}),s=g.criarSaida(),p=g.pgidFile(),` +
+      `f=spawn(process.execPath,[${JSON.stringify(ferramenta)}],{detached:true,stdio:"ignore"});` +
+      `if(!f.pid)throw new Error("ferramenta sem pid");fs.writeFileSync(p,String(f.pid));` +
+      `const observar=setInterval(()=>{if(!fs.existsSync(${JSON.stringify(pronto)}))return;clearInterval(observar);` +
+      `g.close();fs.writeSync(1,JSON.stringify({guard:g.dir,saida:s})+"\\n");},1);`;
+    const processo = spawn(process.execPath, ['-e', programa],
+      { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, TMPDIR: f.raiz } });
+    filho = processo;
+    let saida = '';
+    processo.stdout.setEncoding('utf8'); processo.stdout.on('data', (parte: string) => { saida += parte; });
+    processo.stderr.setEncoding('utf8'); processo.stderr.on('data', (parte: string) => { erro += parte; });
+    processo.once('close', valor => { codigo = valor; terminal = true; });
+    const evento = await esperarEventoAssincrono(() => saida.includes('\n')
+      ? JSON.parse(saida.trim()) as { guard: string; saida: string } : null,
+    'evento de fechamento do guard', { falhaTerminal: () => terminal ? erro || 'processo terminou sem fechar o guard' : null });
+    assert.equal(fs.existsSync(evento.saida), false);
+    assert.equal(fs.existsSync(evento.guard), false);
+    assert.deepEqual(fs.readdirSync(f.raiz).filter(nome => /^\.ork-temporario-.+\.json$/.test(nome)), []);
+    await esperarEventoAssincrono(() => terminal || null, 'término do dono depois do fechamento');
+    assert.equal(codigo, 0, erro);
+
+    const guardSemPermissao = new RoundGuard(f.raiz);
+    const saidaSemPermissao = guardSemPermissao.criarSaida();
+    const pgidSemPermissao = 987654321;
+    fs.writeFileSync(guardSemPermissao.pgidFile(), String(pgidSemPermissao));
+    const matar = process.kill;
+    process.kill = ((pid: number, sinal?: NodeJS.Signals | number): true => {
+      if (pid !== -pgidSemPermissao) return matar(pid, sinal);
+      if (sinal === 'SIGKILL') return true;
+      throw Object.assign(new Error('grupo sem permissão'), { code: 'EPERM' });
+    }) as typeof process.kill;
+    try { assert.doesNotThrow(() => guardSemPermissao.close()); }
+    finally { process.kill = matar; }
+    assert.equal(fs.existsSync(saidaSemPermissao), false);
+    assert.equal(fs.existsSync(guardSemPermissao.dir), false);
+    assert.deepEqual(fs.readdirSync(f.raiz).filter(nome => /^\.ork-temporario-.+\.json$/.test(nome)), []);
+  } finally {
+    if (filho && !terminal) filho.kill('SIGKILL');
+    if (fs.existsSync(pronto)) {
+      const pid = Number(fs.readFileSync(pronto, 'utf8'));
+      if (pid > 1) try { process.kill(-pid, 'SIGKILL'); } catch { /* o close já encerrou o grupo */ }
+    }
+    f.limpar();
+  }
+});
+
 test('RM-105 security scan interrompido remove temporarios', async () => {
   const f = fixture('scan-interrompido');
   let terminal = false;

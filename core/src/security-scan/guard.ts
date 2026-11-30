@@ -34,19 +34,47 @@ const STATE = 'state.json';
 const POLL_MS = 200;
 const PAUSA_DE_GRUPO = new Int32Array(new SharedArrayBuffer(4));
 
+/**
+ * No Linux, sinal zero ainda encontra um líder morto que o próprio chamador precisa recolher. Enquanto close bloqueia
+ * o laço de eventos esse líder fica em Z, portanto a ausência de consumidores vivos precisa vir dos membros do grupo,
+ * não apenas de kill(0). null deixa plataformas sem /proc usarem a sonda portátil abaixo.
+ */
+function grupoAtivoNoProc(pgid: number): boolean | null {
+  let entradas: string[];
+  try { entradas = fs.readdirSync('/proc'); } catch { return null; }
+  let encontrou = false;
+  for (const entrada of entradas) {
+    if (!/^\d+$/.test(entrada)) continue;
+    let stat: string;
+    try { stat = fs.readFileSync(path.join('/proc', entrada, 'stat'), 'utf8'); }
+    catch { continue; } // o processo pode terminar entre readdir e readFile
+    const fimDoNome = stat.lastIndexOf(') ');
+    if (fimDoNome < 0) continue;
+    const campos = stat.slice(fimDoNome + 2).trim().split(/\s+/);
+    if (Number(campos[2]) !== pgid) continue;
+    encontrou = true;
+    if (campos[0] !== 'Z' && campos[0] !== 'X') return true;
+  }
+  return encontrou ? false : null;
+}
+
 function grupoExiste(pgid: number): boolean {
+  const ativoNoProc = grupoAtivoNoProc(pgid);
+  if (ativoNoProc !== null) return ativoNoProc;
   try { process.kill(-pgid, 0); return true; }
   catch (erro) {
     if ((erro as NodeJS.ErrnoException).code === 'ESRCH') return false;
+    if ((erro as NodeJS.ErrnoException).code === 'EPERM') return false;
     throw erro;
   }
 }
 
-/** SIGKILL inicia o encerramento; ESRCH, e não um prazo, confirma que o grupo terminou. */
+/** SIGKILL inicia o encerramento; ausência ou somente membros terminais, e não um prazo, confirma o término. */
 function encerrarGrupo(pgid: number): void {
   try { process.kill(-pgid, 'SIGKILL'); }
   catch (erro) {
     if ((erro as NodeJS.ErrnoException).code === 'ESRCH') return;
+    if ((erro as NodeJS.ErrnoException).code === 'EPERM') return;
     throw erro;
   }
   while (grupoExiste(pgid)) Atomics.wait(PAUSA_DE_GRUPO, 0, 0, POLL_MS);
