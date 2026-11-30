@@ -235,7 +235,7 @@ import { comandoDeAttach, limparFantasmas, logsDaSessao, pararSessao, textoDaLim
 import { exec, shaCurto, tabela } from './util';
 import { executarShipAposPreflight, ship, textoDoShip } from './ship';
 import { criarPortaDaFabricaNoShip } from './ship-fabrica';
-import { consultarCi, executarBundleCi, executarCi, executarCiDaBranch, prepararBundleCi, publicarAvisoDaPolitica } from './ci';
+import { consultarCi, executarBundleCi, executarCi, executarCiDaBranch, prepararBundleDaThread, publicarAvisoDaPolitica } from './ci';
 import { ambienteDeCi } from './forja/ambiente-de-ci';
 import { contextoDaVarredura, mergeBase, relatorioDoDadoPrivado, varrerArvore, varrerDiff } from './dado-privado';
 import { avisoDaWorktree, avisoDeThreadSemBase, avisoDeWorktreeQueFalharia, caminhoThread, canalDaSessao, dirThread, exigirFase, lerThread,
@@ -2516,14 +2516,15 @@ function comandoCi(args: Args): number {
     // lista (D2); o aviso sai remontado no locale do comando, e a recusa, pela entrada do CLI. As linhas da barreira de
     // dado privado (RM-062) saem junto com os avisos, na ordem em que nascem.
     const linhas: Array<{ aviso: boolean; linha: string }> = [];
-    let arquivo: string;
+    let resultado: ReturnType<typeof prepararBundleDaThread>;
     try {
-      arquivo = comLocale('pt-BR', () => prepararBundleCi(carregado, thread, { aoAvisar: (linha) => linhas.push({ aviso: true, linha }),
+      resultado = comLocale('pt-BR', () => prepararBundleDaThread(carregado, thread, { aoAvisar: (linha) => linhas.push({ aviso: true, linha }),
         aoInformar: (linha) => linhas.push({ aviso: false, linha }) }));
     } finally {
       for (const { aviso, linha } of linhas) console.log(aviso ? m.aviso(remontar(linha)) : remontar(linha));
     }
-    console.log(m.bundle(arquivo));
+    if (!resultado.rodada.ok) console.log(m.aviso(m.semDerivacao(thread, resultado.rodada.causa, resultado.rodada.commit)));
+    console.log(m.bundle(resultado.caminho));
     return 0;
   }
   if (sub === 'run') {

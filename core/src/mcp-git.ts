@@ -15,8 +15,7 @@ import { lerLedger, registrar } from './ledger';
 import { contratosTocados } from './contrato-publico';
 import { cicloSemCheck } from './prova-minima';
 import { Lease } from './types';
-import { CONTRATO_DERIVACAO_BUNDLE_CI } from './ci-bundle-derivacao';
-import { materialDasClaims } from './recibo-prova';
+import { CONTRATO_DERIVACAO_BUNDLE_CI, rodadaVigente } from './ci-bundle-derivacao';
 
 export interface PedidoCommitMcp { threadId: string; expectedHead: string; paths: string[]; mensagem: string }
 export interface ArtefatoDerivadoCommitMcp {
@@ -29,17 +28,36 @@ export interface ArtefatoDerivadoCommitMcp {
   sha256: string;
   oid: string;
 }
-export interface ResultadoCommitMcp {
-  ok: boolean;
-  commit: string | null;
-  erro: string | null;
+interface BaseResultadoCommitMcp {
   estadoAuditado: boolean;
   /** Identifica derivacao conferida; nao afirma que o artefato verificou a si mesmo. */
   artefatosDerivados?: ArtefatoDerivadoCommitMcp[];
 }
+export type ResultadoCommitMcp =
+  | (BaseResultadoCommitMcp & { ok: true; commit: string; erro: null })
+  | (BaseResultadoCommitMcp & { ok: false; commit: string | null; erro: string });
 /** Canal interno das provas; não faz parte do pedido nem do schema da ferramenta MCP. */
 export interface GanchosDeTesteCommitMcp {
   depoisDoAdd: () => void | Promise<void>;
+}
+export const TIPO_MCP_GIT_ROLLBACK_FAILED = 'mcp_git_rollback_failed' as const;
+export interface EventoMcpGitRollbackFailed {
+  commit: string;
+  expectedHead: string;
+  head: string | null;
+  etapa: 'ref' | 'indice';
+  causa: string;
+  paths: string[];
+  artefatosDerivados: ArtefatoDerivadoCommitMcp[];
+  origem: 'mcp.git';
+  sessionId?: string;
+  despachoEm?: string;
+}
+export class FalhaAoDesfazerCommit extends Error {
+  constructor(public readonly etapa: 'ref' | 'indice', public readonly causa: string,
+    public readonly head: string | null) {
+    super('mcp.git.bundle.commit.rollback.failed');
+  }
 }
 const GIT = '/usr/bin/git', LIMITE = 262144, TTL = 120000, TMP_DO_WORKER = '/tmp';
 const LIMITE_BUNDLE = 16 * 1024 * 1024;
@@ -115,10 +133,11 @@ function conferirBundleDerivado(raiz:string,threadId:string,wt:string,expectedHe
   const reciboDoUltimo=ultimoVerify.recibo as Record<string,unknown>|undefined;
   if(!reciboDoUltimo || typeof reciboDoUltimo.claimsSha256!=='string' ||
       !/^[a-f0-9]{64}$/.test(reciboDoUltimo.claimsSha256))falha('bundle.verify.invalid');
+  if(ultimoVerify.commit!==expectedHead)falha('bundle.head.stale');
   const derivacao=bundle!.derivacao as Record<string,unknown>|undefined;
   if(!derivacao || derivacao.contrato!==CONTRATO_DERIVACAO_BUNDLE_CI)falha('bundle.receipt.missing');
   if(bundle!.thread!==threadId || derivacao.thread!==threadId)falha('bundle.thread.invalid');
-  if(derivacao.head!==expectedHead || ultimoVerify.commit!==expectedHead)falha('bundle.head.stale');
+  if(derivacao.head!==expectedHead)falha('bundle.head.stale');
   if(typeof derivacao.verifyRun!=='string' || derivacao.verifyRun!==ultimoVerify.eventId)
     falha('bundle.verify.invalid');
   if(derivacao.claimsSha256!==reciboDoUltimo.claimsSha256)falha('bundle.verify.invalid');
@@ -135,8 +154,13 @@ function conferirBundleDerivado(raiz:string,threadId:string,wt:string,expectedHe
   if(preparo.claimsSha256!==derivacao.claimsSha256)falha('bundle.verify.invalid');
   const sha256=createHash('sha256').update(bytes).digest('hex');
   if(preparo.sha256!==sha256)falha('bundle.changed');
-  const claimsSha256Atual=createHash('sha256').update(JSON.stringify(materialDasClaims(claims).claims)).digest('hex');
-  if(derivacao.claimsSha256!==claimsSha256Atual)falha('bundle.claims.stale');
+  const vigente=rodadaVigente({thread:threadId,eventos,claims,head:expectedHead});
+  if(!vigente.ok) {
+    if(vigente.causa==='head')falha('bundle.head.stale');
+    if(vigente.causa==='claims')falha('bundle.claims.stale');
+    falha('bundle.verify.invalid');
+  }
+  if(derivacao.claimsSha256!==vigente.derivacao.claimsSha256)falha('bundle.claims.stale');
   const oid=createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
   return {arquivo:esperado,contrato:CONTRATO_DERIVACAO_BUNDLE_CI,thread:threadId,head:expectedHead,
     verifyRun:derivacao.verifyRun,claimsSha256:derivacao.claimsSha256 as string,sha256,oid};
@@ -151,15 +175,48 @@ function conferirDerivadosNoIndice(wt:string,derivados:ArtefatoDerivadoCommitMcp
 }
 /** Se a segunda leitura do objeto divergir, a ref volta ao pai esperado e o indice volta ao estado anterior. */
 export function conferirDerivadosNoCommit(wt:string,expectedHead:string,commit:string,
-  derivados:ArtefatoDerivadoCommitMcp[]):void {
+  derivados:ArtefatoDerivadoCommitMcp[],registro?:{raiz:string;threadId:string;paths:string[];
+    vinculo?:{sessionId:string;despachoEm:string}}):void {
   const divergente=derivados.some(derivado=>
     git(wt,['rev-parse','--verify',`${commit}:${derivado.arquivo}`]).trim()!==derivado.oid);
   if(!divergente)return;
-  try {
-    git(wt,['update-ref','-m','ork_git_commit: desfaz objeto divergente','HEAD',expectedHead,commit]);
-    git(wt,['reset','-q',expectedHead,'--',...derivados.map(x=>x.arquivo)]);
-  } catch {falha('bundle.commit.rollback.failed');}
+  const observarHead=():string|null=>{try{return git(wt,['rev-parse','--verify','HEAD']).trim();}catch{return null;}};
+  const causaSemPrefixo=(e:unknown):string=>String((e as Error).message)
+    .replace(/^mcp\.git\.command\.failed: /,'');
+  const registrarFalha=(etapa:'ref'|'indice',e:unknown):never=>{
+    const falhaAoDesfazer=new FalhaAoDesfazerCommit(etapa,causaSemPrefixo(e),observarHead());
+    if(registro)registrar(dirThread(registro.raiz,registro.threadId),registro.threadId,TIPO_MCP_GIT_ROLLBACK_FAILED,{
+      commit,expectedHead,head:falhaAoDesfazer.head,etapa,causa:falhaAoDesfazer.causa,paths:registro.paths,
+      artefatosDerivados:derivados,origem:'mcp.git',...registro.vinculo,
+    } satisfies EventoMcpGitRollbackFailed);
+    throw falhaAoDesfazer;
+  };
+  try {git(wt,['update-ref','-m','ork_git_commit: desfaz objeto divergente','HEAD',expectedHead,commit]);}
+  catch(e) {registrarFalha('ref',e);}
+  try {git(wt,['reset','-q',expectedHead,'--',...derivados.map(x=>x.arquivo)]);}
+  catch(e) {registrarFalha('indice',e);}
   falha('bundle.commit.mismatch');
+}
+
+/** Commit observável após a tentativa: null só quando a branch voltou ao HEAD esperado. */
+export function commitQueFicou(head:string|null,criado:string,esperado:string):string|null {
+  return head===esperado ? null : criado;
+}
+
+/** Vinculo da sessao conferido no ledger e no registro nativo da thread. */
+export function vinculoDoDespacho(raiz:string,t:ReturnType<typeof lerThread>,dispatchId?:string):
+  {sessionId:string;despachoEm:string}|undefined {
+  if(dispatchId===undefined)return undefined;
+  if(!/^[a-f0-9-]{36}$/.test(dispatchId))falha('session.invalid');
+  const despachos=lerLedger(dirThread(raiz,t.id)).filter(e=>e.tipo==='phase_dispatch');
+  const despacho=despachos.filter(e=>(e.identidade as {dispatchId?:string}|undefined)?.dispatchId===dispatchId).at(-1);
+  const proximo=despacho ? despachos[despachos.indexOf(despacho)+1] : undefined;
+  const sessoes=despacho ? t.sessoes.filter(s=>s.sessionId===despacho.sessionId && s.origem!=='adocao' &&
+    s.fase===despacho.fase && s.promptSha256===despacho.promptSha256 && typeof s.despachadaEm==='string' &&
+    Date.parse(s.despachadaEm)>=Date.parse(despacho.ts) &&
+    (!proximo || Date.parse(s.despachadaEm)<Date.parse(proximo.ts))) : [];
+  if(sessoes.length!==1)falha('session.invalid');
+  return {sessionId:sessoes[0].sessionId!,despachoEm:sessoes[0].despachadaEm!};
 }
 /**
  * Fatia 2 do ensaio da 0.5.0 (P8): como o git saiu, sem o stderr, que pode citar caminho e conteudo.
@@ -427,25 +484,14 @@ export function executarCommitMcpNoProcesso(raiz: string,p: PedidoCommitMcp,disp
   referencia:Date=new Date(),testeDepoisDoAdd?:string): ResultadoCommitMcp {
   const proprias: Lease[]=[]; let commit: string|null=null, estadoAuditado=false;
   let artefatosDerivados:ArtefatoDerivadoCommitMcp[]=[];
+  let vinculo: { sessionId: string; despachoEm: string } | undefined;
   try {
     validar(p); if(!path.isAbsolute(raiz) || fs.realpathSync(raiz)!==raiz || exigirManifesto(raiz).raiz!==raiz) falha('project.invalid');
     fisico(raiz,dirThread(raiz,p.threadId));validarArquivosEstadoMcp(raiz,p.threadId);
     const t=lerThread(raiz,p.threadId),wt=t.worktree;
     // Identidade vem do startup do servidor, nunca dos argumentos públicos da tool.
     // Sem vínculo conhecido, o recibo continua sem atribuição de sessão.
-    let vinculo: { sessionId: string; despachoEm: string } | undefined;
-    if(dispatchId!==undefined) {
-      if(!/^[a-f0-9-]{36}$/.test(dispatchId)) falha('session.invalid');
-      const despachos=lerLedger(dirThread(raiz,t.id)).filter(e=>e.tipo==='phase_dispatch');
-      const despacho=despachos.filter(e=>(e.identidade as {dispatchId?:string}|undefined)?.dispatchId===dispatchId).at(-1);
-      const proximo=despacho ? despachos[despachos.indexOf(despacho)+1] : undefined;
-      const sessoes=despacho ? t.sessoes.filter(s=>s.sessionId===despacho.sessionId && s.origem!=='adocao' &&
-        s.fase===despacho.fase && s.promptSha256===despacho.promptSha256 && typeof s.despachadaEm==='string' &&
-        Date.parse(s.despachadaEm)>=Date.parse(despacho.ts) &&
-        (!proximo || Date.parse(s.despachadaEm)<Date.parse(proximo.ts))) : [];
-      if(sessoes.length!==1) falha('session.invalid');
-      vinculo={sessionId:sessoes[0].sessionId!,despachoEm:sessoes[0].despachadaEm!};
-    }
+    vinculo=vinculoDoDespacho(raiz,t,dispatchId);
     if(!wt || t.status==='fechada' || !blocoDaThread(t,t.faseAtual).fases.includes('GO') || wt===raiz) falha('thread.invalid');
     // I-42 (D7): ciclo sem PLAN nem CHECK nao commita contrato publico; a mudanca vira iniciativa.
     if(cicloSemCheck(t) && contratosTocados(p.paths).length) falha('contract.protected');
@@ -531,9 +577,11 @@ export function executarCommitMcpNoProcesso(raiz: string,p: PedidoCommitMcp,disp
     if(!commit || git(wt,['rev-parse','HEAD^']).trim()!==p.expectedHead) falha('commit.parent-invalid');
     const alterados=git(wt,['diff-tree','--no-commit-id','--name-only','-r','-z',commit]).split('\0').filter(Boolean);
     if(!alterados.length || alterados.some(f=>!p.paths.includes(f))) falha('commit.paths-invalid');
-    try {conferirDerivadosNoCommit(wt,p.expectedHead,commit,artefatosDerivados);}
+    try {conferirDerivadosNoCommit(wt,p.expectedHead,commit,artefatosDerivados,
+      {raiz,threadId:t.id,paths:alterados,vinculo});}
     catch(e) {
       if((e as Error).message==='mcp.git.bundle.commit.mismatch')commit=null;
+      else if(e instanceof FalhaAoDesfazerCommit)commit=commitQueFicou(e.head,commit,p.expectedHead);
       throw e;
     }
     registrar(dirThread(raiz,t.id),t.id,'mcp_git_committed',{commit,paths:alterados,origem:'mcp.git',estadoAuditado,
@@ -575,10 +623,28 @@ export async function commitMcp(raiz: string,pedido: PedidoCommitMcp,signal?: Ab
     signal?.addEventListener('abort',terminar,{once:true});const timer=setTimeout(terminar,45000);
     child.on('close',(code,signalExit)=>{fechou=true;if(code!==0 || signalExit)erro=true;clearTimeout(timer);signal?.removeEventListener('abort',terminar);
       watcher?.close();if(canalDeTeste)fs.rmSync(canalDeTeste,{recursive:true,force:true});
-      if(!erro)try {const r=JSON.parse(stdout) as ResultadoCommitMcp;if(typeof r.ok==='boolean' && (r.commit===null || /^[a-f0-9]{40}$/.test(r.commit)))return resolve(r);}catch{}
+      if(!erro)return resolve(lerResultadoDoWorkerCommit(stdout));
       resolve({ok:false,commit:null,erro:'mcp.git.worker.incomplete: conferir HEAD, indice e leases antes de repetir',estadoAuditado:false});
     });
   });
+}
+
+/** Sucesso do worker só existe com o SHA efetivo; forma parcial vira falha reconciliável. */
+export function lerResultadoDoWorkerCommit(stdout: string): ResultadoCommitMcp {
+  const incompleto = (): ResultadoCommitMcp => ({ ok: false, commit: null,
+    erro: 'mcp.git.worker.incomplete: conferir HEAD, indice e leases antes de repetir', estadoAuditado: false });
+  try {
+    const r = JSON.parse(stdout) as Record<string, unknown>;
+    if (typeof r.estadoAuditado !== 'boolean') return incompleto();
+    if (r.ok === true && typeof r.commit === 'string' && /^[a-f0-9]{40}$/.test(r.commit) && r.erro === null) {
+      return r as unknown as ResultadoCommitMcp;
+    }
+    if (r.ok === false && (r.commit === null || typeof r.commit === 'string' && /^[a-f0-9]{40}$/.test(r.commit)) &&
+        typeof r.erro === 'string' && r.erro.length > 0) {
+      return r as unknown as ResultadoCommitMcp;
+    }
+  } catch { /* a forma incompleta e a unica resposta segura */ }
+  return incompleto();
 }
 if(require.main===module && process.argv[2]==='--worker') {
   try {const raw=fs.readFileSync(0,'utf8');if(Buffer.byteLength(raw)>LIMITE)falha('request.invalid');

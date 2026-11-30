@@ -17,7 +17,7 @@ import { exec } from '../src/util';
 const leituras = ['thread_status', 'phase_list', 'hitl_pending', 'observe', 'artifact_read', 'claims_list']
   .map(nome => `mcp__orkastery__ork_${nome}`)
   .concat('mcp__orkastery__ork_verify_status');
-const mutacoes = ['artifact_write', 'claim_add', 'claim_withdraw', 'decision_record', 'request_conduction', 'git_commit', 'verify', 'ship']
+const mutacoes = ['artifact_write', 'claim_add', 'claim_withdraw', 'decision_record', 'request_conduction', 'git_commit', 'ci_prepare', 'verify', 'ship']
   .map(nome => `mcp__orkastery__ork_${nome}`);
 const SEM_WORKER_NO_SANDBOX_EXTERNO = process.env.CODEX_SANDBOX_NETWORK_DISABLED
   && process.env.ORK_TESTE_EXIGE_AMBIENTE !== '1';

@@ -7,10 +7,10 @@ import { createHash } from 'node:crypto';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { projetoTemporario, isolarConfiguracaoGlobalDoGit } from './apoio';
 import { novaThread, gravarThread, dirThread } from '../src/thread';
-import { adicionarClaim } from '../src/claims';
+import { adicionarClaim, lerClaims } from '../src/claims';
 import { prepararBundleCi } from '../src/ci';
 import { commitMcp, conferirDerivadosNoCommit, type PedidoCommitMcp } from '../src/mcp-git';
-import { chaveDoReciboDeProva } from '../src/recibo-prova';
+import { chaveDoReciboDeProva, impressaoDosComandos } from '../src/recibo-prova';
 import { exec } from '../src/util';
 import { lerLedger, registrar, TIPOS_DE_EVENTO, type MetadadosDoNovoEvento } from '../src/ledger';
 
@@ -53,6 +53,9 @@ async function fixture(fn: (f: Fixture) => Promise<void>): Promise<void> {
       const evento = registrar(dirThread(p.dir, t.id), t.id, TIPOS_DE_EVENTO.verificacao, {
         commit,
         recibo: chaveDoReciboDeProva(p.dir, t.id, commit),
+        claims: lerClaims(p.dir, t.id).filter((c) => c.estado !== 'retirada').map((c) => ({
+          id: c.id, verificarSha256: impressaoDosComandos(c.verificar), verificado: true, motivo: null,
+        })),
         veredito: opcoes.verde === false ? 'reprovado' : 'verdade sustentada',
         parcial: opcoes.parcial ?? false,
         check: { modo: 'agile', origem: 'manifesto' },

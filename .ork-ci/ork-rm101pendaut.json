@@ -1,0 +1,1290 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm101pendaut",
+  "branch": "ork/ork-rm101pendaut-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-rm101pendaut",
+      "fase": "GOAL",
+      "arquivo": "core/src/ci-bundle-derivacao.ts",
+      "alegacao": "Retirada depois do verify invalida a rodada: com uma claim retirada pelo caminho tipado depois da rodada verde, a regra da rodada vigente recusa reaproveitá-la; o `ork ci prepare` grava o bundle sem `derivacao` e sem `ci_bundle_prepared` e avisa a correção, o `ork_git_commit` recusa com `mcp.git.bundle.claims.stale` o bundle preparado antes da retirada sem mexer no HEAD nem no índice, e só um verify novo e verde volta a permitir preparar e commitar. A suíte reproduz cada recusa. Mutante P1-retirada: a regra da rodada vigente deixa de conferir as claims ativas.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-pendencias.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm101-pendencias.json P1-retirada"
+      ],
+      "criadoEm": "2026-11-29T19:32:02.035Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-rm101pendaut",
+      "fase": "GOAL",
+      "arquivo": "core/src/recibo-prova.ts",
+      "alegacao": "A derivação do bundle cobre os ids e os comandos das claims ativas: o `claimsSha256` da derivação e do `ci_bundle_prepared` é o hash dos ids e comandos das claims ativas, calculado à parte na suíte; claim retirada antes da rodada fica fora do hash; um comando anexado a uma claim ativa depois da rodada, ou uma claim ativa ausente da lista de claims executadas na rodada, impede a derivação no preparo e o commit do bundle. Mutante P2-comandos: o material das claims passa a levar só os ids.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-pendencias.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm101-pendencias.json P2-comandos"
+      ],
+      "criadoEm": "2026-11-29T19:32:06.995Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-rm101pendaut",
+      "fase": "GOAL",
+      "arquivo": "core/src/mcp-git.ts",
+      "alegacao": "Commit efetivo no sucesso: um commit pelo MCP que deu certo responde `ok: true` com o SHA de 40 caracteres que é o HEAD da worktree depois do commit e o `commit` do evento `mcp_git_committed`; o servidor trata como `mcp.git.worker.incomplete` o resultado do worker que diga sucesso sem esse SHA, e a resposta de sucesso nunca leva `commit=null`. Mutante P3-validacao: o servidor volta a aceitar do worker `ok: true` com `commit: null`.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-pendencias.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm101-pendencias.json P3-validacao"
+      ],
+      "criadoEm": "2026-11-29T19:32:09.737Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-rm101pendaut",
+      "fase": "GOAL",
+      "arquivo": "core/src/mcp-git.ts",
+      "alegacao": "Falha ao desfazer fica registrada: toda recusa `mcp.git.bundle.commit.rollback.failed` grava, antes da resposta, um evento `mcp_git_rollback_failed` no ledger da thread com o commit criado, o HEAD esperado, o HEAD observado depois da falha, a etapa que falhou (ref ou índice), a causa sem stderr e os caminhos; a suíte provoca a falha na ref e no índice, e a resposta diz em `commit` o que ficou na branch. Mutante P4-sem-evento: a falha ao desfazer deixa de gravar o evento.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-pendencias.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm101-pendencias.json P4-sem-evento"
+      ],
+      "criadoEm": "2026-11-29T19:32:12.692Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-rm101pendaut",
+      "fase": "GOAL",
+      "arquivo": "core/src/mcp-server.ts",
+      "alegacao": "Preparo do bundle pelo MCP: a ferramenta `ork_ci_prepare` ({threadId, expectedHead}) prepara o bundle da thread com a mesma derivação e o mesmo recibo do `ork ci prepare`; com a rodada vigente no `expectedHead`, grava na worktree os mesmos bytes que o CLI e o `ci_bundle_prepared` com os mesmos seis campos, mais `origem` e o vínculo de sessão, e o `ork_git_commit` aceita o bundle em seguida; sem rodada verde, com HEAD divergente, com claim retirada depois da rodada ou com link simbólico em `.ork-ci`, recusa com código `mcp.ci.*` sem gravar arquivo nem evento; o perfil filho `worktree` concede a ferramenta no claude-bg, no codex e no grok, o perfil `interactive` não a concede, e o fecho do GO a cita em pt-BR e em inglês. Mutante P6-sem-rodada: a ferramenta deixa de exigir a rodada vigente.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-ci-prepare-mcp.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm101-pendencias.json P6-sem-rodada"
+      ],
+      "criadoEm": "2026-11-29T19:32:16.746Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-rm101pendaut",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-101-commit-do-bundle-de-ci-pelo-mcp.md",
+      "alegacao": "A página da RM-101 marca as pendências de 27/11/2026 como entregues, cita a ferramenta `ork_ci_prepare`, diz na seção \"Estado com evidências\" que a derivação cobre os ids e comandos das claims ativas e passa no `ork docs verificar --pr`.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && node core/dist/index.js docs verificar --pr",
+        "node -e 'const t=require(\"fs\").readFileSync(\"docs/roadmap/RM-101-commit-do-bundle-de-ci-pelo-mcp.md\",\"utf8\");const e=t.split(\"\\n## \").find((s)=>s.startsWith(\"Estado com evidências\"))||\"\";if(!e.includes(\"ids e comandos das claims ativas\")||t.includes(\"Pendências de 27/11/2026, não entregues\")||!t.includes(\"ork_ci_prepare\"))process.exit(1)'"
+      ],
+      "criadoEm": "2026-11-29T19:32:20.042Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-rm101pendaut",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "O CHANGELOG traz em `## Não publicado`, seção Corrigido, uma entrada curta da RM-101 que cita `ork_ci_prepare`.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const t=require(\"fs\").readFileSync(\"CHANGELOG.md\",\"utf8\");const n=t.split(\"\\n## \").find((s)=>s.startsWith(\"Não publicado\"))||\"\";const c=n.split(\"\\n### \").find((s)=>s.startsWith(\"Corrigido\"))||\"\";if(!c.includes(\"RM-101\")||!c.includes(\"ork_ci_prepare\"))process.exit(1)'"
+      ],
+      "criadoEm": "2026-11-29T19:32:22.123Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "A impressão dos comandos tem domicílio único em core/src/recibo-prova.ts; verify.ts reexporta a mesma função, e a impressão gravada no verify_run e a conferida na retirada tipada são a mesma.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm079-claims.test.js && node -e 'const v=require(\"./core/dist/verify.js\");const r=require(\"./core/dist/recibo-prova.js\");process.exit(typeof r.impressaoDosComandos===\"function\"&&v.impressaoDosComandos===r.impressaoDosComandos?0:1)'"
+      ],
+      "criadoEm": "2026-11-29T22:55:39.591Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm079-retirada-head.json",
+      "alegacao": "Os mutantes M5 e M9 da RM-079 seguem aplicáveis depois da mudança de domicílio e morrem pelos testes de antes.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm079-retirada-head.json M5 && node core/scripts/mutante.cjs core/test/mutantes/rm079-retirada-head.json M9"
+      ],
+      "criadoEm": "2026-11-29T22:55:39.644Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/rm101-bundle-mcp.test.ts",
+      "alegacao": "A suíte da RM-101 grava em cada rodada da fixture a lista de claims executadas, com id e impressão dos comandos, e segue provando as recusas do commit derivado com a regra da rodada vigente.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-bundle-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:00:36.114Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/rm101-pendencias.test.ts",
+      "alegacao": "A suíte rm101-pendencias prova os resultados 1 a 4 do GOAL com os testes P1 a P4, cada grupo com o prefixo do mutante que o derruba, também com TZ=UTC.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-pendencias.test.js && TZ=UTC node --test core/dist-test/test/rm101-pendencias.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:00:36.211Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/rm103-leases-commit.test.ts",
+      "alegacao": "A suíte da RM-103 grava a lista de claims executadas na rodada da fixture do bundle e segue provando a compatibilidade do commit com o lease path da própria thread.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm103-leases-commit.test.js && node core/scripts/mutante.cjs core/test/mutantes/rm103-leases.json B1-sem-prazo"
+      ],
+      "criadoEm": "2026-11-29T23:00:36.272Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/src/ci.ts",
+      "alegacao": "O ork ci prepare só grava derivacao e ci_bundle_prepared com a rodada vigente, no HEAD da worktree e cobrindo os ids e comandos das claims ativas; sem ela, grava o bundle para o CI sem os dois e devolve a causa ao CLI.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-pendencias.test.js core/dist-test/test/rm101-bundle-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:05:03.120Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "O ork ci prepare avisa no locale do comando a causa da rodada que não serve e a correção ork verify <thread>; com a rodada vigente, não avisa.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-pendencias.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:05:03.474Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/src/locale.ts",
+      "alegacao": "O aviso da rodada que não serve e as seis causas existem em pt-BR e em inglês, com os mesmos dados, e o inglês não tem frase em português.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-pendencias.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:05:03.644Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/locale-f3d-pt-BR.json",
+      "alegacao": "O retrato pt-BR F3d bate byte a byte com o CLI, com o aviso da rodada ausente em cli ci: prepare e em cli ci: prepare com a worktree que sumiu, e nenhuma outra entrada muda.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/locale-f3d-snapshot.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:05:03.770Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm101-pendencias.json",
+      "alegacao": "Mutante P1-aviso morre: sem imprimir a causa da rodada que não serve, o teste P1 da CLI cai.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm101-pendencias.json P1-aviso"
+      ],
+      "criadoEm": "2026-11-29T23:13:49.954Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm101-pendencias.json",
+      "alegacao": "Mutante P4-commit-que-ficou morre: quando a resposta sempre informa o commit criado, o caso em que a ref voltou ao esperado cai.",
+      "negativa": true,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm101-pendencias.json P4-commit-que-ficou"
+      ],
+      "criadoEm": "2026-11-29T23:13:50.010Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm101-pendencias.json",
+      "alegacao": "Mutante P1-head morre: com a conferência do HEAD desligada, o preparo de uma rodada de outro HEAD deriva o bundle e os testes P1 caem.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm101-pendencias.json P1-head"
+      ],
+      "criadoEm": "2026-11-29T23:13:50.057Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm101-pendencias.json",
+      "alegacao": "Mutante P2-lista morre: quando a conferência da lista executada sempre aceita, o preparo deriva uma rodada que não executou todas as claims e os testes P2 caem.",
+      "negativa": true,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm101-pendencias.json P2-lista"
+      ],
+      "criadoEm": "2026-11-29T23:13:50.107Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/src/ci.ts",
+      "alegacao": "A escrita do bundle, no CLI e no MCP, recusa .ork-ci como link, bundle anterior como link ou com mais de um vínculo e caminho fora da pasta de destino, sem gravar fora; no modo MCP, a regra que não vale, o HEAD divergente e a worktree ausente recusam antes de qualquer escrita, inclusive do claim_lint.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-ci-prepare-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:18:01.009Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/rm101-ci-prepare-mcp.test.ts",
+      "alegacao": "A suíte rm101-ci-prepare-mcp prova o resultado 6 do GOAL com os testes P6, também com TZ=UTC.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-ci-prepare-mcp.test.js && TZ=UTC node --test core/dist-test/test/rm101-ci-prepare-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:18:01.212Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/src/locale.ts",
+      "alegacao": "A recusa ci.bundle.caminho-inseguro e os cinco motivos existem em pt-BR e em inglês, com os mesmos dados.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-ci-prepare-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:18:01.463Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-ci.ts",
+      "alegacao": "O ork_ci_prepare roda o preparo num worker do servidor, com o ambiente limpo e o perfil Git passivo do commit, só com a rodada vigente no expectedHead, e devolve ork.ci-prepare-mcp/v1 com arquivo, sha256, derivacao, eventId e avisos; recusa com mcp.ci.* sem gravar arquivo nem evento.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-ci-prepare-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:27:33.829Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/horario-entradas.test.ts",
+      "alegacao": "O worker do ork_ci_prepare está declarado nas entradas de processo, com a razão de não mostrar horário a pessoas.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/horario-entradas.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:27:33.902Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/mcp-grafo.test.ts",
+      "alegacao": "O servidor lista 43 ferramentas sem a flag do grafo, com o ork_ci_prepare antes das ferramentas do grafo.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/mcp-grafo.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:29:36.129Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/projeto-alvo-mcp.test.ts",
+      "alegacao": "Toda ferramenta aceita projeto, o catálogo tem 43, e o ork_ci_prepare está entre as nomeadas.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/projeto-alvo-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:29:36.318Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/src/adapters/claude-bg.ts",
+      "alegacao": "O perfil filho worktree concede mcp__orkastery__ork_ci_prepare no claude-bg e, pela mesma lista, no grok; as consultas do perfil interactive não a concedem.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-ci-prepare-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:32:45.462Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-install.ts",
+      "alegacao": "O perfil filho worktree do codex concede ork_ci_prepare com aprovação, ao lado das outras mutações.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-ci-prepare-mcp.test.js core/dist-test/test/runtime-context.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:32:45.595Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C31",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/rm067-grok-mcp.test.ts",
+      "alegacao": "A lista fixa das mutações do grok traz ork_ci_prepare na posição da lista de concessão, e as listas servidas ao grok seguem as constantes do claude-bg.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm067-grok-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:32:45.667Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/claude-worktree-permissions.test.ts",
+      "alegacao": "O --allowedTools do claude-bg no perfil worktree traz ork_ci_prepare entre as mutações, na ordem da lista de concessão.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/claude-worktree-permissions.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:32:45.727Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/locale-f3c-pt-BR.json",
+      "alegacao": "O retrato F3c bate byte a byte com o fecho do GO novo, inclusive com o relógio em outro ano; as impressões derivadas acompanham os bytes e nenhuma outra superfície textual muda.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/locale-f3c-snapshot.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:38:01.341Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/locale-f3b-pt-BR.json",
+      "alegacao": "O retrato F3b bate byte a byte com o fecho do GO novo, e nenhuma outra entrada muda.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/locale-f3b-snapshot.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:38:01.879Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C35",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/src/locale-prompts.ts",
+      "alegacao": "O fecho do GO manda preparar o bundle com ork_ci_prepare e o source.head do ork_git_status, com ork ci prepare <thread> como alternativa sem a ferramenta, em pt-BR e em inglês.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-ci-prepare-mcp.test.js core/dist-test/test/prompts.test.js"
+      ],
+      "criadoEm": "2026-11-29T23:38:02.591Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C36",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm101-pendencias.json",
+      "alegacao": "Mutante P6-link: conferirCaminhoDoBundle sempre aceita.",
+      "negativa": true,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm101-pendencias.json P6-link"
+      ],
+      "criadoEm": "2026-11-29T23:40:22.716Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C37",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm101-pendencias.json",
+      "alegacao": "Mutante P6-codex: TOOLS_FILHO_CODEX sem ork_ci_prepare.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm101-pendencias.json P6-codex"
+      ],
+      "criadoEm": "2026-11-29T23:40:22.795Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C38",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm101-pendencias.json",
+      "alegacao": "Mutante P6-concessao: MUTACOES_WORKTREE sem mcp__orkastery__ork_ci_prepare.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm101-pendencias.json P6-concessao"
+      ],
+      "criadoEm": "2026-11-29T23:40:22.843Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C39",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm101-pendencias.json",
+      "alegacao": "Mutante P6-fecho: o fecho do GO em pt-BR volta a citar só o ork ci prepare.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm101-pendencias.json P6-fecho"
+      ],
+      "criadoEm": "2026-11-29T23:40:22.916Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C40",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm101-pendencias.json",
+      "alegacao": "Mutante P6-registro: o registro do ork_ci_prepare não acontece.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm101-pendencias.json P6-registro"
+      ],
+      "criadoEm": "2026-11-29T23:40:22.988Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C41",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "docs/referencia/contratos/ci-prepare-mcp.md",
+      "alegacao": "O contrato descreve entrada, resposta ork.ci-prepare-mcp/v1, a rodada vigente pelos ids e comandos das claims ativas, as recusas mcp.ci.*, as falhas de infraestrutura, a ordem das conferências, as fronteiras de segurança e a equivalência com o ork ci prepare.",
+      "negativa": false,
+      "verificar": [
+        "grep -qF 'ork.ci-prepare-mcp/v1' docs/referencia/contratos/ci-prepare-mcp.md && grep -qF 'mcp.ci.claims.stale' docs/referencia/contratos/ci-prepare-mcp.md && grep -qF 'mcp.ci.path.unsafe' docs/referencia/contratos/ci-prepare-mcp.md && grep -qF 'mcp.ci.worker.incomplete' docs/referencia/contratos/ci-prepare-mcp.md && grep -qF 'ids e comandos das claims ativas' docs/referencia/contratos/ci-prepare-mcp.md"
+      ],
+      "criadoEm": "2026-11-29T23:43:20.282Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C42",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "A referência pt-BR diz que a derivação só sai da rodada que cobre os ids e comandos das claims ativas, a recusa por link e o ork_ci_prepare com o link do contrato, com as mesmas invocações da inglesa.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm044-paridade-cli-md.test.js core/dist-test/test/locale-f3a-referencia.test.js && grep -qF 'ids e comandos das claims ativas' docs/referencia/cli.md && grep -qF 'contratos/ci-prepare-mcp.md' docs/referencia/cli.md"
+      ],
+      "criadoEm": "2026-11-29T23:43:20.337Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C43",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "docs/referencia/cli.en.md",
+      "alegacao": "A referência inglesa diz o mesmo, em inglês.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm044-paridade-cli-md.test.js core/dist-test/test/locale-f3a-referencia.test.js && grep -qF 'ids and commands of the active claims' docs/referencia/cli.en.md && grep -qF 'contratos/ci-prepare-mcp.md' docs/referencia/cli.en.md"
+      ],
+      "criadoEm": "2026-11-29T23:43:20.387Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C46",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/src/ci.ts",
+      "alegacao": "A escrita portátil do bundle usa a pasta aberta como referência estável, cria o temporário com exclusividade sem seguir link, mantém o descritor aberto durante o rename, confere inode, pasta e realpath depois da troca e limpa o arquivo relativo antes de recusar uma divergência.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-ci-prepare-mcp.test.js && TZ=UTC node --test core/dist-test/test/rm101-ci-prepare-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-30T03:30:12.209Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C47",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/rm101-ci-prepare-mcp.test.ts",
+      "alegacao": "A suíte hermética da RM-101 troca a pasta real por um link antes do rename e prova recusa sem arquivo fora nem resíduo na pasta aberta; também prova o ramo sem proc e a reconferência do perfil Git pelo worker.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/rm101-ci-prepare-mcp.test.js && TZ=UTC node --test core/dist-test/test/rm101-ci-prepare-mcp.test.js"
+      ],
+      "criadoEm": "2026-11-30T03:30:12.293Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C48",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm101-pendencias.json",
+      "alegacao": "Mutante P6-pos-rename morre quando a validação posterior ao rename deixa de recusar a troca concorrente da pasta.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm101-pendencias.json P6-pos-rename"
+      ],
+      "criadoEm": "2026-11-30T03:30:12.355Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C49",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm101-pendencias.json",
+      "alegacao": "Mutante P6-proc morre quando a abertura portátil do temporário volta a depender de proc.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm101-pendencias.json P6-proc"
+      ],
+      "criadoEm": "2026-11-30T03:30:12.418Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C50",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm101-pendencias.json",
+      "alegacao": "Mutante P6-perfil morre quando o worker deixa de reconferir o perfil Git antes da escrita.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm101-pendencias.json P6-perfil"
+      ],
+      "criadoEm": "2026-11-30T03:30:12.495Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C51",
+      "thread": "ork-rm101pendaut",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "A linha da RM-101 na tabela de estado do índice mostra o código mesclado e o deploy em produção, sem depender da data da sincronização.",
+      "negativa": false,
+      "verificar": [
+        "node -e \"const s=require('fs').readFileSync('./docs/roadmap/README.md','utf8').split('\\n'); const l=s.find(x=>x.startsWith('| [RM-101](')); if(!l||!l.includes('| Mesclado |')||!l.includes('| Produção |')) process.exit(1)\""
+      ],
+      "criadoEm": "2026-11-30T05:09:25.041Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [
+    {
+      "id": "C27",
+      "reason": "local-integration-required"
+    }
+  ],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-rm101pendaut",
+    "head": "8257faa0d3e428434100c0f3dfd147359f586a7e",
+    "verifyRun": "a711e9a1-f6a3-4a26-9d08-831e17ed7d7a",
+    "claimsSha256": "8192a485f2d958286844927c0430b3d6803ba9a702b6c0ba12c2c07040dfc3ce"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "8257faa0d3e428434100c0f3dfd147359f586a7e",
+    "sha256": "f6502efba7313cc2b4228dad5ef0c08ea1c3b6baed92214b656ea2828e215637"
+  }
+}
