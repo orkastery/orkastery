@@ -1,0 +1,123 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "descricao": "RM-105: cada mutante retira uma obrigação de propriedade, fechamento ou diagnóstico, e a prova nomeada precisa derrubá-lo.",
+  "mutantes": [
+    {
+      "id": "C1",
+      "descricao": "o fechamento normal deixa o diretório da rodada no temporário",
+      "modulo": "temporarios",
+      "de": "fs.rmSync(estado.caminho, { recursive: true, force: false });",
+      "para": "void estado.caminho;",
+      "teste": "rm105-temporarios",
+      "nome": "^RM-105 verify concluido remove temporarios$"
+    },
+    {
+      "id": "C2",
+      "descricao": "o fechamento depois da falha deixa o diretório da rodada no temporário",
+      "modulo": "temporarios",
+      "de": "fs.rmSync(estado.caminho, { recursive: true, force: false });",
+      "para": "void estado.caminho;",
+      "teste": "rm105-temporarios",
+      "nome": "^RM-105 verify com falha remove temporarios$"
+    },
+    {
+      "id": "C3",
+      "descricao": "o reaper deixa de fechar a rodada interrompida depois do término do proprietário",
+      "modulo": "temporarios",
+      "de": "if ((0, codex_runner_1.estadoProcesso)(estado.proprietario) === 'ausente' &&",
+      "para": "if (false && (0, codex_runner_1.estadoProcesso)(estado.proprietario) === 'ausente' &&",
+      "teste": "rm105-temporarios",
+      "nome": "^RM-105 verify interrompido remove temporarios$"
+    },
+    {
+      "id": "C4",
+      "descricao": "o fechamento normal do guard ignora as saídas temporárias registradas",
+      "modulo": "security-scan/guard",
+      "de": "for (const out of this.state.outDirs) {",
+      "para": "for (const out of []) {",
+      "teste": "rm105-temporarios",
+      "nome": "^RM-105 security scan concluido remove temporarios$"
+    },
+    {
+      "id": "C5",
+      "descricao": "a árvore do scan volta a ser criada antes de entrar no guard",
+      "modulo": "security-scan/run",
+      "de": "const tree = guard.criarCaminhoDeWorktree();",
+      "para": "const tree = path.join(mainRoot, 'residual'); fs.mkdirSync(tree);",
+      "teste": "rm105-temporarios",
+      "nome": "^RM-105 security scan com falha remove temporarios$"
+    },
+    {
+      "id": "C6",
+      "descricao": "o reaper deixa de fechar o scan interrompido",
+      "modulo": "temporarios",
+      "de": "if ((0, codex_runner_1.estadoProcesso)(estado.proprietario) === 'ausente' &&",
+      "para": "if (false && (0, codex_runner_1.estadoProcesso)(estado.proprietario) === 'ausente' &&",
+      "teste": "rm105-temporarios",
+      "nome": "^RM-105 security scan interrompido remove temporarios$"
+    },
+    {
+      "id": "C7",
+      "descricao": "o proprietário remove o recurso sem persistir o diagnóstico",
+      "modulo": "temporarios",
+      "de": "persistirDiagnostico();",
+      "para": "void persistirDiagnostico;",
+      "teste": "rm105-temporarios",
+      "nome": "^RM-105 diagnostico persiste no estado da thread$"
+    },
+    {
+      "id": "C8",
+      "descricao": "o apoio comum deixa de fechar os temporários registrados pela fixture",
+      "arquivo": "core/dist-test/test/apoio.js",
+      "de": "for (const temporario of this.abertos.splice(0).reverse()) {",
+      "para": "for (const temporario of []) {",
+      "teste": "rm105-temporarios-da-suite",
+      "nome": "^RM-105 teste com falha remove temporarios$"
+    },
+    {
+      "id": "C9",
+      "descricao": "o controlador perde o código convencional do sinal encaminhado",
+      "arquivo": "core/scripts/temporarios.cjs",
+      "de": "return sinal ? 128 + numeroDoSinal(sinal) : code ?? 1;",
+      "para": "return code ?? 1;",
+      "teste": "rm105-temporarios-da-suite",
+      "nome": "^RM-105 suite interrompida remove temporarios$"
+    },
+    {
+      "id": "C10",
+      "descricao": "o roteiro da casa deixa de fechar o diretório depois do consumidor",
+      "arquivo": "core/scripts/casa-temporaria.cjs",
+      "de": "try { casa?.fechar(); } catch (erro) {",
+      "para": "try { void casa; } catch (erro) {",
+      "teste": "rm105-temporarios-da-suite",
+      "nome": "^RM-105 rodada da suite nao deixa prefixos$"
+    },
+    {
+      "id": "C11",
+      "descricao": "o limite inclusivo de inodes vira comparação estrita",
+      "modulo": "doctor",
+      "de": "else if (pctInodes <= inodes.valor)",
+      "para": "else if (pctInodes < inodes.valor)",
+      "teste": "rm105-doctor-temporario",
+      "nome": "^RM-105 doctor avisa inodes baixos$"
+    },
+    {
+      "id": "C12",
+      "descricao": "o limite inclusivo de espaço vira comparação estrita",
+      "modulo": "doctor",
+      "de": "else if (pctEspaco <= espaco.valor)",
+      "para": "else if (pctEspaco < espaco.valor)",
+      "teste": "rm105-doctor-temporario",
+      "nome": "^RM-105 doctor avisa espaco baixo$"
+    },
+    {
+      "id": "C13",
+      "descricao": "o check do doctor passa a remover a sentinela observada",
+      "modulo": "doctor",
+      "de": "const nome = 'temporario efetivo';",
+      "para": "const nome = 'temporario efetivo'; if (opcoes.diretorio) fs.rmSync(path.join(opcoes.diretorio, 'sentinela'), { force: true });",
+      "teste": "rm105-doctor-temporario",
+      "nome": "^RM-105 doctor nao apaga entradas$"
+    }
+  ]
+}
