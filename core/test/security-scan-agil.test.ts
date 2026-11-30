@@ -211,7 +211,8 @@ test('SA6: o ork security-scan escolhe o modo por --check, depois ORK_CHECK_MODO
   assert.match(ruim.stderr, /--check/);
 });
 
-test('SA7: as pecas do Agile vao ao relatorio (check.pecas) e ao ORK_CHECK_RELATORIO do verify', () => {
+test('SA7: as pecas do Agile vao ao relatorio check.pecas e ao ORK_CHECK_RELATORIO do verify', async (t) => {
+  await t.test('SA7: as pecas do Agile vao ao relatorio (check.pecas) e ao ORK_CHECK_RELATORIO do verify', () => {
   const r = repo('sa7');
   const relatorio = path.join(cache, 'relatorio.jsonl');
   fs.writeFileSync(relatorio, '');
@@ -223,6 +224,7 @@ test('SA7: as pecas do Agile vao ao relatorio (check.pecas) e ao ORK_CHECK_RELAT
   assert.match(agile.check!.pecas.find(p => p.peca === 'cache-semgrep')!.motivo ?? '', /check_id/);
   const linhas = fs.readFileSync(relatorio, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l) as Record<string, unknown>);
   assert.deepEqual(linhas.map(l => `${String(l.tipo)}:${String(l.peca)}:${String(l.estado)}`), pecas.map(p => `peca:${p}`));
+  });
 });
 
 test('SA8: sem diretorio de cache, o Trivy do Agile cai para o cache efemero do catalogo e a peca diz por que', () => {

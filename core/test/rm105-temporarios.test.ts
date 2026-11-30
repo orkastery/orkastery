@@ -7,6 +7,8 @@ import { dirTemporario } from './apoio';
 import { identidadeProcesso } from '../src/adapters/codex-runner';
 import { spawn } from 'node:child_process';
 import { esperarEventoAssincrono } from './espera-evento';
+import { RoundGuard } from '../src/security-scan/guard';
+import { checkout } from '../src/security-scan/run';
 
 function fixture(nome: string) {
   const raiz = dirTemporario(`rm105-${nome}`);
@@ -132,4 +134,51 @@ test('RM-105 verify interrompido remove temporarios', async () => {
 
 test('RM-105 baseline interrompida remove temporarios', async () => {
   await provarInterrupcao('ork-verify-tmp-', 'baseline-interrompida');
+});
+
+test('RM-105 security scan concluido remove temporarios', () => {
+  const f = fixture('scan-concluido');
+  try {
+    const guard = new RoundGuard(f.raiz);
+    const saida = guard.criarSaida();
+    fs.writeFileSync(path.join(saida, 'resultado'), 'normalizado');
+    guard.close();
+    assert.equal(fs.existsSync(saida), false);
+    assert.equal(fs.readdirSync(f.raiz).length, 0);
+  } finally { f.limpar(); }
+});
+
+test('RM-105 security scan com falha remove temporarios', () => {
+  const f = fixture('scan-falha');
+  try {
+    const guard = new RoundGuard(f.raiz);
+    let arvore = '';
+    try {
+      assert.throws(() => { arvore = checkout(f.raiz, 'referencia-ausente', guard); }, /worktree-failed/);
+    } finally { guard.close(); }
+    assert.equal(arvore, '');
+    assert.deepEqual(fs.readdirSync(f.raiz), []);
+  } finally { f.limpar(); }
+});
+
+test('RM-105 security scan interrompido remove temporarios', async () => {
+  const f = fixture('scan-interrompido');
+  let terminal = false;
+  try {
+    const modulo = path.resolve(__dirname, '../src/security-scan/guard.js');
+    const programa = `const fs=require("node:fs"),{RoundGuard}=require(${JSON.stringify(modulo)});` +
+      `const g=new RoundGuard(${JSON.stringify(f.raiz)}),s=g.criarSaida();` +
+      `fs.writeSync(1,JSON.stringify({guard:g.dir,saida:s})+"\\n");setInterval(()=>{},1000);`;
+    const filho = spawn(process.execPath, ['-e', programa], { stdio: ['ignore', 'pipe', 'pipe'] });
+    let saida = '', erro = '';
+    filho.stdout.setEncoding('utf8'); filho.stdout.on('data', (parte: string) => { saida += parte; });
+    filho.stderr.setEncoding('utf8'); filho.stderr.on('data', (parte: string) => { erro += parte; });
+    filho.once('close', () => { terminal = true; });
+    const evento = await esperarEventoAssincrono(() => saida.includes('\n') ? JSON.parse(saida.trim()) as { guard: string; saida: string } : null,
+      'aquisição do scan', { falhaTerminal: () => terminal ? erro || 'scan terminou sem publicar aquisição' : null });
+    filho.kill('SIGTERM');
+    await esperarEventoAssincrono(() => terminal || null, 'término do scan');
+    await esperarEventoAssincrono(() => !fs.existsSync(evento.guard) && !fs.existsSync(evento.saida) || null,
+      'limpeza do scan pelo reaper');
+  } finally { f.limpar(); }
 });

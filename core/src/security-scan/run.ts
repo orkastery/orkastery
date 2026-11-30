@@ -140,9 +140,7 @@ export function commitsScanned(stderr: string): number | null {
 
 /** A detached worktree of `sha` from the main repository, registered in the guard (removed by `guard.close()`). */
 export function checkout(mainRoot: string, sha: string, guard: RoundGuard): string {
-  const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ork-security-scan-tree-')));
-  const tree = path.join(tmp, 'tree');
-  guard.add('worktrees', tree);
+  const tree = guard.criarCaminhoDeWorktree();
   const r = spawnSync('git', ['worktree', 'add', '--detach', tree, sha], { cwd: mainRoot, encoding: 'utf8', timeout: GIT_TIMEOUT_MS * 5 });
   if (r.error || r.status !== 0) throw Error(`worktree-failed: ${firstLine(r.stderr ?? '')}`);
   return tree;
@@ -203,8 +201,7 @@ function scanTree(t: ToolSpec, executor: Executor, tree: string, unit: Unit, ctx
     const timeoutMs = Math.min(t.timeoutMs, remaining(ctx));
     if (timeoutMs <= 0) return fail('failed', 'timeout');
     const isGitScan = argv !== argvs[0] && t.baseMode === 'commit-range';
-    const out = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-security-scan-out-'));
-    ctx.guard.add('outDirs', out);
+    const out = ctx.guard.criarSaida();
     try {
       const inv = {
         tool: t, argv, srcHost: tree, outHost: out, base: ctx.base, stackDir: unit.dir, configHost, timeoutMs, guard: ctx.guard,
@@ -241,7 +238,6 @@ function scanTree(t: ToolSpec, executor: Executor, tree: string, unit: Unit, ctx
       lists.push(findings);
     } finally {
       // The raw output (Gitleaks keeps the secret value) never outlives the run.
-      fs.rmSync(out, { recursive: true, force: true });
       ctx.guard.remove('outDirs', out);
     }
   }

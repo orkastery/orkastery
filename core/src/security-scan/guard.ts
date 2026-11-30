@@ -19,6 +19,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { abrirTemporarioSupervisionado, TemporarioSupervisionado } from '../temporarios';
 
 interface GuardState { mainRoot: string; worktrees: string[]; outDirs: string[]; containers: string[] }
 
@@ -29,9 +30,12 @@ const POLL_MS = 200;
 export class RoundGuard {
   readonly dir: string;
   private readonly state: GuardState;
+  private readonly temporarioDoGuard: TemporarioSupervisionado;
+  private readonly temporarios = new Map<string, TemporarioSupervisionado>();
 
   constructor(mainRoot: string) {
-    this.dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ork-security-scan-guard-')));
+    this.temporarioDoGuard = abrirTemporarioSupervisionado({ prefixo: 'ork-security-scan-guard-', raiz: os.tmpdir() });
+    this.dir = fs.realpathSync(this.temporarioDoGuard.caminho);
     this.state = { mainRoot, worktrees: [], outDirs: [], containers: [] };
     this.save();
     const reaper = spawn(process.execPath, [__filename, 'reap', this.dir, String(process.pid)], { detached: true, stdio: 'ignore', env: process.env });
@@ -46,14 +50,49 @@ export class RoundGuard {
 
   add(kind: keyof Omit<GuardState, 'mainRoot'>, value: string): void { this.state[kind].push(value); this.save(); }
   remove(kind: keyof Omit<GuardState, 'mainRoot'>, value: string): void {
+    const temporario = this.temporarios.get(value);
+    if (temporario) { temporario.fechar(); this.temporarios.delete(value); }
     this.state[kind] = this.state[kind].filter(v => v !== value); this.save();
+  }
+  /** Aquisição registrada antes de a saída bruta existir. */
+  criarSaida(prefixo = 'ork-security-scan-out-'): string {
+    const temporario = abrirTemporarioSupervisionado({ prefixo, raiz: os.tmpdir() });
+    this.temporarios.set(temporario.caminho, temporario);
+    this.add('outDirs', temporario.caminho);
+    return temporario.caminho;
+  }
+  /** Aquisição registrada antes de o Git materializar a árvore destacada. */
+  criarCaminhoDeWorktree(prefixo = 'ork-security-scan-tree-'): string {
+    const temporario = abrirTemporarioSupervisionado({ prefixo, raiz: os.tmpdir() });
+    const tree = path.join(temporario.caminho, 'tree');
+    this.temporarios.set(tree, temporario);
+    this.add('worktrees', tree);
+    return tree;
   }
   /** File where the launcher of a native tool writes its process group id. */
   pgidFile(): string { return path.join(this.dir, `native-${process.hrtime.bigint()}.pgid`); }
 
   /** The round ended (normally or by an exception): everything is cleaned here, and the reaper exits on its own. */
   close(): void {
-    cleanup(this.dir, this.state);
+    for (const name of this.state.containers) spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore', timeout: 30000 });
+    for (const f of fs.existsSync(this.dir) ? fs.readdirSync(this.dir).filter(n => n.endsWith('.pgid')) : []) {
+      const pgid = Number(fs.readFileSync(path.join(this.dir, f), 'utf8'));
+      if (pgid > 1) try { process.kill(-pgid, 'SIGKILL'); } catch { /* já encerrou */ }
+    }
+    let removeFailed = false;
+    for (const wt of this.state.worktrees) {
+      if (!git(this.state.mainRoot, ['worktree', 'remove', '--force', wt])) removeFailed = true;
+      const temporario = this.temporarios.get(wt);
+      if (temporario) { temporario.fechar(); this.temporarios.delete(wt); }
+      else fs.rmSync(path.dirname(wt), { recursive: true, force: true });
+    }
+    if (removeFailed) git(this.state.mainRoot, ['worktree', 'prune']);
+    for (const out of this.state.outDirs) {
+      const temporario = this.temporarios.get(out);
+      if (temporario) { temporario.fechar(); this.temporarios.delete(out); }
+      else fs.rmSync(out, { recursive: true, force: true });
+    }
+    this.temporarioDoGuard.fechar();
   }
 }
 
