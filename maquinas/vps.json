@@ -4,29 +4,25 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.15",
-  "publicadoEm": "2026-11-30T02:45:19.148Z",
+  "publicadoEm": "2026-11-30T03:02:22.604Z",
   "threads": [
     {
       "id": "ork-rm037fusoaut",
       "nome": "rm037fusoaut",
       "modo": "#Auto",
-      "fase": "CHECK",
+      "fase": "SHIP",
       "status": "aberta",
       "roadmap": "RM-037",
       "branch": "ork/ork-rm037fusoaut-full",
-      "atualizadaEm": "2026-11-30T02:38:39.137Z",
-      "entregue": null,
+      "atualizadaEm": "2026-11-30T03:02:22.079Z",
+      "entregue": "2157474",
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
       "runtime": "claude-bg",
       "modelo": "opus",
       "esforco": "max",
-      "sessao": {
-        "viva": false,
-        "desdeEm": "2026-11-29T23:53:17.373Z",
-        "motivo": "sessão 18ca94e8 sem processo (fantasma)"
-      }
+      "sessao": null
     },
     {
       "id": "ork-rm079retiaut",
