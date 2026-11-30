@@ -149,8 +149,18 @@ export function executarReaper(registro: string): void {
     catch { return; }
     if (estado.schema !== 'ork.temporario-supervisionado/v1') return;
     if (estadoProcesso(estado.proprietario) === 'ausente' &&
-        estado.consumidores.every((item) => estadoProcesso(item) === 'ausente') &&
-        estado.identidade && removerSeProprio(registro, estado)) return;
+        estado.consumidores.every((item) => estadoProcesso(item) === 'ausente')) {
+      const atual = fs.lstatSync(estado.caminho, { throwIfNoEntry: false });
+      if (!atual) {
+        fs.rmSync(registro, { force: true });
+        return;
+      }
+      if (!estado.identidade || !atual.isDirectory() || atual.isSymbolicLink() ||
+          atual.dev !== estado.identidade.dev || atual.ino !== estado.identidade.ino ||
+          atual.uid !== estado.identidade.uid) return;
+      removerSeProprio(registro, estado);
+      return;
+    }
     Atomics.wait(pausa, 0, 0, 25);
   }
 }

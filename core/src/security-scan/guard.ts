@@ -21,7 +21,14 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { abrirTemporarioSupervisionado, executarReaper, TemporarioSupervisionado } from '../temporarios';
 
-interface GuardState { mainRoot: string; worktrees: string[]; outDirs: string[]; containers: string[] }
+interface GuardState {
+  mainRoot: string;
+  worktrees: string[];
+  outDirs: string[];
+  containers: string[];
+  registros: Record<string, string>;
+}
+type GuardCollection = 'worktrees' | 'outDirs' | 'containers';
 
 const STATE = 'state.json';
 const POLL_MS = 200;
@@ -43,7 +50,7 @@ export class RoundGuard {
       iniciarReaper: registro => { registroDoGuard = registro; },
     });
     this.dir = fs.realpathSync(this.temporarioDoGuard.caminho);
-    this.state = { mainRoot, worktrees: [], outDirs: [], containers: [] };
+    this.state = { mainRoot, worktrees: [], outDirs: [], containers: [], registros: {} };
     this.save();
     const reaper = spawn(process.execPath, [__filename, 'reap', this.dir, String(process.pid), registroDoGuard],
       { detached: true, stdio: 'ignore', env: process.env });
@@ -56,24 +63,33 @@ export class RoundGuard {
     fs.renameSync(tmp, path.join(this.dir, STATE));
   }
 
-  add(kind: keyof Omit<GuardState, 'mainRoot'>, value: string): void { this.state[kind].push(value); this.save(); }
-  remove(kind: keyof Omit<GuardState, 'mainRoot'>, value: string): void {
+  add(kind: GuardCollection, value: string): void { this.state[kind].push(value); this.save(); }
+  remove(kind: GuardCollection, value: string): void {
     const temporario = this.temporarios.get(value);
     if (temporario) { temporario.fechar(); this.temporarios.delete(value); }
+    delete this.state.registros[value];
     this.state[kind] = this.state[kind].filter(v => v !== value); this.save();
   }
   /** Aquisição registrada antes de a saída bruta existir. */
   criarSaida(prefixo = 'ork-security-scan-out-'): string {
-    const temporario = abrirTemporarioSupervisionado({ prefixo, raiz: os.tmpdir() });
+    let registro = '';
+    const temporario = abrirTemporarioSupervisionado({
+      prefixo, raiz: os.tmpdir(), iniciarReaper: valor => { registro = valor; },
+    });
     this.temporarios.set(temporario.caminho, temporario);
+    this.state.registros[temporario.caminho] = registro;
     this.add('outDirs', temporario.caminho);
     return temporario.caminho;
   }
   /** Aquisição registrada antes de o Git materializar a árvore destacada. */
   criarCaminhoDeWorktree(prefixo = 'ork-security-scan-tree-'): string {
-    const temporario = abrirTemporarioSupervisionado({ prefixo, raiz: os.tmpdir() });
+    let registro = '';
+    const temporario = abrirTemporarioSupervisionado({
+      prefixo, raiz: os.tmpdir(), iniciarReaper: valor => { registro = valor; },
+    });
     const tree = path.join(temporario.caminho, 'tree');
     this.temporarios.set(tree, temporario);
+    this.state.registros[tree] = registro;
     this.add('worktrees', tree);
     return tree;
   }
@@ -91,13 +107,13 @@ export class RoundGuard {
     for (const wt of this.state.worktrees) {
       if (!git(this.state.mainRoot, ['worktree', 'remove', '--force', wt])) removeFailed = true;
       const temporario = this.temporarios.get(wt);
-      if (temporario) { temporario.fechar(); this.temporarios.delete(wt); }
+      if (temporario) { temporario.fechar(); this.temporarios.delete(wt); delete this.state.registros[wt]; }
       else fs.rmSync(path.dirname(wt), { recursive: true, force: true });
     }
     if (removeFailed) git(this.state.mainRoot, ['worktree', 'prune']);
     for (const out of this.state.outDirs) {
       const temporario = this.temporarios.get(out);
-      if (temporario) { temporario.fechar(); this.temporarios.delete(out); }
+      if (temporario) { temporario.fechar(); this.temporarios.delete(out); delete this.state.registros[out]; }
       else fs.rmSync(out, { recursive: true, force: true });
     }
     this.temporarioDoGuard.fechar();
@@ -118,11 +134,17 @@ function cleanup(dir: string, state: GuardState, registroDoGuard: string): void 
   let removeFailed = false;
   for (const wt of state.worktrees) {
     if (!git(state.mainRoot, ['worktree', 'remove', '--force', wt])) removeFailed = true;
-    fs.rmSync(path.dirname(wt), { recursive: true, force: true });
+    const registro = state.registros?.[wt];
+    if (registro) executarReaper(registro);
+    else fs.rmSync(path.dirname(wt), { recursive: true, force: true });
   }
   // Prune only what a failed remove left registered: a blanket prune would also drop other sessions' stale entries.
   if (removeFailed) git(state.mainRoot, ['worktree', 'prune']);
-  for (const out of state.outDirs) fs.rmSync(out, { recursive: true, force: true });
+  for (const out of state.outDirs) {
+    const registro = state.registros?.[out];
+    if (registro) executarReaper(registro);
+    else fs.rmSync(out, { recursive: true, force: true });
+  }
   executarReaper(registroDoGuard);
 }
 

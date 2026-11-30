@@ -577,7 +577,8 @@ test('a round killed by SIGTERM leaves no worktree, no raw output dir and no con
   const iniciou = await wait(sleeping, 120_000, saida.terminou);
   const encerramentoInicial = !iniciou && saida.terminou() ? await saida.promise : null;
   assert.ok(iniciou, `the round reached the hanging tool; early exit ${JSON.stringify(encerramentoInicial)}`);
-  const leftovers = () => fs.readdirSync(scratch).filter(n => n.startsWith('ork-security-scan-'));
+  const leftovers = () => fs.readdirSync(scratch).filter(n =>
+    n.startsWith('ork-security-scan-') || /^\.ork-temporario-.+\.json$/.test(n));
   assert.ok(leftovers().some(n => n.includes('-tree-')) && leftovers().some(n => n.includes('-out-')), 'mid-round state exists');
   process.kill(-child.pid!, 'SIGTERM');
   const encerramento = await aguardarComPrazo(saida.promise, 20_000, 'the runner did not exit after SIGTERM');

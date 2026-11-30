@@ -43,7 +43,7 @@
       "descricao": "a árvore do scan volta a ser criada antes de entrar no guard",
       "modulo": "security-scan/run",
       "de": "const tree = guard.criarCaminhoDeWorktree();",
-      "para": "const tree = path.join(mainRoot, 'residual'); fs.mkdirSync(tree);",
+      "para": "const tree = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-security-scan-tree-'));",
       "teste": "rm105-temporarios",
       "nome": "^RM-105 security scan com falha remove temporarios$"
     },

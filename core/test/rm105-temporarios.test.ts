@@ -4,7 +4,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { abrirTemporarioSupervisionado } from '../src/temporarios';
 import { dirTemporario } from './apoio';
-import { identidadeProcesso } from '../src/adapters/codex-runner';
+import { estadoProcesso, IdentidadeProcesso, identidadeProcesso } from '../src/adapters/codex-runner';
 import { spawn } from 'node:child_process';
 import { esperarEventoAssincrono } from './espera-evento';
 import { RoundGuard } from '../src/security-scan/guard';
@@ -13,6 +13,44 @@ import { checkout } from '../src/security-scan/run';
 function fixture(nome: string) {
   const raiz = dirTemporario(`rm105-${nome}`);
   return { raiz, limpar: () => fs.rmSync(raiz, { recursive: true, force: true }) };
+}
+
+function comTmpdir<T>(raiz: string, executar: () => T): T {
+  const anterior = process.env.TMPDIR;
+  process.env.TMPDIR = raiz;
+  try { return executar(); }
+  finally { if (anterior === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = anterior; }
+}
+
+function abrirComReaperObservavel(raiz: string, proprietario: IdentidadeProcesso,
+  prefixo = 'ork-rm105-reaper-') {
+  const modulo = path.resolve(__dirname, '../src/temporarios.js');
+  let registro = '', terminou = false, codigo: number | null = null, erro = '';
+  const temporario = abrirTemporarioSupervisionado({
+    prefixo, raiz, proprietario,
+    iniciarReaper: arquivo => {
+      registro = arquivo;
+      const reaper = spawn(process.execPath,
+        ['-e', 'require(process.argv[1]).executarReaper(process.argv[2])', modulo, arquivo], { stdio: 'ignore' });
+      reaper.once('error', falha => { erro = falha.message; terminou = true; });
+      reaper.once('close', valor => { codigo = valor; terminou = true; });
+    },
+  });
+  return { temporario, registro, terminou: () => terminou, codigo: () => codigo, erro: () => erro };
+}
+
+async function proprietarioObservavel() {
+  const filho = spawn(process.execPath, ['-e', 'require("node:fs").writeSync(1,"pronto\\n");setInterval(()=>{},1000)'],
+    { stdio: ['ignore', 'pipe', 'pipe'] });
+  let pronto = false, terminou = false, erro = '';
+  filho.stdout.setEncoding('utf8'); filho.stdout.on('data', (parte: string) => { pronto ||= parte.includes('\n'); });
+  filho.stderr.setEncoding('utf8'); filho.stderr.on('data', (parte: string) => { erro += parte; });
+  filho.once('close', () => { terminou = true; });
+  await esperarEventoAssincrono(() => pronto || null, 'início do proprietário',
+    { falhaTerminal: () => terminou ? erro || 'proprietário terminou antes da aquisição' : null });
+  const identidade = filho.pid ? identidadeProcesso(filho.pid) : null;
+  assert.ok(identidade);
+  return { filho, identidade, terminou: () => terminou, erro: () => erro };
 }
 
 test('RM-105 proprietario persiste diagnostico antes de remover', () => {
@@ -55,6 +93,51 @@ test('RM-105 proprietario nao segue link', () => {
     fs.unlinkSync(temporario.caminho);
     fs.rmSync(original, { recursive: true, force: true });
   } finally { f.limpar(); }
+});
+
+test('RM-105 reaper encerra e retira somente o registro quando o caminho sumiu', async () => {
+  const f = fixture('reaper-ausente');
+  const dono = await proprietarioObservavel();
+  try {
+    const observado = abrirComReaperObservavel(f.raiz, dono.identidade);
+    fs.rmSync(observado.temporario.caminho, { recursive: true, force: false });
+    dono.filho.kill('SIGTERM');
+    await esperarEventoAssincrono(() => dono.terminou() || null, 'término do proprietário');
+    await esperarEventoAssincrono(() => observado.terminou() || null, 'término do reaper sem caminho',
+      { falhaTerminal: () => observado.erro() || null });
+    assert.equal(observado.codigo(), 0);
+    assert.equal(fs.existsSync(observado.registro), false);
+  } finally {
+    if (!dono.terminou()) dono.filho.kill('SIGKILL');
+    f.limpar();
+  }
+});
+
+test('RM-105 reaper encerra com diagnostico quando o caminho mudou de identidade', async () => {
+  const f = fixture('reaper-trocado');
+  const dono = await proprietarioObservavel();
+  try {
+    const fora = path.join(f.raiz, 'fora');
+    fs.mkdirSync(fora);
+    fs.writeFileSync(path.join(fora, 'sentinela'), 'preservar');
+    const observado = abrirComReaperObservavel(f.raiz, dono.identidade);
+    const original = `${observado.temporario.caminho}-original`;
+    fs.renameSync(observado.temporario.caminho, original);
+    fs.symlinkSync(fora, observado.temporario.caminho);
+    dono.filho.kill('SIGTERM');
+    await esperarEventoAssincrono(() => dono.terminou() || null, 'término do proprietário');
+    await esperarEventoAssincrono(() => observado.terminou() || null, 'término do reaper com caminho trocado',
+      { falhaTerminal: () => observado.erro() || null });
+    assert.equal(observado.codigo(), 0);
+    assert.equal(fs.existsSync(observado.registro), true);
+    assert.equal(fs.readFileSync(path.join(fora, 'sentinela'), 'utf8'), 'preservar');
+    fs.unlinkSync(observado.temporario.caminho);
+    fs.rmSync(original, { recursive: true, force: false });
+    fs.rmSync(observado.registro, { force: true });
+  } finally {
+    if (!dono.terminou()) dono.filho.kill('SIGKILL');
+    f.limpar();
+  }
 });
 
 test('RM-105 verify concluido remove temporarios', () => {
@@ -119,15 +202,14 @@ async function provarInterrupcao(prefixo: string, nome: string): Promise<void> {
       'aquisição do temporário', { falhaTerminal: () => terminal ? erro || 'processo terminou sem publicar aquisição' : null });
     const proprietario = filho.pid ? identidadeProcesso(filho.pid) : null;
     assert.ok(proprietario);
-    const temporario = abrirTemporarioSupervisionado({ prefixo, raiz: f.raiz, proprietario });
-    const caminho = temporario.caminho;
-    const nomeDoRegistro = fs.readdirSync(f.raiz).find((item) => /^\.ork-temporario-.+\.json$/.test(item));
-    assert.ok(nomeDoRegistro);
-    const registro = path.join(f.raiz, nomeDoRegistro);
+    const observado = abrirComReaperObservavel(f.raiz, proprietario, prefixo);
+    const caminho = observado.temporario.caminho;
+    const registro = observado.registro;
     assert.equal(fs.existsSync(caminho), true);
     filho.kill('SIGTERM');
     await esperarEventoAssincrono(() => terminal || null, 'término do produtor');
-    await esperarEventoAssincrono(() => !fs.existsSync(registro) || null, 'fechamento do registro pelo reaper');
+    await esperarEventoAssincrono(() => !fs.existsSync(registro) || null, 'fechamento do registro pelo reaper',
+      { falhaTerminal: () => observado.terminou() ? observado.erro() || 'reaper encerrou sem fechar o registro' : null });
     assert.equal(fs.existsSync(caminho), false);
   } finally { f.limpar(); }
 }
@@ -143,25 +225,29 @@ test('RM-105 baseline interrompida remove temporarios', async () => {
 test('RM-105 security scan concluido remove temporarios', () => {
   const f = fixture('scan-concluido');
   try {
-    const guard = new RoundGuard(f.raiz);
-    const saida = guard.criarSaida();
-    fs.writeFileSync(path.join(saida, 'resultado'), 'normalizado');
-    guard.close();
-    assert.equal(fs.existsSync(saida), false);
-    assert.equal(fs.readdirSync(f.raiz).length, 0);
+    comTmpdir(f.raiz, () => {
+      const guard = new RoundGuard(f.raiz);
+      const saida = guard.criarSaida();
+      fs.writeFileSync(path.join(saida, 'resultado'), 'normalizado');
+      guard.close();
+      assert.equal(fs.existsSync(saida), false);
+      assert.equal(fs.readdirSync(f.raiz).length, 0);
+    });
   } finally { f.limpar(); }
 });
 
 test('RM-105 security scan com falha remove temporarios', () => {
   const f = fixture('scan-falha');
   try {
-    const guard = new RoundGuard(f.raiz);
-    let arvore = '';
-    try {
-      assert.throws(() => { arvore = checkout(f.raiz, 'referencia-ausente', guard); }, /worktree-failed/);
-    } finally { guard.close(); }
-    assert.equal(arvore, '');
-    assert.deepEqual(fs.readdirSync(f.raiz), []);
+    comTmpdir(f.raiz, () => {
+      const guard = new RoundGuard(f.raiz);
+      let arvore = '';
+      try {
+        assert.throws(() => { arvore = checkout(f.raiz, 'referencia-ausente', guard); }, /worktree-failed/);
+      } finally { guard.close(); }
+      assert.equal(arvore, '');
+      assert.deepEqual(fs.readdirSync(f.raiz), []);
+    });
   } finally { f.limpar(); }
 });
 
@@ -170,20 +256,39 @@ test('RM-105 security scan interrompido remove temporarios', async () => {
   let terminal = false;
   try {
     const modulo = path.resolve(__dirname, '../src/security-scan/guard.js');
-    const programa = `const fs=require("node:fs"),path=require("node:path"),{RoundGuard}=require(${JSON.stringify(modulo)});` +
-      `const g=new RoundGuard(${JSON.stringify(f.raiz)}),s=fs.mkdtempSync(path.join(${JSON.stringify(f.raiz)},"ork-security-scan-out-"));` +
-      `g.add("outDirs",s);` +
+    const ferramenta = path.join(f.raiz, 'ferramenta.cjs');
+    const pronto = path.join(f.raiz, 'ferramenta-pronta');
+    const violacao = path.join(f.raiz, 'pasta-sumiu-com-consumidor-vivo');
+    fs.writeFileSync(ferramenta, `const fs=require('node:fs');const [saida,pronto,violacao]=process.argv.slice(2);` +
+      `fs.writeFileSync(pronto,String(process.pid));setInterval(()=>{if(!fs.existsSync(saida))fs.writeFileSync(violacao,'falha');},1);`);
+    const programa = `const fs=require("node:fs"),{spawn}=require("node:child_process"),` +
+      `{RoundGuard,launcherArgs}=require(${JSON.stringify(modulo)});` +
+      `const g=new RoundGuard(${JSON.stringify(f.raiz)}),s=g.criarSaida(),p=g.pgidFile();` +
+      `spawn(process.execPath,launcherArgs(p,600000,process.execPath,[${JSON.stringify(ferramenta)},s,${JSON.stringify(pronto)},${JSON.stringify(violacao)}]),{stdio:"ignore"});` +
       `fs.writeSync(1,JSON.stringify({guard:g.dir,saida:s})+"\\n");setInterval(()=>{},1000);`;
-    const filho = spawn(process.execPath, ['-e', programa], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const filho = spawn(process.execPath, ['-e', programa],
+      { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, TMPDIR: f.raiz } });
     let saida = '', erro = '';
     filho.stdout.setEncoding('utf8'); filho.stdout.on('data', (parte: string) => { saida += parte; });
     filho.stderr.setEncoding('utf8'); filho.stderr.on('data', (parte: string) => { erro += parte; });
     filho.once('close', () => { terminal = true; });
     const evento = await esperarEventoAssincrono(() => saida.includes('\n') ? JSON.parse(saida.trim()) as { guard: string; saida: string } : null,
       'aquisição do scan', { falhaTerminal: () => terminal ? erro || 'scan terminou sem publicar aquisição' : null });
+    await esperarEventoAssincrono(() => fs.existsSync(pronto) || null, 'início da ferramenta',
+      { falhaTerminal: () => terminal ? erro || 'scan terminou antes da ferramenta' : null });
+    const consumidor = identidadeProcesso(Number(fs.readFileSync(pronto, 'utf8')));
+    assert.ok(consumidor);
     filho.kill('SIGTERM');
     await esperarEventoAssincrono(() => terminal || null, 'término do scan');
-    await esperarEventoAssincrono(() => !fs.existsSync(evento.guard) || null, 'fechamento do guard pelo reaper');
+    await esperarEventoAssincrono(() => {
+      if (estadoProcesso(consumidor) === 'ausente') return true;
+      if (!fs.existsSync(evento.saida)) throw new Error('saída removida com a ferramenta viva');
+      return null;
+    }, 'término da ferramenta antes da saída');
+    await esperarEventoAssincrono(() => !fs.existsSync(evento.guard) || null, 'fechamento do guard pelo reaper',
+      { falhaTerminal: () => fs.existsSync(violacao) ? 'saída removida com a ferramenta viva' : null });
     assert.equal(fs.existsSync(evento.saida), false);
+    assert.equal(fs.existsSync(violacao), false);
+    assert.deepEqual(fs.readdirSync(f.raiz).filter(nome => /^\.ork-temporario-.+\.json$/.test(nome)), []);
   } finally { f.limpar(); }
 });
