@@ -6,7 +6,7 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
-- Corrige o ciclo de vida dos diretórios temporários do verify, do security scan e dos testes, com diagnóstico antes da limpeza e avisos do doctor sem remoção.
+- Corrige o ciclo de vida dos diretórios temporários do verify, do security scan e dos testes, com proprietário supervisionado, diagnóstico antes da limpeza e avisos separados de inodes e espaço no doctor, sem remoção automática.
 
 ## [0.6.16] - 2026-11-30
 

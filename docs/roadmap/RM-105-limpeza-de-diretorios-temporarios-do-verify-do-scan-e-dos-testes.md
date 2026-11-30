@@ -1,0 +1,112 @@
+---
+id: RM-105
+tipo: roadmap
+titulo: Limpeza de diretórios temporários do verify, do scan e dos testes
+categoria: iniciativa
+pai: null
+features: []
+owner: Condução do roadmap
+atualizado_em: 2026-11-30T15:30:44+00:00
+estado:
+  ciclo: Em desenvolvimento
+  documentacao: Em revisão
+  codigo: Mesclado
+  testes: Em execução
+  deploy: Não implantado
+  exposicao: Flag desligada
+  habilitacao: Pendente
+evidencias:
+  codigo:
+    commit: ee16cdb
+    pr: null
+sdlc:
+  thread: ork-rm105tempora
+  modo: "#Auto"
+  fase: SHIP
+  status: aberta
+---
+
+# RM-105: Limpeza de diretórios temporários do verify, do scan e dos testes
+
+> **Em uma frase:** cada diretório temporário da rodada tem proprietário, diagnóstico persistido e fechamento verificável antes de o verify declarar sucesso.
+
+<!-- ork-docs:relance:inicio -->
+
+| Ciclo do item | Código | Testes | Deploy | Exposição |
+| --- | --- | --- | --- | --- |
+| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+
+<!-- ork-docs:relance:fim -->
+
+## Problema e resultado
+
+- **Público e problema/oportunidade:** verify, security scan e testes criavam diretórios temporários por caminhos diferentes. Falha durante a aquisição, exceção e interrupção podiam deixar recursos sem proprietário ou sem fechamento verificável.
+- **Evidências e fonte:** inspeção somente leitura encontrou sobras com prefixos do verify, do relatório do CHECK, da suíte e da forja. A leitura do código identificou janelas entre criação e registro no verify sandbox, no guard do security scan e nos apoios da suíte.
+- **Objetivo/OKR:** todo recurso temporário da fatia atual é registrado antes da criação, persiste o diagnóstico necessário antes da remoção e só é removido depois do término dos consumidores e da conferência de identidade.
+- **Hipótese:** se aquisição, consumidores e fechamento usam um proprietário comum, então conclusão, falha e interrupção convergem para a mesma regra verificável.
+- **Métrica principal / linha de base / meta / janela / fonte:** a linha de base são as sobras reproduzidas antes da implementação. A meta é o verify oficial verde com os testes nomeados e os mutantes de C1 a C13 mortos. A fonte é o recibo do verify da thread.
+- **Métricas de proteção:** nenhum caminho ligado por símbolo é seguido; nenhum consumidor vivo perde seu diretório; diagnóstico necessário sai do temporário antes da limpeza; o doctor somente observa e avisa.
+
+## Escopo e validação
+
+- **Incluído:** proprietário supervisionado; temporários do verify, do sandbox, do relatório Agile e do security scan; fixtures e roteiros da suíte; prova isolada por prefixos; medição de inodes e espaço no doctor; documentação e changelog.
+- **Fora de escopo:** apagar sobras antigas; criar área temporária gerenciada para sessões de revisão; mudar retenção da RM-080; corrigir os defeitos futuros registrados na RM-037 e na RM-092.
+- **Entregáveis e critérios de aceite:** conclusão, falha e interrupção removem os recursos próprios depois do uso; aquisição parcial é compensada; diagnóstico persiste antes da remoção; o doctor avisa no limite configurado ou abaixo dele; os testes focados, a documentação e o verify oficial passam.
+- **Piloto, medição e critérios de expansão/interrupção:** a fatia atual cobre somente recursos adquiridos pelo núcleo e pela suíte. Qualquer remoção histórica ou acesso de sessão exige nova fatia com seleção e permissões próprias.
+
+### Doctor e configuração privada
+
+O doctor mede o sistema de arquivos do diretório temporário efetivo. Espaço usa blocos disponíveis ao processo. Inodes usam a quantidade livre informada pelo sistema. As métricas são independentes.
+
+Os limites privados ficam em `maquina.json`, no objeto opcional `temporarios`:
+
+- `inodesLivresMinimoPct`: padrão de 20% quando ausente;
+- `espacoLivreMinimoPct`: padrão de 20% quando ausente.
+
+Valor inválido avisa com `temporario.configuracao-invalida` e usa o padrão. Inodes ou espaço no limite ou abaixo dele avisam com `temporario.inodes-baixos` e `temporario.espaco-baixo`. Métrica indisponível tem causa própria. O texto fica em `Check.detalhe`; nenhum campo novo entra em `Check` ou em `ork.doctor/v1`.
+
+Esta fatia não cria comando de configuração. `ork setup temporarios` permanece proposta futura. O doctor não chama limpeza e não altera entradas existentes.
+
+### Fatias futuras
+
+F2 tratará a limpeza segura de sobras antigas. A inspeção será o padrão. Uma remoção exigirá confirmação explícita, filho direto da raiz temporária, diretório comum sem link simbólico, proprietário igual ao usuário efetivo, prefixo permitido, idade mínima, identidade reconferida e ausência de processo vivo usando o caminho.
+
+F3 tratará a área temporária gerenciada das sessões de revisão. O núcleo criará a área vinculada ao despacho, concederá acesso exato ao runtime, moverá o diagnóstico persistente e fechará a área somente depois de provar que nenhum processo a usa.
+
+## Plano e decisões
+
+- **Prioridade / método / pontuação / justificativa / data:** correção priorizada após a reprodução de sobras e a leitura dos pontos de aquisição. Não há pontuação declarada.
+- **Horizonte / alvo / previsão / confiança / marcos:** fatia atual em implementação. Marcos: proprietário comum, integração no verify e no scan, suíte, doctor, mutantes, documentação e verify oficial.
+- **Dependências e bloqueios (ID, owner, próxima revisão):** [RM-037](RM-037-verify-rapido-e-confiavel.md) recebe os defeitos do observador e do fechamento administrativo; [RM-080](RM-080-saida-completa-e-causa-tipada-no-verify.md) continua dona de saída integral, diagnóstico e retenção; [RM-092](RM-092-ratificacao-autenticada-de-contrato-publico-no-auto.md) recebe o defeito de autoria na retirada de claim. Owner: condução dos itens relacionados; revisão nas futuras fatias.
+- **Premissas / riscos / mitigação:** o sistema pode não informar uma métrica; o doctor declara indisponibilidade. Um caminho pode ser substituído; o fechamento reconfere sua identidade. Um consumidor pode continuar vivo; o recurso permanece e o sucesso é recusado.
+- **Decisões, alternativas e ADRs (ID, decisor, data, link):** D1 mantém limpeza histórica fora da fatia; D2 mantém a área de revisão como futura; D3 faz o doctor somente avisar; D4 separa claims por propriedade e transição; D5 lê limites de `maquina.json` sem comando novo; D6 compartilha o proprietário entre verify e security scan. D1 a D4 estão no GOAL; D5 e D6 estão no ledger da thread.
+
+## Estado com evidências
+
+O código está na branch da thread. Verify oficial, CHECK e entrega ainda não foram concluídos.
+
+O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
+
+<!-- ork-docs:estado:inicio -->
+
+| Dimensão | Estado | Evidência | Data | Responsável |
+| --- | --- | --- | --- | --- |
+| Ciclo do item | Em desenvolvimento | — | 2026-11-30 | Condução do roadmap |
+| Documentação | Em revisão | — | 2026-11-30 | Condução do roadmap |
+| Código | Mesclado | commit `ee16cdb` | 2026-11-30 | Condução do roadmap |
+| Testes | Em execução | — | 2026-11-30 | Condução do roadmap |
+| Deploy | Não implantado | — | 2026-11-30 | Condução do roadmap |
+| Exposição | Flag desligada | — | 2026-11-30 | Condução do roadmap |
+| Habilitação | Pendente | — | 2026-11-30 | Condução do roadmap |
+
+<!-- ork-docs:estado:fim -->
+
+## Responsabilidades e histórico
+
+- **RACI (R / A / C / I):** R: sessão da thread; A: condução do roadmap; C: CHECK independente e manutenção do núcleo; I: builders que executam verify e security scan.
+- **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa dentro do PLAN e registra decisões autônomas no ledger. CHECK e gates do núcleo mantêm revisão e entrega separadas.
+- **Próxima ação, responsável e prazo:** concluir o verify oficial e seguir os gates do ciclo; responsável: condução da thread; sem prazo declarado.
+
+| Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
+| --- | --- | --- | --- |
+| 2026-11-30 | Fatia atual implementa propriedade, fechamento, doctor e provas | GOAL, PLAN, claims e commits da thread | sessão GO da thread |
