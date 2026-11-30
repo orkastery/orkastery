@@ -79,6 +79,8 @@ F3 tratará a área temporária gerenciada das sessões de revisão. O núcleo c
 - O reaper ainda pode ser encerrado pelo namespace de PID do sandbox do Codex.
 - Verify e SHIP ainda mantêm um processo por temporário para observar o ciclo de vida.
 - `security-scan-agil.test.js` ainda pode deixar sobras de `ork-test-fake-docker-*` e `ork-test-scan-agil-cache-*`.
+- A espera por membro vivo ainda não tem prova determinística que preserve a saída até o término observado do membro.
+- Um membro em estado D mantém o fechamento e o reaper em espera até o prazo externo.
 
 ## Plano e decisões
 
@@ -90,11 +92,13 @@ F3 tratará a área temporária gerenciada das sessões de revisão. O núcleo c
 
 ## Estado com evidências
 
-O código está na branch da thread. O verify oficial do GO-FIX 3 ficou verde no commit `016489ce`, com o `verify_run` `c4ef9863`: build, testes, security scan, changelog e claims ativas passaram. O bundle derivado está no commit `614b95af`.
+O código está na branch da thread. O verify oficial do GO-FIX 4 reprovou no commit `2db3d53c`, com o `verify_run` `05f48ec7`, pela integração real do security scan. O GO-FIX 5 corrigiu o fechamento do grupo no commit `d1fada4b`; o verify `2adcd02a` ficou verde nesse commit e o verify `6b01940a` ficou verde no bundle `925efb3d`.
 
-O CHECK independente da rodada 2 aprovou o GO no commit `614b95af`, sem bloqueador, em modo Agile Check. O parecer tem SHA-256 `3a37ceb7`.
+O CHECK independente da rodada 3 aprovou o GO no commit `925efb3d`, sem bloqueador, em modo Agile Check. O parecer tem SHA-256 `d98015a4`. Ele mediu que a claim C67 executava o KB3 no `/tmp` real e deixava temporários supervisionados com dono encerrado.
 
 O SHIP MCP abre um TMPDIR supervisionado `ork-mcp-ship-worker-*` para cada worker, entrega essa raiz ao supervisor e ao worker e só a fecha depois da confirmação de limpeza. A prova do SHIP cancelado observa o TMPDIR recebido dentro da mesma raiz que compara por sobras.
+
+O GO-FIX 6 isola o TMPDIR fixo somente na cópia mutada do KB3, mantém a morte do mutante pela prova de `mcp-ship.test.js` e exige que a contagem por prefixo do `/tmp` real permaneça igual. A claim substituta e o novo bundle ainda dependem do verify oficial desta correção.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -116,7 +120,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão da thread; A: condução do roadmap; C: CHECK independente e manutenção do núcleo; I: builders que executam verify e security scan.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa dentro do PLAN e registra decisões autônomas no ledger. CHECK e gates do núcleo mantêm revisão e entrega separadas.
-- **Próxima ação, responsável e prazo:** executar o verify oficial do GO-FIX 4, preparar o bundle derivado e devolver o GO à condução; responsável: sessão GO da thread; sem prazo declarado.
+- **Próxima ação, responsável e prazo:** concluir o GO-FIX 6, executar o verify oficial, preparar o bundle derivado e devolver o GO à condução para novo CHECK; responsável: sessão GO da thread; sem prazo declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
