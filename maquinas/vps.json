@@ -4,29 +4,25 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.15",
-  "publicadoEm": "2026-11-30T05:45:02.770Z",
+  "publicadoEm": "2026-11-30T06:03:27.345Z",
   "threads": [
     {
       "id": "ork-rm101pendaut",
       "nome": "rm101pendaut",
       "modo": "#Auto",
-      "fase": "CHECK",
+      "fase": "SHIP",
       "status": "aberta",
       "roadmap": "RM-101",
       "branch": "ork/ork-rm101pendaut-full",
-      "atualizadaEm": "2026-11-30T05:41:41.609Z",
-      "entregue": null,
+      "atualizadaEm": "2026-11-30T06:03:26.782Z",
+      "entregue": "9f6560d",
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
       "runtime": "claude-bg",
       "modelo": "opus",
       "esforco": "max",
-      "sessao": {
-        "viva": false,
-        "desdeEm": "2026-11-30T04:41:31.793Z",
-        "motivo": "sessão f6350f40 encerrada (done)"
-      }
+      "sessao": null
     },
     {
       "id": "ork-versao0616",
