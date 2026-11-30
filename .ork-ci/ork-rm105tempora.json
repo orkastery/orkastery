@@ -1565,6 +1565,162 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C67",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm105-temporarios.json",
+      "alegacao": "O contra-mutante KB3 devolve o worker ao TMPDIR fixo do transporte e morre pela prova que observa a raiz recebida.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json KB3"
+      ],
+      "criadoEm": "2026-11-30T20:34:31.070Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C68",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/rm105-temporarios.test.ts",
+      "alegacao": "A prova do scan interrompido encerra no finally o grupo conhecido da ferramenta antes de apagar sua raiz.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node --test --test-name-pattern 'RM-105 security scan interrompido remove temporarios' core/dist-test/test/rm105-temporarios.test.js"
+      ],
+      "criadoEm": "2026-11-30T20:34:31.207Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C69",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/src/security-scan/guard.ts",
+      "alegacao": "O guard só conclui os registros temporários depois que o grupo sinalizado responde ESRCH ao sinal zero.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC node --test --test-name-pattern 'RM-105 security scan interrompido remove temporarios' core/dist-test/test/rm105-temporarios.test.js"
+      ],
+      "criadoEm": "2026-11-30T20:34:31.330Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C70",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-105-limpeza-de-diretorios-temporarios-do-verify-do-scan-e-dos-testes.md",
+      "alegacao": "A página RM-105 registra o verify oficial verde, o CHECK aprovado, o TMPDIR supervisionado do worker do SHIP, a próxima ação e os itens futuros preservados.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/dist/index.js docs verificar --pr"
+      ],
+      "criadoEm": "2026-11-30T20:35:40.808Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C71",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/rm105-temporarios.test.ts",
+      "alegacao": "A prova por evento mostra que close com ferramenta viva e líder filho direto termina e conclui saída, guard e registros.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node --test --test-name-pattern 'RM-105 close com ferramenta viva e lider filho direto conclui registros por evento' core/dist-test/test/rm105-temporarios.test.js"
+      ],
+      "criadoEm": "2026-11-30T21:05:28.219Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C72",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/src/security-scan/guard.ts",
+      "alegacao": "O guard considera encerrado o grupo cujos membros restantes estão em estado terminal e trata EPERM da sonda sem lançar na limpeza.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node --test --test-name-pattern 'RM-105 close com ferramenta viva e lider filho direto conclui registros por evento' core/dist-test/test/rm105-temporarios.test.js"
+      ],
+      "criadoEm": "2026-11-30T21:05:28.319Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [
@@ -1574,6 +1730,14 @@
     },
     {
       "id": "C62",
+      "reason": "local-integration-required"
+    },
+    {
+      "id": "C65",
+      "reason": "local-integration-required"
+    },
+    {
+      "id": "C66",
       "reason": "local-integration-required"
     }
   ],
@@ -1590,13 +1754,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm105tempora",
-    "head": "016489ce0f4400271ee965e7eb33b6e378e901f8",
-    "verifyRun": "c4ef9863-f429-4cd2-8ab5-522743956838",
-    "claimsSha256": "dfc7317d1e9660a59dc97d5b78e3c500247672e560eda6387ecac5c9fd15896c"
+    "head": "d1fada4b17b3c13c1ae8745dd0dc85a955626e4b",
+    "verifyRun": "2adcd02a-b0f3-4cff-a523-ab84b584957f",
+    "claimsSha256": "7411360306ed8b0c08b279a13d5618e4fdcab0dad9b4c2d9cde702bb5d4dc200"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "016489ce0f4400271ee965e7eb33b6e378e901f8",
-    "sha256": "4ca7d8ab423b85a3b386fe708c935f42fb6e8ad4088f37ae5943286158571b51"
+    "head": "d1fada4b17b3c13c1ae8745dd0dc85a955626e4b",
+    "sha256": "b00cb8bf64df0c068fdc4be9c6d64e9b6898142ca5d4af5cee8d0bc3d446be01"
   }
 }
