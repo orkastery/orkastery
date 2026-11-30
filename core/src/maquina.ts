@@ -22,10 +22,17 @@ import { msg } from './locale';
 export const CONTRATO_CONFIG_DA_MAQUINA = 'ork.maquina/v1' as const;
 const ARQUIVO = 'maquina.json';
 
+/** Valores editáveis do usuário. O doctor valida cada um antes de usar. */
+export interface TemporariosDaMaquina {
+  inodesLivresMinimoPct?: unknown;
+  espacoLivreMinimoPct?: unknown;
+}
+
 export interface ConfigDaMaquina {
   contrato: typeof CONTRATO_CONFIG_DA_MAQUINA;
   nome: string | null;
   fabricaCompartilhada: boolean;
+  temporarios?: TemporariosDaMaquina;
   atualizadoEm: string;
 }
 
@@ -55,7 +62,9 @@ export function gravarConfigDaMaquina(mudanca: { nome?: string | null; fabricaCo
     throw new Error(`fabrica.maquina: nome de maquina invalido ("${nome}"); use letras, numeros, ponto, _ ou -`);
   }
   const config: ConfigDaMaquina = { contrato: CONTRATO_CONFIG_DA_MAQUINA, nome,
-    fabricaCompartilhada: mudanca.fabricaCompartilhada ?? atual?.fabricaCompartilhada ?? false, atualizadoEm: new Date().toISOString() };
+    fabricaCompartilhada: mudanca.fabricaCompartilhada ?? atual?.fabricaCompartilhada ?? false,
+    ...(atual?.temporarios !== undefined ? { temporarios: atual.temporarios } : {}),
+    atualizadoEm: new Date().toISOString() };
   const dir = pastaDoUsuario();
   fs.mkdirSync(dir, { recursive: true });
   const temp = path.join(dir, `.${ARQUIVO}.${process.pid}.tmp`);
