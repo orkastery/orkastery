@@ -254,6 +254,7 @@ test('RM-105 security scan com falha remove temporarios', () => {
 test('RM-105 security scan interrompido remove temporarios', async () => {
   const f = fixture('scan-interrompido');
   let terminal = false;
+  let consumidor: IdentidadeProcesso | null = null;
   try {
     const modulo = path.resolve(__dirname, '../src/security-scan/guard.js');
     const ferramenta = path.join(f.raiz, 'ferramenta.cjs');
@@ -276,7 +277,7 @@ test('RM-105 security scan interrompido remove temporarios', async () => {
       'aquisição do scan', { falhaTerminal: () => terminal ? erro || 'scan terminou sem publicar aquisição' : null });
     await esperarEventoAssincrono(() => fs.existsSync(pronto) || null, 'início da ferramenta',
       { falhaTerminal: () => terminal ? erro || 'scan terminou antes da ferramenta' : null });
-    const consumidor = identidadeProcesso(Number(fs.readFileSync(pronto, 'utf8')));
+    consumidor = identidadeProcesso(Number(fs.readFileSync(pronto, 'utf8')));
     assert.ok(consumidor);
     filho.kill('SIGTERM');
     await esperarEventoAssincrono(() => terminal || null, 'término do scan');
@@ -290,5 +291,18 @@ test('RM-105 security scan interrompido remove temporarios', async () => {
     assert.equal(fs.existsSync(evento.saida), false);
     assert.equal(fs.existsSync(violacao), false);
     assert.deepEqual(fs.readdirSync(f.raiz).filter(nome => /^\.ork-temporario-.+\.json$/.test(nome)), []);
-  } finally { f.limpar(); }
+  } finally {
+    if (consumidor) {
+      try { process.kill(-consumidor.pid, 'SIGKILL'); }
+      catch (erro) { if ((erro as NodeJS.ErrnoException).code !== 'ESRCH') throw erro; }
+      await esperarEventoAssincrono(() => {
+        try { process.kill(-consumidor!.pid, 0); return null; }
+        catch (erro) {
+          if ((erro as NodeJS.ErrnoException).code === 'ESRCH') return true;
+          throw erro;
+        }
+      }, 'término do grupo da ferramenta no finally');
+    }
+    f.limpar();
+  }
 });

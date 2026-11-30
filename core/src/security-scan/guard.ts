@@ -32,6 +32,25 @@ type GuardCollection = 'worktrees' | 'outDirs' | 'containers';
 
 const STATE = 'state.json';
 const POLL_MS = 200;
+const PAUSA_DE_GRUPO = new Int32Array(new SharedArrayBuffer(4));
+
+function grupoExiste(pgid: number): boolean {
+  try { process.kill(-pgid, 0); return true; }
+  catch (erro) {
+    if ((erro as NodeJS.ErrnoException).code === 'ESRCH') return false;
+    throw erro;
+  }
+}
+
+/** SIGKILL inicia o encerramento; ESRCH, e não um prazo, confirma que o grupo terminou. */
+function encerrarGrupo(pgid: number): void {
+  try { process.kill(-pgid, 'SIGKILL'); }
+  catch (erro) {
+    if ((erro as NodeJS.ErrnoException).code === 'ESRCH') return;
+    throw erro;
+  }
+  while (grupoExiste(pgid)) Atomics.wait(PAUSA_DE_GRUPO, 0, 0, POLL_MS);
+}
 
 /** Parent side: the state file the reaper reads, kept current by the round. */
 export class RoundGuard {
@@ -101,7 +120,7 @@ export class RoundGuard {
     for (const name of this.state.containers) spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore', timeout: 30000 });
     for (const f of fs.existsSync(this.dir) ? fs.readdirSync(this.dir).filter(n => n.endsWith('.pgid')) : []) {
       const pgid = Number(fs.readFileSync(path.join(this.dir, f), 'utf8'));
-      if (pgid > 1) try { process.kill(-pgid, 'SIGKILL'); } catch { /* já encerrou */ }
+      if (pgid > 1) encerrarGrupo(pgid);
     }
     let removeFailed = false;
     for (const wt of this.state.worktrees) {
@@ -129,7 +148,7 @@ function cleanup(dir: string, state: GuardState, registroDoGuard: string): void 
   for (const name of state.containers) spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore', timeout: 30000 });
   for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter(n => n.endsWith('.pgid')) : []) {
     const pgid = Number(fs.readFileSync(path.join(dir, f), 'utf8'));
-    if (pgid > 1) try { process.kill(-pgid, 'SIGKILL'); } catch { /* already gone */ }
+    if (pgid > 1) encerrarGrupo(pgid);
   }
   let removeFailed = false;
   for (const wt of state.worktrees) {
