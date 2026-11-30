@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Condução do roadmap
-atualizado_em: 2026-11-29T20:44:16-03:00
+atualizado_em: 2026-11-30T01:52:44-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -17,12 +17,12 @@ estado:
   habilitacao: Pendente
 evidencias:
   codigo:
-    commit: 59bab85
+    commit: "3735905"
     pr: 312
 sdlc:
   thread: ork-rm101pendaut
   modo: "#Auto"
-  fase: GO
+  fase: SHIP
   status: aberta
 ---
 
@@ -94,13 +94,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-11-29 | Condução do roadmap |
-| Documentação | Em revisão | — | 2026-11-29 | Condução do roadmap |
-| Código | Mesclado | commit `59bab85` · PR #312 | 2026-11-29 | Condução do roadmap |
-| Testes | Em execução | — | 2026-11-29 | Condução do roadmap |
-| Deploy | Produção | — | 2026-11-29 | Condução do roadmap |
-| Exposição | Flag desligada | — | 2026-11-29 | Condução do roadmap |
-| Habilitação | Pendente | — | 2026-11-29 | Condução do roadmap |
+| Ciclo do item | Em desenvolvimento | — | 2026-11-30 | Condução do roadmap |
+| Documentação | Em revisão | — | 2026-11-30 | Condução do roadmap |
+| Código | Mesclado | commit `3735905` · PR #312 | 2026-11-30 | Condução do roadmap |
+| Testes | Em execução | — | 2026-11-30 | Condução do roadmap |
+| Deploy | Produção | — | 2026-11-30 | Condução do roadmap |
+| Exposição | Flag desligada | — | 2026-11-30 | Condução do roadmap |
+| Habilitação | Pendente | — | 2026-11-30 | Condução do roadmap |
 
 <!-- ork-docs:estado:fim -->
 
