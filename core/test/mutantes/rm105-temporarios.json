@@ -51,8 +51,8 @@
       "id": "C6",
       "descricao": "o reaper do scan deixa a saída temporária registrada para trás",
       "modulo": "security-scan/guard",
-      "de": "for (const out of state.outDirs)\n        fs.rmSync(out, { recursive: true, force: true });",
-      "para": "for (const out of [])\n        fs.rmSync(out, { recursive: true, force: true });",
+      "de": "for (const out of state.outDirs) {",
+      "para": "for (const out of []) {",
       "teste": "rm105-temporarios",
       "nome": "^RM-105 security scan interrompido remove temporarios$"
     },
