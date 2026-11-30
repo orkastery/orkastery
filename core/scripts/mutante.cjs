@@ -43,6 +43,10 @@ const TESTE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const ARQUIVO = /^core\/(?:scripts\/[a-z0-9][a-z0-9.-]{0,63}\.c?js|dist-test\/test\/[a-z0-9][a-z0-9.-]{0,63}\.js)$/;
 /** As pastas onde um alvo pode morar: as duas do `arquivo` e as duas do `modulo` compilado. */
 const PASTAS_DO_ALVO = ['core/scripts/', 'core/dist-test/test/', 'core/dist/', 'core/dist-test/src/'];
+const PREFIXOS_TEMPORARIOS_REAIS = [
+  '.ork-temporario-', 'ork-check-relatorio-', 'ork-verify-casa-', 'ork-verify-config-', 'ork-verify-tmp-',
+];
+const MODULOS_DO_TMPDIR_FIXO = ['core/dist/mcp-ship-transporte.js', 'core/dist-test/src/mcp-ship-transporte.js'];
 
 function estaDentro(raiz, alvo) {
   const relativo = path.relative(raiz, alvo);
@@ -90,6 +94,37 @@ function recusaDosAlvos(raiz, alvos) {
 function falha(texto) {
   console.error(`mutante: ${texto}`);
   return 2;
+}
+
+function inventarioTemporariosReais() {
+  const nomes = fs.readdirSync('/tmp').filter((nome) => PREFIXOS_TEMPORARIOS_REAIS.some((prefixo) => nome.startsWith(prefixo))).sort();
+  const contagem = Object.fromEntries(PREFIXOS_TEMPORARIOS_REAIS.map((prefixo) =>
+    [prefixo, nomes.filter((nome) => nome.startsWith(prefixo)).length]));
+  return { nomes, contagem };
+}
+
+/**
+ * O KB3 precisa observar o fallback fixo do transporte, mas esse fallback não pode ser o `/tmp` real da máquina.
+ * A troca acontece só nos módulos copiados: o produto continua com `/tmp`, e o mutante continua tirando do worker
+ * o TMPDIR supervisionado. A raiz alternativa pertence à cópia e sai com ela.
+ */
+function isolarTmpdirFixoNaCopia(copia, mutante, env) {
+  if (mutante.isolarTmpdirDoTransporte === undefined) return env;
+  if (mutante.isolarTmpdirDoTransporte !== true || mutante.teste !== 'mcp-ship') {
+    throw new Error('isolarTmpdirDoTransporte só aceita true no teste mcp-ship');
+  }
+  const de = "TMPDIR: '/tmp'", para = 'TMPDIR: process.env.ORK_MUTANTE_TMPDIR';
+  for (const relativo of MODULOS_DO_TMPDIR_FIXO) {
+    const recusa = recusaDoAlvoArquivo(copia, relativo);
+    if (recusa) throw new Error(recusa);
+    const arquivo = path.join(copia, relativo), texto = fs.readFileSync(arquivo, 'utf8');
+    const vezes = texto.split(de).length - 1;
+    if (vezes !== 1) throw new Error(`o TMPDIR fixo aparece ${vezes} vez(es) em ${relativo}: precisa ser exatamente uma`);
+    fs.writeFileSync(arquivo, texto.replace(de, para));
+  }
+  const raiz = path.join(copia, '.ork-mutante-tmpdir');
+  fs.mkdirSync(raiz, { mode: 0o700 });
+  return { ...env, ORK_MUTANTE_TMPDIR: raiz };
 }
 
 /** A cópia com a forma do repositório: as `pastas` de `core` copiadas (`dist`, `dist-test` e a do `arquivo`), o resto ligado. */
@@ -140,6 +175,7 @@ function main(argv) {
   // nenhum teste apareceria, e o mutante não teria veredito.
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
+  const temporariosAntes = m.isolarTmpdirDoTransporte === true ? inventarioTemporariosReais() : null;
   // S4 da rodada 1: o controle, sem a troca, no próprio checkout. O teste que já cai sem o mutante não prova nada sobre ele.
   const controle = rodarTeste(RAIZ, path.join(RAIZ, teste), m.nome, env);
   if (!controle.rodaram.length) return falha(`nenhum teste de ${teste} casou com ${m.nome} (${controle.erro})`);
@@ -147,25 +183,44 @@ function main(argv) {
     return falha(`o controle sem a troca já cai (${controle.caidos.length} de ${controle.rodaram.length} teste(s)): o mutante ${id} ficaria sem prova`);
   }
   const copia = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-mutante-'));
+  let resultado;
   try {
     copiar(copia, new Set(['dist', 'dist-test', ...presentes.map((a) => a.split(/[\\/]/)[1])]));
     const recusaNaCopia = recusaDosAlvos(copia, presentes);
-    if (recusaNaCopia) return falha(recusaNaCopia);
-    for (const alvo of presentes) {
-      const arquivo = path.join(copia, alvo);
-      fs.writeFileSync(arquivo, fs.readFileSync(arquivo, 'utf8').replace(m.de, () => m.para));
+    if (resultado === undefined) {
+      if (recusaNaCopia) resultado = falha(recusaNaCopia);
     }
-    const r = rodarTeste(copia, path.join(copia, teste), m.nome, env);
-    if (!r.rodaram.length) return falha(`nenhum teste de ${teste} casou com ${m.nome} na cópia (${r.erro})`);
-    if (r.caidos.length) {
-      console.log(`mutante ${id}: morto (${r.caidos.length} de ${r.rodaram.length} teste(s) caíram; o controle passou) - ${m.descricao || m.modulo}`);
-      return 0;
+    if (resultado === undefined) {
+      for (const alvo of presentes) {
+        const arquivo = path.join(copia, alvo);
+        fs.writeFileSync(arquivo, fs.readFileSync(arquivo, 'utf8').replace(m.de, () => m.para));
+      }
+      let envDaCopia;
+      try { envDaCopia = isolarTmpdirFixoNaCopia(copia, m, env); }
+      catch (e) { resultado = falha(e.message); }
+      if (resultado === undefined) {
+        const r = rodarTeste(copia, path.join(copia, teste), m.nome, envDaCopia);
+        if (!r.rodaram.length) resultado = falha(`nenhum teste de ${teste} casou com ${m.nome} na cópia (${r.erro})`);
+        else if (r.caidos.length) {
+          console.log(`mutante ${id}: morto (${r.caidos.length} de ${r.rodaram.length} teste(s) caíram; o controle passou) - ${m.descricao || m.modulo}`);
+          resultado = 0;
+        } else {
+          console.log(`mutante ${id}: SOBREVIVEU (${r.rodaram.length} teste(s) passaram com a troca) - ${m.descricao || m.modulo}`);
+          resultado = 1;
+        }
+      }
     }
-    console.log(`mutante ${id}: SOBREVIVEU (${r.rodaram.length} teste(s) passaram com a troca) - ${m.descricao || m.modulo}`);
-    return 1;
   } finally {
     fs.rmSync(copia, { recursive: true, force: true });
   }
+  if (temporariosAntes) {
+    const temporariosDepois = inventarioTemporariosReais();
+    console.log(`mutante ${id}: /tmp antes ${JSON.stringify(temporariosAntes.contagem)}; depois ${JSON.stringify(temporariosDepois.contagem)}`);
+    if (JSON.stringify(temporariosAntes.nomes) !== JSON.stringify(temporariosDepois.nomes)) {
+      return falha('a prova alterou entradas temporárias supervisionadas no /tmp real');
+    }
+  }
+  return resultado;
 }
 
 /** Roda o arquivo de teste pelo nome e devolve os testes de primeiro nível que rodaram de fato (o pulado não conta). */
@@ -176,6 +231,6 @@ function rodarTeste(cwd, arquivo, nome, env) {
   return { rodaram, caidos: rodaram.filter((l) => l.startsWith('not ok')), erro: r.error ? r.error.message : `saída ${r.status}` };
 }
 
-module.exports = { main, recusaDoAlvoArquivo };
+module.exports = { main, recusaDoAlvoArquivo, isolarTmpdirFixoNaCopia };
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));

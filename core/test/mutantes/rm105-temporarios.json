@@ -126,7 +126,8 @@
       "de": "const env = { ...f.env, TMPDIR: temporario.caminho };",
       "para": "const env = { ...f.env };",
       "teste": "mcp-ship",
-      "nome": "^SHIP MCP: cancelar VERIFY encerra descendentes e não deixa temporários$"
+      "nome": "^SHIP MCP: cancelar VERIFY encerra descendentes e não deixa temporários$",
+      "isolarTmpdirDoTransporte": true
     }
   ]
 }
