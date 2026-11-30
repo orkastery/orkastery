@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: [FEAT-004, FEAT-014, FEAT-020]
 owner: Julio
-atualizado_em: 2026-11-29T04:07:28-03:00
+atualizado_em: 2026-11-29T20:29:38-03:00
 estado:
   ciclo: Piloto
   documentacao: Em revisão
@@ -17,9 +17,9 @@ estado:
   habilitacao: Em andamento
 evidencias:
   codigo:
-    commit: aa3681f
-    pr: 34
-    anteriores: "baf065e (PR #28), a61e1e4 (PR #18), 10ca416 (Orkastery 0.3.0)"
+    commit: 7548c25
+    pr: 315
+    anteriores: "aa3681f (PR #185), baf065e (PR #28), a61e1e4 (PR #18), 10ca416 (Orkastery 0.3.0)"
   testes:
     ci: verde no push dos merges (runs 36560460823, 36663174203 e 36725816649) e no da v0.5.0 (run 36815186450)
   deploy:
@@ -28,7 +28,7 @@ sdlc:
   thread: ork-rm037fusoaut
   modo: "#Auto"
   fase: GO
-  status: aberta
+  status: fechada
 ---
 
 # RM-037 — Verify rápido e confiável
@@ -103,9 +103,9 @@ As fatias publicadas continuam registradas nesta página. Em 23/11/2026, as pend
 - **Entram (24/09/2026):** verify ciente do steal, nome do teste que reprovou no ledger, tempo de boot do CLI, asserções de relógio na suíte paralela, fixtures independentes de umask e a causa real em `registrarObservacao`.
 - **Defeitos da noite de 29/09/2026 (thread `ork-rm037noite`, PR #34, merge `36def09`, na versão 0.5.0):** seis defeitos de condução, cada um com teste que reprova o código anterior: bundle de CI por thread, achado pelo nome da branch; fila e leases de thread fechada soltos no fechamento e podados quando outra thread pede a região; reserva do roadmap solta ou passada adiante no fechamento, com a órfã marcada e solta por `--soltar-orfas`; runtime e modelo de cada thread no retrato da fábrica; `docs sincronizar` só no item da thread; número de FEAT reservado entre máquinas.
 
-### Acréscimo de 27/11/2026, em verificação
+### Acréscimo de 27/11/2026, mesclado
 
-- **Evidências e fonte:** na F7 da RM-089, em 26/11/2026, um erro MD022 só apareceu no CI de documentação porque os comandos do manifesto não executavam o markdownlint. Em 27/11/2026, `checar-changelog --base main` e `docs verificar --pr` leram uma `main` local atrasada e reprovaram uma candidata que estava em dia com `origin/main`. A execução 46068219624, tentativa 1, job `ork-verify`, expôs a ordem instável da troca concorrente do bundle. A execução 46072924476, tentativa 1, job `nucleo ork (20)`, expôs o `ENOENT` em `ledger.jsonl.hitl-lock/pid`, a trava de diretório do estado HITL. A paridade do markdownlint no verify passa a valer depois do merge e da atualização do manifesto na raiz; nesta branch, a prova combina o mutante focado com a execução local do mesmo comando do CI.
+- **Evidências e fonte:** na F7 da RM-089, em 26/11/2026, um erro MD022 só apareceu no CI de documentação porque os comandos do manifesto não executavam o markdownlint. Em 27/11/2026, `checar-changelog --base main` e `docs verificar --pr` leram uma `main` local atrasada e reprovaram uma candidata que estava em dia com `origin/main`. A execução 46068219624, tentativa 1, job `ork-verify`, expôs a ordem instável da troca concorrente do bundle. A execução 46072924476, tentativa 1, job `nucleo ork (20)`, expôs o `ENOENT` em `ledger.jsonl.hitl-lock/pid`, a trava de diretório do estado HITL. A paridade do markdownlint no verify vale desde o merge, com o manifesto da raiz atualizado; na branch da thread, a prova combinou o mutante focado com a execução local do mesmo comando do CI.
 - **Incluído:** executar no verify local o mesmo markdownlint do CI de documentação; resolver a ponta atual da base para `checar-changelog` e `docs verificar --pr`; recusar com causa tipada quando a base local estiver atrás e a ponta remota não puder ser conferida; fazer o worker da RM-101 esperar, depois do `add`, o sinal que confirma a troca concluída; tratar como ausente o diretório `ledger.jsonl.hitl-lock` que some durante a listagem e o arquivo `pid` que some antes da leitura do GP2. Este acréscimo trata paridade de execução e de base e corrige as duas provas instáveis, sem entrar no diagnóstico já domiciliado na [RM-080](RM-080-saida-completa-e-causa-tipada-no-verify.md).
 - **Critérios de aceite:** o mesmo erro MD022 reprova o verify local e o CI de documentação; uma `main` local atrasada não produz falso negativo nem falso positivo, porque a checagem usa a ponta remota conferida ou recusa com causa tipada antes de comparar; a troca concorrente tem ordem explícita e reprova o mutante sem a conferência posterior ao `add`; a remoção da trava durante a listagem e antes da leitura é reproduzida sem relógio e reprova os mutantes que não tratam `ENOENT`.
 
@@ -187,6 +187,7 @@ worker e igualdade do resultado canônico no mesmo HEAD. A página pública est�
 - Lote de 19 e 20/10/2026 (thread `ork-rm037defeit2`): os quatro defeitos de condução com testes `rm037-defeitos2010-*` e os mutantes M1 a M17, com os achados de três CHECKs independentes, decisões no ledger; PR a abrir pela condutora.
 - Em produção na versão 0.6.0 (tag `v0.6.0` e `@orkastery/cli` 0.6.0 no npm, publicado em 27/10/2026): a fatia das esperas (PR #158), a saída completa no `ork verify` (PR #170), os testes instáveis de 13/10, o snapshot pt-BR com sha só de letras (PRs #179 e #182), os defeitos de condução de 19 e 20/10 (PR #185) e os tipos que o Claude Code grava nos mods (PR #195).
 - Classificação por teste de 29/10/2026: implementada localmente na thread `ork-overifycompa`, com teste focado verde; ainda não mesclada, publicada ou lançada.
+- Acréscimo de 27/11/2026 (thread `ork-rm037verifyc`): mesclado na `main` pelo PR #315 (merge `7548c251`) e sai na 0.6.15. O verify local executa o mesmo markdownlint do CI, confere a ponta remota da base no CHANGELOG e no `docs verificar --pr`, e as provas de corrida do bundle e da trava HITL ficam determinísticas.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -196,7 +197,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Piloto | — | 2026-11-29 | Julio |
 | Documentação | Em revisão | — | 2026-11-29 | Julio |
-| Código | Mesclado | commit `aa3681f` · PR #34 · anteriores: baf065e (PR #28), a61e1e4 (PR #18), 10ca416 (Orkastery 0.3.0) | 2026-11-29 | Julio |
+| Código | Mesclado | commit `7548c25` · PR #315 · anteriores: aa3681f (PR #185), baf065e (PR #28), a61e1e4 (PR #18), 10ca416 (Orkastery 0.3.0) | 2026-11-29 | Julio |
 | Testes | Aprovados | ci: verde no push dos merges (runs 36560460823, 36663174203 e 36725816649) e no da v0.5.0 (run 36815186450) | 2026-11-29 | Julio |
 | Deploy | Produção | release: v0.6.0 (as esperas, a saída completa, os defeitos de 19 e 20/10 e os tipos do motor), v0.5.0 (PR | 2026-11-29 | Julio |
 | Exposição | Parcial | — | 2026-11-29 | Julio |
@@ -237,4 +238,5 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-11-27 | Escopo ampliado para paridade do markdownlint e comparação contra a ponta atual da base | Achados da condução de 26 e 27/11/2026: MD022 só no CI e checagens contra `main` local atrasada | sessão GO `ork-achadosdacon` (#Fast) |
 | 2026-11-27 | Dois testes instáveis entram no acréscimo: troca concorrente do bundle e trava HITL removida antes da leitura | Quedas observadas no CI hospedado em `rm101-bundle-mcp.test.ts` e no GP2 de `rm067-grok-perfis.test.ts` | thread `ork-rm037verifyc` (#Fast) |
 | 2026-11-29 | Correções pedidas pelo CHECK independente entram no GO | Ordem por sinal no worker, dois sentidos da base remota e ausência da trava durante listagem e leitura | sessão GO `ork-rm037verifyc` (#Fast) |
+| 2026-11-29 | Acréscimo de 27/11/2026 mesclado na `main` e incluído na 0.6.15 | PR #315, merge `7548c251`; seção 0.6.15 do CHANGELOG | thread `ork-rm037verifyc` na entrega; thread `ork-versao06152` na versão |
 | 2026-11-29 | Acréscimo: o verify local roda os comandos de verificação no fuso do CI, também no executor confinado | Teste dos dois envios verde no verify local e vermelho no CI (execução 46250488322); decisões no ledger da thread | thread `ork-rm037fusoaut` (#Auto) |
