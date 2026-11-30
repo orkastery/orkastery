@@ -22,10 +22,10 @@
     },
     {
       "id": "C3",
-      "descricao": "o reaper deixa de fechar a rodada interrompida depois do término do proprietário",
+      "descricao": "o reaper encerra o registro sem fechar o diretório da rodada interrompida",
       "modulo": "temporarios",
-      "de": "if ((0, codex_runner_1.estadoProcesso)(estado.proprietario) === 'ausente' &&",
-      "para": "if (false && (0, codex_runner_1.estadoProcesso)(estado.proprietario) === 'ausente' &&",
+      "de": "estado.identidade && removerSeProprio(registro, estado))",
+      "para": "estado.identidade && (fs.rmSync(registro, { force: true }), true))",
       "teste": "rm105-temporarios",
       "nome": "^RM-105 verify interrompido remove temporarios$"
     },
@@ -49,10 +49,10 @@
     },
     {
       "id": "C6",
-      "descricao": "o reaper deixa de fechar o scan interrompido",
-      "modulo": "temporarios",
-      "de": "if ((0, codex_runner_1.estadoProcesso)(estado.proprietario) === 'ausente' &&",
-      "para": "if (false && (0, codex_runner_1.estadoProcesso)(estado.proprietario) === 'ausente' &&",
+      "descricao": "o reaper do scan deixa a saída temporária registrada para trás",
+      "modulo": "security-scan/guard",
+      "de": "for (const out of state.outDirs)\n        fs.rmSync(out, { recursive: true, force: true });",
+      "para": "for (const out of [])\n        fs.rmSync(out, { recursive: true, force: true });",
       "teste": "rm105-temporarios",
       "nome": "^RM-105 security scan interrompido remove temporarios$"
     },

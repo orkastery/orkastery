@@ -121,10 +121,14 @@ async function provarInterrupcao(prefixo: string, nome: string): Promise<void> {
     assert.ok(proprietario);
     const temporario = abrirTemporarioSupervisionado({ prefixo, raiz: f.raiz, proprietario });
     const caminho = temporario.caminho;
+    const nomeDoRegistro = fs.readdirSync(f.raiz).find((item) => /^\.ork-temporario-.+\.json$/.test(item));
+    assert.ok(nomeDoRegistro);
+    const registro = path.join(f.raiz, nomeDoRegistro);
     assert.equal(fs.existsSync(caminho), true);
     filho.kill('SIGTERM');
     await esperarEventoAssincrono(() => terminal || null, 'término do produtor');
-    await esperarEventoAssincrono(() => !fs.existsSync(caminho) || null, 'limpeza pelo reaper');
+    await esperarEventoAssincrono(() => !fs.existsSync(registro) || null, 'fechamento do registro pelo reaper');
+    assert.equal(fs.existsSync(caminho), false);
   } finally { f.limpar(); }
 }
 
@@ -166,8 +170,9 @@ test('RM-105 security scan interrompido remove temporarios', async () => {
   let terminal = false;
   try {
     const modulo = path.resolve(__dirname, '../src/security-scan/guard.js');
-    const programa = `const fs=require("node:fs"),{RoundGuard}=require(${JSON.stringify(modulo)});` +
-      `const g=new RoundGuard(${JSON.stringify(f.raiz)}),s=g.criarSaida();` +
+    const programa = `const fs=require("node:fs"),path=require("node:path"),{RoundGuard}=require(${JSON.stringify(modulo)});` +
+      `const g=new RoundGuard(${JSON.stringify(f.raiz)}),s=fs.mkdtempSync(path.join(${JSON.stringify(f.raiz)},"ork-security-scan-out-"));` +
+      `g.add("outDirs",s);` +
       `fs.writeSync(1,JSON.stringify({guard:g.dir,saida:s})+"\\n");setInterval(()=>{},1000);`;
     const filho = spawn(process.execPath, ['-e', programa], { stdio: ['ignore', 'pipe', 'pipe'] });
     let saida = '', erro = '';
@@ -178,7 +183,7 @@ test('RM-105 security scan interrompido remove temporarios', async () => {
       'aquisição do scan', { falhaTerminal: () => terminal ? erro || 'scan terminou sem publicar aquisição' : null });
     filho.kill('SIGTERM');
     await esperarEventoAssincrono(() => terminal || null, 'término do scan');
-    await esperarEventoAssincrono(() => !fs.existsSync(evento.guard) && !fs.existsSync(evento.saida) || null,
-      'limpeza do scan pelo reaper');
+    await esperarEventoAssincrono(() => !fs.existsSync(evento.guard) || null, 'fechamento do guard pelo reaper');
+    assert.equal(fs.existsSync(evento.saida), false);
   } finally { f.limpar(); }
 });
