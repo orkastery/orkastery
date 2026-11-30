@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.15",
-  "publicadoEm": "2026-11-30T03:45:03.372Z",
+  "publicadoEm": "2026-11-30T04:00:03.563Z",
   "threads": [
     {
       "id": "ork-rm083estado",
@@ -36,7 +36,7 @@
       "status": "aberta",
       "roadmap": "RM-101",
       "branch": "ork/ork-rm101pendaut-full",
-      "atualizadaEm": "2026-11-30T03:30:12.495Z",
+      "atualizadaEm": "2026-11-30T03:45:51.554Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
