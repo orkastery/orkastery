@@ -6,6 +6,12 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+## [0.6.15] - 2026-11-29
+
+A 0.6.15 faz o commit pelo MCP ignorar lease de caminho vencido e aceitar a posse exata da própria thread quando ela cobre o prazo do lease temporário do commit; posse ativa de outra thread continua recusando (RM-103). O verify local executa o mesmo markdownlint do CI, confere a ponta remota da base no CHANGELOG e no docs verificar --pr e torna determinísticas as provas de corrida do bundle e da trava HITL (RM-037). O resumo ao dono oferece merge somente para PR apto e mantém rascunho, CI não verde e CHECK sem aprovação do HEAD atual como bloqueios do condutor (RM-063).
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
 ### Corrigido
 
 - **Oferta de merge no resumo (RM-063):** o resumo só oferece merge para PR apto e mantém rascunho, CI não verde e CHECK sem aprovação do HEAD atual como bloqueios do condutor, fora das decisões do dono.

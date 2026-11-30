@@ -12,7 +12,7 @@ estado:
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
@@ -34,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -94,14 +94,14 @@ F1 começa com uma lista fechada: `dono`, `cota`, `vaga pesada`, `CI` e `máquin
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** frente B do realinhamento. F1 e F2 avançam em paralelo com a frente A; F3 a F6 vêm em seguida; F7 e F8 fecham a frente D. Decisão do dono em 23/11/2026.
-- **Horizonte / alvo / previsão / confiança / marcos:** a F1 foi mesclada na `main` pelo PR #317 e sai na 0.6.14; F2 a F8 seguem na ordem de dependência acima. A própria F7 produzirá previsão quando houver amostra; esta página não antecipa data.
+- **Horizonte / alvo / previsão / confiança / marcos:** a F1 foi mesclada na `main` pelo PR #317 e publicada no npm na 0.6.14; F2 a F8 seguem na ordem de dependência acima. A própria F7 produzirá previsão quando houver amostra; esta página não antecipa data.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** [RM-076](RM-076-fila-pesada-com-prioridade.md) para vaga pesada; [RM-077](RM-077-revisao-independente-pelo-construtor-do-head.md) para revisão; [RM-089](RM-089-orkastery-network-coletiva-da-empresa.md) para soma coletiva; [RM-090](RM-090-telemetria-opentelemetry-para-sdlc-analytics.md) para exportação; [RM-095](RM-095-resultado-de-producao-vira-proposta.md) para deploy e incidente. Owner: Julio; revisão antes do PLAN.
 - **Premissas / riscos / mitigação:** merge pode ser revertido depois da janela; a série conserva o evento e reapresenta a entrega. Percentis com amostra pequena parecem precisos; o relatório mostra tamanho e cobertura da amostra. Gargalo pode mudar por item; F6 não generaliza sem janela e agrupamento. Identificador operacional pode expor dado privado; a superfície coletiva usa pseudônimo estável e mantém o mapa fora do relatório.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** o dono substituiu o relatório anterior pelo fluxo em oito fatias e determinou relatório semanal e RM-090 como canais, sem backend novo, em 23/11/2026. O nome público da F1, `ork roadmap fluxo <RM-NNN> [--json]`, foi ratificado pelo dono em 29/11/2026 (D4 do PLAN da F1), contra as alternativas `ork roadmap espera` e `ork fluxo`.
 
 ## Estado com evidências
 
-A F1 foi mesclada na `main` pelo PR #317 (merge `9e0b2cc5`) e sai na 0.6.14. O estado de código, testes e deploy fica na tabela abaixo, gerada pelo `ork docs sincronizar`. As fatias F2 a F8 não começaram.
+Mesclada na `main` pelo PR #317 (merge `9e0b2cc5`), a F1 saiu na 0.6.14, publicada no npm. O estado de código, testes e deploy fica na tabela abaixo, gerada pelo `ork docs sincronizar`. As fatias F2 a F8 não começaram.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -113,7 +113,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | Documentação | Em revisão | — | 2026-11-29 | Julio |
 | Código | Mesclado | commit `9e0b2cc` · PR #317 | 2026-11-29 | Julio |
 | Testes | Em execução | — | 2026-11-29 | Julio |
-| Deploy | Não implantado | — | 2026-11-29 | Julio |
+| Deploy | Produção | — | 2026-11-29 | Julio |
 | Exposição | Flag desligada | — | 2026-11-29 | Julio |
 | Habilitação | Pendente | — | 2026-11-29 | Julio |
 
@@ -134,10 +134,11 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: futuras threads das fatias; A: Julio; C: produto, telemetria, CI, forja e rede coletiva; I: builders e times da empresa.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO do realinhamento reformulou a documentação aprovada. A thread `ork-rm071f1esper` conduziu a F1 no #Auto, com GOAL, PLAN e decisões no ledger dela; o dono ratificou o nome público do comando (D4).
-- **Próxima ação, responsável e prazo:** publicar a 0.6.14 e planejar a F2; responsável: frente B; sem data declarada.
+- **Próxima ação, responsável e prazo:** planejar a F2; responsável: frente B; sem data declarada.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-10-21 | Item criado como relatório da esteira do SDLC | Pedido do dono por visibilidade do consumo e dos ciclos da fábrica | Julio |
 | 2026-11-23 | Item reformulado como fluxo da fábrica por item, em oito fatias | Requisitos 003 e 004 e realinhamento aprovado | Julio aprovou o resultado; sessão GO estruturou as fórmulas |
 | 2026-11-29 | F1 mesclada na `main` e incluída na 0.6.14 | PR #317, merge `9e0b2cc5`; seção 0.6.14 do CHANGELOG | thread `ork-rm071f1esper` na entrega; thread `ork-versao0614` na versão |
+| 2026-11-29 | F1 publicada no npm na 0.6.14; Deploy em Produção | tag `v0.6.14` e `@orkastery/cli` 0.6.14 no npm | thread `ork-versao06152` |
