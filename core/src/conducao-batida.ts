@@ -38,7 +38,6 @@ import { nomeDaMaquina } from './maquina';
 import { adquirirLockMonitor } from './monitor-lock';
 import { citarNoShell } from './doctor-pulse-cron';
 import { ExecutorDoGh, ghPadrao, githubDoRemoto, pendenciaDoDono } from './parado-no-condutor';
-import { conferirCheck } from './ship-publicar';
 import { rodarFase } from './phase';
 import { executarRetry, planejarRetry } from './retry';
 import { dirThread, lerThread, listarIds, pedidoDaThread } from './thread';
@@ -49,6 +48,10 @@ import { AcaoPendente, agirNaVarredura, buscarBase, lerSessoes, MOTIVOS_DO_BLOQU
 import { branchDaWorktree } from './worktree';
 import { reconciliarSessaoSemWatcher } from './session-watcher';
 import { arcoDoPasso, ArcosDaRaiz, lerArcosDaRaiz, MOTIVO_DA_GUARDA, MOTIVO_DO_ARCO_ILEGIVEL } from './noctum-guarda';
+import { ehMergeInapto } from './bloqueios-resumo-pr';
+import { avaliarOfertaDeMerge, CheckObrigatorioParaOferta } from './oferta-de-merge';
+
+export { avaliarOfertaDeMerge, avaliarPr } from './oferta-de-merge';
 
 export const CONTRATO_DA_BATIDA = 'ork.conducao-batida/v1' as const;
 export const ARQUIVO_DA_BATIDA = 'conducao-batida.json';
@@ -116,7 +119,7 @@ export interface PrAberto {
 }
 
 /** Um check obrigatorio do PR (`gh pr checks --required`): `bucket` e pass, fail, pending, skipping ou cancel. */
-export interface CheckObrigatorio { nome: string; bucket: string }
+export type CheckObrigatorio = CheckObrigatorioParaOferta;
 
 export interface OpcoesDaBatida extends OpcoesDaDeteccao {
   autorizacao?: LeituraDaAutorizacao;
@@ -196,33 +199,6 @@ export function comandoDoMerge(forja: { host: string; repositorio: string }, thr
   // O titulo do PR vem do agente que o abriu: entre aspas simples, `$(...)` e crase colados no terminal nao rodam.
   return `gh pr merge ${pr.numero} --repo ${forja.host}/${forja.repositorio} --merge --match-head-commit ${pr.head} ` +
     `--subject ${citarNoShell(assuntoDoMerge(thread, pr))}`;
-}
-
-/**
- * O estado do merge, puro: o que o PR precisa antes de entrar. `pronto` so com os checks obrigatorios todos verdes (ou
- * pulados) e o PR limpo; `atualizar` quando a branch ficou para tras ou conflita (o merge da base resolve, ou diz o
- * conflito em codigo); o resto e espera da batida ou bloqueio do dono.
- */
-export function avaliarPr(pr: PrAberto, checks: readonly CheckObrigatorio[]):
-  { estado: 'pronto' } | { estado: 'atualizar' } | { estado: 'espera'; motivo: MotivoDaEspera; detalhe: string } |
-  { estado: 'dono'; motivo: MotivoDoBloqueio; detalhe: string } {
-  if (pr.rascunho || pr.estado === 'DRAFT') return { estado: 'dono', motivo: 'pr-rascunho', detalhe: `o PR #${pr.numero} está em rascunho` };
-  if (pr.mergeable === 'CONFLICTING' || pr.estado === 'DIRTY' || pr.estado === 'BEHIND') return { estado: 'atualizar' };
-  const vermelhos = checks.filter((c) => c.bucket === 'fail' || c.bucket === 'cancel');
-  if (vermelhos.length) {
-    return { estado: 'dono', motivo: 'checks-vermelhos', detalhe: `check obrigatório vermelho: ${vermelhos.map((c) => c.nome).join(', ').slice(0, 200)}` };
-  }
-  const pendentes = checks.filter((c) => c.bucket === 'pending' || !['pass', 'skipping'].includes(c.bucket));
-  if (pendentes.length) {
-    return { estado: 'espera', motivo: 'checks-pendentes', detalhe: `${pendentes.length} de ${checks.length} check(s) obrigatório(s) pendente(s)` };
-  }
-  if (!checks.length) {
-    return { estado: 'dono', motivo: 'sem-checks-obrigatorios', detalhe: 'a base não exige check nenhum: o merge sem check obrigatório verde fica com o dono' };
-  }
-  if (pr.estado === 'CLEAN' || pr.estado === 'HAS_HOOKS') return { estado: 'pronto' };
-  if (pr.estado === 'BLOCKED') return { estado: 'dono', motivo: 'pr-bloqueado', detalhe: 'o GitHub bloqueia o merge com os checks obrigatórios verdes' };
-  if (pr.estado === 'UNSTABLE') return { estado: 'dono', motivo: 'pr-instavel', detalhe: 'há check não obrigatório vermelho' };
-  return { estado: 'espera', motivo: 'estado-desconhecido', detalhe: `o GitHub ainda não calculou o estado do merge (${pr.estado})` };
 }
 
 // ---------------------------------------------------------------------------
@@ -348,9 +324,12 @@ function mesclarProntos(ctx: ContextoDaBatida, threads: Thread[], opcoes: Opcoes
     if (arco) { anotar(ctx, item('espera', arco.motivo, arco.detalhe)); continue; }
     const checks = lerChecksObrigatorios(executor, forja, pr.numero);
     if (!checks.ok) { anotar(ctx, item('espera', 'estado-desconhecido', checks.erro)); continue; }
-    const avaliacao = avaliarPr(pr, checks.checks);
+    const avaliacao = avaliarOfertaDeMerge(pr, checks.checks, eventos, { raiz, thread: t.id, remoto });
     if (avaliacao.estado === 'espera') { anotar(ctx, item('espera', avaliacao.motivo, avaliacao.detalhe)); continue; }
-    if (avaliacao.estado === 'dono') { anotar(ctx, item('dono', avaliacao.motivo, avaliacao.detalhe)); continue; }
+    if (avaliacao.estado === 'dono') {
+      anotar(ctx, item(ehMergeInapto(avaliacao.motivo) ? 'espera' : 'dono', avaliacao.motivo, avaliacao.detalhe));
+      continue;
+    }
     // Pronto ou para atualizar: primeiro o estado (quem trabalha na thread, o que espera o dono, a branch local e o
     // CHECK), e so depois a autorizacao: o dono so recebe "pronto" do PR que esta pronto de verdade.
     const atualizar = avaliacao.estado === 'atualizar';
@@ -368,14 +347,6 @@ function mesclarProntos(ctx: ContextoDaBatida, threads: Thread[], opcoes: Opcoes
         ? 'o git não respondeu sobre a branch' : `a branch local tem ${alinhada.fora} commit(s) que o PR #${pr.numero} não tem`, oQue,
         `ork thread status ${t.id}`));
       continue;
-    }
-    // O merge so leva o que passou pelo CHECK: o veredito PASSOU gravado depois do ultimo commit de produto do PR.
-    if (!atualizar) {
-      const check = conferirCheck(raiz, t, `refs/remotes/${remoto}/${base}`, pr.head);
-      if (check.etapa.estado !== 'feita' && check.etapa.estado !== 'nao-se-aplica') {
-        anotar(ctx, item('dono', 'check-pendente', check.etapa.texto, undefined, `ork thread status ${t.id}`));
-        continue;
-      }
     }
     const fora = semAutorizacao(ctx.leitura, 'merge');
     if (fora) {
@@ -660,17 +631,20 @@ export function pendentesDaUltimaBatida(raiz: string, quando: string): AcaoPende
   const saida: AcaoPendente[] = [];
   for (const i of r.pendentes) {
     if (i.acao !== 'merge' && i.acao !== 'despachar') continue;
+    if (i.acao === 'merge' && ehMergeInapto(i.motivo)) continue;
     // RM-058, integracao (T1.2): o pulo da thread de um arco #Noctum fica no retrato; quem diz dela ao dono e o relatorio do
     // arco. O arco que nao se le nao tem relatorio (A6 do CHECK): o pulo dele vai a fila do dono, com o texto da guarda.
     if (i.motivo === MOTIVO_DA_GUARDA) continue;
     const ilegivel = i.motivo === MOTIVO_DO_ARCO_ILEGIVEL;
     try { if (lerThread(raizDoEstado(raiz), i.thread).status === 'fechada') continue; } catch { continue; }
-    // A espera que passa de 2 h (check obrigatorio parado, o GitHub sem o estado do merge) vira item do dono. O arco que nao
-    // se le fica com o texto da guarda mesmo depois de 2 h (N3 do CHECK 2): a espera longa diria outra causa.
+    // Uma espera genérica pode subir ao dono. Os estados do PR que impedem a oferta de merge continuam bloqueio do condutor,
+    // mesmo quando persistem; tempo não transforma PR inapto em decisão humana.
     const longa = i.resultado === 'espera' && !!i.desdeEm && Date.parse(quando) - Date.parse(i.desdeEm) > ESPERA_LONGA_MS;
-    const motivo = ilegivel ? 'thread-do-arco' : longa ? 'espera-longa' : i.motivo;
+    const motivoDoPr = i.acao === 'merge' && ehBloqueio(i.motivo) ? i.motivo : null;
+    const motivo = ilegivel ? 'thread-do-arco' : motivoDoPr ?? (longa ? 'espera-longa' : i.motivo);
     const bloqueio = ilegivel ? i.detalhe
-      : ehBloqueio(motivo) ? textoDoCatalogo((m) => m.pulse.varredura.bloqueios[motivo as MotivoDoBloqueio]) : null;
+      : ehBloqueio(motivo) ? (i.acao === 'merge' ? i.detalhe
+        : textoDoCatalogo((m) => m.pulse.varredura.bloqueios[motivo as MotivoDoBloqueio])) : null;
     const recusa = i.motivo && /-recusad[oa]$/.test(i.motivo) ? { em: r.consultadoEm, detalhe: i.detalhe } : null;
     saida.push({ acao: i.acao, thread: i.thread, fase: i.fase, sessionId: null, desdeEm: i.desdeEm, comando: i.comando, oQue: i.oQue,
       evidencia: i.evidencia, bloqueio, motivoDoBloqueio: bloqueio ? (motivo as MotivoDoBloqueio) : null, recusa });

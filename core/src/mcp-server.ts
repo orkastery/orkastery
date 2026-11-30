@@ -473,7 +473,9 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
     annotations:{readOnlyHint:false,destructiveHint:true}},async({threadId,...entrada})=>{
       thread(threadId);livre(threadId);
       const autor={tipo:'sessao' as const,id:opcoes.dispatchId??`mcp:${opcoes.host}`};
-      return resposta(retirarClaimMcp(raiz,threadId,{...entrada,autor}));
+      // RM-079 (acréscimo de 29/11/2026): a recusa tipada volta como erro, com o mesmo objeto do --json do CLI.
+      const retirada=retirarClaimMcp(raiz,threadId,{...entrada,autor});
+      return {...resposta(retirada),...('ok' in retirada?{isError:true}:{})};
     });
   registrarTool('ork_thread_status',{description:'Estado canonico de uma thread deste projeto; pausas previstas nao sao pedidos abertos.',
     inputSchema:daThread,annotations:{readOnlyHint:true}}, async ({threadId}) => {

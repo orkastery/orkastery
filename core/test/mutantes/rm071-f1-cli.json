@@ -1,0 +1,195 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "descricao": "RM-071 F1, comando ork roadmap fluxo (D4): ajuda nas duas línguas, fixture F2a, rota de locale, parser e referências.",
+  "mutantes": [
+    {
+      "id": "m-t3-ajuda-en-sem-fluxo",
+      "descricao": "tira da ajuda inglesa as duas linhas de roadmap fluxo",
+      "modulo": "locale-ajuda",
+      "de": "  roadmap fluxo <RM-NNN> [--json]           Item wait by reason in the current week, in the owner time zone, with coverage\n                                            and typed gaps; F2 to F8 come out as unavailable (RM-071)\n",
+      "para": "",
+      "teste": "locale-ajuda",
+      "nome": "^locale en F2a ajuda: a inglesa tem as mesmas linhas"
+    },
+    {
+      "id": "m-t3-ajuda-pt-alterada",
+      "descricao": "muda o texto pt-BR da linha de roadmap fluxo que a fixture congela",
+      "modulo": "locale-ajuda",
+      "de": "Espera do item por motivo na semana corrente",
+      "para": "Espera do item na semana corrente",
+      "teste": "locale-f2a-snapshot",
+      "nome": "^locale pt-BR F2a:"
+    },
+    {
+      "id": "m-t3-ajuda-pt-duplicada",
+      "descricao": "repete o bloco pt-BR de roadmap fluxo na ajuda",
+      "modulo": "locale-ajuda",
+      "de": "  roadmap fluxo <RM-NNN> [--json]           Espera do item por motivo na semana corrente, no fuso do dono, com cobertura\n                                            e lacunas tipadas; F2 a F8 saem como indisponíveis (RM-071)\n",
+      "para": "  roadmap fluxo <RM-NNN> [--json]           Espera do item por motivo na semana corrente, no fuso do dono, com cobertura\n                                            e lacunas tipadas; F2 a F8 saem como indisponíveis (RM-071)\n  roadmap fluxo <RM-NNN> [--json]           Espera do item por motivo na semana corrente, no fuso do dono, com cobertura\n                                            e lacunas tipadas; F2 a F8 saem como indisponíveis (RM-071)\n",
+      "teste": "locale-f2a-snapshot",
+      "nome": "^locale pt-BR F2a:"
+    },
+    {
+      "id": "m-t3-rota-sem-fluxo",
+      "descricao": "tira roadmap fluxo da lista de comandos que seguem o locale",
+      "modulo": "locale",
+      "de": "'roadmap feat', 'roadmap fluxo', 'roadmap ?',",
+      "para": "'roadmap feat', 'roadmap ?',",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: a rota roadmap fluxo"
+    },
+    {
+      "id": "m-t3-familia-sem-fluxo",
+      "descricao": "tira fluxo dos subcomandos conhecidos da família roadmap",
+      "modulo": "locale",
+      "de": "'pegar', 'soltar', 'fluxo'] }]",
+      "para": "'pegar', 'soltar'] }]",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: a rota roadmap fluxo"
+    },
+    {
+      "id": "m-t3-uso-en-em-pt",
+      "descricao": "deixa o uso inglês de roadmap fluxo em pt-BR",
+      "modulo": "locale",
+      "de": "roadmapFluxoUso: 'usage: ork roadmap fluxo <RM-NNN> [--json]'",
+      "para": "roadmapFluxoUso: 'uso: ork roadmap fluxo <RM-NNN> [--json]'",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo recusa"
+    },
+    {
+      "id": "m-t4-dois-itens",
+      "descricao": "aceita mais de um item no comando",
+      "modulo": "index",
+      "de": "bruto === undefined || args.posicionais.length !== 3",
+      "para": "bruto === undefined || args.posicionais.length < 3",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo recusa"
+    },
+    {
+      "id": "m-t4-opcao-desconhecida",
+      "descricao": "aceita opção que o comando não declara",
+      "modulo": "index",
+      "de": "Object.keys(args.opcoes).some((nome) => nome !== 'json')",
+      "para": "false",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo recusa"
+    },
+    {
+      "id": "m-t4-json-com-valor",
+      "descricao": "aceita --json com valor como texto",
+      "modulo": "index",
+      "de": "(args.opcoes.json !== undefined && !json)",
+      "para": "false",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo recusa"
+    },
+    {
+      "id": "m-t4-recusa-json-em-texto",
+      "descricao": "devolve a recusa do --json em texto, sem o código roadmap.fluxo.uso",
+      "modulo": "index",
+      "de": "console.error(recusaEmJson ? JSON.stringify({ error: 'roadmap.fluxo.uso', message: uso }) : uso);",
+      "para": "console.error(uso);",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo recusa"
+    },
+    {
+      "id": "m-t4-sem-conferir-item",
+      "descricao": "usa o argumento cru, sem a conferência do item da reserva",
+      "modulo": "index",
+      "de": "(0, roadmap_reservas_1.exigirItem)(raiz, bruto)",
+      "para": "bruto",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo (aceita|recusa)"
+    },
+    {
+      "id": "m-t4-sem-filtro-do-item",
+      "descricao": "devolve todos os itens da consulta em vez do item pedido",
+      "modulo": "index",
+      "de": "itens: consulta.itens.filter((resultado) => resultado.item === item)",
+      "para": "itens: consulta.itens",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo aceita"
+    },
+    {
+      "id": "m-t4-texto-sem-filtro",
+      "descricao": "monta o texto da consulta inteira e o JSON do item",
+      "modulo": "index",
+      "de": ": (0, fluxo_do_item_1.representarConsultaDoFluxoTexto)(doItem)",
+      "para": ": (0, fluxo_do_item_1.representarConsultaDoFluxoTexto)(consulta)",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo aceita"
+    },
+    {
+      "id": "m-t4-ajuda-pt-sem-json",
+      "descricao": "tira --json da sintaxe pt-BR de roadmap fluxo na ajuda",
+      "modulo": "locale-ajuda",
+      "de": "  roadmap fluxo <RM-NNN> [--json]           Espera",
+      "para": "  roadmap fluxo <RM-NNN>                  Espera",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: a sintaxe de roadmap fluxo"
+    },
+    {
+      "id": "m-t4-ajuda-en-sem-json",
+      "descricao": "tira --json da sintaxe inglesa de roadmap fluxo na ajuda",
+      "modulo": "locale-ajuda",
+      "de": "  roadmap fluxo <RM-NNN> [--json]           Item wait",
+      "para": "  roadmap fluxo <RM-NNN>                  Item wait",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: a sintaxe de roadmap fluxo"
+    },
+    {
+      "id": "m-b2-texto-sem-agora",
+      "descricao": "volta a omitir o ano das datas do texto pelo relógio de quem imprime, e não pelo instante da consulta",
+      "modulo": "fluxo-do-item",
+      "de": "{ fuso, agora: consulta.janela.fim }",
+      "para": "{ fuso }",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: o texto omite o ano pelo instante da consulta"
+    },
+    {
+      "id": "m-b1-comando-sem-relogio",
+      "descricao": "tira o relógio fixo dos testes do comando, que voltam a chamar o CLI com o relógio real",
+      "arquivo": "core/dist-test/test/rm071-f1-vinculo-superficie.test.js",
+      "de": "t.mock.timers.enable({ apis: ['Date'], now: Date.parse(QUARTA) });",
+      "para": "",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: (ork roadmap fluxo aceita|a rota roadmap fluxo)"
+    },
+    {
+      "id": "m-s1-uso-com-valor-em-texto",
+      "descricao": "devolve em texto a recusa de uso quando a opção json vem com valor",
+      "modulo": "index",
+      "de": "const recusaEmJson = args.opcoes.json !== undefined;",
+      "para": "const recusaEmJson = json;",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo recusa"
+    },
+    {
+      "id": "m-s1-item-em-texto",
+      "descricao": "devolve em texto a recusa roadmap.item mesmo com --json",
+      "modulo": "index",
+      "de": "if (!json || !mensagem.startsWith('roadmap.item: '))",
+      "para": "if (true)",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo recusa"
+    },
+    {
+      "id": "m-s3-lacuna-sem-motivo",
+      "descricao": "tira o motivo da linha de lacuna do texto pt-BR",
+      "modulo": "locale-roadmap",
+      "de": "${motivo ? `; motivo ${motivo}` : ''}; fonte ${fonte}",
+      "para": "; fonte ${fonte}",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: (o texto omite o ano|ork roadmap fluxo aceita)"
+    },
+    {
+      "id": "m-s2-sem-itens-na-janela",
+      "descricao": "volta a dizer que nenhum item tem vínculo na janela, como se o vínculo dependesse dela",
+      "modulo": "locale-roadmap",
+      "de": "semItens: 'Nenhum item com vínculo inequívoco.'",
+      "para": "semItens: 'Nenhum item com vínculo inequívoco na janela.'",
+      "teste": "rm071-f1-vinculo-superficie",
+      "nome": "^RM-071 F1: ork roadmap fluxo de item sem thread"
+    }
+  ]
+}

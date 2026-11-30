@@ -164,8 +164,9 @@ Uso: ork [--projeto <nome|caminho>] <comando> [argumentos]
   claims verificar <thread-id> <claim-id> --comando "<comando>" [--comando "<comando>"]...
                                             Anexa o comando que comprova uma claim ja feita
   claims retirar <thread-id> <claim-id> [--motivo-tipo substituicao|obsoleta|erro]
-        [--substituida-por <claim-id>] --motivo "<motivo>"
+        [--substituida-por <claim-id>] --motivo "<motivo>" [--json]
                                             Retira a alegacao (o historico fica no claims.jsonl)
+                                            Recusa tipada sai com 1: bloco no stderr, ou JSON com --json
   claims ausente <thread-id> --paths A,B --motivo "<motivo>" [--commit SHA]
                                             Ciclo sem CHECK: declara no ledger o que ficou sem prova
   verify <thread-id> [--baseline]           Reexecuta claims e verify do manifesto no HEAD real
@@ -330,6 +331,8 @@ Uso: ork [--projeto <nome|caminho>] <comando> [argumentos]
 
   roadmap status [--json]                   Status report unico do roadmap: grupos com icones, #HITL no que espera
                                             voce e o fecho com o que precisa de voce e o que vem a seguir (RM-048)
+  roadmap fluxo <RM-NNN> [--json]           Espera do item por motivo na semana corrente, no fuso do dono, com cobertura
+                                            e lacunas tipadas; F2 a F8 saem como indisponíveis (RM-071)
   roadmap reservas [--json] [--remoto R]    Quem esta com cada item do roadmap, lido da branch ork/roadmap-reservas
         [--soltar-orfas]                     marca a reserva de thread ja fechada (orfa) e, com a opcao, solta
                                              ou passa para outra thread aberta do mesmo item, com registro
@@ -589,8 +592,9 @@ Usage: ork [--projeto <name|path>] <command> [arguments]
   claims verificar <thread-id> <claim-id> --comando "<command>" [--comando "<command>"]...
                                             Attaches the command that proves a claim already made
   claims retirar <thread-id> <claim-id> [--motivo-tipo substituicao|obsoleta|erro]
-        [--substituida-por <claim-id>] --motivo "<reason>"
+        [--substituida-por <claim-id>] --motivo "<reason>" [--json]
                                             Withdraws the claim (the history stays in claims.jsonl)
+                                            A typed refusal exits 1: block on stderr, or JSON with --json
   claims ausente <thread-id> --paths A,B --motivo "<reason>" [--commit SHA]
                                             Cycle without CHECK: declares in the ledger what was left without proof
   verify <thread-id> [--baseline]           Re-runs the claims and the manifest verify on the real HEAD
@@ -755,6 +759,8 @@ Usage: ork [--projeto <name|path>] <command> [arguments]
 
   roadmap status [--json]                   Single roadmap status report: groups with icons, #HITL on what waits for
                                             you and the closing with what needs you and what comes next (RM-048)
+  roadmap fluxo <RM-NNN> [--json]           Item wait by reason in the current week, in the owner time zone, with coverage
+                                            and typed gaps; F2 to F8 come out as unavailable (RM-071)
   roadmap reservas [--json] [--remoto R]    Who holds each roadmap item, read from the ork/roadmap-reservas branch
         [--soltar-orfas]                     marks the reservation of a thread already closed (orphan) and, with the option, releases
                                              it or passes it to another open thread of the same item, with a record

@@ -63,6 +63,7 @@ import { comandosNoAgile, ComandosDoAgile, executorDaClaimNoAgile, executorDaCla
 import { esperaDoGrupo, rodarEmParalelo } from './check-paralelo';
 import { ENV_CPUS_DA_LANE, ENV_CPUS_DOCKER, ENV_WORKERS, MedicaoCpuDoGrupo, PlanoCpuDoGrupo, workersDaReserva } from './agendador-cpu';
 import { changelogAplicavel, checarChangelog } from './changelog-check';
+import type { MotivoDoChangelog } from './changelog-check';
 import { anexarRelatorioJUnit, caminhoJUnitDoComando, marcacaoDeRelogioDoComando, prepararRelatorioJUnit,
   RelatorioJUnitPreparado } from './junit';
 import { planejarSelecaoNativa } from './check-selecao';
@@ -172,9 +173,19 @@ const VARIAVEIS_DA_RODADA: ReadonlySet<string> = new Set([
   ENV_PATH_FUNCIONAL_DA_RODADA,
 ]);
 
+/**
+ * RM-037 (D1 e D2 da ork-rm037fusoaut): o fuso em que todo comando de verificacao roda, o mesmo do CI. Sem ele, o
+ * comando herdava o fuso da maquina, e o teste que so passava nesse fuso saia verde no verify local e vermelho no CI.
+ * So o ambiente do comando muda: o processo do `ork`, e o que ele mostra ao dono, seguem no fuso de quem chamou. O
+ * comando que declara o proprio `TZ=` roda nele, porque a atribuicao vence o ambiente no `bash -c`.
+ */
+export const FUSO_DO_CI = 'UTC';
+
 export function ambienteDoVerify(base: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
-  return Object.fromEntries(Object.entries(base).filter(([chave]) => !chave.startsWith(PREFIXO_BLOQUEADO_NO_VERIFY)
+  const herdado = Object.fromEntries(Object.entries(base).filter(([chave]) => !chave.startsWith(PREFIXO_BLOQUEADO_NO_VERIFY)
     && !VARIAVEIS_DA_RODADA.has(chave) && chave !== 'BASH_ENV' && chave !== 'ENV'));
+  // RM-037 (D1): o fuso do CI por cima do herdado, num objeto novo; `process.env` nunca e escrito.
+  return { ...herdado, TZ: FUSO_DO_CI };
 }
 
 /** I-37 (D2): o prazo de um comando, resolvido uma vez por rodada (D3). */
@@ -527,13 +538,17 @@ export function selecaoDaRodadaAnterior(eventos: readonly EventoLedger[], manife
 }
 
 /** A regra estrutural do CHANGELOG entra no mesmo veredito e na mesma baseline dos comandos do manifesto. */
+export function codigoDeSaidaDoChangelog(ok: boolean, motivo: MotivoDoChangelog | null): number {
+  return ok ? 0 : motivo === 'changelog.base-indisponivel' || motivo === 'changelog.base-remota-indisponivel' ? 2 : 1;
+}
+
 function verificarChangelog(cwd: string, base: string, baseCarimbada?: string | null): ResultadoDeComando | null {
   if (!changelogAplicavel(cwd)) return null;
   const inicio = Date.now();
   const comando = `node core/scripts/checar-changelog.cjs --base "${base}"`;
   const r = checarChangelog(cwd, { base, head: 'HEAD', baseCarimbada });
   return {
-    nome: 'changelog', comando, ok: r.ok, code: r.ok ? 0 : r.motivo === 'changelog.base-indisponivel' ? 2 : 1,
+    nome: 'changelog', comando, ok: r.ok, code: codigoDeSaidaDoChangelog(r.ok, r.motivo),
     resumo: r.ok ? r.detalhe : `${r.motivo}: ${r.detalhe}\ncorrecao: ${r.correcao ?? 'corrija o CHANGELOG'}`,
     causa: 'exit', prazoMs: 0, duracaoMs: Date.now() - inicio, executado: true,
   };

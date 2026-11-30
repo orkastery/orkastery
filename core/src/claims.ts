@@ -21,7 +21,7 @@ import { avaliarPolicies, avisos, policyDeProvaLocal, ViolacaoDePolicy } from '.
 import { commitReal, cwdDaThread, executar, impressaoDosComandos, TIMEOUT_VERIFY_MS } from './verify';
 import { agora, anexarJsonl, lerJsonl, proximoIdSequencial, tabela } from './util';
 import { analisarComandos, linhaDoLintDeClaim, regraFatalDeClaim, REGRAS_DO_LINT_DE_CLAIM } from './claim-lint';
-import { ErroDoCatalogo, msg } from './locale';
+import { ErroDoCatalogo, Montador, msg } from './locale';
 import { registrarGateBloqueado } from './gates';
 import { redigirSegredos } from './hitl';
 
@@ -322,6 +322,66 @@ export type ResultadoDaRetiradaTipada =
   | { estado: 'pendente-do-dono'; claim: Claim; tipada: true; autor: AutorDaRetirada;
       motivo: 'claims.retirada-sem-substituta' };
 
+/** RM-079 (acréscimo de 29/11/2026): as cinco recusas tipadas da retirada. Ficam fora de `MotivoGate`. */
+export type MotivoDaRecusaDaRetirada =
+  | 'claims.retirada-sem-substituta'
+  | 'claims.substituta.inativa'
+  | 'claims.substituta.verify-head'
+  | 'claims.substituta.nao-verificada'
+  | 'claims.substituta.alterada-depois-do-verify';
+
+/**
+ * O objeto da recusa: o `--json` de `ork claims retirar` e a resposta da `ork_claim_withdraw`, em pt-BR nas duas
+ * linguas. Sem autor, motivo digitado, alegacao nem os comandos `verificar`: so a impressao deles.
+ */
+export interface RecusaDaRetirada {
+  ok: false;
+  motivo: MotivoDaRecusaDaRetirada;
+  thread: string;
+  /** A claim que continua ativa. */
+  claim: string;
+  verificarSha256: string;
+  substituidaPor: string | null;
+  /** O pedido aberto ao dono, so na recusa sem substituta. */
+  pedidoId: string | null;
+  detalhe: string;
+  correcao: string;
+}
+
+/**
+ * A recusa tipada da retirada (D8 do PLAN da ork-rm079retiaut). O objeto nasce em pt-BR, qualquer que seja o locale
+ * ativo; a mensagem (`<motivo>: <detalhe>; <correcao>`) e o bloco de texto saem no locale ativo, pelo catalogo.
+ */
+export class ErroDaRetirada extends ErroDoCatalogo {
+  readonly recusa: RecusaDaRetirada;
+  private readonly detalhe: Montador;
+  private readonly correcao: Montador;
+
+  constructor(dados: Omit<RecusaDaRetirada, 'ok' | 'detalhe' | 'correcao'>, detalhe: Montador, correcao: Montador) {
+    super((m) => `${dados.motivo}: ${detalhe(m)}; ${correcao(m)}`);
+    this.detalhe = detalhe;
+    this.correcao = correcao;
+    const pt = msg('pt-BR');
+    this.recusa = { ok: false, motivo: dados.motivo, thread: dados.thread, claim: dados.claim,
+      verificarSha256: dados.verificarSha256, substituidaPor: dados.substituidaPor, pedidoId: dados.pedidoId,
+      detalhe: detalhe(pt), correcao: correcao(pt) };
+  }
+
+  /** O bloco da recusa no locale ativo, que o CLI imprime no stderr. */
+  texto(): string {
+    const m = msg();
+    return m.claims.recusaDaRetirada({ motivo: this.recusa.motivo, claim: this.recusa.claim, detalhe: this.detalhe(m),
+      pedido: this.recusa.pedidoId, correcao: this.correcao(m) });
+  }
+}
+
+/** A recusa sem substituta, com o pedido ja aberto ao dono; a correcao e a da politica de retry. */
+export function recusaSemSubstituta(threadId: string, claim: Claim, pedidoId: string): ErroDaRetirada {
+  return new ErroDaRetirada({ motivo: 'claims.retirada-sem-substituta', thread: threadId, claim: claim.id,
+    verificarSha256: impressaoDosComandos(claim.verificar), substituidaPor: null, pedidoId },
+  (m) => m.claims.detalheSemSubstituta, (m) => m.retry.politica['claims.retirada-sem-substituta'].correcao);
+}
+
 const AUTOR_LEGADO: AutorDaRetirada = { tipo: 'sessao', id: 'api:legada' };
 
 function retirarERegistrar(raiz: string, threadId: string, claim: Claim, motivo: string,
@@ -370,30 +430,38 @@ export function retirarClaimTipada(raiz: string, threadId: string, claimId: stri
   if (claim.estado === 'retirada') throw new Error(`claim "${claim.id}" ja foi retirada`);
 
   if (opcoes.substituidaPor) {
-    const repetirVerify = (motivo: string, detalhe: string): Error =>
-      new Error(`${motivo}: ${detalhe}; rode node core/dist/index.js verify ${threadId}`);
+    // RM-079 (acréscimo de 29/11/2026): as quatro recusas da substituta saem tipadas, com o detalhe e a correcao do
+    // catalogo; a `inativa` pede outra substituta, porque repetir o verify nao reativa a claim retirada.
+    const substituidaPor = opcoes.substituidaPor;
+    const recusar = (motivo: MotivoDaRecusaDaRetirada, detalhe: Montador, correcao: Montador): ErroDaRetirada =>
+      new ErroDaRetirada({ motivo, thread: threadId, claim: claim.id,
+        verificarSha256: impressaoDosComandos(claim.verificar), substituidaPor, pedidoId: null }, detalhe, correcao);
+    const repetirVerify: Montador = (m) => m.claims.correcaoRepetirVerify(threadId);
     if (opcoes.substituidaPor === claimId) throw new Error('a claim substituta precisa ser diferente da retirada');
     const substituta = exigirClaim(raiz, threadId, opcoes.substituidaPor);
     if (substituta.estado === 'retirada') {
-      throw repetirVerify('claims.substituta.inativa', `claim substituta "${substituta.id}" nao esta ativa`);
+      throw recusar('claims.substituta.inativa', (m) => m.claims.detalheSubstitutaInativa(substituta.id),
+        (m) => m.claims.correcaoSubstitutaInativa);
     }
     const rodada = lerLedger(dirThread(raiz, threadId)).filter((e) => e.tipo === TIPOS_DE_EVENTO.verificacao).at(-1);
     const headAtual = commitReal(cwdDaThread(raiz, lerThread(raiz, threadId)));
     if (rodada?.commit !== headAtual) {
-      throw repetirVerify('claims.substituta.verify-head',
-        `o ultimo verify_run pertence a ${String(rodada?.commit ?? 'commit ausente')}, nao ao HEAD ${headAtual}`);
+      const daRodada = rodada?.commit ?? null;
+      const commitDaRodada = daRodada === null ? null : String(daRodada);
+      throw recusar('claims.substituta.verify-head', (m) => m.claims.detalheVerifyHead(commitDaRodada, headAtual),
+        repetirVerify);
     }
     const prova = Array.isArray(rodada?.claims)
       ? (rodada.claims as Array<Record<string, unknown>>).find((c) => c.id === substituta.id)
       : undefined;
     if (prova?.verificado !== true) {
-      throw repetirVerify('claims.substituta.nao-verificada',
-        `claim substituta "${substituta.id}" nao passou no ultimo verify_run`);
+      throw recusar('claims.substituta.nao-verificada', (m) => m.claims.detalheNaoVerificada(substituta.id),
+        repetirVerify);
     }
     if (typeof prova.verificarSha256 !== 'string'
         || prova.verificarSha256 !== impressaoDosComandos(substituta.verificar)) {
-      throw repetirVerify('claims.substituta.alterada-depois-do-verify',
-        `claim substituta "${substituta.id}" mudou o comando verificar depois do ultimo verify_run`);
+      throw recusar('claims.substituta.alterada-depois-do-verify',
+        (m) => m.claims.detalheAlteradaDepoisDoVerify(substituta.id), repetirVerify);
     }
     const retirada = retirarERegistrar(raiz, threadId, claim, opcoes.motivo, opcoes.autor, true,
       opcoes.motivoTipo, substituta.id);

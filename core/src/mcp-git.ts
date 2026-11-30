@@ -10,7 +10,7 @@ import { lerClaims } from './claims';
 import { branchDaWorktree } from './worktree';
 import { diagnosticoNomeForaDeUtf8, validarArquivosEstadoMcp } from './mcp-artifacts';
 import { comEstadoParaGit, auditarEstado, raizDoEstado } from './estado-thread';
-import { adquirirRegiao, lerLease, liberar, leasesColidentes, podarRegioesDeThreadsFechadas } from './leases';
+import { adquirirRegiao, argumentoDeLease, expirado, lerLease, liberar, leasesColidentes, podarRegioesDeThreadsFechadas, tipoDoLease } from './leases';
 import { lerLedger, registrar } from './ledger';
 import { contratosTocados } from './contrato-publico';
 import { cicloSemCheck } from './prova-minima';
@@ -37,7 +37,11 @@ export interface ResultadoCommitMcp {
   /** Identifica derivacao conferida; nao afirma que o artefato verificou a si mesmo. */
   artefatosDerivados?: ArtefatoDerivadoCommitMcp[];
 }
-const GIT = '/usr/bin/git', LIMITE = 262144, TTL = 120000;
+/** Canal interno das provas; não faz parte do pedido nem do schema da ferramenta MCP. */
+export interface GanchosDeTesteCommitMcp {
+  depoisDoAdd: () => void | Promise<void>;
+}
+const GIT = '/usr/bin/git', LIMITE = 262144, TTL = 120000, TMP_DO_WORKER = '/tmp';
 const LIMITE_BUNDLE = 16 * 1024 * 1024;
 const DIR_DO_BUNDLE = '.ork-ci';
 function falha(codigo: string): never { throw Error('mcp.git.' + codigo); }
@@ -86,7 +90,7 @@ function ambiente(env:NodeJS.ProcessEnv=process.env): NodeJS.ProcessEnv {
   // HOME preserva configurações efetivas do usuário; chaves desconhecidas recusam.
   // Variáveis GIT/SSH/GPG vindas do cliente não são transportadas ao worker.
   return { HOME: env.HOME, USER: env.USER, LOGNAME: env.LOGNAME,
-    XDG_CONFIG_HOME:env.XDG_CONFIG_HOME, PATH:'/usr/bin:/bin', LANG:'C.UTF-8', TMPDIR:'/tmp' };
+    XDG_CONFIG_HOME:env.XDG_CONFIG_HOME, PATH:'/usr/bin:/bin', LANG:'C.UTF-8', TMPDIR:TMP_DO_WORKER };
 }
 
 /** A dispensa de claim vale somente para os bytes que o nucleo acabou de derivar da ultima rodada verde. */
@@ -174,6 +178,17 @@ function git(wt: string, args: string[], input?: string): string {
   // O subcomando e sempre o primeiro argumento interno, nunca entrada do cliente.
   if(r.status!==0 || r.signal || r.error) falha(`command.failed: git ${args[0]} ${comoOGitSaiu(r)}`);
   return r.stdout;
+}
+
+/** O worker só recebe este canal criado pelo processo pai; o cliente MCP nunca escolhe caminho nem sinal. */
+function esperarTesteDepoisDoAdd(diretorio?: string): void {
+  if (!diretorio) return;
+  const real = fs.realpathSync(diretorio), tmp = fs.realpathSync(TMP_DO_WORKER);
+  if (path.dirname(real) !== tmp || !path.basename(real).startsWith('ork-mcp-git-teste-') || !fs.statSync(real).isDirectory())
+    falha('worker.invalid');
+  fs.writeFileSync(path.join(real, 'adicionado'), '', { flag: 'wx', mode: 0o600 });
+  const pausa = new Int32Array(new SharedArrayBuffer(4));
+  while (!fs.existsSync(path.join(real, 'liberar'))) Atomics.wait(pausa, 0, 0, 10);
 }
 /** Lista positiva de configuração passiva. Não é blacklist de shell. */
 function configPassiva(chave: string, valor: string, credenciaisInertes = false, redeInerte = false): boolean {
@@ -380,8 +395,36 @@ export function estadoGitMcp(raiz:string,threadId:string) {
     scope:'local-only' as const,observedAt:new Date().toISOString()};
 }
 
-/** Somente o worker dedicado chama este corpo; não altera env do servidor. */
-function executar(raiz: string,p: PedidoCommitMcp,dispatchId?: string): ResultadoCommitMcp {
+export type SituacaoDoLeaseNoCommit = 'livre' | 'vencido' | 'proprio' | 'proprio-curto' | 'ocupado';
+
+/**
+ * Classifica somente a posse exata que a aquisição temporária do commit encontrou.
+ * A operação não infere equivalência por glob, motivo ou família.
+ *
+ * B1 do CHECK da RM-103: a posse própria só substitui o lease temporário quando vale pelo menos
+ * até o prazo dele (`referencia` mais o `TTL` do commit). Mais curta, ela venceria no meio do
+ * commit, e outra thread a retomaria como vencida para commitar o mesmo caminho ao mesmo tempo.
+ */
+export function situacaoDoLeaseNoCommit(lease: Lease|null,nome: string,thread: string,
+  referencia: Date=new Date()):SituacaoDoLeaseNoCommit {
+  if(!lease)return 'livre';
+  if(lease.nome!==nome || tipoDoLease(nome)!=='path')return 'ocupado';
+  if(expirado(lease,referencia))return 'vencido';
+  if(lease.thread!==thread)return 'ocupado';
+  return Date.parse(lease.expiraEm)>=referencia.getTime()+TTL?'proprio':'proprio-curto';
+}
+
+function mesmoLease(a:Lease,b:Lease):boolean {
+  return a.nome===b.nome && a.thread===b.thread && a.motivo===b.motivo && a.pid===b.pid &&
+    a.adquiridoEm===b.adquiridoEm && a.expiraEm===b.expiraEm;
+}
+
+/**
+ * O worker dedicado e a suíte hermética chamam este corpo; ele não altera o env do servidor.
+ * `testeDepoisDoAdd` é o canal só de teste da RM-037: o servidor nunca o passa.
+ */
+export function executarCommitMcpNoProcesso(raiz: string,p: PedidoCommitMcp,dispatchId?: string,
+  referencia:Date=new Date(),testeDepoisDoAdd?:string): ResultadoCommitMcp {
   const proprias: Lease[]=[]; let commit: string|null=null, estadoAuditado=false;
   let artefatosDerivados:ArtefatoDerivadoCommitMcp[]=[];
   try {
@@ -438,8 +481,18 @@ function executar(raiz: string,p: PedidoCommitMcp,dispatchId?: string): Resultad
     // RM-037 (fatia 3, defeito 4): lease e fila de thread fechada sao orfaos e saem antes da conferencia.
     podarRegioesDeThreadsFechadas(raiz,regioes,t.id);
     for(const nome of regioes) {
-      if(lerLease(raiz,nome) || leasesColidentes(raiz,nome).length) falha('lease.busy');
-      const r=adquirirRegiao(raiz,nome,{thread:t.id,motivo:'MCP git_commit delimitado',ttlMs:TTL,retomarVencido:false});
+      const anterior=lerLease(raiz,nome),situacao=situacaoDoLeaseNoCommit(anterior,nome,t.id,referencia);
+      const colidentes=leasesColidentes(raiz,nome,undefined,referencia);
+      // A única reentrada aceita é a posse canônica exata desta thread. Outra cópia ou outro glob
+      // continua sendo conflito, inclusive quando declara a mesma thread.
+      const posseExata=anterior!==null && colidentes.length===1 && mesmoLease(colidentes[0],anterior);
+      if(situacao==='proprio' && posseExata)continue;
+      // A posse que vence antes do prazo do commit não cobre a escrita: recusa e preserva o lease da dona.
+      if(situacao==='proprio-curto' && posseExata)falha(`lease.busy: o lease ${nome} desta thread vence antes do prazo `+
+        `do commit; espere o vencimento ou solte com ork lease release ${argumentoDeLease(nome)} --thread ${t.id}`);
+      if((situacao==='ocupado' && anterior) || colidentes.length)falha('lease.busy');
+      const r=adquirirRegiao(raiz,nome,{thread:t.id,motivo:'MCP git_commit delimitado',ttlMs:TTL,
+        retomarVencido:tipoDoLease(nome)==='path'?undefined:false,agora:referencia});
       if(!r.ok || !r.lease) falha('lease.busy');
       proprias.push(r.lease!);
     }
@@ -458,6 +511,7 @@ function executar(raiz: string,p: PedidoCommitMcp,dispatchId?: string): Resultad
         if(antigos.length) {indiceTocado=true;git(wt,['add','-u','--',...antigos]);}
         const staged=git(wt,['diff','--cached','--name-only','-z']).split('\0').filter(Boolean).sort();
         if(!staged.length || staged.some(f=>!p.paths.includes(f))) falha('index.selection');
+        esperarTesteDepoisDoAdd(testeDepoisDoAdd);
         conferir();
         conferirDerivadosNoIndice(wt,artefatosDerivados);
         git(wt,['commit','-m',p.mensagem]);
@@ -493,21 +547,34 @@ function executar(raiz: string,p: PedidoCommitMcp,dispatchId?: string): Resultad
   }
 }
 /** Entrada do servidor: argumentos nunca escolhem executável/env/cwd/opções Git. */
-export async function commitMcp(raiz: string,pedido: PedidoCommitMcp,signal?: AbortSignal,dispatchId?: string): Promise<ResultadoCommitMcp> {
+export async function commitMcp(raiz: string,pedido: PedidoCommitMcp,signal?: AbortSignal,dispatchId?: string,
+  ganchosDeTeste?:GanchosDeTesteCommitMcp): Promise<ResultadoCommitMcp> {
   validar(pedido);
   if(signal?.aborted) return {ok:false,commit:null,erro:'mcp.git.cancelled',estadoAuditado:false};
   return new Promise(resolve=>{
+    const canalDeTeste=ganchosDeTeste
+      ? fs.realpathSync(fs.mkdtempSync(path.join(fs.realpathSync(TMP_DO_WORKER),'ork-mcp-git-teste-'))) : undefined;
     const child=spawn(process.execPath,[__filename,'--worker'],{env:ambiente(),detached:true,stdio:['pipe','pipe','pipe']});
-    let stdout='',erro=false,fechou=false,inicio:string|undefined;
+    let stdout='',erro=false,fechou=false,inicio:string|undefined,ganchoExecutando=false;
     const identidade=()=>{try {const st=fs.readFileSync(`/proc/${child.pid}/stat`,'utf8');return st.slice(st.lastIndexOf(')')+2).split(' ')[19];}catch{return undefined;}};
     const terminar=()=>{erro=true;if(!fechou && inicio && identidade()===inicio) {try{process.kill(-child.pid!,'SIGKILL');}catch{}}};
-    child.once('spawn',()=>{inicio=identidade();if(!inicio){erro=true;child.stdin.end();return;}child.stdin.end(JSON.stringify({raiz,pedido,dispatchId}));});
+    const rodarGancho=()=>{
+      if(!canalDeTeste || ganchoExecutando || !fs.existsSync(path.join(canalDeTeste,'adicionado')))return;
+      ganchoExecutando=true;
+      Promise.resolve().then(()=>ganchosDeTeste!.depoisDoAdd()).then(()=>{
+        fs.writeFileSync(path.join(canalDeTeste,'liberar'),'',{flag:'wx',mode:0o600});
+      }).catch(()=>terminar());
+    };
+    const watcher=canalDeTeste ? fs.watch(canalDeTeste,()=>rodarGancho()) : undefined;
+    child.once('spawn',()=>{inicio=identidade();if(!inicio){erro=true;child.stdin.end();return;}
+      child.stdin.end(JSON.stringify({raiz,pedido,dispatchId,testeDepoisDoAdd:canalDeTeste}));rodarGancho();});
     child.stdin.on('error',()=>{erro=true;});
     child.on('error',()=>{erro=true;});
     child.stdout.on('data',(b:Buffer)=>{if(Buffer.byteLength(stdout)+b.length>LIMITE) terminar();else stdout+=b.toString();});
     child.stderr.on('data',()=>{erro=true;});
     signal?.addEventListener('abort',terminar,{once:true});const timer=setTimeout(terminar,45000);
     child.on('close',(code,signalExit)=>{fechou=true;if(code!==0 || signalExit)erro=true;clearTimeout(timer);signal?.removeEventListener('abort',terminar);
+      watcher?.close();if(canalDeTeste)fs.rmSync(canalDeTeste,{recursive:true,force:true});
       if(!erro)try {const r=JSON.parse(stdout) as ResultadoCommitMcp;if(typeof r.ok==='boolean' && (r.commit===null || /^[a-f0-9]{40}$/.test(r.commit)))return resolve(r);}catch{}
       resolve({ok:false,commit:null,erro:'mcp.git.worker.incomplete: conferir HEAD, indice e leases antes de repetir',estadoAuditado:false});
     });
@@ -515,9 +582,12 @@ export async function commitMcp(raiz: string,pedido: PedidoCommitMcp,signal?: Ab
 }
 if(require.main===module && process.argv[2]==='--worker') {
   try {const raw=fs.readFileSync(0,'utf8');if(Buffer.byteLength(raw)>LIMITE)falha('request.invalid');
-    const p=JSON.parse(raw) as {raiz:string;pedido:PedidoCommitMcp;dispatchId?:string};process.stdout.write(JSON.stringify(executar(p.raiz,p.pedido,p.dispatchId)));}
+    const p=JSON.parse(raw) as {raiz:string;pedido:PedidoCommitMcp;dispatchId?:string;testeDepoisDoAdd?:string};
+    process.stdout.write(JSON.stringify(executarCommitMcpNoProcesso(p.raiz,p.pedido,p.dispatchId,new Date(),p.testeDepoisDoAdd)));}
   catch {process.stdout.write(JSON.stringify({ok:false,commit:null,erro:'mcp.git.worker.invalid',estadoAuditado:false}));}
 }
 
 /** Guards internos compartilhados: não expõem opções ao cliente MCP. */
 export { perfil as perfilGitMcp, git as gitPassivoMcp, fisico as caminhoFisicoGitMcp, arvoreMetadados as metadadosGitMcp, configPassiva as configuracaoPassivaGitMcp, ambiente as ambienteGitMcp };
+/** O prazo do lease temporário do commit, que a posse própria reaproveitada precisa cobrir (B1 da RM-103). */
+export { TTL as PRAZO_DO_LEASE_DO_COMMIT_MS };

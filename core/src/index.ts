@@ -12,6 +12,7 @@ import { publicHitlVerifiers } from './hitl-public-receipt';
 import { apresentarDecisao, ofertaDoPedido, prazoLocalDoPedido } from './hitl-presentation';
 import { desdeDoPedido, entradaDoPedido, montarPedidoCurto, textoDoPedidoCurto } from './hitl-curto';
 import { montarStatusDoRoadmap, textoDoStatusDoRoadmap } from './roadmap-status';
+import { consultarFluxoDosItens, representarConsultaDoFluxoJson, representarConsultaDoFluxoTexto } from './fluxo-do-item';
 import { exigirNotaSemHost, marcaDeHost, pedirNota, textoDoPedidoDeNota } from './master-nota';
 import { readNativeOfferStdin } from './hitl-native-offer';
 import { prepararRecibosParaDespacho } from './hitl-ingress-receipt';
@@ -99,7 +100,8 @@ import {
   textoDoAchado,
 } from './divida';
 import { definicaoDaVariante, parseVariante, tabelaDeVariantes, VARIANTES } from './ciclos';
-import { adicionarClaim, anexarComando, MotivoTipoDaRetirada, retirarClaim, retirarClaimTipada, tabelaDeClaims } from './claims';
+import { adicionarClaim, anexarComando, ErroDaRetirada, MotivoTipoDaRetirada, recusaSemSubstituta, ResultadoDaRetiradaTipada,
+  retirarClaim, retirarClaimTipada, tabelaDeClaims } from './claims';
 import { conferirClaims, ErroDeConferencia, FORMATO_DA_CONFERENCIA, idsDeClaims, textoDaConferencia } from './claims-conferir';
 import { exigirCatalogoDoPacote } from './catalogo';
 import { doctor, doctorJson } from './doctor';
@@ -241,8 +243,8 @@ import { avisoDaWorktree, avisoDeThreadSemBase, avisoDeWorktreeQueFalharia, cami
   threadsDaListagem,
 } from './thread';
 import { escopoPadraoDoSync, iniciarDocs, sincronizarDocs, textoDaSincronizacao, textoDaVerificacao, verificarDocs } from './docs';
-import { BRANCH_DE_RESERVAS, leituraDasReservas, listarReservas, PainelDeReservas, pegarItem, REMOTO_PADRAO, reservarFeat, reservasOrfas,
-  soltarItem, soltarReservasOrfas, textoDasReservas } from './roadmap-reservas';
+import { BRANCH_DE_RESERVAS, exigirItem, leituraDasReservas, listarReservas, PainelDeReservas, pegarItem, REMOTO_PADRAO, reservarFeat,
+  reservasOrfas, soltarItem, soltarReservasOrfas, textoDasReservas } from './roadmap-reservas';
 import { lerFabrica, publicarMaquina, registrarPublicacao, removerMaquina, textoDaFabrica, textoDasOutrasMaquinas } from './fabrica-estado';
 import { exigirRemoto } from './branch-de-estado';
 import { ErroDoPedidoDeProjeto, montarPanoramaDaRede, SAIDA_DO_PEDIDO, textoDoPanoramaDaRede } from './network-roadmap';
@@ -1463,6 +1465,17 @@ function comandoCadenciaDoPulse(args: Args): number {
   return 0;
 }
 
+/**
+ * RM-079 (acréscimo de 29/11/2026): a recusa tipada da retirada sai com o codigo 1. Com `--json`, o objeto da recusa
+ * (em pt-BR) vai ao stdout; sem, o bloco (o codigo, a claim que continua ativa, o detalhe, a correcao e, sem
+ * substituta, o pedido) vai ao stderr, com o stdout vazio.
+ */
+function imprimirRecusaDaRetirada(recusada: ErroDaRetirada, json: boolean): number {
+  if (json) console.log(JSON.stringify(recusada.recusa, null, 2));
+  else console.error(recusada.texto());
+  return 1;
+}
+
 function comandoClaims(args: Args): number {
   const carregado = exigirManifesto();
   const sub = args.posicionais[1];
@@ -1558,6 +1571,7 @@ function comandoClaims(args: Args): number {
     return 0;
   }
   if (sub === 'retirar') {
+    const json = args.opcoes.json === true;
     const id = args.posicionais[2];
     const claimId = args.posicionais[3];
     const motivo = texto(args.opcoes.motivo);
@@ -1580,15 +1594,19 @@ function comandoClaims(args: Args): number {
       console.log(mc.historicoContinua);
       return 0;
     }
-    const resultado = comLocale('pt-BR', () => retirarClaimTipada(carregado.raiz, id, claimId,
-      { motivoTipo, substituidaPor, motivo, autor }));
+    // RM-079 (acréscimo de 29/11/2026): a recusa tipada sai como recusa, nunca no formato do recibo; os erros de
+    // entrada seguem ao catch geral, como antes.
+    let resultado: ResultadoDaRetiradaTipada;
+    try {
+      resultado = comLocale('pt-BR', () => retirarClaimTipada(carregado.raiz, id, claimId,
+        { motivoTipo, substituidaPor, motivo, autor }));
+    } catch (e) {
+      if (!(e instanceof ErroDaRetirada)) throw e;
+      return imprimirRecusaDaRetirada(e, json);
+    }
     if (resultado.estado === 'pendente-do-dono') {
-      abrirPedidoGate(carregado.raiz, id, resultado.motivo);
-      console.log(mc.retiradaPendente(claimId));
-      console.log(mc.retiradaTipada(true));
-      console.log(mc.autorDaRetirada(autor.tipo, autor.id));
-      console.log(mc.campoMotivo(motivoSeguro));
-      return 1;
+      const pedido = abrirPedidoGate(carregado.raiz, id, resultado.motivo);
+      return imprimirRecusaDaRetirada(recusaSemSubstituta(id, resultado.claim, pedido.id), json);
     }
     console.log(mc.retirada(resultado.claim.id, id));
     console.log(mc.retiradaTipada(true));
@@ -3350,6 +3368,7 @@ function comandoRoadmap(args: Args): number {
     console.log(args.opcoes.json === true ? JSON.stringify(status, null, 2) : textoDoStatusDoRoadmap(status));
     return 0;
   }
+  if (sub === 'fluxo') return comandoRoadmapFluxo(carregado.raiz, args);
   // RM-037 (rm037noite, defeito 6): o numero da FEAT nova sai da mesma branch de reservas.
   if (sub === 'feat') {
     const r = comLocale('pt-BR', () => reservarFeat(carregado.raiz, { remoto, por: texto(args.opcoes.por), maquina: texto(args.opcoes.maquina),
@@ -3415,6 +3434,42 @@ function comandoRoadmap(args: Args): number {
   if (r.reserva && r.acao !== 'soltou') console.log(mr.com(r.reserva.por, r.reserva.maquina, r.reserva.thread ?? null));
   if (r.commit) console.log(mr.branch(r.commit.slice(0, 7)));
   if (cobertura) console.log(textoDaCoberturaEmpresa(cobertura, localeAtivo()));
+  return 0;
+}
+
+/**
+ * RM-071 F1 (D4, ratificada pelo dono): `ork roadmap fluxo <item> [--json]`, a espera do item por motivo na semana
+ * corrente, no fuso do dono (D8). Aceita exatamente um item e, no maximo, `--json`; o resto e uso invalido, com o uso
+ * do catalogo e saida 2 (no `--json`, a recusa tipada `roadmap.fluxo.uso`). O item passa pela mesma conferencia da
+ * reserva (`roadmap.item`). A consulta le so o estado deste projeto; texto e JSON saem do mesmo objeto, com o resultado
+ * do item pedido e as lacunas globais de vinculo, que nenhuma razao por item absorve.
+ *
+ * S1 do CHECK do GO: com a opcao `json` presente, ate com valor (em `--json RM-071` o parser le o item como valor dela),
+ * toda recusa sai em JSON no stderr, com o codigo e a mensagem sem ele, como `cli.option.repeated`: quem consome o
+ * `--json` recebe um formato so de recusa.
+ */
+function comandoRoadmapFluxo(raiz: string, args: Args): number {
+  const bruto = args.posicionais[2];
+  const json = args.opcoes.json === true;
+  const recusaEmJson = args.opcoes.json !== undefined;
+  if (bruto === undefined || args.posicionais.length !== 3 || Object.keys(args.opcoes).some((nome) => nome !== 'json') ||
+      (args.opcoes.json !== undefined && !json)) {
+    const uso = msg().cli.roadmapFluxoUso;
+    console.error(recusaEmJson ? JSON.stringify({ error: 'roadmap.fluxo.uso', message: uso }) : uso);
+    return 2;
+  }
+  let item: string;
+  try {
+    item = exigirItem(raiz, bruto);
+  } catch (e) {
+    const mensagem = mensagemDoErro(e);
+    if (!json || !mensagem.startsWith('roadmap.item: ')) throw e;
+    console.error(JSON.stringify({ error: 'roadmap.item', message: mensagem.slice('roadmap.item: '.length) }));
+    return 1;
+  }
+  const consulta = consultarFluxoDosItens(raiz);
+  const doItem = { ...consulta, itens: consulta.itens.filter((resultado) => resultado.item === item) };
+  console.log(json ? representarConsultaDoFluxoJson(doItem) : representarConsultaDoFluxoTexto(doItem));
   return 0;
 }
 

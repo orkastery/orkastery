@@ -25,7 +25,7 @@ import { lerLedger } from './ledger';
 import { branchValida, shaValido } from './branch-de-estado';
 import { Locale, LOCALE_PADRAO, Mensagens, msg, remontar, textoDoCatalogo } from './locale';
 import { branchRegistradaDaEntrega, mergesDasEntregasNaBase } from './merge-da-entrega';
-import { CHANGELOG, checarChangelog } from './changelog-check';
+import { CHANGELOG, checarChangelog, resolverBaseAtual } from './changelog-check';
 
 export type TipoDoc = 'plataforma' | 'sistema' | 'modulo' | 'feature' | 'roadmap';
 
@@ -317,10 +317,16 @@ export function verificarDocs(raiz: string, opcoes: OpcoesDeVerificacao = {}): {
     }
   }
 
-  const base = opcoes.semGit ? null : resolverBase(raiz, opcoes.baseBranch);
+  const baseAtual = !opcoes.semGit && opcoes.pr ? resolverBaseAtual(raiz, opcoes.baseBranch ?? 'main') : null;
+  const base = opcoes.semGit ? null : baseAtual ? baseAtual.ref : resolverBase(raiz, opcoes.baseBranch);
   if (!opcoes.semGit && !base) {
-    achados.push(aviso('.', undefined, 'docs.git.base',
-      (m) => m.baseAusente(opcoes.baseBranch ?? 'main'), (m) => m.baseAusenteCorrecao));
+    if (opcoes.pr && baseAtual?.motivo === 'base.remota-indisponivel') {
+      achados.push(erro('.', undefined, 'docs.git.base-remota-indisponivel', (m) => m.baseRemotaIndisponivel(baseAtual.detalhe),
+        (m) => m.baseRemotaIndisponivelCorrecao));
+    } else {
+      achados.push(aviso('.', undefined, 'docs.git.base',
+        (m) => m.baseAusente(opcoes.baseBranch ?? 'main'), (m) => m.baseAusenteCorrecao));
+    }
   }
   if (opcoes.pr && base) {
     const changelog = checarChangelog(raiz, { base, head: 'HEAD', baseCarimbada: opcoes.baseCarimbada });
@@ -341,8 +347,9 @@ export function verificarDocs(raiz: string, opcoes: OpcoesDeVerificacao = {}): {
     verificarLeitura(d, achados);
     verificarFontes(raiz, d, comandos, achados);
     if (d.tipo === 'roadmap') {
-      verificarEstadoDoRoadmap(raiz, d, base, achados, candidata);
-      if (base) verificarMergeDaThread(raiz, d, base, achados, opcoes.pr === true);
+      const rotuloBase = opcoes.baseBranch ?? 'main';
+      verificarEstadoDoRoadmap(raiz, d, base, achados, candidata, rotuloBase);
+      if (base) verificarMergeDaThread(raiz, d, base, achados, opcoes.pr === true, rotuloBase);
       verificarTabelasDeEstado(d, achados);
     }
   }
@@ -615,7 +622,7 @@ function escapar(s: string): string {
 }
 
 function verificarEstadoDoRoadmap(raiz: string, d: Documento, base: string | null, achados: Achado[],
-  candidata: ContextoDaCandidata): void {
+  candidata: ContextoDaCandidata, rotuloBase: string): void {
   const e = ehMapa(d.dados.estado) ? d.dados.estado : {};
   const commit = commitDaEvidencia(d);
   const [ciclo, codigo, testes, deploy] = [e.ciclo, e.codigo, e.testes, e.deploy].map((v) => String(v ?? ''));
@@ -639,7 +646,7 @@ function verificarEstadoDoRoadmap(raiz: string, d: Documento, base: string | nul
   const thread = threadDaPagina(d);
   let prospectivo = false;
   if (commit && base) {
-    const naBase = base;
+    const naBase = rotuloBase;
     // RM-047: o commit vem do frontmatter do clone; só sha hexadecimal vai ao git.
     const existe = shaValido(commit) && git(raiz, ['cat-file', '-e', `${commit}^{commit}`]).ok;
     if (codigo !== 'Mesclado') {
@@ -677,7 +684,7 @@ function verificarEstadoDoRoadmap(raiz: string, d: Documento, base: string | nul
   }
   // RM-083 (F1, D3): so com `--pr`, o item da thread que o PR entrega precisa chegar com o estado pos-merge.
   if (candidata.pr && base && thread && candidata.entregues.has(thread) && !prospectivo) {
-    const naBase = base;
+    const naBase = rotuloBase;
     achados.push(erro(d.arquivo, d.id, 'docs.paridade.prospectivo', (m) => m.prospectivoAusente(thread, naBase),
       (m) => m.prospectivoAusenteCorrecao(thread)));
   }
@@ -690,12 +697,13 @@ function verificarEstadoDoRoadmap(raiz: string, d: Documento, base: string | nul
  * `ork ship` no caminho, entao a prova mora aqui, no job que o CI obrigatorio roda. A regra usa o
  * mesmo `ship(<thread>)` do `sincronizarDocs`: tudo o que ela acusa o `sincronizar` corrige.
  */
-function verificarMergeDaThread(raiz: string, d: Documento, base: string, achados: Achado[], pr = false): void {
+function verificarMergeDaThread(raiz: string, d: Documento, base: string, achados: Achado[], pr = false, rotuloBase = base): void {
   const pendente = pendenciaDeMerge(raiz, d, base);
   if (!pendente) return;
   const { thread, merges, codigo } = pendente;
   achados.push((pr ? aviso : erro)(d.arquivo, d.id, 'docs.paridade.merge',
-    (m) => m.mergeDaThread(thread, base, merges[0].slice(0, 7), codigo, pr), (m) => m.mergeDaThreadCorrecao(base, d.id)));
+    (m) => m.mergeDaThread(thread, rotuloBase, merges[0].slice(0, 7), codigo, pr),
+    (m) => m.mergeDaThreadCorrecao(rotuloBase, d.id)));
 }
 
 /**

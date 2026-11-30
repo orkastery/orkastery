@@ -5,7 +5,8 @@ import {createHash,randomUUID} from 'node:crypto';
 import {dirThread,lerThread,blocoDaThread} from './thread';
 import {abrirPedidoGate,comLockHitl} from './hitl-gates';
 import {adquirirRegiao,lerLease,leasesColidentes,liberar,podarRegioesDeThreadsFechadas} from './leases';
-import {adicionarClaim,AutorDaRetirada,lerClaims,MotivoTipoDaRetirada,retirarClaimTipada} from './claims';
+import {adicionarClaim,AutorDaRetirada,ErroDaRetirada,lerClaims,MotivoTipoDaRetirada,recusaSemSubstituta,
+  ResultadoDaRetiradaTipada,retirarClaimTipada} from './claims';
 import {Claim,DependenciaExternaDaClaim,Fase} from './types';
 import {impressaoDosComandos} from './verify';
 
@@ -178,12 +179,19 @@ export function retirarClaimMcp(raiz:string,id:string,entrada:{claimId:string;mo
   validarId(id);
   if(!/^C\d+$/.test(entrada.claimId) || entrada.substituidaPor!==undefined && !/^C\d+$/.test(entrada.substituidaPor) ||
       !entrada.motivo.trim() || entrada.motivo.length>8192) throw Error('mcp.claim.withdraw.invalid');
-  const resultado=comDocs(raiz,id,()=>comEscrita(raiz,id,()=>{
-    if(lerThread(raiz,id).status==='fechada') throw Error('mcp.claim.closed');
-    return retirarClaimTipada(raiz,id,entrada.claimId,entrada);
-  }));
-  const resposta={...resultado,claim:claimDaRetiradaMcp(resultado.claim)};
-  if(resultado.estado!=='pendente-do-dono') return resposta;
+  // RM-079 (acréscimo de 29/11/2026): as cinco recusas tipadas voltam como o objeto da recusa, o mesmo do --json do
+  // CLI; a retirada aceita segue com a projecao da claim, sem a lista verificar.
+  let resultado:ResultadoDaRetiradaTipada;
+  try {
+    resultado=comDocs(raiz,id,()=>comEscrita(raiz,id,()=>{
+      if(lerThread(raiz,id).status==='fechada') throw Error('mcp.claim.closed');
+      return retirarClaimTipada(raiz,id,entrada.claimId,entrada);
+    }));
+  } catch(e) {
+    if(e instanceof ErroDaRetirada) return e.recusa;
+    throw e;
+  }
+  if(resultado.estado==='retirada') return {...resultado,claim:claimDaRetiradaMcp(resultado.claim)};
   const pedido=abrirPedidoGate(raiz,id,resultado.motivo);
-  return {...resposta,pedidoId:pedido.id};
+  return recusaSemSubstituta(id,resultado.claim,pedido.id).recusa;
 }

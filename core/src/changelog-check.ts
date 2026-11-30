@@ -4,6 +4,8 @@
  * cada linha caiu; uma tag local `v<versao>` prova que a secao ja foi publicada.
  */
 import { spawnSync } from 'node:child_process';
+import { branchValida } from './branch-de-estado';
+import { redigirCredenciaisUrl } from './redacao-url';
 
 export const CHANGELOG = 'CHANGELOG.md';
 export const SECAO_NAO_PUBLICADO = 'Não publicado';
@@ -15,7 +17,7 @@ const CORRECAO = 'acrescente em "## Não publicado" do CHANGELOG.md uma linha qu
   'sob "### Adicionado", "### Alterado", "### Corrigido" ou "### Segurança" ' +
   '(PR só de testes ou só de CI fica de fora: docs/guias/contribuir/pull-request.md)';
 
-export type MotivoDoChangelog = 'changelog.base-indisponivel' | 'changelog.secao-publicada'
+export type MotivoDoChangelog = 'changelog.base-indisponivel' | 'changelog.base-remota-indisponivel' | 'changelog.secao-publicada'
   | 'changelog.grupo-ausente' | 'changelog.grupo-invalido'
   | 'changelog.linha-ausente' | 'changelog.secao-ausente';
 
@@ -30,9 +32,58 @@ export interface ResultadoDoChangelog {
   grupo?: string | null;
 }
 
-function git(raiz: string, args: string[]): { ok: boolean; saida: string } {
-  const r = spawnSync('git', args, { cwd: raiz, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  return { ok: r.status === 0, saida: r.stdout ?? '' };
+function git(raiz: string, args: string[], prazoMs = 60_000): { ok: boolean; saida: string; erro: string } {
+  const r = spawnSync('git', args, { cwd: raiz, encoding: 'utf8', timeout: prazoMs, maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+  const erro = (r.stderr ?? '').trim().split('\n').at(-1) ?? '';
+  return { ok: r.status === 0, saida: r.stdout ?? '', erro: redigirCredenciaisUrl(erro) };
+}
+
+export interface BaseAtual {
+  ref: string | null;
+  motivo: 'base.ausente' | 'base.remota-indisponivel' | null;
+  detalhe: string;
+}
+
+const shaDaRef = (raiz: string, ref: string): string | null => {
+  const r = git(raiz, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
+  return r.ok ? r.saida.trim() : null;
+};
+
+/**
+ * Atualiza a cópia da branch base antes de comparar. Sem acesso ao remoto, a cópia local só vale
+ * quando a referência remota já conhecida não prova que ela ficou para trás.
+ */
+export function resolverBaseAtual(raiz: string, preferida = 'main', remoto = 'origin'): BaseAtual {
+  if (!branchValida(preferida)) return { ref: null, motivo: 'base.ausente', detalhe: `a base ${preferida} é inválida` };
+  const local = `refs/heads/${preferida}`, remota = `refs/remotes/${remoto}/${preferida}`;
+  const shaLocal = shaDaRef(raiz, local), shaRemotaAntes = shaDaRef(raiz, remota);
+  const temRemoto = git(raiz, ['remote', 'get-url', '--', remoto], 10_000).ok;
+  if (!temRemoto) {
+    const ref = shaLocal ? local : shaRemotaAntes ? remota : null;
+    return ref ? { ref, motivo: null, detalhe: `base ${ref} sem remoto configurado` }
+      : { ref: null, motivo: 'base.ausente', detalhe: `a base ${preferida} não existe neste repositório` };
+  }
+
+  const atualizada = git(raiz, ['fetch', '--quiet', '--no-tags', '--no-write-fetch-head', '--', remoto,
+    `+refs/heads/${preferida}:${remota}`], 120_000);
+  const shaRemota = shaDaRef(raiz, remota);
+  if (atualizada.ok && shaRemota) {
+    return { ref: remota, motivo: null, detalhe: `base ${remota} atualizada e conferida` };
+  }
+
+  const localAtrasada = !!shaLocal && !!shaRemotaAntes && shaLocal !== shaRemotaAntes
+    && git(raiz, ['merge-base', '--is-ancestor', shaLocal, shaRemotaAntes]).ok;
+  if (localAtrasada) {
+    return { ref: null, motivo: 'base.remota-indisponivel',
+      detalhe: `a base local ${preferida} está atrás de ${remoto}/${preferida}, mas a ponta remota não pôde ser conferida` +
+        (atualizada.erro ? `: ${atualizada.erro}` : '') };
+  }
+  const localAdiantada = !!shaLocal && !!shaRemotaAntes && shaLocal !== shaRemotaAntes
+    && git(raiz, ['merge-base', '--is-ancestor', shaRemotaAntes, shaLocal]).ok;
+  const ref = localAdiantada ? local : shaRemotaAntes ? remota : shaLocal ? local : null;
+  return ref ? { ref, motivo: null, detalhe: `base ${ref} usada sem prova de atraso local` }
+    : { ref: null, motivo: 'base.ausente', detalhe: `a base ${preferida} não existe neste repositório` };
 }
 
 /** Arquivo de teste: pasta `test`, `tests` ou `__tests__`, ou nome `*.test.*`/`*.spec.*`. */
@@ -132,8 +183,9 @@ function tagPublicada(raiz: string, versao: string): boolean {
  * a merge-base mais nova continua vencendo.
  */
 export function checarChangelog(raiz: string, opcoes: { base?: string; head?: string; baseCarimbada?: string | null } = {}): ResultadoDoChangelog {
-  const head = opcoes.head ?? 'HEAD', base = opcoes.base;
-  const indisponivel = (detalhe: string): ResultadoDoChangelog => ({ ok: false, motivo: 'changelog.base-indisponivel', detalhe,
+  const head = opcoes.head ?? 'HEAD';
+  let base = opcoes.base;
+  const indisponivel = (detalhe: string, motivo: MotivoDoChangelog = 'changelog.base-indisponivel'): ResultadoDoChangelog => ({ ok: false, motivo, detalhe,
     correcao: 'rode com o histórico completo do git (fetch-depth: 0 no CI) ou passe --base <ref>', arquivos: [], linhas: [] });
   if (!git(raiz, ['rev-parse', '--verify', '--quiet', `${head}^{commit}`]).ok) return indisponivel(`o head ${head} não existe neste repositório`);
   if (!changelogAplicavel(raiz, head)) {
@@ -143,6 +195,12 @@ export function checarChangelog(raiz: string, opcoes: { base?: string; head?: st
       : `regra do CHANGELOG não aplicável: ${CHANGELOG} não existe em ${head}` };
   }
   if (!base) return indisponivel('nenhuma base para comparar');
+  if (shaDaRef(raiz, `refs/heads/${base}`)) {
+    const atual = resolverBaseAtual(raiz, base);
+    if (!atual.ref) return indisponivel(atual.detalhe, atual.motivo === 'base.remota-indisponivel'
+      ? 'changelog.base-remota-indisponivel' : 'changelog.base-indisponivel');
+    base = atual.ref;
+  }
   if (!git(raiz, ['rev-parse', '--verify', '--quiet', `${base}^{commit}`]).ok) return indisponivel(`a base ${base} não existe neste repositório`);
   const mb = git(raiz, ['merge-base', base, head]);
   let ancestral = mb.saida.trim();

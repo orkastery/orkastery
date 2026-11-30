@@ -10,6 +10,38 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 - **Estado pós-merge no PR de entrega (RM-083, F1):** na worktree da thread, `ork docs sincronizar --escrever` grava no item dela o estado que vale depois do merge: `Mesclado` com um commit da própria branch, a fase e o status da entrega, as tabelas e o índice. `ork docs verificar` avisa esse estado de candidata (`docs.estado.prospectivo`) e, com `--pr`, reprova o PR que entrega a thread sem ele ou que leva o estado a item de outra thread (`docs.paridade.prospectivo`). Com merge por commit de merge, a `main` passa sem PR de sincronização; o estado que chega a ela sem o commit candidato reprova em `docs.paridade.git` com a causa e, nos PRs das outras frentes, só avisa. Entregas em andamento rodam o sincronizar uma vez na worktree, com um CLI que já traga esta mudança, e o verify de novo.
 
+### Corrigido
+
+- **Retirada recusada sai como recusa (RM-079):** nas cinco recusas tipadas da retirada (`claims.retirada-sem-substituta` e as quatro `claims.substituta.*`), `ork claims retirar` sai com código 1 e um bloco no stderr com o código tipado, a claim que continua ativa, o detalhe, a correção e, sem substituta, o id do pedido ao dono; o stdout fica vazio e o resumo da retirada não aparece mais. Com `--json`, a recusa sai como objeto JSON no stdout, e a ferramenta MCP `ork_claim_withdraw` devolve o mesmo objeto com `isError`. A recusa `claims.substituta.inativa` passa a pedir outra substituta ativa e verde. A retirada aceita não muda.
+- **Fuso do CI no verify local (RM-037):** o verify roda todo comando de verificação em UTC, como o CI, qualquer que seja o fuso da máquina, inclusive no executor confinado do `ork claims conferir` e do SHIP pelo MCP; o processo do `ork` e o que ele mostra ao dono seguem no fuso do dono. A claim ou o teste que só passa no fuso da máquina passa a reprovar no verify local, como já reprovava no CI.
+
+## [0.6.15] - 2026-11-29
+
+A 0.6.15 faz o commit pelo MCP ignorar lease de caminho vencido e aceitar a posse exata da própria thread quando ela cobre o prazo do lease temporário do commit; posse ativa de outra thread continua recusando (RM-103). O verify local executa o mesmo markdownlint do CI, confere a ponta remota da base no CHANGELOG e no docs verificar --pr e torna determinísticas as provas de corrida do bundle e da trava HITL (RM-037). O resumo ao dono oferece merge somente para PR apto e mantém rascunho, CI não verde e CHECK sem aprovação do HEAD atual como bloqueios do condutor (RM-063).
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
+### Corrigido
+
+- **Oferta de merge no resumo (RM-063):** o resumo só oferece merge para PR apto e mantém rascunho, CI não verde e CHECK sem aprovação do HEAD atual como bloqueios do condutor, fora das decisões do dono.
+
+- **Verify local e testes de corrida (RM-037):** o verify executa o markdownlint do CI, confere a ponta remota da base nas comparações de documentação e remove a intermitência das provas do bundle e da trava HITL.
+
+- **Leases do commit MCP (RM-103):** `ork_git_commit` ignora leases `path:` vencidos e retoma,
+  como o `ork lease acquire`, o arquivo `path:` corrompido sem escrita recente. A posse exata da
+  própria thread só vale quando cobre o prazo do lease temporário do commit; mais curta, o commit
+  recusa com `mcp.git.lease.busy`. Posse ativa de outra thread continua recusando.
+
+## [0.6.14] - 2026-11-29
+
+A 0.6.14 entrega o novo `ork roadmap fluxo`, que mostra a espera de um item na semana corrente por motivo, com lacunas tipadas no lugar de zeros, e faz o `ork telemetria enviar` levar a última semana encerrada pelo canal da RM-090.
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
+### Adicionado
+
+- **Espera por motivo, F1 (RM-071):** `ork roadmap fluxo <RM-NNN> [--json]` mostra a espera do item na semana corrente, de segunda-feira à meia-noite até a consulta, no fuso do dono, por `dono`, `cota`, `vaga pesada`, `CI` e `máquina fora`: total único, segmentos com o motivo primário, cobertura por motivo e lacunas tipadas. A fonte de dono é parcial, `CI` e `máquina fora` saem com cobertura desconhecida, nunca zero, e F2 a F8 aparecem como indisponíveis. O `ork telemetria enviar` leva o resultado da última semana encerrada pelo canal da RM-090, sem agregado no ledger.
+
 ## [0.6.13] - 2026-11-27
 
 A 0.6.13 torna estável a impressão digital de uniões de tipos equivalentes e impede que o security scan estoure com relatório grande (RM-102). Sem claim artificial, o MCP passa a commitar somente o bundle de CI derivado da rodada verde, preso aos bytes conferidos; os demais arquivos seguem exigindo claim (RM-101).
