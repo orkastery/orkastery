@@ -19,7 +19,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { abrirTemporarioSupervisionado, TemporarioSupervisionado } from '../temporarios';
+import { abrirTemporarioSupervisionado, executarReaper, TemporarioSupervisionado } from '../temporarios';
 
 interface GuardState { mainRoot: string; worktrees: string[]; outDirs: string[]; containers: string[] }
 
@@ -34,11 +34,19 @@ export class RoundGuard {
   private readonly temporarios = new Map<string, TemporarioSupervisionado>();
 
   constructor(mainRoot: string) {
-    this.temporarioDoGuard = abrirTemporarioSupervisionado({ prefixo: 'ork-security-scan-guard-', raiz: os.tmpdir() });
+    let registroDoGuard = '';
+    this.temporarioDoGuard = abrirTemporarioSupervisionado({
+      prefixo: 'ork-security-scan-guard-',
+      raiz: os.tmpdir(),
+      // O reaper da rodada precisa ler state.json antes de o diretório do guard sumir.
+      // Ele próprio conclui o registro supervisionado depois de limpar os consumidores.
+      iniciarReaper: registro => { registroDoGuard = registro; },
+    });
     this.dir = fs.realpathSync(this.temporarioDoGuard.caminho);
     this.state = { mainRoot, worktrees: [], outDirs: [], containers: [] };
     this.save();
-    const reaper = spawn(process.execPath, [__filename, 'reap', this.dir, String(process.pid)], { detached: true, stdio: 'ignore', env: process.env });
+    const reaper = spawn(process.execPath, [__filename, 'reap', this.dir, String(process.pid), registroDoGuard],
+      { detached: true, stdio: 'ignore', env: process.env });
     reaper.unref();
   }
 
@@ -101,7 +109,7 @@ function git(cwd: string, args: string[]): boolean {
   return !r.error && r.status === 0;
 }
 
-function cleanup(dir: string, state: GuardState): void {
+function cleanup(dir: string, state: GuardState, registroDoGuard: string): void {
   for (const name of state.containers) spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore', timeout: 30000 });
   for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter(n => n.endsWith('.pgid')) : []) {
     const pgid = Number(fs.readFileSync(path.join(dir, f), 'utf8'));
@@ -115,14 +123,14 @@ function cleanup(dir: string, state: GuardState): void {
   // Prune only what a failed remove left registered: a blanket prune would also drop other sessions' stale entries.
   if (removeFailed) git(state.mainRoot, ['worktree', 'prune']);
   for (const out of state.outDirs) fs.rmSync(out, { recursive: true, force: true });
-  fs.rmSync(dir, { recursive: true, force: true });
+  executarReaper(registroDoGuard);
 }
 
 function alive(pid: number): boolean {
   try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM'; }
 }
 
-function reap(dir: string, pid: number): void {
+function reap(dir: string, pid: number, registroDoGuard: string): void {
   const timer = setInterval(() => {
     const file = path.join(dir, STATE);
     if (!fs.existsSync(file)) { clearInterval(timer); return; } // the round cleaned up itself
@@ -130,7 +138,7 @@ function reap(dir: string, pid: number): void {
     clearInterval(timer);
     let state: GuardState;
     try { state = JSON.parse(fs.readFileSync(file, 'utf8')) as GuardState; } catch { return; }
-    cleanup(dir, state);
+    cleanup(dir, state, registroDoGuard);
   }, POLL_MS);
 }
 
@@ -162,7 +170,7 @@ export function launcherArgs(pgidFile: string, timeoutMs: number, bin: string, a
 }
 
 if (require.main === module) {
-  const [mode, a, b, ...rest] = process.argv.slice(2);
-  if (mode === 'reap') reap(a, Number(b));
-  else if (mode === 'launch') launch(a, Number(b), rest[0], rest.slice(1));
+  const [mode, ...args] = process.argv.slice(2);
+  if (mode === 'reap') reap(args[0], Number(args[1]), args[2]);
+  else if (mode === 'launch') launch(args[0], Number(args[1]), args[2], args.slice(3));
 }
