@@ -55,7 +55,8 @@ function gravarRegistro(arquivo: string, valor: RegistroDeTemporario): void {
 }
 
 function iniciarReaperPadrao(registro: string): void {
-  const filho = spawn(process.execPath, [__filename, '--reap', registro], {
+  const programa = 'require(process.argv[1]).executarReaper(process.argv[2])';
+  const filho = spawn(process.execPath, ['-e', programa, __filename, registro], {
     detached: true,
     stdio: 'ignore',
     env: process.env,
@@ -139,17 +140,19 @@ export function abrirTemporarioSupervisionado(opcoes: OpcoesDeTemporario): Tempo
   return new TemporarioSupervisionado(opcoes);
 }
 
-function executarReaper(registro: string): void {
+export function executarReaper(registro: string): void {
   if (!path.isAbsolute(registro)) return;
-  const intervalo = setInterval(() => {
+  const pausa = new Int32Array(new SharedArrayBuffer(4));
+  for (;;) {
     let estado: RegistroDeTemporario;
     try { estado = JSON.parse(fs.readFileSync(registro, 'utf8')) as RegistroDeTemporario; }
-    catch { clearInterval(intervalo); return; }
-    if (estado.schema !== 'ork.temporario-supervisionado/v1' || estadoProcesso(estado.proprietario) !== 'ausente') return;
-    if (estado.consumidores.some((item) => estadoProcesso(item) !== 'ausente')) return;
-    if (!estado.identidade || !removerSeProprio(registro, estado)) return;
-    clearInterval(intervalo);
-  }, 25);
+    catch { return; }
+    if (estado.schema !== 'ork.temporario-supervisionado/v1') return;
+    if (estadoProcesso(estado.proprietario) === 'ausente' &&
+        estado.consumidores.every((item) => estadoProcesso(item) === 'ausente') &&
+        estado.identidade && removerSeProprio(registro, estado)) return;
+    Atomics.wait(pausa, 0, 0, 25);
+  }
 }
 
 if (require.main === module && process.argv[2] === '--reap') executarReaper(process.argv[3] ?? '');
