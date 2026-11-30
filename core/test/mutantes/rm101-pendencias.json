@@ -42,8 +42,8 @@
       "id": "P2-lista",
       "descricao": "a conferência da lista executada sempre aceita",
       "modulo": "ci-bundle-derivacao",
-      "de": "return ids.size === porId.size;",
-      "para": "return true;",
+      "de": "function listaExecutadaCobreAsClaims(rodada, claims) {",
+      "para": "function listaExecutadaCobreAsClaims(rodada, claims) { return true;",
       "teste": "rm101-pendencias",
       "nome": "^P2:"
     },

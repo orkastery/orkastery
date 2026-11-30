@@ -572,7 +572,7 @@ export function conferirCaminhoDoBundle(destino: string, nome: string): void {
   if (statArquivo.nlink !== 1) recusarCaminhoDoBundle(relativo, 'vinculos');
 }
 
-/** A troca usa o descritor da pasta; nenhum componente do caminho e resolvido de novo. */
+/** Escrita portatil com temporario exclusivo e identidade da pasta conferida antes e depois da troca. */
 function escreverBundleSeguro(destino: string, nome: string, texto: string, antesDoRename?: () => void): string {
   conferirCaminhoDoBundle(destino, nome);
   const dir = path.join(destino, DIR_DO_BUNDLE);
@@ -582,40 +582,49 @@ function escreverBundleSeguro(destino: string, nome: string, texto: string, ante
   const flagsDir = fs.constants.O_RDONLY | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW;
   let dirFd: number | null = null;
   let temporarioFd: number | null = null;
-  let procTemporario = '';
+  let caminhoTemporario = '';
   try {
     dirFd = fs.openSync(dir, flagsDir);
     const aberto = fs.fstatSync(dirFd);
     if (!aberto.isDirectory()) recusarCaminhoDoBundle(DIR_DO_BUNDLE, 'pasta');
-    const procDir = `/proc/self/fd/${dirFd}`;
-    if (fs.realpathSync(procDir) !== fs.realpathSync(dir)) recusarCaminhoDoBundle(DIR_DO_BUNDLE, 'fora');
+    const pastaConfere = (): boolean => {
+      const atual = fs.lstatSync(dir, { throwIfNoEntry: false });
+      return !!atual && !atual.isSymbolicLink() && atual.isDirectory() &&
+        atual.dev === aberto.dev && atual.ino === aberto.ino;
+    };
+    if (!pastaConfere()) recusarCaminhoDoBundle(DIR_DO_BUNDLE, 'fora');
     const temporario = `.${nome}.${process.pid}.${++sequenciaDoTemporario}.tmp`;
-    procTemporario = path.join(procDir, temporario);
-    temporarioFd = fs.openSync(procTemporario,
+    caminhoTemporario = path.join(dir, temporario);
+    temporarioFd = fs.openSync(caminhoTemporario,
       fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_WRONLY | fs.constants.O_NOFOLLOW, 0o644);
+    if (!pastaConfere()) recusarCaminhoDoBundle(DIR_DO_BUNDLE, 'fora');
     fs.writeFileSync(temporarioFd, texto, 'utf8');
     fs.fsyncSync(temporarioFd);
     const inode = fs.fstatSync(temporarioFd);
     fs.closeSync(temporarioFd);
     temporarioFd = null;
     antesDoRename?.();
-    const procFinal = path.join(procDir, nome);
-    fs.renameSync(procTemporario, procFinal);
-    procTemporario = '';
-    const final = fs.lstatSync(procFinal);
+    if (!pastaConfere()) recusarCaminhoDoBundle(DIR_DO_BUNDLE, 'fora');
+    const caminhoFinal = path.join(dir, nome);
+    fs.renameSync(caminhoTemporario, caminhoFinal);
+    caminhoTemporario = '';
+    const final = fs.lstatSync(caminhoFinal);
     if (!final.isFile() || final.isSymbolicLink()) recusarCaminhoDoBundle(path.posix.join(DIR_DO_BUNDLE, nome), 'arquivo');
     if (final.nlink !== 1) recusarCaminhoDoBundle(path.posix.join(DIR_DO_BUNDLE, nome), 'vinculos');
     if (final.dev !== inode.dev || final.ino !== inode.ino) recusarCaminhoDoBundle(path.posix.join(DIR_DO_BUNDLE, nome), 'fora');
-    const atual = fs.lstatSync(dir, { throwIfNoEntry: false });
-    if (!atual || atual.isSymbolicLink() || !atual.isDirectory() || atual.dev !== aberto.dev || atual.ino !== aberto.ino) {
-      try { fs.unlinkSync(procFinal); } catch { /* o caminho por descritor continua confinado */ }
-      recusarCaminhoDoBundle(DIR_DO_BUNDLE, atual?.isSymbolicLink() ? 'link' : 'fora');
-    }
+    if (!pastaConfere()) recusarCaminhoDoBundle(DIR_DO_BUNDLE, 'fora');
     fs.fsyncSync(dirFd);
-    return path.join(dir, nome);
+    return caminhoFinal;
   } finally {
     if (temporarioFd !== null) try { fs.closeSync(temporarioFd); } catch { /* melhor esforco */ }
-    if (procTemporario) try { fs.unlinkSync(procTemporario); } catch { /* melhor esforco */ }
+    if (caminhoTemporario) {
+      const atual = dirFd === null ? null : fs.lstatSync(dir, { throwIfNoEntry: false });
+      const aberto = dirFd === null ? null : fs.fstatSync(dirFd);
+      if (atual && aberto && !atual.isSymbolicLink() && atual.isDirectory() &&
+          atual.dev === aberto.dev && atual.ino === aberto.ino) {
+        try { fs.unlinkSync(caminhoTemporario); } catch { /* melhor esforco */ }
+      }
+    }
     if (dirFd !== null) try { fs.closeSync(dirFd); } catch { /* melhor esforco */ }
   }
 }
@@ -624,6 +633,8 @@ export interface OpcoesDoPreparoDoBundle {
   aoAvisar?: (linha: string) => void;
   aoInformar?: (linha: string) => void;
   mcp?: { expectedHead: string; vinculo?: { sessionId: string; despachoEm: string } };
+  /** Gancho interno do worker para reconferir o perfil antes de qualquer escrita ou recibo. */
+  antesDeEscrever?: () => void;
   /** Gancho interno de teste para provar a troca concorrente da pasta. */
   antesDoRename?: () => void;
 }
@@ -642,9 +653,10 @@ export interface ResultadoDoPreparoDoBundle {
   eventId?: string;
 }
 
-export function rodadaVigenteDaThread(raiz: string, threadId: string, head: string): ResultadoDaRodadaVigente {
+export function rodadaVigenteDaThread(raiz: string, threadId: string, head: string,
+  claims = lerClaims(raiz, threadId)): ResultadoDaRodadaVigente {
   return rodadaVigente({ thread: threadId, eventos: lerLedger(dirThread(raiz, threadId)),
-    claims: lerClaims(raiz, threadId), head });
+    claims, head });
 }
 
 /** Domicilio unico do preparo usado pelo CLI e pelo worker MCP. */
@@ -653,7 +665,8 @@ export function prepararBundleDaThread(carregado: ManifestoCarregado, threadId: 
   const commands = comandosDoBundle(carregado);
   const nomeDoArquivo = arquivoDoBundle(threadId);
   const branch = branchDaWorktree(lerThread(carregado.raiz, threadId));
-  const activeClaims = lerClaims(carregado.raiz, threadId).filter(
+  const claims = lerClaims(carregado.raiz, threadId);
+  const activeClaims = claims.filter(
     (claim) => claim.estado !== 'retirada'
   );
   const destino = destinoDoBundle(carregado, threadId);
@@ -661,7 +674,7 @@ export function prepararBundleDaThread(carregado: ManifestoCarregado, threadId: 
   if (opcoes.mcp && (!registrada || destino !== registrada)) throw Error('ci.bundle.worktree-ausente');
   const head = commitReal(destino);
   if (opcoes.mcp && head !== opcoes.mcp.expectedHead) throw Error('ci.bundle.head-divergente');
-  const rodada = rodadaVigenteDaThread(carregado.raiz, threadId, head);
+  const rodada = rodadaVigenteDaThread(carregado.raiz, threadId, head, claims);
   if (opcoes.mcp && !rodada.ok) throw Error(`ci.rodada.${rodada.causa}`);
   conferirCaminhoDoBundle(destino, nomeDoArquivo);
   const lint = lintDoBundle(activeClaims, carregado.manifesto.worktree.base_branch);
@@ -699,6 +712,7 @@ export function prepararBundleDaThread(carregado: ManifestoCarregado, threadId: 
   };
   const texto = JSON.stringify(bundle, null, 2) + '\n';
   barreiraDoBundle(carregado, threadId, destino, path.posix.join(DIR_DO_BUNDLE, nomeDoArquivo), texto, opcoes);
+  opcoes.antesDeEscrever?.();
   const file = escreverBundleSeguro(destino, nomeDoArquivo, texto, opcoes.antesDoRename);
   const sha256 = createHash('sha256').update(texto, 'utf8').digest('hex');
   let eventId: string | undefined;

@@ -5,7 +5,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { projetoTemporario, isolarConfiguracaoGlobalDoGit } from './apoio';
-import { adicionarClaim, lerClaims } from '../src/claims';
+import { adicionarClaim, lerClaims, retirarClaim } from '../src/claims';
 import { prepararBundleCi, prepararBundleDaThread } from '../src/ci';
 import { chaveDoReciboDeProva, impressaoDosComandos } from '../src/recibo-prova';
 import { dirThread, gravarThread, novaThread } from '../src/thread';
@@ -30,6 +30,30 @@ interface Fixture {
   head: string;
   nome: string;
   rodada: () => void;
+}
+
+async function comClienteMcp(f: Fixture, fn: (client: Client) => Promise<void>): Promise<void> {
+  const server = criarServidorMcp({ projeto: f.raiz, host: 'codex', threadId: f.id });
+  const client = new Client({ name: 'rm101-registro', version: '1' }, { capabilities: {} });
+  const [cliente, servidor] = InMemoryTransport.createLinkedPair();
+  try {
+    await server.connect(servidor);
+    await client.connect(cliente);
+    await fn(client);
+  } finally {
+    await client.close();
+    await server.close();
+  }
+}
+
+async function chamar(client: Client, nome: string, args: Record<string, unknown>): Promise<{
+  erro: boolean;
+  dados: Record<string, unknown>;
+}> {
+  const resposta = await client.callTool({ name: nome, arguments: args });
+  const conteudo = resposta.content as Array<{ type: string; text?: string }>;
+  const texto = conteudo.filter((item) => item.type === 'text').map((item) => item.text ?? '').join('');
+  return { erro: resposta.isError === true, dados: JSON.parse(texto) as Record<string, unknown> };
 }
 
 async function comFixture(fn: (f: Fixture) => Promise<void>): Promise<void> {
@@ -89,38 +113,84 @@ test('P6: escrita por descritor recusa troca concorrente da pasta sem fuga', asy
   } finally { fs.rmSync(fora, { recursive: true, force: true }); }
 }));
 
-test('P6: recusa no modo MCP acontece antes de arquivo e evento', async () => comFixture(async (f) => {
-  adicionarClaim(f.raiz, f.id, { arquivo: 'README.md', alegacao: 'claim com aviso de lint', fase: 'GO',
-    verificar: ['node -e "console.log(\'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\')"'] });
-  assert.throws(() => prepararBundleDaThread(f.carregado, f.id, { mcp: { expectedHead: f.head } }),
-    /ci\.rodada\.ausente/);
-  assert.equal(fs.existsSync(path.join(f.wt, '.ork-ci')), false);
-  assert.equal(lerLedger(dirThread(f.raiz, f.id)).some((e) => e.tipo === 'claim_lint' || e.tipo === 'ci_bundle_prepared'), false);
-  f.rodada();
-  assert.throws(() => prepararBundleDaThread(f.carregado, f.id, { mcp: { expectedHead: 'a'.repeat(40) } }),
-    /ci\.bundle\.head-divergente/);
-  assert.equal(fs.existsSync(path.join(f.wt, '.ork-ci')), false);
+test('P6: escrita portátil não consulta proc para gravar o bundle', async (t) => comFixture(async (f) => {
+  const nativo = require('node:fs') as typeof fs;
+  const realpathSync = nativo.realpathSync;
+  t.mock.method(nativo, 'realpathSync', ((alvo: fs.PathLike, ...args: unknown[]) => {
+    if (String(alvo).startsWith('/proc/')) {
+      const erro = new Error('proc indisponível') as NodeJS.ErrnoException;
+      erro.code = 'ENOENT';
+      throw erro;
+    }
+    return (realpathSync as (...parametros: unknown[]) => fs.PathLike)(alvo, ...args);
+  }) as typeof fs.realpathSync);
+  const arquivo = prepararBundleCi(f.carregado, f.id);
+  assert.equal(fs.existsSync(arquivo), true);
 }));
 
-test('P6: equivalencia usa os mesmos bytes e acrescenta origem e vinculo ao recibo', async () => comFixture(async (f) => {
-  const server = criarServidorMcp({ projeto: f.raiz, host: 'codex', threadId: f.id });
-  const client = new Client({ name: 'rm101-registro', version: '1' }, { capabilities: {} });
-  const [cliente, servidor] = InMemoryTransport.createLinkedPair();
-  try {
-    await server.connect(servidor); await client.connect(cliente);
+test('P6: recusa pela ferramenta MCP acontece antes de arquivo e evento', async (t) => comFixture(async (f) => {
+  const worker = require('../src/mcp-ci') as typeof import('../src/mcp-ci');
+  const gitMcp = require('../src/mcp-git') as typeof import('../src/mcp-git');
+  const branch = exec('/usr/bin/git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], f.wt).stdout.trim();
+  t.mock.method(gitMcp, 'perfilGitMcp', () => 'perfil-passivo-da-fixture');
+  t.mock.method(gitMcp, 'gitPassivoMcp', () => branch);
+  t.mock.method(worker, 'prepararBundleMcp', async (...args: Parameters<typeof worker.prepararBundleMcp>) =>
+    executarPreparoMcpNoProcesso(args[0], args[1], args[3]));
+  const claim = adicionarClaim(f.raiz, f.id, { arquivo: 'README.md', alegacao: 'claim com aviso de lint', fase: 'GO',
+    verificar: ['node -e "console.log(\'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\')"'] });
+  await comClienteMcp(f, async (client) => {
+    const ausente = await chamar(client, 'ork_ci_prepare', { threadId: f.id, expectedHead: f.head });
+    assert.deepEqual([ausente.erro, ausente.dados.ok, ausente.dados.erro],
+      [true, false, 'mcp.ci.verify.invalid: ausente']);
+    assert.equal(fs.existsSync(path.join(f.wt, '.ork-ci')), false);
+    assert.equal(lerLedger(dirThread(f.raiz, f.id)).some((e) => e.tipo === 'claim_lint' || e.tipo === 'ci_bundle_prepared'), false);
+
+    f.rodada();
+    const head = await chamar(client, 'ork_ci_prepare', { threadId: f.id, expectedHead: 'a'.repeat(40) });
+    assert.deepEqual([head.erro, head.dados.ok, head.dados.erro], [true, false, 'mcp.ci.head.stale']);
+    assert.equal(fs.existsSync(path.join(f.wt, '.ork-ci')), false);
+
+    retirarClaim(f.raiz, f.id, claim.id, 'claim retirada depois da rodada');
+    const claims = await chamar(client, 'ork_ci_prepare', { threadId: f.id, expectedHead: f.head });
+    assert.deepEqual([claims.erro, claims.dados.ok, claims.dados.erro], [true, false, 'mcp.ci.claims.stale']);
+    assert.equal(fs.existsSync(path.join(f.wt, '.ork-ci')), false);
+    assert.equal(lerLedger(dirThread(f.raiz, f.id)).some((e) => e.tipo === 'ci_bundle_prepared'), false);
+  });
+}));
+
+test('P6: equivalencia pela ferramenta usa os mesmos bytes e acrescenta origem ao recibo', async (t) => comFixture(async (f) => {
+  const worker = require('../src/mcp-ci') as typeof import('../src/mcp-ci');
+  const gitMcp = require('../src/mcp-git') as typeof import('../src/mcp-git');
+  const branch = exec('/usr/bin/git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], f.wt).stdout.trim();
+  t.mock.method(gitMcp, 'perfilGitMcp', () => 'perfil-passivo-da-fixture');
+  t.mock.method(gitMcp, 'gitPassivoMcp', () => branch);
+  t.mock.method(worker, 'prepararBundleMcp', async (...args: Parameters<typeof worker.prepararBundleMcp>) =>
+    executarPreparoMcpNoProcesso(args[0], args[1], args[3]));
+  await comClienteMcp(f, async (client) => {
     assert.ok((await client.listTools()).tools.some((tool) => tool.name === 'ork_ci_prepare'));
-  } finally { await client.close(); await server.close(); }
+    f.rodada();
+    const arquivoCli = prepararBundleCi(f.carregado, f.id);
+    const bytesCli = fs.readFileSync(arquivoCli);
+    const preparo = await chamar(client, 'ork_ci_prepare', { threadId: f.id, expectedHead: f.head });
+    assert.equal(preparo.erro, false, String(preparo.dados.erro ?? ''));
+    assert.equal(preparo.dados.contrato, 'ork.ci-prepare-mcp/v1');
+    assert.deepEqual(fs.readFileSync(path.join(f.wt, String(preparo.dados.arquivo))), bytesCli);
+    const derivacao = preparo.dados.derivacao as Record<string, unknown>;
+    const evento = lerLedger(dirThread(f.raiz, f.id)).filter((e) => e.tipo === 'ci_bundle_prepared').at(-1)!;
+    assert.deepEqual([evento.arquivo, evento.contrato, evento.head, evento.verifyRun, evento.claimsSha256,
+      evento.sha256, evento.origem], [preparo.dados.arquivo, derivacao.contrato, derivacao.head,
+      derivacao.verifyRun, derivacao.claimsSha256, preparo.dados.sha256, 'mcp.ci']);
+
+  });
+}));
+
+test('P6: reconferência antes da escrita recusa sem deixar bundle nem recibo', async () => comFixture(async (f) => {
   f.rodada();
-  const arquivoCli = prepararBundleCi(f.carregado, f.id);
-  const bytesCli = fs.readFileSync(arquivoCli);
-  const r = executarPreparoMcpNoProcesso(f.raiz, { threadId: f.id, expectedHead: f.head });
-  assert.equal(r.ok, true, r.ok ? '' : r.erro);
-  if (!r.ok) return;
-  assert.equal(r.contrato, 'ork.ci-prepare-mcp/v1');
-  assert.deepEqual(fs.readFileSync(path.join(f.wt, r.arquivo)), bytesCli);
-  const evento = lerLedger(dirThread(f.raiz, f.id)).filter((e) => e.tipo === 'ci_bundle_prepared').at(-1)!;
-  assert.equal(evento.origem, 'mcp.ci');
-  assert.equal(evento.sha256, r.sha256);
+  assert.throws(() => prepararBundleDaThread(f.carregado, f.id, { mcp: { expectedHead: f.head },
+    antesDeEscrever: () => { throw Error('mcp.ci.execution-profile.unsupported'); } }),
+  /mcp\.ci\.execution-profile\.unsupported/);
+  assert.equal(fs.existsSync(path.join(f.wt, '.ork-ci')), false);
+  assert.equal(lerLedger(dirThread(f.raiz, f.id)).some((e) => e.tipo === 'ci_bundle_prepared'), false);
 }));
 
 test('P6: recusa valida pedido e saída do worker sem forma completa', async () => comFixture(async (f) => {

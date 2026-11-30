@@ -96,9 +96,11 @@ export function executarPreparoMcpNoProcesso(raiz:string,p:PedidoCiPrepareMcp,di
     const avisos:string[]=[];
     const resultado=comLocale('pt-BR',()=>prepararBundleDaThread(exigirManifesto(raiz),t.id,{
       mcp:{expectedHead:p.expectedHead,vinculo},aoAvisar:(linha)=>avisos.push(linha),aoInformar:(linha)=>avisos.push(linha),
+      antesDeEscrever:()=>{
+        if(perfilGitMcp(wt,comum,gitdir,t.id,[bundle],HOOKS_DO_PREPARO)!==perfil)
+          falha('execution-profile.unsupported');
+      },
     }));
-    if(perfilGitMcp(wt,comum,gitdir,t.id,[bundle],HOOKS_DO_PREPARO)!==perfil)
-      falha('execution-profile.unsupported');
     if(!resultado.derivacao || !resultado.eventId)falha('worker.incomplete');
     return {contrato:CONTRATO_CI_PREPARE_MCP,ok:true,threadId:t.id,arquivo:resultado.arquivo,
       sha256:resultado.sha256,derivacao:resultado.derivacao,eventId:resultado.eventId,avisos};
