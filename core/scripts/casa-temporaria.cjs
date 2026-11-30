@@ -11,10 +11,7 @@
  */
 'use strict';
 
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const { abrirTemporario, executarControlado } = require('./temporarios.cjs');
 
 const [comando, ...argumentos] = process.argv.slice(2);
 if (!comando) {
@@ -24,13 +21,19 @@ if (!comando) {
 const env = { ...process.env };
 let casa = null;
 if (!(env.ORKASTERY_HOME || '').trim()) {
-  casa = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-casa-'));
-  env.ORKASTERY_HOME = casa;
+  casa = abrirTemporario('ork-casa-');
+  env.ORKASTERY_HOME = casa.caminho;
 }
-const r = spawnSync(comando, argumentos, { stdio: 'inherit', env });
-if (casa) fs.rmSync(casa, { recursive: true, force: true });
-if (r.error) {
-  process.stderr.write(`casa-temporaria: ${r.error.message}\n`);
-  process.exit(1);
-}
-process.exit(r.status ?? 1);
+executarControlado(comando, argumentos, { stdio: 'inherit', env }).then((r) => {
+  try { casa?.fechar(); } catch (erro) {
+    process.stderr.write(`casa-temporaria: ${erro.message}\n`);
+    process.exitCode = 1;
+    return;
+  }
+  if (r.erro) process.stderr.write(`casa-temporaria: ${r.erro.message}\n`);
+  process.exitCode = r.erro ? 1 : r.code;
+}, (erro) => {
+  try { casa?.fechar(); } catch { /* a falha do fechamento já impede sucesso */ }
+  process.stderr.write(`casa-temporaria: ${erro.message}\n`);
+  process.exitCode = 1;
+});
