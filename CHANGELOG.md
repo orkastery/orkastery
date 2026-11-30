@@ -6,6 +6,12 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+## [0.6.16] - 2026-11-30
+
+A 0.6.16 faz o verify local rodar os testes no fuso do CI (RM-037), faz a retirada recusada de claim sair como recusa (RM-079), fecha as pendências de 27/11 e oferece `ork_ci_prepare` pelo MCP (RM-101), e leva o estado pós-merge no PR de entrega (RM-083).
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
 ### Alterado
 
 - **Estado pós-merge no PR de entrega (RM-083, F1):** na worktree da thread, `ork docs sincronizar --escrever` grava no item dela o estado que vale depois do merge: `Mesclado` com um commit da própria branch, a fase e o status da entrega, as tabelas e o índice. `ork docs verificar` avisa esse estado de candidata (`docs.estado.prospectivo`) e, com `--pr`, reprova o PR que entrega a thread sem ele ou que leva o estado a item de outra thread (`docs.paridade.prospectivo`). Com merge por commit de merge, a `main` passa sem PR de sincronização; o estado que chega a ela sem o commit candidato reprova em `docs.paridade.git` com a causa e, nos PRs das outras frentes, só avisa. Entregas em andamento rodam o sincronizar uma vez na worktree, com um CLI que já traga esta mudança, e o verify de novo.
