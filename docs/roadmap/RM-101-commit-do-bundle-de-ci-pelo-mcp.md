@@ -86,7 +86,7 @@ escrita estão no [contrato do preparo pelo MCP](../referencia/contratos/ci-prep
 
 ## Estado com evidências
 
-Na thread `ork-rm101pendaut`, a derivação do bundle e o recibo de preparo passam a cobrir os ids e comandos das claims ativas: o `ork ci prepare`, o `ork_ci_prepare` e o `ork_git_commit` usam a mesma regra da rodada vigente. A suíte `rm101-pendencias` reproduz a retirada depois do verify, o commit efetivo no sucesso e o evento da falha ao desfazer; a suíte `rm101-ci-prepare-mcp` prova os mesmos bytes e o mesmo recibo do CLI pelo MCP, as recusas sem gravar e a escrita só dentro da worktree. Habilitação e piloto continuam pendentes.
+Na thread `ork-rm101pendaut`, a derivação do bundle e o recibo de preparo passam a cobrir os ids e comandos das claims ativas: o `ork ci prepare`, o `ork_ci_prepare` e o `ork_git_commit` usam a mesma regra da rodada vigente. A suíte `rm101-pendencias` reproduz a retirada depois do verify, a aceitação do commit no sucesso e o evento da falha ao desfazer; a suíte `rm101-ci-prepare-mcp` chama a ferramenta pelo cliente MCP para provar os mesmos bytes e os campos do recibo do CLI, as recusas por rodada ausente, HEAD divergente e claim retirada sem gravar, e a escrita portátil só dentro da worktree. Habilitação e piloto continuam pendentes.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 

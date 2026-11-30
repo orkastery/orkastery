@@ -27,7 +27,13 @@ Resposta de sucesso:
   "threadId": "ork-exemplo",
   "arquivo": ".ork-ci/ork-exemplo.json",
   "sha256": "<sha256>",
-  "derivacao": {},
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-exemplo",
+    "head": "0123456789abcdef0123456789abcdef01234567",
+    "verifyRun": "<id da rodada>",
+    "claimsSha256": "<sha256 das claims ativas>"
+  },
   "eventId": "<id>",
   "avisos": []
 }
@@ -82,19 +88,20 @@ usam a resposta `{ "erro": "<código>" }` do servidor, fora do contrato do worke
 
 ## Ordem das conferências
 
-O servidor confere o pedido, o projeto fixado, a thread, a worktree física, o
-perfil Git passivo, a branch e o vínculo do despacho. O preparo então confere a
-rodada vigente e o HEAD antes de lint, barreira de dado privado, criação da pasta,
-escrita do arquivo e registro do evento. Depois da escrita, o perfil Git é
-conferido outra vez antes de a resposta sair.
+O servidor confere o esquema, o escopo da thread e os leases. O worker confere o
+pedido, o projeto fixado, a thread, a worktree física, o perfil Git passivo, a
+branch e o vínculo do despacho. O preparo então confere o HEAD e a rodada vigente
+antes de lint, barreira de dado privado e criação da pasta. O perfil Git é
+reconferido antes da escrita do arquivo e do registro do evento.
 
 ## Fronteiras de segurança
 
 O worker nasce no servidor, recebe ambiente limpo de variáveis Git, SSH e GPG e
 preserva somente as fontes da lista privada que o preparo precisa. O perfil Git é
 o perfil passivo do commit, sem desligar configuração ou hooks. A escrita usa a
-worktree registrada e descritores confinados à pasta de destino; não segue link,
-não aceita arquivo com mais de um vínculo e nunca escolhe a raiz por argumento.
+worktree registrada, um temporário exclusivo e a identidade da pasta conferida
+antes e depois da troca; não segue link, não aceita arquivo com mais de um vínculo
+e nunca escolhe a raiz por argumento.
 
 ## Equivalência com o CLI
 
