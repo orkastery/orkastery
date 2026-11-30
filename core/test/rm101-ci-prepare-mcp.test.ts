@@ -101,7 +101,7 @@ test('P6: escrita recusa bundle anterior como link ou com mais de um vinculo', a
   assert.equal(fs.readFileSync(bundle, 'utf8'), 'anterior\n');
 }));
 
-test('P6: escrita por descritor recusa troca concorrente da pasta sem fuga', async () => comFixture(async (f) => {
+test('P6: escrita confinada recusa troca concorrente da pasta sem fuga', async () => comFixture(async (f) => {
   const fora = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm101-corrida-'));
   try {
     assert.throws(() => prepararBundleDaThread(f.carregado, f.id, { antesDoRename: () => {
@@ -115,15 +115,28 @@ test('P6: escrita por descritor recusa troca concorrente da pasta sem fuga', asy
 
 test('P6: escrita portátil não consulta proc para gravar o bundle', async (t) => comFixture(async (f) => {
   const nativo = require('node:fs') as typeof fs;
-  const realpathSync = nativo.realpathSync;
-  t.mock.method(nativo, 'realpathSync', ((alvo: fs.PathLike, ...args: unknown[]) => {
-    if (String(alvo).startsWith('/proc/')) {
+  const porNome = nativo as unknown as Record<string, (...args: unknown[]) => unknown>;
+  for (const nome of ['realpathSync', 'openSync', 'renameSync', 'lstatSync', 'statSync', 'mkdirSync',
+    'unlinkSync', 'writeFileSync', 'existsSync']) {
+    const original = porNome[nome];
+    t.mock.method(porNome, nome, (...args: unknown[]) => {
+      if (args.some((arg) => typeof arg === 'string' && arg.startsWith('/proc/'))) {
+        const erro = new Error('proc indisponível') as NodeJS.ErrnoException;
+        erro.code = 'ENOENT';
+        throw erro;
+      }
+      return original(...args);
+    });
+  }
+  const chdir = process.chdir;
+  t.mock.method(process, 'chdir', (alvo: string) => {
+    if (alvo.startsWith('/proc/')) {
       const erro = new Error('proc indisponível') as NodeJS.ErrnoException;
       erro.code = 'ENOENT';
       throw erro;
     }
-    return (realpathSync as (...parametros: unknown[]) => fs.PathLike)(alvo, ...args);
-  }) as typeof fs.realpathSync);
+    chdir(alvo);
+  });
   const arquivo = prepararBundleCi(f.carregado, f.id);
   assert.equal(fs.existsSync(arquivo), true);
 }));
@@ -189,6 +202,21 @@ test('P6: reconferência antes da escrita recusa sem deixar bundle nem recibo', 
   assert.throws(() => prepararBundleDaThread(f.carregado, f.id, { mcp: { expectedHead: f.head },
     antesDeEscrever: () => { throw Error('mcp.ci.execution-profile.unsupported'); } }),
   /mcp\.ci\.execution-profile\.unsupported/);
+  assert.equal(fs.existsSync(path.join(f.wt, '.ork-ci')), false);
+  assert.equal(lerLedger(dirThread(f.raiz, f.id)).some((e) => e.tipo === 'ci_bundle_prepared'), false);
+}));
+
+test('P6: worker reconfere o perfil Git antes da escrita', async (t) => comFixture(async (f) => {
+  const gitMcp = require('../src/mcp-git') as typeof import('../src/mcp-git');
+  const branch = exec('/usr/bin/git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], f.wt).stdout.trim();
+  let leituras = 0;
+  t.mock.method(gitMcp, 'perfilGitMcp', () => ++leituras === 1 ? 'perfil-inicial' : 'perfil-alterado');
+  t.mock.method(gitMcp, 'gitPassivoMcp', () => branch);
+  f.rodada();
+  const resultado = executarPreparoMcpNoProcesso(f.raiz, { threadId: f.id, expectedHead: f.head });
+  assert.deepEqual(resultado,
+    { contrato: 'ork.ci-prepare-mcp/v1', ok: false,
+      erro: 'mcp.ci.execution-profile.unsupported' });
   assert.equal(fs.existsSync(path.join(f.wt, '.ork-ci')), false);
   assert.equal(lerLedger(dirThread(f.raiz, f.id)).some((e) => e.tipo === 'ci_bundle_prepared'), false);
 }));

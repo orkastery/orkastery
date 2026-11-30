@@ -572,9 +572,10 @@ export function conferirCaminhoDoBundle(destino: string, nome: string): void {
   if (statArquivo.nlink !== 1) recusarCaminhoDoBundle(relativo, 'vinculos');
 }
 
-/** Escrita portatil com temporario exclusivo e identidade da pasta conferida antes e depois da troca. */
+/** Escrita portatil relativa a pasta aberta, com a identidade conferida antes e depois da troca. */
 function escreverBundleSeguro(destino: string, nome: string, texto: string, antesDoRename?: () => void): string {
   conferirCaminhoDoBundle(destino, nome);
+  const realDestino = fs.realpathSync(destino);
   const dir = path.join(destino, DIR_DO_BUNDLE);
   try { fs.mkdirSync(dir, { mode: 0o755 }); }
   catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e; }
@@ -582,49 +583,53 @@ function escreverBundleSeguro(destino: string, nome: string, texto: string, ante
   const flagsDir = fs.constants.O_RDONLY | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW;
   let dirFd: number | null = null;
   let temporarioFd: number | null = null;
-  let caminhoTemporario = '';
+  let nomeParaLimpar = '';
+  let cwdAnterior = '';
+  let cwdAlterado = false;
   try {
     dirFd = fs.openSync(dir, flagsDir);
     const aberto = fs.fstatSync(dirFd);
     if (!aberto.isDirectory()) recusarCaminhoDoBundle(DIR_DO_BUNDLE, 'pasta');
     const pastaConfere = (): boolean => {
-      const atual = fs.lstatSync(dir, { throwIfNoEntry: false });
-      return !!atual && !atual.isSymbolicLink() && atual.isDirectory() &&
-        atual.dev === aberto.dev && atual.ino === aberto.ino;
+      try {
+        const atual = fs.lstatSync(dir, { throwIfNoEntry: false });
+        return !!atual && !atual.isSymbolicLink() && atual.isDirectory() &&
+          atual.dev === aberto.dev && atual.ino === aberto.ino &&
+          fs.realpathSync(dir) === path.join(realDestino, DIR_DO_BUNDLE);
+      } catch { return false; }
     };
     if (!pastaConfere()) recusarCaminhoDoBundle(DIR_DO_BUNDLE, 'fora');
+    cwdAnterior = process.cwd();
+    process.chdir(dir);
+    cwdAlterado = true;
+    const cwdAberto = fs.statSync('.');
+    if (!cwdAberto.isDirectory() || cwdAberto.dev !== aberto.dev || cwdAberto.ino !== aberto.ino)
+      recusarCaminhoDoBundle(DIR_DO_BUNDLE, 'fora');
     const temporario = `.${nome}.${process.pid}.${++sequenciaDoTemporario}.tmp`;
-    caminhoTemporario = path.join(dir, temporario);
-    temporarioFd = fs.openSync(caminhoTemporario,
+    nomeParaLimpar = temporario;
+    temporarioFd = fs.openSync(temporario,
       fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_WRONLY | fs.constants.O_NOFOLLOW, 0o644);
     if (!pastaConfere()) recusarCaminhoDoBundle(DIR_DO_BUNDLE, 'fora');
     fs.writeFileSync(temporarioFd, texto, 'utf8');
     fs.fsyncSync(temporarioFd);
-    const inode = fs.fstatSync(temporarioFd);
-    fs.closeSync(temporarioFd);
-    temporarioFd = null;
+    const inodeAntes = fs.fstatSync(temporarioFd);
     antesDoRename?.();
-    if (!pastaConfere()) recusarCaminhoDoBundle(DIR_DO_BUNDLE, 'fora');
     const caminhoFinal = path.join(dir, nome);
-    fs.renameSync(caminhoTemporario, caminhoFinal);
-    caminhoTemporario = '';
-    const final = fs.lstatSync(caminhoFinal);
-    if (!final.isFile() || final.isSymbolicLink()) recusarCaminhoDoBundle(path.posix.join(DIR_DO_BUNDLE, nome), 'arquivo');
-    if (final.nlink !== 1) recusarCaminhoDoBundle(path.posix.join(DIR_DO_BUNDLE, nome), 'vinculos');
-    if (final.dev !== inode.dev || final.ino !== inode.ino) recusarCaminhoDoBundle(path.posix.join(DIR_DO_BUNDLE, nome), 'fora');
-    if (!pastaConfere()) recusarCaminhoDoBundle(DIR_DO_BUNDLE, 'fora');
+    fs.renameSync(temporario, nome);
+    nomeParaLimpar = nome;
+    const inodeDepois = fs.fstatSync(temporarioFd);
+    const final = fs.lstatSync(nome, { throwIfNoEntry: false });
+    const posRenameConfere = !!final && final.isFile() && !final.isSymbolicLink() && final.nlink === 1 &&
+      final.dev === inodeAntes.dev && final.ino === inodeAntes.ino &&
+      inodeDepois.dev === inodeAntes.dev && inodeDepois.ino === inodeAntes.ino && pastaConfere();
+    if (!posRenameConfere) recusarCaminhoDoBundle(path.posix.join(DIR_DO_BUNDLE, nome), 'fora');
     fs.fsyncSync(dirFd);
+    nomeParaLimpar = '';
     return caminhoFinal;
   } finally {
     if (temporarioFd !== null) try { fs.closeSync(temporarioFd); } catch { /* melhor esforco */ }
-    if (caminhoTemporario) {
-      const atual = dirFd === null ? null : fs.lstatSync(dir, { throwIfNoEntry: false });
-      const aberto = dirFd === null ? null : fs.fstatSync(dirFd);
-      if (atual && aberto && !atual.isSymbolicLink() && atual.isDirectory() &&
-          atual.dev === aberto.dev && atual.ino === aberto.ino) {
-        try { fs.unlinkSync(caminhoTemporario); } catch { /* melhor esforco */ }
-      }
-    }
+    if (cwdAlterado && nomeParaLimpar) try { fs.unlinkSync(nomeParaLimpar); } catch { /* melhor esforco */ }
+    if (cwdAlterado) process.chdir(cwdAnterior);
     if (dirFd !== null) try { fs.closeSync(dirFd); } catch { /* melhor esforco */ }
   }
 }

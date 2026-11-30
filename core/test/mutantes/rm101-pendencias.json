@@ -93,6 +93,33 @@
       "nome": "^P6: escrita"
     },
     {
+      "id": "P6-pos-rename",
+      "descricao": "a validação posterior ao rename sempre aceita",
+      "modulo": "ci",
+      "de": "if (!posRenameConfere)",
+      "para": "if (false)",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: escrita confinada"
+    },
+    {
+      "id": "P6-proc",
+      "descricao": "a abertura do temporário volta a depender de proc",
+      "modulo": "ci",
+      "de": "temporarioFd = fs.openSync(temporario,",
+      "para": "temporarioFd = fs.openSync(`/proc/self/fd/${dirFd}/${temporario}`,",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: escrita portátil"
+    },
+    {
+      "id": "P6-perfil",
+      "descricao": "o worker deixa de reconferir o perfil Git antes da escrita",
+      "modulo": "mcp-ci",
+      "de": "antesDeEscrever: () => {",
+      "para": "antesDeEscrever: () => { return;",
+      "teste": "rm101-ci-prepare-mcp",
+      "nome": "^P6: worker reconfere"
+    },
+    {
       "id": "P6-concessao",
       "descricao": "a lista do perfil worktree deixa de conceder ork_ci_prepare",
       "modulo": "adapters/claude-bg",
