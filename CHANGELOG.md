@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Corrigido
+
+- **Retirada recusada sai como recusa (RM-079):** nas cinco recusas tipadas da retirada (`claims.retirada-sem-substituta` e as quatro `claims.substituta.*`), `ork claims retirar` sai com código 1 e um bloco no stderr com o código tipado, a claim que continua ativa, o detalhe, a correção e, sem substituta, o id do pedido ao dono; o stdout fica vazio e o resumo da retirada não aparece mais. Com `--json`, a recusa sai como objeto JSON no stdout, e a ferramenta MCP `ork_claim_withdraw` devolve o mesmo objeto com `isError`. A recusa `claims.substituta.inativa` passa a pedir outra substituta ativa e verde. A retirada aceita não muda.
+
 ## [0.6.15] - 2026-11-29
 
 A 0.6.15 faz o commit pelo MCP ignorar lease de caminho vencido e aceitar a posse exata da própria thread quando ela cobre o prazo do lease temporário do commit; posse ativa de outra thread continua recusando (RM-103). O verify local executa o mesmo markdownlint do CI, confere a ponta remota da base no CHANGELOG e no docs verificar --pr e torna determinísticas as provas de corrida do bundle e da trava HITL (RM-037). O resumo ao dono oferece merge somente para PR apto e mantém rascunho, CI não verde e CHECK sem aprovação do HEAD atual como bloqueios do condutor (RM-063).
@@ -22,8 +26,6 @@ O #Noctum segue **em desenvolvimento, não anunciado**.
   como o `ork lease acquire`, o arquivo `path:` corrompido sem escrita recente. A posse exata da
   própria thread só vale quando cobre o prazo do lease temporário do commit; mais curta, o commit
   recusa com `mcp.git.lease.busy`. Posse ativa de outra thread continua recusando.
-
-- **Retirada recusada sai como recusa (RM-079):** nas cinco recusas tipadas da retirada (`claims.retirada-sem-substituta` e as quatro `claims.substituta.*`), `ork claims retirar` sai com código 1 e um bloco no stderr com o código tipado, a claim que continua ativa, o detalhe, a correção e, sem substituta, o id do pedido ao dono; o stdout fica vazio e o resumo da retirada não aparece mais. Com `--json`, a recusa sai como objeto JSON no stdout, e a ferramenta MCP `ork_claim_withdraw` devolve o mesmo objeto com `isError`. A recusa `claims.substituta.inativa` passa a pedir outra substituta ativa e verde. A retirada aceita não muda.
 
 ## [0.6.14] - 2026-11-29
 
