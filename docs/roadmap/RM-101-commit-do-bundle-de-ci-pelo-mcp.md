@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Condução do roadmap
-atualizado_em: 2026-11-30T01:52:44-03:00
+atualizado_em: 2026-11-30T06:34:59+00:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -17,13 +17,14 @@ estado:
   habilitacao: Pendente
 evidencias:
   codigo:
-    commit: "3735905"
-    pr: 312
+    commit: 9f6560d7
+    pr: 324
+    anteriores: "3735905 (PR #312)"
 sdlc:
   thread: ork-rm101pendaut
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 ---
 
 # RM-101 — Commit do bundle de CI pelo MCP
@@ -86,7 +87,7 @@ escrita estão no [contrato do preparo pelo MCP](../referencia/contratos/ci-prep
 
 ## Estado com evidências
 
-Na thread `ork-rm101pendaut`, a derivação do bundle e o recibo de preparo passam a cobrir os ids e comandos das claims ativas: o `ork ci prepare`, o `ork_ci_prepare` e o `ork_git_commit` usam a mesma regra da rodada vigente. A suíte `rm101-pendencias` reproduz a retirada depois do verify, a aceitação do commit no sucesso e o evento da falha ao desfazer; a suíte `rm101-ci-prepare-mcp` chama a ferramenta pelo cliente MCP para provar os mesmos bytes e os campos do recibo do CLI, as recusas por rodada ausente, HEAD divergente e claim retirada sem gravar, e a escrita portátil só dentro da worktree. Habilitação e piloto continuam pendentes.
+Na thread `ork-rm101pendaut`, a derivação do bundle e o recibo de preparo passam a cobrir os ids e comandos das claims ativas: o `ork ci prepare`, o `ork_ci_prepare` e o `ork_git_commit` usam a mesma regra da rodada vigente. A suíte `rm101-pendencias` reproduz a retirada depois do verify, a aceitação do commit no sucesso e o evento da falha ao desfazer; a suíte `rm101-ci-prepare-mcp` chama a ferramenta pelo cliente MCP para provar os mesmos bytes e os campos do recibo do CLI, as recusas por rodada ausente, HEAD divergente e claim retirada sem gravar, e a escrita portátil só dentro da worktree. A entrega foi mesclada na `main` pelo PR #324 e sai na 0.6.16. Habilitação e piloto continuam pendentes.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -96,7 +97,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Em desenvolvimento | — | 2026-11-30 | Condução do roadmap |
 | Documentação | Em revisão | — | 2026-11-30 | Condução do roadmap |
-| Código | Mesclado | commit `3735905` · PR #312 | 2026-11-30 | Condução do roadmap |
+| Código | Mesclado | commit `9f6560d7` · PR #324 · anteriores: 3735905 (PR #312) | 2026-11-30 | Condução do roadmap |
 | Testes | Em execução | — | 2026-11-30 | Condução do roadmap |
 | Deploy | Produção | — | 2026-11-30 | Condução do roadmap |
 | Exposição | Flag desligada | — | 2026-11-30 | Condução do roadmap |

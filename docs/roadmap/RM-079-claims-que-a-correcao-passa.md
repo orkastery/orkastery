@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-11-29T19:25:43-03:00
+atualizado_em: 2026-11-30T06:34:59+00:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -17,11 +17,12 @@ estado:
   habilitacao: Pendente
 evidencias:
   codigo:
-    commit: 96a7b5c
-    pr: null
+    commit: 11bbde3
+    pr: 323
+    anteriores: 96a7b5c
 sdlc:
-  thread: ork-rm079claimsq
-  modo: Auto
+  thread: ork-rm079retiaut
+  modo: "#Auto"
   fase: MASTER
   status: fechada
 ---
@@ -149,19 +150,21 @@ Também fica fora mudar o formato persistido das claims.
 
 ## Estado com evidências
 
+A entrega do acréscimo de 29/11/2026 foi mesclada na `main` pelo PR #323 e sai na 0.6.16.
+
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
 <!-- ork-docs:estado:inicio -->
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-11-29 | Julio |
-| Documentação | Em revisão | — | 2026-11-29 | Julio |
-| Código | Mesclado | commit `96a7b5c` | 2026-11-29 | Julio |
-| Testes | Em execução | — | 2026-11-29 | Julio |
-| Deploy | Não implantado | — | 2026-11-29 | Julio |
-| Exposição | Flag desligada | — | 2026-11-29 | Julio |
-| Habilitação | Pendente | — | 2026-11-29 | Julio |
+| Ciclo do item | Em desenvolvimento | — | 2026-11-30 | Julio |
+| Documentação | Em revisão | — | 2026-11-30 | Julio |
+| Código | Mesclado | commit `11bbde3` · PR #323 · anteriores: 96a7b5c | 2026-11-30 | Julio |
+| Testes | Em execução | — | 2026-11-30 | Julio |
+| Deploy | Não implantado | — | 2026-11-30 | Julio |
+| Exposição | Flag desligada | — | 2026-11-30 | Julio |
+| Habilitação | Pendente | — | 2026-11-30 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
