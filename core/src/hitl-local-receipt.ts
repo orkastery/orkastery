@@ -236,6 +236,12 @@ export interface IngressoLocalDeSessao {
   arquivo: string; sha256: string; recibo: string; respostaSha256: string; observadoEm: string;
 }
 
+/** O que o processo receptor pode aprender do ingresso assinado, sem receber o texto. */
+export interface IngressoLocalConfirmado {
+  host: 'claude-code'|'codex'; connectionId: string; requestId: string;
+  recebidoEm: string; pedidoSha256: string; respostaSha256: string; reciboEntrega: string;
+}
+
 const nomeDoIngressoLocal = (a: Pick<AtestacaoLocal, 'connectionId'|'requestId'>): string =>
   sha(JSON.stringify([a.connectionId, a.requestId])) + '-ingress.json';
 
@@ -251,30 +257,46 @@ export function reservarIngressoLocalSessao(atestado: AtestacaoLocal): IngressoL
     respostaSha256, observadoEm };
 }
 
-function validarIngressoLocalSessao(raiz: string, thread: string, evento: EventoLedger,
-  respostaSha256: string): boolean {
+export function confirmarIngressoLocalSessao(raiz: string, thread: string,
+  evento: EventoLedger): IngressoLocalConfirmado | null {
   try {
     if (typeof evento.ingresso !== 'string' || typeof evento.ingressoSha256 !== 'string' ||
         typeof evento.reciboIngresso !== 'string' || typeof evento.conexao !== 'string' ||
         typeof evento.solicitacao !== 'string' || typeof evento.recebidoEm !== 'string' ||
         typeof evento.pedidoSha256 !== 'string' || typeof evento.reciboEntrega !== 'string' ||
-        !['codex','claude-code'].includes(String(evento.canal))) return false;
+        !['codex','claude-code'].includes(String(evento.canal))) return null;
     const host = String(evento.canal) as 'codex'|'claude-code';
     const nome = sha(JSON.stringify([evento.conexao, evento.solicitacao])) + '-ingress.json';
-    if (evento.ingresso !== referencia(thread, nome)) return false;
+    if (evento.ingresso !== referencia(thread, nome)) return null;
     const lido = lerRecibo<DadosIngressoLocalSessao>(raiz, thread, nome);
     const esperado: DadosIngressoLocalSessao = { contrato:'ork.hitl-ingress/v1', thread,
       pedidoId:String(evento.pedidoId), pedidoSha256:evento.pedidoSha256,
       por:`mcp-local:${host}`, mensagem:`${evento.conexao}:${evento.solicitacao}`,
-      recebidoEm:evento.recebidoEm, recibo:evento.reciboEntrega, respostaSha256, canal:host,
+      recebidoEm:evento.recebidoEm, recibo:evento.reciboEntrega,
+      respostaSha256:String(lido.dados.respostaSha256), canal:host,
       observadoEm:String(lido.dados.observadoEm) };
     const idade=Date.parse(esperado.observadoEm)-Date.parse(esperado.recebidoEm);
     const sig=assinatura(chaveLocal(raiz,false),esperado);
-    return Number.isFinite(idade) && idade>=0 && idade<=60000 &&
+    const valida = Number.isFinite(idade) && idade>=0 && idade<=60000 &&
       JSON.stringify(lido.dados)===JSON.stringify(esperado) &&
       timingSafeEqual(Buffer.from(lido.assinatura,'hex'),Buffer.from(sig,'hex')) &&
       evento.ingressoSha256===sha(lido.bytes) && evento.reciboIngresso===sha(lido.assinatura);
-  } catch { return false; }
+    return valida ? { host, connectionId:String(evento.conexao), requestId:String(evento.solicitacao),
+      recebidoEm:String(evento.recebidoEm), pedidoSha256:String(evento.pedidoSha256),
+      respostaSha256:esperado.respostaSha256, reciboEntrega:String(evento.reciboEntrega) } : null;
+  } catch { return null; }
+}
+
+/** A confirmação pertence ao processo receptor e só nasce depois de ele validar o ingresso. */
+export function gravarConfirmacaoLocalSessao(raiz: string, thread: string, pedidoId: string,
+  contexto: string, ingresso: IngressoLocalConfirmado, entrega: EntregaLocalDeSessao
+): { arquivo: string; sha256: string; recibo: string } {
+  const dados: DadosReciboLocalSessao = { contrato:'ork.hitl-local-session/v1', thread, pedidoId,
+    contexto, pedidoSha256:ingresso.pedidoSha256, host:ingresso.host,
+    connectionId:ingresso.connectionId, requestId:ingresso.requestId, recebidoEm:ingresso.recebidoEm,
+    ...entrega, estado:'entregue', respostaSha256:ingresso.respostaSha256,
+    reciboEntrega:ingresso.reciboEntrega };
+  return gravarRecibo(raiz,thread,sha(JSON.stringify([ingresso.connectionId,ingresso.requestId]))+'.json',dados);
 }
 
 export function gravarEvidenciaLocalSessao(atestado: AtestacaoLocal, entrega: EntregaLocalDeSessao): { arquivo: string; sha256: string; recibo: string } {
@@ -322,8 +344,9 @@ export function validarEvidenciaLocalSessao(raiz: string, thread: string, evento
         String(evento.pedidoSha256), String(lido.dados.respostaSha256)) };
     // O recibo confirmado pelo receptor tem de derivar do MESMO hash de resposta: sem isso
     // o recibo provaria so que alguem respondeu daquela conexao, nunca o que ele recebeu.
+    const ingresso=confirmarIngressoLocalSessao(raiz,thread,evento);
     if (evento.reciboEntrega !== esperado.reciboEntrega ||
-        !validarIngressoLocalSessao(raiz,thread,evento,esperado.respostaSha256)) return false;
+        !ingresso || ingresso.respostaSha256!==esperado.respostaSha256) return false;
     const sig = assinatura(chaveLocal(raiz, false), esperado);
     return JSON.stringify(lido.dados) === JSON.stringify(esperado) &&
       timingSafeEqual(Buffer.from(lido.assinatura, 'hex'), Buffer.from(sig, 'hex')) &&

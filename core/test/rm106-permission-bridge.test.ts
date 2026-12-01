@@ -2,14 +2,18 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { consumirAtestadoLocal, descartarAtestadoLocal, registrarAtestadoLocal } from '../src/hitl-local-atestado';
+import { createHash, randomUUID } from 'node:crypto';
+import { consumirAtestadoLocal, descartarAtestadoLocal, hashPedidoLocal, registrarAtestadoLocal } from '../src/hitl-local-atestado';
 import type { AtestacaoLocal } from '../src/hitl-local-receipt';
-import { reservarIngressoLocalSessao } from '../src/hitl-local-receipt';
+import { reservarIngressoLocalSessao, validarEvidenciaLocalSessao } from '../src/hitl-local-receipt';
 import { registrarPedidoHitl } from '../src/hitl-gates';
-import type { PedidoHitl } from '../src/hitl-contract';
-import { dirThread, novaThread } from '../src/thread';
-import { lerLedger } from '../src/ledger';
+import type { PedidoHitl, PedidoHitlQualquer } from '../src/hitl-contract';
+import { dirThread, gravarThread, novaThread } from '../src/thread';
+import { lerLedger, registrar } from '../src/ledger';
 import { projetoTemporario } from './apoio';
+import { ingerirEvento, ResultadoPermissionRequest } from '../src/session-events';
+import { responderSessaoLocal } from '../src/hitl-sessions';
+import { redigirSegredos } from '../src/hitl';
 
 const atestado = (): AtestacaoLocal => ({
   raiz: '/fixture', thread: 'rm106', pedidoId: 'pedido-1', contexto: 'contexto-1',
@@ -29,6 +33,85 @@ test('RM-106 C6: solicitante não fabrica o recibo de autoria do servidor do don
   const emitidoPelaSolicitante = Object.freeze({});
   assert.throws(() => consumirAtestadoLocal(emitidoPelaSolicitante, '/fixture', 'rm106', 'pedido-1'), /atestado-invalido/);
   descartarAtestadoLocal(emitidoPelaSolicitante);
+});
+
+const AGORA=new Date().toISOString();
+function ponte(nome:string){
+  const p=projetoTemporario(nome),t=novaThread(p.carregado,{nome,modo:'auto'}).thread;
+  const sessionId='11111111-2222-4333-8444-555555555555',dispatchId='22222222-3333-4444-8555-666666666666';
+  t.sessoes.push({sessionId,slug:t.slug,fase:t.faseAtual,bloco:'GO',runtime:'claude-bg',
+    despachadaEm:new Date(Date.parse(AGORA)-1000).toISOString(),promptPath:'',promptSha256:'',verificada:true});
+  gravarThread(p.dir,t);const dir=dirThread(p.dir,t.id);
+  registrar(dir,t.id,'phase_dispatch',{fase:t.faseAtual,sessionId,runtime:'claude-bg',
+    identidade:{schema:'ork.dispatch-identity/v1',dispatchId,threadId:t.id,role:'executor'}});
+  return {...p,t,estado:dir,sessionId,dispatchId};
+}
+
+function responderNoMeio(f:ReturnType<typeof ponte>,opcao:string){
+  let vezes=0;
+  return (_:{arquivo:string;pedidoId:string;sessionId:string;ateMs:number})=>{
+    if(vezes++)throw new Error('espera repetida sem necessidade');
+    const evento=lerLedger(f.estado).find(e=>e.tipo==='hitl_requested' && (e.pedido as PedidoHitlQualquer).id===_.pedidoId)!;
+    const pedido=evento.pedido as PedidoHitlQualquer,connectionId='conexao-rm106';
+    const requestId=randomUUID(),pedidoSha256=hashPedidoLocal(pedido);
+    registrar(f.estado,f.t.id,'hitl_channel_selected',{pedidoId:pedido.id,canal:'codex',transporte:'mcp-local',
+      connectionId,requestId,contexto:evento.contexto,pedidoSha256,reserva:'ork.hitl-dialogue/v1'});
+    const token=Object.freeze({});
+    registrarAtestadoLocal(token,{raiz:f.dir,thread:f.t.id,
+      pedidoId:pedido.id,contexto:String(evento.contexto),pedidoSha256,host:'codex',connectionId,requestId,
+      opcao,recebidoEm:new Date().toISOString(),alvo:'session'});
+    responderSessaoLocal(f.dir,f.t.id,pedido.id,token);
+  };
+}
+
+test('RM-106 T4: resposta no meio da espera confirma ingresso e libera somente a chamada correlacionada',()=>{
+  const f=ponte('rm106-permission-wait');
+  try{
+    const segredo='ghp_'+ 'A'.repeat(24), comando='x'.repeat(170)+' '+segredo;
+    const payload={observedAt:AGORA,eventId:'permission-1',tool_name:'Bash',path:f.dir,
+      command:comando,description:'publicar artefato',permission_mode:'default',sensor_timeout_ms:3_700_000};
+    const r=ingerirEvento(f.dir,f.sessionId,'permission_request',JSON.stringify(payload),Date.parse(AGORA),{
+      dispatchId:f.dispatchId,dispatchThread:f.t.id,receptorPid:process.pid,
+      agora:()=>Date.parse(AGORA),aguardarEvento:responderNoMeio(f,'b')}) as ResultadoPermissionRequest;
+    assert.equal(r.behavior,'allow');assert.equal(r.interrupt,false);
+    const eventos=lerLedger(f.estado),pedido=eventos.find(e=>e.tipo==='hitl_requested')!.pedido as PedidoHitlQualquer;
+    assert.equal(pedido.contrato,'ork.hitl/v2');
+    assert.equal(JSON.stringify(pedido).includes(segredo),false);
+    const hash=createHash('sha256').update(redigirSegredos(comando)).digest('hex');
+    assert.equal(JSON.stringify(pedido).includes(hash),true,'hash cobre o comando inteiro depois da redação');
+    const envio=eventos.findIndex(e=>e.tipo==='session_answer_sending'),resposta=eventos.findIndex(e=>e.tipo==='session_answered');
+    assert.ok(envio>=0 && resposta>envio,'o recibo de entrega nasce depois do ingresso autenticado');
+    assert.equal(validarEvidenciaLocalSessao(f.dir,f.t.id,eventos[resposta]),true);
+  }finally{f.limpar();}
+});
+
+test('RM-106 T4: dois eventos abrem pedidos próprios e modo automático nunca produz allow',()=>{
+  const f=ponte('rm106-permission-two');
+  try{
+    for(const [eventId,opcao] of [['permission-a','a'],['permission-b','b']] as const){
+      const r=ingerirEvento(f.dir,f.sessionId,'permission_request',JSON.stringify({observedAt:AGORA,eventId,
+        tool_name:'Edit',path:'/tmp/fixture',permission_mode:'acceptEdits',sensor_timeout_ms:3_700_000}),Date.parse(AGORA),{
+        dispatchId:f.dispatchId,dispatchThread:f.t.id,receptorPid:process.pid,agora:()=>Date.parse(AGORA),
+        aguardarEvento:responderNoMeio(f,opcao)}) as ResultadoPermissionRequest;
+      assert.equal(r.behavior,'deny');
+    }
+    const pedidos=lerLedger(f.estado).filter(e=>e.tipo==='hitl_requested').map(e=>(e.pedido as PedidoHitlQualquer).id);
+    assert.equal(new Set(pedidos).size,2);
+  }finally{f.limpar();}
+});
+
+test('RM-106 T4: despacho vencido nega sem abrir espera real',()=>{
+  const f=ponte('rm106-permission-expired');
+  try{
+    const t=f.t,s=t.sessoes[0];if(s.origem==='adocao')throw new Error('fixture adotada');
+    s.despachadaEm=new Date(Date.parse(AGORA)-24*60*60*1000).toISOString();gravarThread(f.dir,t);
+    let esperou=false;
+    const r=ingerirEvento(f.dir,f.sessionId,'permission_request',JSON.stringify({observedAt:AGORA,eventId:'expired',
+      tool_name:'Bash',command:'true',description:'teste',permission_mode:'default',sensor_timeout_ms:3_700_000}),Date.parse(AGORA),{
+      dispatchId:f.dispatchId,dispatchThread:f.t.id,receptorPid:process.pid,agora:()=>Date.parse(AGORA),
+      aguardarEvento:()=>{esperou=true;}}) as ResultadoPermissionRequest;
+    assert.equal(r.behavior,'deny');assert.equal(r.motivo,'prazo-expirado');assert.equal(esperou,false);
+  }finally{f.limpar();}
 });
 
 test('RM-106 A45: pedido registrado pela porta única preserva instância e bloqueio', () => {

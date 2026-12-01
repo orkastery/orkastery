@@ -9,9 +9,11 @@ import { lerLedger, registrar } from './ledger';
 import { EventoLedger, Fase } from './types';
 import { exec } from './util';
 import { comLockHitl, conferirResposta, contextoHitl, dadosDaResposta, receberResposta, RespostaHumana } from './hitl-gates';
-import { PedidoHitl, profundidadeDoModo, validarPedidoHitl, validarRespostaHitl } from './hitl-contract';
+import { chavesAceitas, ehV2, escolhasDoPedido, PedidoHitl, PedidoHitlQualquer,
+  profundidadeDoModo, validarPedidoHitl, validarRespostaHitl } from './hitl-contract';
 import { consumirAtestadoLocal, hashPedidoLocal, reciboDoAtestado } from './hitl-local-atestado';
-import { gravarEvidenciaLocalSessao, reservarIngressoLocalSessao } from './hitl-local-receipt';
+import { confirmarIngressoLocalSessao, gravarConfirmacaoLocalSessao,
+  gravarEvidenciaLocalSessao, reservarIngressoLocalSessao } from './hitl-local-receipt';
 import { evidenciaDoIngresso, validarEvidenciaReconstruida } from './hitl-ingress-receipt';
 import { redigirSegredos } from './hitl';
 import { conferirCanalSelecionado } from './hitl-canais';
@@ -54,6 +56,23 @@ const reciboDaProva = (r: RespostaHumana) => createHash('sha256').update(r.prova
 const mesmaInstancia = (a: IdentidadeSessao, b: IdentidadeSessao) =>
   a.sessionId === b.sessionId && a.runtime === b.runtime && a.cwd === b.cwd && a.instancia === b.instancia;
 
+interface VinculoPermissionRequest {
+  sessionId:string; runtime:string; instancia:string; bloqueio:string;
+  ponte: 'permission_request'; receptorPid: number; sensorEventId: string; permissionMode: string;
+}
+
+const vinculoPermissionRequest = (evento: EventoLedger | undefined): VinculoPermissionRequest | null => {
+  const s=evento?.sessao as Partial<VinculoPermissionRequest>|undefined;
+  return s?.ponte==='permission_request' && typeof s.sessionId==='string' && typeof s.runtime==='string' &&
+    typeof s.instancia==='string' && typeof s.bloqueio==='string' && Number.isInteger(s.receptorPid) &&
+    Number(s.receptorPid)>0 && typeof s.sensorEventId==='string' && typeof s.permissionMode==='string'
+    ? s as VinculoPermissionRequest : null;
+};
+
+const processoVivo = (pid: number): boolean => {
+  try { process.kill(pid,0); return true; } catch { return false; }
+};
+
 /**
  * O controle que responde a sessao. RM-059 (F9, D2): para `claude-bg`, o controle por mod do Mensageiro de Sessoes,
  * com a caixa de saida do servidor do dono quando a resposta entrou por ele; o `controleNativo` dos outros
@@ -75,6 +94,10 @@ function controleDeResposta(raiz: string, id: string, sessionId: string, runtime
 export function impedimentoDaEntrega(raiz: string, id: string, pedido: PedidoHitl, controle?: ControleSessao,
   caixa?: CaixaDeSaida | null): string | null {
   if (pedido.alvo.tipo !== 'session' || pedido.alvo.runtime !== 'claude-bg') return null;
+  const solicitado=lerLedger(dirThread(raiz,id)).find(e=>e.tipo==='hitl_requested' &&
+    (e.pedido as PedidoHitlQualquer|undefined)?.id===pedido.id);
+  const ponte=vinculoPermissionRequest(solicitado);
+  if (ponte) return processoVivo(ponte.receptorPid) ? null : 'runtime.unavailable: receptor do PermissionRequest não está vivo';
   try { return controleDeResposta(raiz, id, pedido.alvo.sessionId, pedido.alvo.runtime, controle, caixa).impedimentoDoEnvio?.() ?? null; }
   catch (e) { return (e as Error).message; }
 }
@@ -322,6 +345,22 @@ export function responderSessaoLocal(raiz: string, id: string, pedidoId: string,
     // Opção numerada continua sendo conferida contra o pedido; texto livre passa pelo
     // mesmo limite de tamanho. Em nenhum dos dois casos o corpo é gravado.
     validarRespostaHitl(pedido, atestado.opcao);
+    const ponte=vinculoPermissionRequest(evento);
+    if (ponte) {
+      if (!processoVivo(ponte.receptorPid)) throw new Error('runtime.unavailable: receptor do PermissionRequest não está vivo');
+      const ingresso=reservarIngressoLocalSessao(atestado), envioId=randomUUID();
+      const identidade=`mcp-local:${atestado.connectionId}:${atestado.requestId}`;
+      registrar(dirThread(raiz,id),id,'session_answer_sending',{ contrato:pedido.contrato,
+        pedidoId, fase:pedido.fase, origem:'mcp-local', source:'human', proveniencia:'ork.mcp-elicitation/v1',
+        canal:atestado.host, contratoResposta:'ork.hitl-local-session/v1', autorizadoPor:`mcp-local:${atestado.host}`,
+        conexao:atestado.connectionId, solicitacao:atestado.requestId, contexto:atestado.contexto,
+        pedidoSha256:atestado.pedidoSha256, recebidoEm:atestado.recebidoEm, mensagem:identidade,
+        recibo:reciboDoAtestado(atestado), reciboEntrega:reciboDoAtestado(atestado),
+        ingresso:ingresso.arquivo, ingressoSha256:ingresso.sha256, reciboIngresso:ingresso.recibo,
+        sessionId:ponte.sessionId, runtime:ponte.runtime, instancia:ponte.instancia,
+        bloqueio:ponte.bloqueio, envioId });
+      return { ok:true, pedidoId, sessionId:ponte.sessionId, estado:'aguardando-receptor', repetida:false };
+    }
     const ingresso = reservarIngressoLocalSessao(atestado);
     const identidade = `mcp-local:${atestado.connectionId}:${atestado.requestId}`;
     const dados = { contrato: pedido.contrato, pedidoId, fase: pedido.fase, origem: 'mcp-local',
@@ -342,6 +381,58 @@ export function responderSessaoLocal(raiz: string, id: string, pedidoId: string,
         sessionId: entrega.sessao.sessionId, runtime: entrega.sessao.runtime,
         instancia: entrega.sessao.instancia, bloqueio: String(entrega.sessao.bloqueio), envioId: entrega.envioId }),
     }, controle, caixa);
+  });
+}
+
+export interface ResultadoDaPermissaoCorrelacionada {
+  pedidoId: string; sessionId: string; decisao: 'allow'|'deny'; interrupt: boolean; letra: string;
+}
+
+/** O processo iniciado pelo gancho confirma o ingresso assinado e só então grava a entrega. */
+export function confirmarRespostaDePermissao(raiz: string, id: string,
+  pedidoId: string): ResultadoDaPermissaoCorrelacionada | null {
+  return comLockHitl(raiz,id,()=>{
+    const dir=dirThread(raiz,id), eventos=lerLedger(dir);
+    const solicitado=eventos.find(e=>e.tipo==='hitl_requested' &&
+      (e.pedido as PedidoHitlQualquer|undefined)?.id===pedidoId);
+    const ponte=vinculoPermissionRequest(solicitado);
+    if (!ponte) throw new Error('hitl.permission.vinculo-invalido');
+    const anterior=eventos.find(e=>e.tipo==='session_answered' && e.pedidoId===pedidoId);
+    if (anterior) return { pedidoId, sessionId:ponte.sessionId,
+      decisao:anterior.decisao==='allow'?'allow':'deny', interrupt:anterior.interrupt===true,
+      letra:String(anterior.letra??'') };
+    const envios=eventos.filter(e=>e.tipo==='session_answer_sending' && e.pedidoId===pedidoId);
+    if (envios.length===0) return null;
+    if (envios.length!==1) throw new Error('hitl.permission.ingresso-ambiguo');
+    const envio=envios[0], ingresso=confirmarIngressoLocalSessao(raiz,id,envio);
+    if (!ingresso) throw new Error('hitl.permission.ingresso-invalido');
+    const pedido=solicitado!.pedido as PedidoHitlQualquer;
+    validarPedidoHitl(pedido);
+    if (!ehV2(pedido) || pedido.classe!=='pergunta' || pedido.alvo.tipo!=='session' ||
+        pedido.alvo.sessionId!==ponte.sessionId || pedido.alvo.runtime!==ponte.runtime ||
+        hashPedidoLocal(pedido)!==ingresso.pedidoSha256) throw new Error('hitl.permission.pedido-divergente');
+    const escolha=escolhasDoPedido(pedido).find(o=>chavesAceitas(pedido,o.numero).some(chave=>
+      createHash('sha256').update(chave).digest('hex')===ingresso.respostaSha256));
+    if (!escolha) throw new Error('hitl.permission.resposta-divergente');
+    const permiteAllow=ponte.permissionMode==='default';
+    const decisao: 'allow'|'deny'=escolha.acao==='aprovar' && permiteAllow ? 'allow' : 'deny';
+    const letra=pedido.alternativas[escolha.numero-1]?.letra;
+    if(!letra)throw new Error('hitl.permission.alternativa-divergente');
+    const interrupt=letra==='c';
+    const evidencia=gravarConfirmacaoLocalSessao(raiz,id,pedidoId,String(solicitado!.contexto),ingresso,{
+      fase:String(pedido.fase),sessionId:ponte.sessionId,runtime:ponte.runtime,
+      instancia:ponte.instancia,bloqueio:ponte.bloqueio,envioId:String(envio.envioId) });
+    registrar(dir,id,'session_answered',{ contrato:pedido.contrato,pedidoId,fase:pedido.fase,
+      origem:'mcp-local',source:'human',proveniencia:'ork.mcp-elicitation/v1',canal:ingresso.host,
+      contratoResposta:'ork.hitl-local-session/v1',autorizadoPor:`mcp-local:${ingresso.host}`,
+      conexao:ingresso.connectionId,solicitacao:ingresso.requestId,contexto:solicitado!.contexto,
+      pedidoSha256:ingresso.pedidoSha256,recebidoEm:ingresso.recebidoEm,
+      mensagem:`mcp-local:${ingresso.connectionId}:${ingresso.requestId}`,reciboEntrega:ingresso.reciboEntrega,
+      ingresso:envio.ingresso,ingressoSha256:envio.ingressoSha256,reciboIngresso:envio.reciboIngresso,
+      sessionId:ponte.sessionId,runtime:ponte.runtime,instancia:ponte.instancia,bloqueio:ponte.bloqueio,
+      envioId:String(envio.envioId),estado:'entregue',decisao,interrupt,letra,
+      evidencia:evidencia.arquivo,evidenciaSha256:evidencia.sha256,recibo:evidencia.recibo });
+    return { pedidoId,sessionId:ponte.sessionId,decisao,interrupt,letra };
   });
 }
 
