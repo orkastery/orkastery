@@ -105,7 +105,8 @@ Uso: ork [--projeto <nome|caminho>] <comando> [argumentos]
   sessions [--all] [--global] [--json]      Inventário Claude e Codex da conta do processo e de cada perfil
         [--exigir-limpo]                    Sai != 0 com fonte inválida ou sessão sem thread
   sessions adopt <id> [--json]             Adota identidade real sem executar prompt
-  sessions event --tipo T --sessao ID       Ingere JSON limitado no stdin; observa sem aprovar gates
+  sessions event --tipo T --sessao ID       Ingere JSON limitado; PermissionRequest despachado abre pedido,
+                                            espera e devolve a decisão; os demais eventos só observam
   sessions watch --thread T [--sessao ID]   Observa somente a sessão selecionada; --once faz uma varredura
   sessions limpar-fantasmas [--dry-run]     Solta do ork (sessao_morta no ledger) a sessao sem pid e sem processo;
         [--json]                             nunca toca no runtime (RM-056)
@@ -533,7 +534,8 @@ Usage: ork [--projeto <name|path>] <command> [arguments]
   sessions [--all] [--global] [--json]      Claude and Codex inventory of the process account and of each profile
         [--exigir-limpo]                    Exits != 0 with an invalid source or a session without a thread
   sessions adopt <id> [--json]             Adopts a real identity without running a prompt
-  sessions event --tipo T --sessao ID       Ingests bounded JSON on stdin; observes without approving gates
+  sessions event --tipo T --sessao ID       Ingests bounded JSON; a dispatched PermissionRequest opens a request,
+                                            waits and returns the decision; other events only observe
   sessions watch --thread T [--sessao ID]   Watches only the selected session; --once does a single scan
   sessions limpar-fantasmas [--dry-run]     Releases from ork (sessao_morta in the ledger) the session with no pid and no process;
         [--json]                             never touches the runtime (RM-056)

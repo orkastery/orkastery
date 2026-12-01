@@ -184,6 +184,18 @@ test('locale en: o catalogo ingles tem as mesmas chaves do pt-BR e nenhuma mensa
   for (const [k, v] of Object.entries(msg('en').doctor)) if (typeof v === 'string') assert.ok(v.trim(), k);
 });
 
+test('RM-106 T8: estado, modo, lacuna tipada e origem local seguem o locale sem traduzir códigos',()=>{
+  const pt=msg('pt-BR').operacao.restante.sessions.permissionRequest,en=msg('en').operacao.restante.sessions.permissionRequest;
+  assert.equal(pt.estados.aberto,'pedido aberto');assert.equal(en.estados.aberto,'request opened');
+  assert.match(pt.modoSemAllow('acceptEdits'),/permission_mode acceptEdits: allow indisponível/);
+  assert.match(en.modoSemAllow('acceptEdits'),/permission_mode acceptEdits: allow unavailable/);
+  for(const codigo of ['permission-request.fora-do-recorte','permission-request.prazo-nao-cabe']){
+    assert.ok(pt.indisponivel(codigo).startsWith(codigo+':'));
+    assert.ok(en.indisponivel(codigo).startsWith(codigo+':'));
+  }
+  assert.match(pt.origemMcpLocal,/^mcp-local:/);assert.match(en.origemMcpLocal,/^mcp-local:/);
+});
+
 test('locale en: datas ISO (EN6) so com o locale en; pt-BR segue dia/mes', () => {
   const quando = '2026-10-03T10:30:00Z', agora = '2026-10-03T12:00:00Z';
   assert.equal(formatarDataHora(quando, { fuso: 'America/New_York', agora }), '03/10 06:30');
