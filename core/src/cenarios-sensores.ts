@@ -12,6 +12,10 @@ import { auditarEstado } from './estado-thread';
 import { cliDoCatalogo } from './catalogo';
 
 const linha = (e: unknown) => JSON.stringify(e) + '\n';
+function ambienteDoSensor(extra:NodeJS.ProcessEnv={}):NodeJS.ProcessEnv{
+  const env={...process.env};delete env.ORK_DISPATCH_ID;delete env.ORK_DISPATCH_THREAD;
+  return {...env,...extra};
+}
 function esperar(teste: () => boolean): void {
   while (!teste()) {
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
@@ -34,14 +38,30 @@ export const CENARIO_SENSORES: Cenario = {
       sessao('fixture-claude', 'claude-bg');
       const hook = path.join(catalogo, 'adapters/claude-code/hooks/ork-sensor.js');
       const cli = cliDoCatalogo(catalogo);
+      const dispatchId='22222222-3333-4444-8555-666666666666';
+      registrar(dir,t.id,'phase_dispatch',{fase:'GO',sessionId:'fixture-claude',runtime:'claude-bg',
+        identidade:{schema:'ork.dispatch-identity/v1',dispatchId,threadId:t.id,role:'executor'}});
       const start = Date.now();
       const h = spawnSync(process.execPath, [hook], { cwd: wt, encoding: 'utf8',
         input: JSON.stringify({ cwd: wt, session_id: 'fixture-claude', hook_event_name: 'PermissionRequest', tool_use_id: 'fixture-tool' }),
-        env: { ...process.env, ORK_SENSOR_CLI: cli } });
+        env: ambienteDoSensor({ ORK_SENSOR_CLI: cli }) });
       if (h.status !== 0 || h.stderr || h.stdout) throw new Error('hook/CLI do cenário indisponível');
       const hookLatenciaMs = Date.now() - start;
       const bloqueio = lerLedger(dir).find(e => e.tipo === 'sessao_bloqueada');
       const carimboLatenciaMs = bloqueio ? Date.parse(String(bloqueio.recebidoEm)) - Date.parse(bloqueio.ts) : null;
+      const cliCorrelacionado=path.join(wt,'cli-correlacionado.js');
+      fs.writeFileSync(cliCorrelacionado,`#!/usr/bin/env node\nprocess.stdout.write(${JSON.stringify(JSON.stringify({
+        contrato:'ork.permission-decision/v1',reconhecido:true,disponivel:true,sessionId:'fixture-claude',
+        pedidoId:'pedido-fixture',behavior:'allow',interrupt:false}))});\n`,{mode:0o700});
+      const despachado=spawnSync(process.execPath,[hook],{cwd:wt,encoding:'utf8',input:JSON.stringify({cwd:wt,
+        session_id:'fixture-claude',hook_event_name:'PermissionRequest',tool_use_id:'fixture-dispatch',tool_name:'Bash',
+        permission_mode:'default',tool_input:{command:'true',description:'cenário hermético'}}),
+        env:ambienteDoSensor({ORK_SENSOR_CLI:cliCorrelacionado,ORK_DISPATCH_ID:dispatchId,ORK_DISPATCH_THREAD:t.id})});
+      const decisaoDespachada=despachado.stdout?JSON.parse(despachado.stdout):null;
+      const colega=spawnSync(process.execPath,[hook],{cwd:wt,encoding:'utf8',input:JSON.stringify({cwd:wt,
+        session_id:'fixture-colega',hook_event_name:'PermissionRequest',tool_use_id:'fixture-colleague',tool_name:'Bash',
+        permission_mode:'default',tool_input:{command:'true'}}),
+        env:ambienteDoSensor({ORK_SENSOR_CLI:cli,ORK_DISPATCH_ID:dispatchId,ORK_DISPATCH_THREAD:t.id})});
       const classificacoes: string[] = [];
       let duplicatas = 0, subprocessosComRecibo = 0;
       for (const [indice, mensagem] of ['Concluído.', 'Você confirma?', 'Motivo: lease.busy'].entries()) {
@@ -76,6 +96,8 @@ export const CENARIO_SENSORES: Cenario = {
       const mortes = lerLedger(dir).filter(e => e.tipo === 'sessao_morta' && e.sessionId === sid);
       return { tipoProva: 'harness isolado; protocolo Codex sintético', classificacoes, subprocessosComRecibo,
         hookLatenciaMs, carimboLatenciaMs, hookRegistrado: !!bloqueio,
+        hookDespachadoDecidiu:decisaoDespachada?.hookSpecificOutput?.decision?.behavior==='allow',
+        colegaForaDoRecortePassivo:colega.status===0 && colega.stdout==='' && colega.stderr==='',
         morteAntesDoLimite: antes.concluido, morteLatenciaMs: mortes[0]?.morteLatenciaMs ?? null,
         mortosSemEvento: mortes.length === 1 ? 0 : 1, duplicatas,
         estadoUnico: auditarEstado(s.dir, t.id, wt).nivel === 'ok' &&

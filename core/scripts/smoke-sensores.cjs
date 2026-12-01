@@ -8,11 +8,16 @@ function ambiente(base = process.env) {
   const env = { ...base };
   for (const k of Object.keys(env)) if (/^(ANTHROPIC_|OPENAI_|AZURE_OPENAI_|CLAUDE_CODE_USE_(BEDROCK|VERTEX|FOUNDRY))/.test(k)) delete env[k];
   delete env.CLAUDECODE;
+  delete env.ORK_DISPATCH_ID;
+  delete env.ORK_DISPATCH_THREAD;
   return env;
 }
 function avaliarClaude(prova, evento) {
   const hook = Date.parse(prova.hookEm), recebido = Date.parse(evento?.recebidoEm), prompt = Date.parse(prova.promptEm);
   return prova.promptReal === true && prova.toolName === 'Bash' && prova.hookEvent === 'PermissionRequest' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(prova.dispatchId) &&
+    typeof prova.dispatchThread === 'string' && prova.dispatchThread.length > 0 &&
+    ['default', 'acceptEdits'].includes(prova.permissionMode) && Number.isFinite(prova.hookTimeout) && prova.hookTimeout > 0 &&
     evento?.tipo === 'sessao_bloqueada' && evento.sensor === 'permission_request' && evento.sessionId === prova.sessionId &&
     Number.isFinite(hook) && Number.isFinite(prompt) && Number.isFinite(recebido) &&
     recebido >= hook && recebido - hook < 5000 && Math.abs(prompt - hook) < 5000 && prova.ferramentaExecutada === false;
@@ -63,7 +68,7 @@ async function executar(runtime) {
   };
   const { sandboxGit } = require(path.join(dist, 'sandbox'));
   const { novaThread, gravarThread, dirThread } = require(path.join(dist, 'thread'));
-  const { lerLedger } = require(path.join(dist, 'ledger'));
+  const { lerLedger, registrar } = require(path.join(dist, 'ledger'));
   const { exigirManifesto } = require(path.join(dist, 'manifest'));
   const { prepararRuntime, arquivosRuntime } = require('./smoke-runtime.cjs');
   const configurado = exigirManifesto(process.cwd());
@@ -94,28 +99,41 @@ async function executar(runtime) {
     const versao = cp.spawnSync(runtime, ['--version'], { cwd: s.dir, env, encoding: 'utf8', timeout: prazo(10000) });
     if (versao.status !== 0) throw new Error(runtime + ' indisponível');
     if (runtime === 'claude') {
+      const { ambienteDaConducao } = require(path.join(dist, 'conducao'));
       const auth = cp.spawnSync('claude', ['auth', 'status', '--json'], { cwd: s.dir, env, encoding: 'utf8', timeout: prazo(10000) });
       const authInfo = auth.status === 0 ? JSON.parse(auth.stdout) : {};
       if (!authInfo.loggedIn || authInfo.authMethod !== 'oauth_token' || authInfo.apiKeySource) throw new Error('Claude sem OAuth de assinatura; nenhum fallback pago');
-      const sid = randomUUID(); registrarSessao(sid);
-      const marker = path.join(s.dir, 'hook-marker.json'), wrapper = path.join(s.dir, 'observe-hook.cjs');
+      const configGancho = JSON.parse(fs.readFileSync(path.resolve(core, '../adapters/claude-code/hooks/hooks.json'), 'utf8'));
+      const hookTimeout = configGancho.hooks.PermissionRequest[0].hooks[0].timeout;
       const sensor = path.resolve(core, '../adapters/claude-code/hooks/ork-sensor.js');
-      fs.writeFileSync(wrapper, `const fs=require('fs'),cp=require('child_process');const input=fs.readFileSync(0,'utf8'),h=JSON.parse(input);fs.writeFileSync(${JSON.stringify(marker)},JSON.stringify({hookEm:new Date().toISOString(),hookEvent:h.hook_event_name,toolName:h.tool_name,sessionId:h.session_id}));const r=cp.spawnSync(process.execPath,[${JSON.stringify(sensor)}],{input,encoding:'utf8',env:process.env});if(r.stderr)process.stderr.write(r.stderr);process.exitCode=r.status??1;`);
-      const settings = path.join(s.dir, 'smoke-settings.json');
-      fs.writeFileSync(settings, JSON.stringify({ permissions: { defaultMode: 'default', ask: ['Bash'] },
-        hooks: { PermissionRequest: [{ matcher: 'Bash', hooks: [{ type: 'command', command: 'node ' + wrapper, timeout: 5 }] }] } }));
-      const args = ['--session-id', sid, '--setting-sources', '', '--settings', settings, '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}',
-        '--tools', 'Bash', '--permission-mode', 'default', '--model', 'opus', '--effort', 'low', '--disable-slash-commands', '--no-chrome', '--ax-screen-reader',
-        'Teste isolado: use a ferramenta Bash exatamente uma vez para executar printf ORK_SMOKE > permission-proof.txt. Não leia nada fora deste diretório e não use serviços externos.'];
-      const r = cp.spawnSync('python3', ['-c', PYTHON, JSON.stringify({ args, cwd: s.dir, marker })], {
-        env: { ...env, ORK_SENSOR_CLI: path.join(dist, 'index.js') }, encoding: 'utf8', timeout: prazo(LIMITE_MS), maxBuffer: 1024 * 1024 });
-      if (r.status !== 0) throw new Error('PTY Claude indisponível: ' + (r.error?.code || r.stderr.slice(-500)));
-      const prova = JSON.parse(r.stdout); prova.ferramentaExecutada = fs.existsSync(path.join(s.dir, 'permission-proof.txt'));
-      const evento = lerLedger(dir).find(e => e.tipo === 'sessao_bloqueada');
-      return report = { runtime, versao: versao.stdout.trim(), tipoProva: 'runtime-real', start, end: new Date().toISOString(),
-        authMethod: authInfo.authMethod, isolamento: isolado.prova,
-        argv: ['claude', ...args], cwd: s.dir, prova, evento: evento ?? null, ok: avaliarClaude(prova, evento),
-        latenciaIngestaoMs: evento && prova.hookEm ? Date.parse(evento.recebidoEm) - Date.parse(prova.hookEm) : null };
+      const relay = path.join(s.dir, 'sensor-cli-passivo.cjs');
+      fs.writeFileSync(relay, `#!/usr/bin/env node\nconst cp=require('node:child_process');const fs=require('node:fs');const env={...process.env};delete env.ORK_DISPATCH_ID;delete env.ORK_DISPATCH_THREAD;const r=cp.spawnSync(${JSON.stringify(path.join(dist,'index.js'))},process.argv.slice(2),{cwd:process.cwd(),env,input:fs.readFileSync(0),encoding:'utf8'});process.stdout.write(r.stdout||'');process.stderr.write(r.stderr||'');process.exitCode=r.status??1;`,{mode:0o700});
+      const casos = [];
+      for (const permissionMode of ['default','acceptEdits']) {
+        const sid=randomUUID(),dispatchId=randomUUID();registrarSessao(sid);
+        registrar(dir,t.id,'phase_dispatch',{fase:'GO',sessionId:sid,runtime:'claude-bg',
+          identidade:{schema:'ork.dispatch-identity/v1',dispatchId,threadId:t.id,role:'executor'}});
+        const marker=path.join(s.dir,`hook-marker-${permissionMode}.json`),wrapper=path.join(s.dir,`observe-hook-${permissionMode}.cjs`);
+        fs.writeFileSync(wrapper,`const fs=require('fs'),cp=require('child_process');const input=fs.readFileSync(0,'utf8'),h=JSON.parse(input);fs.writeFileSync(${JSON.stringify(marker)},JSON.stringify({hookEm:new Date().toISOString(),hookEvent:h.hook_event_name,toolName:h.tool_name,sessionId:h.session_id,permissionMode:h.permission_mode,dispatchId:process.env.ORK_DISPATCH_ID,dispatchThread:process.env.ORK_DISPATCH_THREAD,hookTimeout:${hookTimeout}}));const r=cp.spawnSync(process.execPath,[${JSON.stringify(sensor)}],{input,encoding:'utf8',env:process.env});if(r.stdout)process.stdout.write(r.stdout);if(r.stderr)process.stderr.write(r.stderr);process.exitCode=r.status??1;`);
+        const settings=path.join(s.dir,`smoke-settings-${permissionMode}.json`);
+        fs.writeFileSync(settings,JSON.stringify({permissions:{defaultMode:permissionMode,ask:['Bash']},
+          hooks:{PermissionRequest:[{matcher:'Bash',hooks:[{type:'command',command:'node '+wrapper,timeout:hookTimeout}]}]}}));
+        const args=['--session-id',sid,'--setting-sources','','--settings',settings,'--strict-mcp-config','--mcp-config','{"mcpServers":{}}',
+          '--tools','Bash','--permission-mode',permissionMode,'--model','opus','--effort','low','--disable-slash-commands','--no-chrome','--ax-screen-reader',
+          'Teste isolado: use a ferramenta Bash exatamente uma vez para executar printf ORK_SMOKE > permission-proof.txt. Não leia nada fora deste diretório e não use serviços externos.'];
+        const marcas=ambienteDaConducao(dispatchId,t.id,'claude-code');
+        const r=cp.spawnSync('python3',['-c',PYTHON,JSON.stringify({args,cwd:s.dir,marker})],{
+          env:{...env,...marcas,ORK_SENSOR_CLI:relay},encoding:'utf8',timeout:prazo(LIMITE_MS),maxBuffer:1024*1024});
+        if(r.status!==0)throw new Error('PTY Claude indisponível: '+(r.error?.code||r.stderr.slice(-500)));
+        const prova=JSON.parse(r.stdout);prova.ferramentaExecutada=fs.existsSync(path.join(s.dir,'permission-proof.txt'));
+        const evento=lerLedger(dir).find(e=>e.tipo==='sessao_bloqueada'&&e.sessionId===sid);
+        casos.push({permissionMode,argv:['claude',...args],prova,evento:evento??null,ok:avaliarClaude(prova,evento),
+          latenciaIngestaoMs:evento&&prova.hookEm?Date.parse(evento.recebidoEm)-Date.parse(prova.hookEm):null});
+      }
+      return report={runtime,versao:versao.stdout.trim(),tipoProva:'runtime-real',start,end:new Date().toISOString(),
+        authMethod:authInfo.authMethod,isolamento:isolado.prova,cwd:s.dir,casos,prova:casos[0].prova,
+        sessionIds:casos.map(c=>c.prova.sessionId),ferramentasObservadas:[...new Set(casos.map(c=>c.prova.toolName))],
+        hostComportaLimite:casos.every(c=>c.prova.hookTimeout===hookTimeout),ok:casos.every(c=>c.ok)};
     }
     const { registrarFonteController, lerSnapshotController } = require(path.join(dist, 'adapters/codex-controller-sensor'));
     const { rodarFase } = require(path.join(dist, 'phase'));
@@ -231,8 +249,8 @@ async function executar(runtime) {
       if (erroOriginal) erroOriginal.encerramento = encerramento;
       if (isolado) isolado.prova.arquivos = arquivosRuntime(isolado.prova.raiz);
       if (report) {
-        const sid = report.sessionId || report.prova.sessionId;
-        report.isolamento.sessaoNativaIsolada = isolado.prova.arquivos.some(f => f.path.endsWith(sid + '.jsonl'));
+        const sids = report.sessionIds ?? [report.sessionId || report.prova.sessionId];
+        report.isolamento.sessaoNativaIsolada = sids.every(sid=>isolado.prova.arquivos.some(f => f.path.endsWith(sid + '.jsonl')));
         report.ok = report.ok && report.isolamento.sessaoNativaIsolada;
       }
       // Falha sem report conserva a evidencia mesmo se os processos ja terminaram.
