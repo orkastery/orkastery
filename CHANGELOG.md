@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Adicionado
+
+- **Aprovação sem terminal e fila única de pendências (RM-106):** um PermissionRequest de despacho reconhecido abre o pedido correlacionado, espera a decisão do dono pelo diálogo nativo e devolve allow ou deny somente ao receptor vivo. O sensor projeta campos permitidos, redige segredos e fecha falha ou expiração em deny. Pulse, sessions hitl e roadmap status compartilham a fila multiperfil, preservam sessão viva de perfil desativado e declaram pergunta ausente ou fonte parcial sem fabricar conteúdo.
+
 ### Corrigido
 
 - Corrige o ciclo de vida dos diretórios temporários do verify, do security scan e dos testes, com proprietário supervisionado no Linux, fechamento local sem identidade de processo, diagnóstico antes da limpeza e avisos separados de inodes e espaço no doctor, sem remoção automática.

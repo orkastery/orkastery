@@ -255,9 +255,9 @@ Nos hosts, o status do roadmap vem do panorama da rede (RM-054, fatia 2): a tool
 | `ork sessions logs <sessao> [--linhas N]` | Os logs de uma sessão, lidos na conta onde ela está (processo ou perfil claude-bg) |
 | `ork sessions stop <sessao>` | Para uma sessão com o `CLAUDE_CONFIG_DIR` da conta onde ela está: a do processo ou a de um perfil claude-bg do projeto, inclusive desativado; achada em mais de uma conta, pede o id completo |
 | `ork sessions attach <sessao>` | Imprime o comando de attach (precisa de TTY), com o prefixo `CLAUDE_CONFIG_DIR=<dir>` quando a sessão é de um perfil |
-| `ork sessions hitl [--json]` | Radar das sessões que exigem ação humana AGORA |
+| `ork sessions hitl [--json]` | Radar multiperfil das sessões que exigem ação humana agora. Mostra uma entrada por pedido, mantém sessão viva de perfil desativado com rótulo e declara fonte parcial ou pergunta indisponível; `--exigir-limpo` também sai diferente de zero quando a leitura é parcial |
 | `ork sessions adopt <id> [--json]` | Adota a identidade real da sessão, sem executar prompt ([FEAT-010](../produto/FEAT-010-observacao-de-sessoes.md)) |
-| `ork sessions event --tipo T --sessao ID` | Ingere JSON limitado pelo stdin; observa, sem aprovar gate |
+| `ork sessions event --tipo T --sessao ID` | Ingere JSON limitado pelo stdin. Para PermissionRequest de despacho reconhecido, abre o pedido, espera o desfecho correlacionado e devolve allow ou deny; os demais eventos continuam observacionais e não aprovam gate |
 | `ork sessions watch --thread T [--sessao ID] [--once]` | Observa só a sessão selecionada; `--once` faz uma varredura |
 | `ork sessions supersede <thread> <UUID> --fase F --runtime R` | Confirma o encerramento da sessão superada |
 | `ork sessions request <thread> <UUID> --fase F --runtime R --pergunta P` | Abre o pedido vinculado ao prompt nativo da sessão |
@@ -268,6 +268,14 @@ O `ork sessions hitl` é o lado das SESSÕES da conduta proativa; o `ork monitor
 das THREADS. Ele parte de `claude agents --json --all`, classifica o estado de cada
 sessão e, só nas que estão paradas, lê o dump de tela para saber o que a sessão pergunta.
 Por isso ele enxerga a sessão `claude --bg` que travou sem ter thread nenhuma no ork.
+
+No PermissionRequest despachado, `sessions event` projeta somente ferramenta, caminho,
+comando, descrição e `permission_mode`. Conteúdo de Write ou Edit e sugestões de permissão
+não entram no pedido. Quando o modo não admite allow, a fila oferece apenas as alternativas
+compatíveis. O prazo canônico precisa caber, com margem de abertura, na chamada do sensor e
+no gancho; sem essa prova, a integração fica indisponível. A separação do diálogo local é uma
+garantia de protocolo dentro da conta do sistema operacional, não isolamento contra outro
+processo dessa mesma conta.
 
 | Opção | O que muda |
 | --- | --- |
@@ -842,6 +850,12 @@ O contrato `ork.pulse/v1` tem `consultadoEm`, `runtime`, `precisaDeHumanoAgora`,
 fontes e evidência. Uma sessão e sua pausa correspondente no monitor formam um item;
 impedimentos distintos e score pendente continuam separados. A espera maior vem antes;
 em empate, a fase de maior impacto vem antes, inclusive SHIP antes de GOAL.
+
+As fontes cadastradas compartilham um orçamento total. Uma sessão viva de perfil desativado
+continua na fila com rótulo, e uma fonte sem pergunta declara essa ausência. Falha de fonte ou
+orçamento esgotado produz lacuna tipada e impede a saída limpa. A batida pode entregar os itens
+encontrados junto dessa lacuna; `ork pulse` sai 3 nesse resultado parcial, 1 na falha total e 0
+na consulta completa ou com `--sem-runtime`.
 
 `paradaHaMin` é `null` até haver observação registrada do bloqueio. O relógio começa no
 primeiro `sessao_bloqueada`; não tenta recuperar retroativamente o que o runtime não

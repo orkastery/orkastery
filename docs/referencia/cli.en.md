@@ -256,9 +256,9 @@ On hosts, the roadmap status comes from the network overview (RM-054, slice 2): 
 | `ork sessions logs <sessao> [--linhas N]` | A session's logs, read in the account where it lives (process or claude-bg profile) |
 | `ork sessions stop <sessao>` | Stops a session with the `CLAUDE_CONFIG_DIR` of the account where it lives: the process's or that of a claude-bg profile of the project, even a deactivated one; when found in more than one account, it asks for the full id |
 | `ork sessions attach <sessao>` | Prints the attach command (needs a TTY), with the `CLAUDE_CONFIG_DIR=<dir>` prefix when the session belongs to a profile |
-| `ork sessions hitl [--json]` | Radar of the sessions that require human action NOW |
+| `ork sessions hitl [--json]` | Multi-profile radar of sessions that require human action now. Shows one entry per request, keeps a live session from a disabled profile with a label, and declares a partial source or unavailable question; `--exigir-limpo` also exits non-zero when the read is partial |
 | `ork sessions adopt <id> [--json]` | Adopts the session's real identity, without running a prompt ([FEAT-010](../produto/FEAT-010-observacao-de-sessoes.md)) |
-| `ork sessions event --tipo T --sessao ID` | Ingests bounded JSON through stdin; observes, without approving a gate |
+| `ork sessions event --tipo T --sessao ID` | Ingests bounded JSON through stdin. For a PermissionRequest from a recognized dispatch, it opens the request, waits for the correlated outcome, and returns allow or deny; other events remain observational and do not approve a gate |
 | `ork sessions watch --thread T [--sessao ID] [--once]` | Watches only the selected session; `--once` does a single scan |
 | `ork sessions supersede <thread> <UUID> --fase F --runtime R` | Confirms that the superseded session ended |
 | `ork sessions request <thread> <UUID> --fase F --runtime R --pergunta P` | Opens the request bound to the session's native prompt |
@@ -269,6 +269,13 @@ On hosts, the roadmap status comes from the network overview (RM-054, slice 2): 
 THREADS side. It starts from `claude agents --json --all`, classifies the state of each
 session and, only for the stopped ones, reads the screen dump to learn what the session is asking.
 That is why it sees the `claude --bg` session that got stuck without having any thread in ork.
+
+For a dispatched PermissionRequest, `sessions event` projects only the tool, path, command,
+description, and `permission_mode`. Write or Edit content and permission suggestions do not enter
+the request. When the mode does not admit allow, the queue offers only compatible alternatives.
+The canonical deadline must fit, with an opening margin, in the sensor call and the hook; without
+that proof, the integration is unavailable. Separation of the local dialog is a protocol guarantee
+inside the operating system account, not isolation from another process of the same account.
 
 | Option | What it changes |
 | --- | --- |
@@ -844,6 +851,12 @@ The `ork.pulse/v1` contract has `consultadoEm`, `runtime`, `precisaDeHumanoAgora
 sources and evidence. A session and its matching pause in the monitor form a single item;
 distinct impediments and a pending score stay separate. The longest wait comes first;
 on a tie, the phase with the higher impact comes first, including SHIP before GOAL.
+
+Registered sources share one total budget. A live session from a disabled profile stays in the
+queue with a label, and a source without a question declares that absence. A source failure or an
+exhausted budget produces a typed gap and prevents a clean result. The beat can deliver the items
+found together with that gap; `ork pulse` exits 3 for this partial result, 1 for a total failure,
+and 0 for a complete query or with `--sem-runtime`.
 
 `paradaHaMin` is `null` until there is a recorded observation of the block. The clock starts at the
 first `sessao_bloqueada`; it does not try to retroactively recover what the runtime does not
