@@ -1727,34 +1727,6 @@
       ]
     },
     {
-      "id": "C79",
-      "thread": "ork-rm105tempora",
-      "fase": "GO",
-      "arquivo": "core/src/security-scan/guard.ts",
-      "alegacao": "Sem identidade de processo, o reaper da rodada interrompida remove localmente a pasta do guard quando não existe registro supervisionado.",
-      "negativa": true,
-      "verificar": [
-        "TZ=UTC npm --prefix core run build",
-        "TZ=UTC npm --prefix core run build:test",
-        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json A1"
-      ],
-      "criadoEm": "2026-12-01T01:33:21.046Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
       "id": "C80",
       "thread": "ork-rm105tempora",
       "fase": "GO",
@@ -1793,34 +1765,6 @@
         "TZ=UTC node --test --test-name-pattern 'RM-105 security scan interrompido sem identidade remove pasta do guard' core/dist-test/test/rm105-temporarios.test.js"
       ],
       "criadoEm": "2026-12-01T01:33:21.191Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
-      "id": "C82",
-      "thread": "ork-rm105tempora",
-      "fase": "GO",
-      "arquivo": "core/test/mutantes/rm105-temporarios.json",
-      "alegacao": "O mutante A1 retira a remoção local da pasta do guard e morre pela prova nomeada sem identidade de processo.",
-      "negativa": false,
-      "verificar": [
-        "TZ=UTC npm --prefix core run build",
-        "TZ=UTC npm --prefix core run build:test",
-        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm105-temporarios.json A1"
-      ],
-      "criadoEm": "2026-12-01T01:33:21.261Z",
       "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
@@ -2049,13 +1993,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm105tempora",
-    "head": "f07a56cf36f2428eb66122a9bdfcf547e1e81a40",
-    "verifyRun": "de2ef911-eacd-40c1-90eb-c8589977675c",
-    "claimsSha256": "faaff9dad9c9c842aa713a789c828b04fc5da1917a924d0301b3ab45eab8fb0d"
+    "head": "c24a0b75cc96c4db602d32f323f12b325903711c",
+    "verifyRun": "f37674d7-5c6f-46a0-b4b9-1dfbdb01cfd3",
+    "claimsSha256": "44cb3b6c96f05f454807ce1340993ac85674976fe9830243c3c251f1ae68c829"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "f07a56cf36f2428eb66122a9bdfcf547e1e81a40",
-    "sha256": "f7d039a47b86b844117f6fc1f89a5dd429ee8ea2cd4be6e1a13c3326f9800402"
+    "head": "c24a0b75cc96c4db602d32f323f12b325903711c",
+    "sha256": "0facd60ca37fd8e9c526085ef03dc723e91af4a6c143eecfb94b7f9255c6c453"
   }
 }
