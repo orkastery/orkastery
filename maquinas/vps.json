@@ -4,6 +4,29 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.16",
-  "publicadoEm": "2026-12-01T18:00:05.160Z",
-  "threads": []
+  "publicadoEm": "2026-12-01T18:55:43.443Z",
+  "threads": [
+    {
+      "id": "ork-rm106permiss",
+      "nome": "ork-rm106permiss",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-rm106permiss-full",
+      "atualizadaEm": "2026-12-01T18:55:35.448Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-01T18:55:42.866Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
+      }
+    }
+  ]
 }
