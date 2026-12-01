@@ -1669,6 +1669,62 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C76",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/src/temporarios.ts",
+      "alegacao": "Sem identidade de processo, a primitiva adquire e fecha o temporário local sem registro nem reaper próprio, preserva o caminho enquanto há consumidor pendente e mantém a supervisão quando a identidade existe.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build",
+        "TZ=UTC npm --prefix core run build:test",
+        "TZ=UTC node --test --test-name-pattern 'RM-105 plataforma sem identidade' core/dist-test/test/rm105-temporarios.test.js",
+        "TZ=UTC node core/dist-test/test/rm105-temporarios.test.js"
+      ],
+      "criadoEm": "2026-12-01T00:26:17.453Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C77",
+      "thread": "ork-rm105tempora",
+      "fase": "GO",
+      "arquivo": "core/test/rm105-temporarios.test.ts",
+      "alegacao": "A prova nomeada injeta identidade indisponível e demonstra aquisição, bloqueio com consumidor pendente, fechamento após evento terminal, compensação de falha parcial e ausência de sobra.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test",
+        "TZ=UTC node --test --test-name-pattern 'RM-105 plataforma sem identidade' core/dist-test/test/rm105-temporarios.test.js"
+      ],
+      "criadoEm": "2026-12-01T00:26:17.514Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [
@@ -1695,6 +1751,10 @@
     {
       "id": "C74",
       "reason": "local-integration-required"
+    },
+    {
+      "id": "C78",
+      "reason": "local-integration-required"
     }
   ],
   "commands": [
@@ -1710,13 +1770,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm105tempora",
-    "head": "49d46d30a6f07a04a048f47cd105b40c1b2238a4",
-    "verifyRun": "286aa00e-d1b9-4308-bdf6-f828cea3fb47",
-    "claimsSha256": "448a3ebafee5db740756ca2af3119cc0445223ba6966b91f308118b86faf59ea"
+    "head": "5d36238296f685ff0032626f1f8f344592dc3188",
+    "verifyRun": "dd0db875-d3e0-4675-b9e0-82cabdba3892",
+    "claimsSha256": "3f156b7f2f11b46c968099e7225307c7a563fac9a33a8154df46e2cd62d041d1"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "49d46d30a6f07a04a048f47cd105b40c1b2238a4",
-    "sha256": "78b311f6f211dcbd7c5b97bc7dce9f2f13c592aa5ba85b67bdff8dfd3d016101"
+    "head": "5d36238296f685ff0032626f1f8f344592dc3188",
+    "sha256": "ec0790c803ff8871f67e7c2514081389cd350e48f184ca25b5851e0140e364a6"
   }
 }
