@@ -53,6 +53,7 @@ import { carimbarSessoes } from './hitl-estado';
 import { redigirCredenciaisUrl } from './redacao-url';
 import { msg, textoDoCatalogo } from './locale';
 import { PULSE_PT_BR } from './locale-pulse';
+import { consultarContas, FonteDeSessoes, SessaoDaConta } from './sessoes-contas';
 
 /** Limite de atencao padrao, em minutos, igual ao do monitor de orquestracao. */
 export const ATENCAO_PADRAO_MIN = 30;
@@ -104,6 +105,8 @@ const REGRA_POR_ESTADO: Record<string, Regra> = {
   busy: { classe: 'trabalhando', precisaDeHumano: false, detalhe: PULSE_PT_BR.sessao.busy },
   running: { classe: 'trabalhando', precisaDeHumano: false, detalhe: PULSE_PT_BR.sessao.running },
   done: { classe: 'concluida', precisaDeHumano: false, detalhe: PULSE_PT_BR.sessao.done },
+  completed: { classe: 'concluida', precisaDeHumano: false, detalhe: PULSE_PT_BR.sessao.done },
+  exited: { classe: 'concluida', precisaDeHumano: false, detalhe: PULSE_PT_BR.sessao.done },
   stopped: {
     classe: 'interrompida',
     precisaDeHumano: false,
@@ -397,6 +400,10 @@ export interface OpcoesDoRadar {
   agora?: string;
   /** Teto, em ms, para ler telas nesta varredura; o resto fica para a proxima (I-45). */
   orcamentoLogsMs?: number;
+  /** Teto total da varredura multiperfil, inventário e telas incluídos. */
+  orcamentoTotalMs?: number;
+  /** Leitura multiperfil injetada pelos testes, sem consultar runtimes reais. */
+  consultaContas?: ReturnType<typeof consultarContas>;
 }
 
 /**
@@ -407,6 +414,23 @@ export interface OpcoesDoRadar {
  */
 export const ORCAMENTO_LOGS_PADRAO_MS = 120_000;
 const ARQUIVO_DE_ENCERRADAS = 'radar-encerradas.json';
+
+type RadarComFontes = RadarDeSessoes & {
+  parcial?: boolean;
+  fontes?: { origem: string; ok: boolean; codigo: string | null; detalhe: string }[];
+};
+
+/** Parcialidade é uma lacuna tipada; nunca equivale a uma fila vazia comprovada. */
+export function radarParcial(radar: RadarDeSessoes): boolean {
+  return (radar as RadarComFontes).parcial === true;
+}
+
+function fontePublica(fonte: FonteDeSessoes): NonNullable<RadarComFontes['fontes']>[number] {
+  const origem = /^(?:claude agents|codex \(|grok sessions|perfis de conta)/.test(fonte.origem)
+    ? fonte.origem : 'fonte de sessões';
+  const detalhe = redigirSegredos(fonte.detalhe).replace(/(?:\/[\w.@%+,:=-]+){2,}/g, '[caminho redigido]');
+  return { origem, ok: fonte.ok, codigo: fonte.ok ? null : detalhe.match(/^([a-z][\w.-]+):/)?.[1] ?? 'sessions.fonte-parcial', detalhe };
+}
 
 function caminhoDeEncerradas(raiz: string): string {
   return path.join(raizDoEstado(raiz), '.orkastery', 'monitor', ARQUIVO_DE_ENCERRADAS);
@@ -445,11 +469,12 @@ export function varrerSessoes(opcoes: OpcoesDoRadar = {}): RadarDeSessoes {
   const raiz = opcoes.raiz ?? '';
   const semLogs = opcoes.semLogs === true;
   const linhasLogs = opcoes.linhasLogs ?? 20;
+  const fimDoScanner = performance.now() + (opcoes.orcamentoTotalMs ?? ORCAMENTO_LOGS_PADRAO_MS);
   if (!Number.isInteger(linhasLogs) || linhasLogs < 1 || linhasLogs > 200) throw new Error('linhasLogs deve estar entre 1 e 200');
   const registradas = sessoesRegistradas(raiz);
   const nativas = new Map<string, SessaoRuntime>();
   const detalhesNativos = new Map<string, string>();
-  const fimNativas = performance.now() + 1500;
+  const fimNativas = Math.min(fimDoScanner, performance.now() + 1500);
   for (const [sid, reg] of registradas) {
     if (reg.runtime !== 'codex' || !reg.controlador) continue;
     let estado = 'unknown', cwd = '';
@@ -463,18 +488,38 @@ export function varrerSessoes(opcoes: OpcoesDoRadar = {}): RadarDeSessoes {
     } catch { /* controller incerto continua alerta, nunca vira sessão ausente */ }
     nativas.set(sid, { sessionId: sid, id: sid, kind: 'codex-controller', name: reg.slug, state: estado, cwd, startedAt: Date.parse(reg.desdeEm ?? '') });
   }
-  const consultaClaude = opcoes.consulta ?? (adapter.disponivel()
-    ? adapter.consultarSessoes(opcoes.soDaRaiz && raiz ? raiz : undefined, true)
-    : { ok: false, sessoes: [], detalhe: textoDoCatalogo((m) => m.pulse.adapterIndisponivel) });
-
+  let fontes: FonteDeSessoes[] = [];
+  let consultaClaude: adapter.ConsultaDeSessoes;
+  if (opcoes.consulta) {
+    consultaClaude = opcoes.consulta;
+    fontes = [{ origem: 'claude agents (consulta injetada)', ok: consultaClaude.ok, detalhe: consultaClaude.detalhe }];
+  } else {
+    const saldo = Math.max(0, Math.floor(fimDoScanner - performance.now()));
+    const multiperfil = opcoes.consultaContas ?? consultarContas(raiz || null, { todas: true, prazoMs: saldo });
+    fontes = multiperfil.fontes;
+    consultaClaude = { ok: multiperfil.sessoes.length > 0 || fontes.some(f => f.ok),
+      sessoes: multiperfil.sessoes, detalhe: fontes.filter(f => !f.ok).map(f => f.detalhe).join('; ') };
+  }
+  const porSessao = new Map<string, SessaoRuntime>();
+  for (const s of consultaClaude.sessoes) {
+    const meta = s as SessaoDaConta;
+    // Rollouts e sessões Grok encerrados são histórico, não pendência. O Claude continua com a leitura
+    // antiga porque nela `blocked` morto precisa ser distinguido pelo recibo de logs.
+    if (meta.runtime && meta.runtime !== 'claude-bg' && !meta.viva) continue;
+    porSessao.set(s.sessionId, s);
+  }
+  for (const s of nativas.values()) porSessao.set(s.sessionId, s);
+  const fontesPublicas = fontes.map(fontePublica);
+  const parcial = fontesPublicas.some(f => !f.ok);
+  const detalheParcial = fontesPublicas.filter(f => !f.ok).map(f => `${f.codigo}: ${f.origem}: ${f.detalhe}`).join('; ');
   const consulta = { ...consultaClaude, ok: consultaClaude.ok || nativas.size > 0,
-    sessoes: [...consultaClaude.sessoes, ...nativas.values()] };
+    detalhe: detalheParcial || consultaClaude.detalhe, sessoes: [...porSessao.values()] };
   if (!consulta.ok) {
-    return {
+    const falha: RadarComFontes = {
       consultadoEm: quando,
       atencaoMin,
       runtimeConsultado: false,
-      runtimeDetalhe: consulta.detalhe,
+      runtimeDetalhe: consulta.detalhe || 'sessions.fonte-parcial: nenhuma fonte confirmou o inventário',
       logsLidos: false,
       raiz,
       sessoes: [],
@@ -489,13 +534,18 @@ export function varrerSessoes(opcoes: OpcoesDoRadar = {}): RadarDeSessoes {
         acimaDoLimite: 0,
         foraDoOrk: 0,
       },
+      parcial: true,
+      fontes: fontesPublicas,
     };
+    return falha;
   }
 
   const brutas = consulta.sessoes;
+  const metadados = new Map(consultaClaude.sessoes.map(s => [s.sessionId, s as SessaoDaConta] as const));
   const ledgers = new Map<string, EventoLedger[]>();
   const encerradas = raiz ? lerSessoesEncerradas(raiz) : new Map<string, string>();
-  const fimDasTelas = performance.now() + (opcoes.orcamentoLogsMs ?? ORCAMENTO_LOGS_PADRAO_MS);
+  const fimDasTelas = Math.min(fimDoScanner,
+    performance.now() + (opcoes.orcamentoLogsMs ?? ORCAMENTO_LOGS_PADRAO_MS));
   let telasAdiadas = 0;
   // O cache so vale para quem ja e historia: sessao sem thread ou de thread fechada. Sessao de
   // thread aberta pode ser retomada, e ela continua sendo relida a cada varredura, como antes.
@@ -508,7 +558,9 @@ export function varrerSessoes(opcoes: OpcoesDoRadar = {}): RadarDeSessoes {
   };
 
   const sessoes: SessaoNoRadar[] = brutas.map((s) => {
-    const estado = estadoBruto(s);
+    const meta = metadados.get(s.sessionId);
+    const runtime = nativas.has(s.sessionId) ? 'codex' : meta?.runtime ?? 'claude-bg';
+    const estado = estadoBruto(s) || (meta && runtime !== 'claude-bg' ? (meta.viva ? 'working' : 'idle') : '');
     const regra = classificarEstado(nativas.has(s.sessionId) && estado === 'completed' ? 'done' : estado);
     const id = s.id ?? (s.sessionId ?? '').slice(0, 8);
     const idadeMin = idadeEmMinutos(s.startedAt ?? NaN, quando);
@@ -527,7 +579,7 @@ export function varrerSessoes(opcoes: OpcoesDoRadar = {}): RadarDeSessoes {
     if (nativas.has(s.sessionId)) {
       jobVivo = !['unknown', 'unavailable', 'stopped', 'completed', 'failed'].includes(estado);
       detalhe = detalhesNativos.get(s.sessionId) ?? 'estado confirmado pelo controller Codex vinculado ao despacho; sem attach/stop de Claude';
-    } else if (regra.classe === 'hitl' && !semLogs) {
+    } else if (runtime === 'claude-bg' && regra.classe === 'hitl' && !semLogs) {
       const sid = s.sessionId ?? '';
       // A chave inclui o inicio da instancia: a mesma sessao retomada e outra instancia.
       const chaveDoCache = raiz && sid && (!registro || threadFechada(registro.id)) ? `${sid}|${s.startedAt ?? ''}` : '';
@@ -577,12 +629,22 @@ export function varrerSessoes(opcoes: OpcoesDoRadar = {}): RadarDeSessoes {
             'da para ver o que ela pede com `ork sessions logs`';
         }
       }
+    } else if (regra.precisaDeHumano && runtime !== 'claude-bg') {
+      pergunta = '';
+      detalhe = runtime === 'grok'
+        ? 'pergunta ausente: a fonte Grok não expõe o conteúdo nativo'
+        : 'pergunta ausente: a fonte deste runtime não expõe o conteúdo nativo';
+    }
+
+    if (meta?.perfilEstado === 'desativado' && meta.viva) {
+      detalhe = `perfil ${meta.perfil ?? 'desconhecido'} desativado com sessão viva; ${detalhe}`;
     }
 
     return {
       id,
       sessionId: s.sessionId ?? '',
-      nome: s.name ?? '(sem nome)',
+      nome: `${s.name ?? '(sem nome)'}${meta?.perfilEstado === 'desativado' && meta.viva
+        ? ` [perfil ${meta.perfil ?? 'desconhecido'} desativado]` : ''}`,
       cwd: s.cwd ?? '',
       kind: s.kind ?? '?',
       estadoBruto: estado,
@@ -599,11 +661,15 @@ export function varrerSessoes(opcoes: OpcoesDoRadar = {}): RadarDeSessoes {
       contextoLogs,
       thread: registro ? { id: registro.id, fase: registro.fase, slug: registro.slug } : null,
       comandos: {
-        logs: nativas.has(s.sessionId) ? '' : `ork sessions logs ${id}`,
-        attach: nativas.has(s.sessionId) ? '' : `claude attach ${s.sessionId ?? id}`,
-        parar: nativas.has(s.sessionId) ? '' : `ork sessions stop ${id}`,
+        logs: runtime === 'claude-bg' ? `ork sessions logs ${id}` : '',
+        attach: runtime === 'claude-bg' ? `claude attach ${s.sessionId ?? id}` : '',
+        parar: runtime === 'claude-bg' ? `ork sessions stop ${id}` : '',
       },
       acimaDoLimite: idadeMin >= atencaoMin,
+      runtime,
+      perfil: meta?.perfil ?? null,
+      perfilEstado: meta?.perfilEstado ?? null,
+      perguntaDisponivel: runtime !== 'grok' && pergunta !== '',
     };
   });
 
@@ -613,7 +679,7 @@ export function varrerSessoes(opcoes: OpcoesDoRadar = {}): RadarDeSessoes {
   // Ordem: quem precisa de humano primeiro, e dentro do grupo a sessao mais VELHA no
   // topo. E a ordem em que o humano deve atacar a fila.
   const peso = (s: SessaoNoRadar): number =>
-    s.classe === 'hitl' ? 0 : s.precisaDeHumano ? 1 : 2;
+    s.classe === 'hitl' ? 0 : s.classe === 'abandonada' ? 1 : s.precisaDeHumano ? 2 : 3;
   sessoes.sort((a, b) => {
     if (peso(a) !== peso(b)) return peso(a) - peso(b);
     if ((b.paradaHaMin ?? -1) !== (a.paradaHaMin ?? -1)) return (b.paradaHaMin ?? -1) - (a.paradaHaMin ?? -1);
@@ -622,11 +688,11 @@ export function varrerSessoes(opcoes: OpcoesDoRadar = {}): RadarDeSessoes {
 
   const visiveis = opcoes.soParadas === true ? sessoes.filter((s) => s.precisaDeHumano) : sessoes;
 
-  return {
+  const resultado: RadarComFontes = {
     consultadoEm: quando,
     atencaoMin,
     runtimeConsultado: true,
-    runtimeDetalhe: '',
+    runtimeDetalhe: detalheParcial,
     logsLidos: !semLogs,
     telasAdiadas,
     raiz,
@@ -642,7 +708,10 @@ export function varrerSessoes(opcoes: OpcoesDoRadar = {}): RadarDeSessoes {
       acimaDoLimite: sessoes.filter((s) => s.precisaDeHumano && s.acimaDoLimite).length,
       foraDoOrk: sessoes.filter((s) => s.thread === null).length,
     },
+    ...(parcial ? { parcial: true } : {}),
+    fontes: fontesPublicas,
   };
+  return resultado;
 }
 
 /** Diretorio curto para a tabela: o `basename` basta para o humano se localizar. */
@@ -663,6 +732,7 @@ export function textoDoRadar(r: RadarDeSessoes): string {
     L.push(m.falha(r.runtimeDetalhe));
     return L.join('\n');
   }
+  if (radarParcial(r)) L.push(m.falha(r.runtimeDetalhe));
   if (!r.logsLidos) {
     L.push(m.semLogs);
   }

@@ -84,7 +84,7 @@ import {
   varrerSuperficie,
 } from './superficie';
 import { devolverVagas, textoDoBoard, textoDoPlano, textoDoReap, planejar, threadsDeTodosOsPerfis } from './board';
-import { redigirSegredos, textoDoRadar, varrerSessoes } from './hitl';
+import { radarParcial, redigirSegredos, textoDoRadar, varrerSessoes } from './hitl';
 import { filaDoDono, montarPulse, textoDoPulse } from './pulse';
 import { codigosEmUso, interpretarRespostaDoPulse, responderPeloPulse } from './pulse-resposta';
 import { referenciaDoReplyValida } from './pulse-consentimento';
@@ -1275,7 +1275,7 @@ function comandoSessionsHitl(args: Args, raiz: string): number {
   });
   console.log(args.opcoes.json === true ? JSON.stringify(radar, null, 2) : textoDoRadar(radar));
   if (!radar.runtimeConsultado) return 1;
-  if (args.opcoes['exigir-limpo'] === true) return radar.resumo.precisamDeHumano > 0 ? 1 : 0;
+  if (args.opcoes['exigir-limpo'] === true) return radar.resumo.precisamDeHumano > 0 || radarParcial(radar) ? 1 : 0;
   return 0;
 }
 
