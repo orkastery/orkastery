@@ -560,7 +560,13 @@ if [ "$1" = "agents" ]; then
   else echo '[]'; fi
   exit 0
 fi
-if [ "$1" = "logs" ] || [ "$1" = "stop" ]; then exit 0; fi
+if [ "$1" = "logs" ] || [ "$1" = "stop" ]; then
+  if [ ! -f "$DIR/conta" ] || [ "$(cat "$DIR/conta")" != "$CLAUDE_CONFIG_DIR" ]; then
+    echo "control.sock ENOENT no perfil errado" >&2
+    exit 1
+  fi
+  exit 0
+fi
 if [ -f "$CLAUDE_CONFIG_DIR/.stub-falha" ]; then cat "$CLAUDE_CONFIG_DIR/.stub-falha" >&2; exit 1; fi
 N=$(cat "$DIR/n" 2>/dev/null || echo 0); N=$((N+1)); echo "$N" > "$DIR/n"
 SESSAO=$(printf '99999999-0000-4000-8000-%012d' "$N")
