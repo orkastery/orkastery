@@ -129,6 +129,15 @@
       "nome": "^RM-105 security scan interrompido sem identidade remove pasta do guard$"
     },
     {
+      "id": "A3",
+      "descricao": "o fechamento local ignora a troca do caminho por outro diretório ou por link",
+      "modulo": "temporarios",
+      "de": "if (!this.identidade || !mesmaIdentidade(this.caminho, this.identidade))",
+      "para": "if (false)",
+      "teste": "rm105-temporarios",
+      "nome": "^RM-105 plataforma sem identidade adquire e fecha temporario local sem sobra$"
+    },
+    {
       "id": "KB3",
       "descricao": "o worker do SHIP volta ao TMPDIR fixo do transporte",
       "modulo": "mcp-ship",

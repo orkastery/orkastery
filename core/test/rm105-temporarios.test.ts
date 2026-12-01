@@ -97,6 +97,31 @@ test('RM-105 plataforma sem identidade adquire e fecha temporario local sem sobr
     temporario.fechar();
     assert.deepEqual(fs.readdirSync(f.raiz), []);
 
+    for (const tipo of ['diretorio', 'link'] as const) {
+      const trocado = abrirTemporarioSupervisionado({
+        prefixo: 'ork-rm105-', raiz: f.raiz, identidadeDoProcesso: () => null,
+      });
+      const original = `${trocado.caminho}-original`;
+      const protegido = path.join(f.raiz, `protegido-${tipo}`);
+      fs.renameSync(trocado.caminho, original);
+      fs.mkdirSync(protegido);
+      if (tipo === 'diretorio') {
+        fs.mkdirSync(trocado.caminho);
+        fs.writeFileSync(path.join(trocado.caminho, 'conteudo-trocado'), 'preservar');
+      } else {
+        fs.writeFileSync(path.join(protegido, 'conteudo-trocado'), 'preservar');
+        fs.symlinkSync(protegido, trocado.caminho);
+      }
+      assert.throws(() => trocado.fechar(), /caminho substituído/);
+      const conteudo = tipo === 'diretorio'
+        ? path.join(trocado.caminho, 'conteudo-trocado')
+        : path.join(protegido, 'conteudo-trocado');
+      assert.equal(fs.readFileSync(conteudo, 'utf8'), 'preservar');
+      fs.rmSync(trocado.caminho, { recursive: true, force: true });
+      fs.rmSync(original, { recursive: true, force: true });
+      fs.rmSync(protegido, { recursive: true, force: true });
+    }
+
     assert.throws(() => abrirTemporarioSupervisionado({
       prefixo: 'ork-rm105-', raiz: f.raiz,
       identidadeDoProcesso: () => null,

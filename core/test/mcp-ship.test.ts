@@ -243,6 +243,31 @@ test('SHIP MCP: cancelar VERIFY encerra descendentes e não deixa temporários',
   }
 }));
 
+test('SHIP MCP: sem identidade controla consumidor local por spawn e close',
+  {skip:semCodexSandbox()||process.env.ORK_TESTE_IDENTIDADE_PROCESSO_INDISPONIVEL!=='1'},async()=>fixture(async f=>{
+  const temporario=dirTemporario('mcp-ship-local-temporario'),anterior=process.env.TMPDIR;
+  process.env.TMPDIR=temporario;const c=new AbortController();let run:ReturnType<typeof shipMcp>|null=null;
+  try {
+    adicionarClaim(f.raiz,f.id,{arquivo:'entrega.md',alegacao:'contraprova do consumidor local',fase:'GO',verificar:[
+      'echo $$ > pid-fixture; while :; do date +%s%N > heartbeat-fixture; sleep .05; done'
+    ]});
+    const entradasAntes=fs.readdirSync(temporario).sort();run=shipMcp(criarPerfilShipMcp(f.raiz,'bare-local'),f.pedido,c.signal);
+    const file=path.join(f.wt,'heartbeat-fixture'),inicio=Date.now();
+    while(!fs.existsSync(file)&&Date.now()-inicio<20000)await new Promise(r=>setTimeout(r,25));
+    assert.equal(fs.existsSync(file),true,'o evento spawn deve solicitar o worker no fallback local');
+    assert.equal(fs.readdirSync(temporario).filter(n=>n.startsWith('ork-mcp-ship-worker-')).length,1);
+    assert.deepEqual(fs.readdirSync(temporario).filter(n=>/^\.ork-temporario-.+\.json$/.test(n)),[]);
+    c.abort();const r=await run;assert.equal(r.ok,false);assert.equal(r.cleanupConfirmado,true);
+    const antes=fs.readFileSync(file,'utf8');await new Promise(resolve=>setTimeout(resolve,200));
+    assert.equal(fs.readFileSync(file,'utf8'),antes,'o evento close deve confirmar o término do consumidor local');
+    assert.deepEqual(fs.readdirSync(temporario).sort(),entradasAntes);
+  } finally {
+    c.abort();if(run)await run;
+    if(anterior===undefined)delete process.env.TMPDIR;else process.env.TMPDIR=anterior;
+    fs.rmSync(temporario,{recursive:true,force:true});
+  }
+}));
+
 test('SHIP MCP: cancelar antes do worker fecha o temporário supervisionado',async()=>fixture(async f=>{
   const temporario=dirTemporario('mcp-ship-sem-worker-temporario'),anterior=process.env.TMPDIR;
   process.env.TMPDIR=temporario;
