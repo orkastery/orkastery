@@ -27,6 +27,7 @@ export interface OpcoesDeTemporario {
   raiz?: string;
   proprietario?: IdentidadeProcesso | null;
   /** Injeções restritas aos testes da primitiva. */
+  identidadeDoProcesso?: (pid: number) => IdentidadeProcesso | null;
   criar?: (caminho: string) => void;
   iniciarReaper?: (registro: string) => void;
 }
@@ -75,40 +76,50 @@ function removerSeProprio(registro: string, estado: RegistroDeTemporario): boole
 
 export class TemporarioSupervisionado {
   readonly caminho: string;
+  readonly supervisionado: boolean;
   private encerrado = false;
-  private readonly registro: string;
-  private estado: RegistroDeTemporario;
+  private readonly registro: string | null;
+  private estado: RegistroDeTemporario | null;
+  private identidade: IdentidadeDeDiretorio | null = null;
+  private consumidoresLocais = 0;
 
   constructor(opcoes: OpcoesDeTemporario) {
     const raiz = fs.realpathSync(opcoes.raiz ?? os.tmpdir());
     const raizStat = fs.lstatSync(raiz);
     if (!raizStat.isDirectory() || raizStat.isSymbolicLink()) throw new Error('raiz temporária inválida');
-    const proprietario = opcoes.proprietario ?? identidadeProcesso(process.pid);
-    if (!proprietario) throw new Error('identidade do proprietário indisponível');
+    const proprietario = opcoes.proprietario === undefined
+      ? (opcoes.identidadeDoProcesso ?? identidadeProcesso)(process.pid)
+      : opcoes.proprietario;
+    this.supervisionado = proprietario !== null;
     const nome = nomeSeguro(opcoes.prefixo);
     this.caminho = path.join(raiz, nome);
-    this.registro = path.join(raiz, `.ork-temporario-${randomUUID()}.json`);
-    this.estado = { schema: 'ork.temporario-supervisionado/v1', caminho: this.caminho,
-      proprietario, consumidores: [], identidade: null };
-    fs.writeFileSync(this.registro, JSON.stringify(this.estado) + '\n', { flag: 'wx', mode: 0o600 });
+    this.registro = proprietario ? path.join(raiz, `.ork-temporario-${randomUUID()}.json`) : null;
+    this.estado = proprietario ? { schema: 'ork.temporario-supervisionado/v1', caminho: this.caminho,
+      proprietario, consumidores: [], identidade: null } : null;
+    if (this.registro && this.estado)
+      fs.writeFileSync(this.registro, JSON.stringify(this.estado) + '\n', { flag: 'wx', mode: 0o600 });
     try {
-      (opcoes.iniciarReaper ?? iniciarReaperPadrao)(this.registro);
+      if (this.registro) (opcoes.iniciarReaper ?? iniciarReaperPadrao)(this.registro);
       (opcoes.criar ?? ((caminho) => fs.mkdirSync(caminho, { mode: 0o700 })))(this.caminho);
       const identidade = identidadeDoDiretorio(this.caminho);
       if (!identidade) throw new Error('aquisição temporária não criou diretório próprio');
-      this.estado.identidade = identidade;
-      gravarRegistro(this.registro, this.estado);
+      this.identidade = identidade;
+      if (this.registro && this.estado) {
+        this.estado.identidade = identidade;
+        gravarRegistro(this.registro, this.estado);
+      }
     } catch (erro) {
       const identidade = identidadeDoDiretorio(this.caminho);
       if (identidade) fs.rmSync(this.caminho, { recursive: true, force: false });
-      fs.rmSync(this.registro, { force: true });
+      if (this.registro) fs.rmSync(this.registro, { force: true });
       throw erro;
     }
   }
 
-  associarConsumidor(consumidor: IdentidadeProcesso): void {
+  associarConsumidor(consumidor: IdentidadeProcesso | null): void {
     if (this.encerrado) throw new Error('temporário já encerrado');
-    if (estadoProcesso(consumidor) !== 'vivo') throw new Error('consumidor não está vivo');
+    if (!this.registro || !this.estado) { this.consumidoresLocais++; return; }
+    if (!consumidor || estadoProcesso(consumidor) !== 'vivo') throw new Error('consumidor não está vivo');
     if (!this.estado.consumidores.some((item) => item.pid === consumidor.pid && item.inicio === consumidor.inicio && item.boot === consumidor.boot)) {
       this.estado.consumidores.push(consumidor);
       gravarRegistro(this.registro, this.estado);
@@ -116,8 +127,13 @@ export class TemporarioSupervisionado {
   }
 
   /** Confirma a saída real e retira o consumidor do registro que o reaper observa. */
-  confirmarConsumidorEncerrado(consumidor: IdentidadeProcesso): void {
-    if (estadoProcesso(consumidor) !== 'ausente') throw new Error('consumidor sem prova de término');
+  confirmarConsumidorEncerrado(consumidor: IdentidadeProcesso | null): void {
+    if (!this.registro || !this.estado) {
+      if (this.consumidoresLocais <= 0) throw new Error('consumidor local sem associação');
+      this.consumidoresLocais--;
+      return;
+    }
+    if (!consumidor || estadoProcesso(consumidor) !== 'ausente') throw new Error('consumidor sem prova de término');
     this.estado.consumidores = this.estado.consumidores.filter((item) =>
       !(item.pid === consumidor.pid && item.inicio === consumidor.inicio && item.boot === consumidor.boot));
     gravarRegistro(this.registro, this.estado);
@@ -126,6 +142,15 @@ export class TemporarioSupervisionado {
   fechar(persistirDiagnostico: () => void = () => {}): void {
     if (this.encerrado) return;
     persistirDiagnostico();
+    if (!this.registro || !this.estado) {
+      if (this.consumidoresLocais > 0)
+        throw new Error('cleanup incompleto: consumidor local sem prova de término; temporário preservado');
+      if (!this.identidade || !mesmaIdentidade(this.caminho, this.identidade))
+        throw new Error('cleanup incompleto: caminho substituído; temporário preservado');
+      fs.rmSync(this.caminho, { recursive: true, force: false });
+      this.encerrado = true;
+      return;
+    }
     const pendentes = this.estado.consumidores.filter((item) => estadoProcesso(item) !== 'ausente');
     if (pendentes.length) throw new Error('cleanup incompleto: consumidor sem prova de término; temporário preservado');
     if (!this.estado.identidade || !mesmaIdentidade(this.caminho, this.estado.identidade))

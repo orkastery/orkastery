@@ -77,6 +77,35 @@ test('RM-105 proprietario desfaz criacao parcial quando a aquisicao falha', () =
   } finally { f.limpar(); }
 });
 
+test('RM-105 plataforma sem identidade adquire e fecha temporario local sem sobra', () => {
+  const f = fixture('sem-identidade');
+  try {
+    let reapers = 0;
+    const temporario = abrirTemporarioSupervisionado({
+      prefixo: 'ork-rm105-', raiz: f.raiz,
+      identidadeDoProcesso: () => null,
+      iniciarReaper: () => { reapers++; },
+    });
+    assert.equal(temporario.supervisionado, false);
+    assert.equal(reapers, 0);
+    assert.deepEqual(fs.readdirSync(f.raiz), [path.basename(temporario.caminho)]);
+
+    temporario.associarConsumidor(null);
+    assert.throws(() => temporario.fechar(), /consumidor local sem prova de término/);
+    assert.equal(fs.existsSync(temporario.caminho), true);
+    temporario.confirmarConsumidorEncerrado(null);
+    temporario.fechar();
+    assert.deepEqual(fs.readdirSync(f.raiz), []);
+
+    assert.throws(() => abrirTemporarioSupervisionado({
+      prefixo: 'ork-rm105-', raiz: f.raiz,
+      identidadeDoProcesso: () => null,
+      criar: caminho => { fs.mkdirSync(caminho); throw new Error('falha local injetada'); },
+    }), /falha local injetada/);
+    assert.deepEqual(fs.readdirSync(f.raiz), []);
+  } finally { f.limpar(); }
+});
+
 test('RM-105 proprietario nao segue link', () => {
   const f = fixture('link');
   try {

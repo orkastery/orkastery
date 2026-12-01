@@ -293,11 +293,13 @@ export async function shipMcp(perfil:PerfilShipMcp,pedido:PedidoShipMcp,signal?:
     let out='',falhou=false,fechou=false,inicio:string|undefined,supervisor:IdentidadeProcesso|null=null;
     let consumidorAssociado=false,workerSolicitado=false;
     const identity=()=>{try{const raw=fs.readFileSync(`/proc/${child.pid}/stat`,'utf8');return raw.slice(raw.lastIndexOf(')')+2).split(' ')[19];}catch{return undefined;}};
-    const cancelar=()=>{falhou=true;if(!fechou && inicio && identity()===inicio)try{child.kill('SIGTERM');}catch{}};
+    const cancelar=()=>{falhou=true;const mesmo=temporario.supervisionado?!!inicio&&identity()===inicio:true;
+      if(!fechou && mesmo)try{child.kill('SIGTERM');}catch{}};
     const timer=setTimeout(cancelar,PRAZO+5000);signal?.addEventListener('abort',cancelar,{once:true});if(signal?.aborted)cancelar();
     child.once('spawn',()=>{inicio=identity();supervisor=child.pid?identidadeProcesso(child.pid):null;
-      if(!inicio || !supervisor || falhou){falhou=true;child.stdin.end();return;}
-      try {temporario.associarConsumidor(supervisor);consumidorAssociado=true;} catch {falhou=true;child.stdin.end();return;}
+      if(falhou || (temporario.supervisionado && (!inicio || !supervisor))){falhou=true;child.stdin.end();return;}
+      try {temporario.associarConsumidor(temporario.supervisionado?supervisor:null);consumidorAssociado=true;}
+      catch {falhou=true;child.stdin.end();return;}
       workerSolicitado=true;
       child.stdin.end(JSON.stringify({bin:process.execPath,args:[__filename,'--worker'],cwd:f.raiz,env,timeoutMs:PRAZO,maxOutput:LIMITE,input:JSON.stringify({f,pedido})}));});
     child.stdin.on('error',()=>{falhou=true;});child.on('error',()=>{falhou=true;});
@@ -306,7 +308,7 @@ export async function shipMcp(perfil:PerfilShipMcp,pedido:PedidoShipMcp,signal?:
     child.on('close',(code,sig)=>{fechou=true;clearTimeout(timer);signal?.removeEventListener('abort',cancelar);
       let cleanupConfirmado=false,envelope:{cleanupConfirmed?:boolean;code?:number;failure?:unknown;stderr?:string;stdout?:string}|null=null;
       if(code===0 && !sig)try {envelope=JSON.parse(out);cleanupConfirmado=envelope?.cleanupConfirmed===true;}catch{}
-      if(supervisor && consumidorAssociado)try {temporario.confirmarConsumidorEncerrado(supervisor);} catch {falhou=true;cleanupConfirmado=false;}
+      if(consumidorAssociado)try {temporario.confirmarConsumidorEncerrado(supervisor);} catch {falhou=true;cleanupConfirmado=false;}
       if(cleanupConfirmado || !workerSolicitado)try {temporario.fechar();} catch {falhou=true;cleanupConfirmado=false;}
       if(!falhou && cleanupConfirmado && envelope?.code===0 && envelope.failure===null && !envelope.stderr)try {
         const r=JSON.parse(envelope.stdout??'');if(typeof r.ok==='boolean')return resolve({...r,cleanupConfirmado});
