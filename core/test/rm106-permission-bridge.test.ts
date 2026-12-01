@@ -126,6 +126,18 @@ test('RM-106 T5: prazo insuficiente devolve lacuna tipada sem abrir pedido',()=>
   }finally{f.limpar();}
 });
 
+test('RM-106 T6: sessão de colega fora da thread fica indisponível e passiva',()=>{
+  const f=ponte('rm106-permission-colleague');
+  try{
+    const r=ingerirEvento(f.dir,'colega-nao-registrado','permission_request',JSON.stringify({observedAt:AGORA,eventId:'colleague',
+      tool_name:'Bash',command:'true',permission_mode:'default',sensor_timeout_ms:3_700_000}),Date.parse(AGORA),{
+      dispatchId:f.dispatchId,dispatchThread:f.t.id}) as ResultadoPermissionRequest;
+    assert.equal(r.reconhecido,false);assert.equal(r.disponivel,false);
+    assert.equal(r.motivo,'permission-request.fora-do-recorte');
+    assert.equal(lerLedger(f.estado).some(e=>e.tipo==='hitl_requested'),false);
+  }finally{f.limpar();}
+});
+
 test('RM-106 A45: pedido registrado pela porta única preserva instância e bloqueio', () => {
   const p = projetoTemporario('rm106-vinculo');
   try {

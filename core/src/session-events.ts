@@ -166,7 +166,7 @@ export interface DependenciasPermissionRequest {
 
 export interface ResultadoPermissionRequest {
   contrato: 'ork.permission-decision/v1';
-  reconhecido: true;
+  reconhecido: boolean;
   disponivel: boolean;
   sessionId: string;
   pedidoId?: string;
@@ -316,7 +316,19 @@ export function ingerirEvento(raiz: string, sessionId: string, tipoBruto: string
   if (!(TIPOS_SENSOR as readonly string[]).includes(tipoBruto)) throw new Error(`tipo inválido; use ${TIPOS_SENSOR.join(', ')}`);
   const tipo = tipoBruto as TipoSensor;
   const payload = validarPayload(bruto, tipo, agoraMs);
-  const { thread, sessao: registrada } = resolverSessao(raiz, sessionId);
+  const dispatchId=deps.dispatchId??process.env.ORK_DISPATCH_ID;
+  const dispatchThread=deps.dispatchThread??process.env.ORK_DISPATCH_THREAD;
+  let resolvida:ReturnType<typeof resolverSessao>;
+  try { resolvida=resolverSessao(raiz,sessionId); }
+  catch(e){
+    if(tipo==='permission_request' && typeof dispatchId==='string' && typeof dispatchThread==='string' &&
+        (e as Error).message.includes('sessão desconhecida')){
+      return {contrato:'ork.permission-decision/v1',reconhecido:false,disponivel:false,
+        sessionId,motivo:'permission-request.fora-do-recorte'};
+    }
+    throw e;
+  }
+  const { thread, sessao: registrada } = resolvida;
   const sessao = exigirSessaoDespachada(registrada, sessionId);
   const observedAt = payload.observedAt ?? new Date(agoraMs).toISOString();
   if (Date.parse(observedAt) < Date.parse(sessao.despachadaEm)) throw new Error('evento anterior ao despacho');
@@ -329,8 +341,6 @@ export function ingerirEvento(raiz: string, sessionId: string, tipoBruto: string
   const identidade = payload.eventId ?? payload.commit ?? { ...payload, observedAt };
   const eventId = createHash('sha256').update(JSON.stringify([sessionId, sessao.despachadaEm, tipo, identidade])).digest('hex');
   if(tipo==='permission_request'){
-    const dispatchId=deps.dispatchId??process.env.ORK_DISPATCH_ID;
-    const dispatchThread=deps.dispatchThread??process.env.ORK_DISPATCH_THREAD;
     const eventos=lerLedger(dir);
     if(typeof dispatchId==='string' && identidadeDoDespacho(eventos,sessionId,dispatchId,thread.id) &&
         (dispatchThread===undefined || dispatchThread===thread.id)){
