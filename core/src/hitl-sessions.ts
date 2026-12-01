@@ -11,7 +11,7 @@ import { exec } from './util';
 import { comLockHitl, conferirResposta, contextoHitl, dadosDaResposta, receberResposta, RespostaHumana } from './hitl-gates';
 import { PedidoHitl, profundidadeDoModo, validarPedidoHitl, validarRespostaHitl } from './hitl-contract';
 import { consumirAtestadoLocal, hashPedidoLocal, reciboDoAtestado } from './hitl-local-atestado';
-import { gravarEvidenciaLocalSessao } from './hitl-local-receipt';
+import { gravarEvidenciaLocalSessao, reservarIngressoLocalSessao } from './hitl-local-receipt';
 import { evidenciaDoIngresso, validarEvidenciaReconstruida } from './hitl-ingress-receipt';
 import { redigirSegredos } from './hitl';
 import { conferirCanalSelecionado } from './hitl-canais';
@@ -322,6 +322,7 @@ export function responderSessaoLocal(raiz: string, id: string, pedidoId: string,
     // Opção numerada continua sendo conferida contra o pedido; texto livre passa pelo
     // mesmo limite de tamanho. Em nenhum dos dois casos o corpo é gravado.
     validarRespostaHitl(pedido, atestado.opcao);
+    const ingresso = reservarIngressoLocalSessao(atestado);
     const identidade = `mcp-local:${atestado.connectionId}:${atestado.requestId}`;
     const dados = { contrato: pedido.contrato, pedidoId, fase: pedido.fase, origem: 'mcp-local',
       source: 'human', proveniencia: 'ork.mcp-elicitation/v1',
@@ -330,7 +331,8 @@ export function responderSessaoLocal(raiz: string, id: string, pedidoId: string,
       solicitacao: atestado.requestId, contexto: atestado.contexto, pedidoSha256: atestado.pedidoSha256,
       recebidoEm: atestado.recebidoEm, mensagem: identidade,
       // Amarra conteudo: o recibo que o controller confirmou deriva do hash da resposta.
-      reciboEntrega: reciboDoAtestado(atestado) };
+      reciboEntrega: reciboDoAtestado(atestado), ingresso: ingresso.arquivo,
+      ingressoSha256: ingresso.sha256, reciboIngresso: ingresso.recibo };
     return entregarNaSessao(raiz, id, pedido, {
       dados, resposta: atestado.opcao, mensagem: identidade,
       autorizadoPor: `mcp-local:${atestado.host}`,

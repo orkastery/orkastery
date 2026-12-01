@@ -170,8 +170,22 @@ export function resolverCriterio(raiz: string, pedido: DecisaoInformada): { reso
     : { resolve: false, detalhe: m.criterioEventoAusente(referencia, thread) };
 }
 
-export function registrarPedidoHitl(raiz: string, pedido: PedidoHitlQualquer): PedidoHitlQualquer {
+export interface VinculoSessaoDoPedidoHitl {
+  sessao: { instancia: string; bloqueio: string; sessionId?: string; runtime?: string; [campo: string]: unknown };
+  evidencia?: string;
+}
+
+export function registrarPedidoHitl(raiz: string, pedido: PedidoHitlQualquer,
+  vinculo?: VinculoSessaoDoPedidoHitl): PedidoHitlQualquer {
   validarPedidoHitl(pedido);
+  if (vinculo) {
+    const alvo = alvoDoPedido(pedido);
+    if (alvo?.tipo !== 'session' || !vinculo.sessao.instancia.trim() || !vinculo.sessao.bloqueio.trim() ||
+        vinculo.sessao.sessionId !== undefined && vinculo.sessao.sessionId !== alvo.sessionId ||
+        vinculo.sessao.runtime !== undefined && vinculo.sessao.runtime !== alvo.runtime) {
+      throw new Error('hitl.sessao.vinculo-invalido');
+    }
+  }
   // RM-057: o pedido que o ork abre ao dono e uma selecao de 3 a 5, com uma recomendada. O v1 e o
   // contrato congelado que o nucleo nao emite mais por aqui (o gate sai em v2 desde a I-41); ele
   // segue registravel so para os leitores do historico e para os testes que o reproduzem.
@@ -187,9 +201,14 @@ export function registrarPedidoHitl(raiz: string, pedido: PedidoHitlQualquer): P
     const eventos = lerLedger(dir), existente = eventos.find(e => e.tipo === 'hitl_requested' && (e.pedido as PedidoHitl)?.id === pedido.id);
     if (existente) {
       if (JSON.stringify(existente.pedido) !== JSON.stringify(pedido)) throw new Error('id de pedido reutilizado com outro conteúdo');
+      if (vinculo && (JSON.stringify(existente.sessao) !== JSON.stringify(vinculo.sessao) ||
+          (existente.evidencia ?? undefined) !== (vinculo.evidencia ?? undefined))) {
+        throw new Error('id de pedido reutilizado com outro vínculo de sessão');
+      }
       return existente.pedido as PedidoHitlQualquer;
     }
-    registrar(dir, t.id, 'hitl_requested', { fase: pedido.fase, pedido, contexto: contextoHitl(raiz, t.id) });
+    registrar(dir, t.id, 'hitl_requested', { fase: pedido.fase, pedido, contexto: contextoHitl(raiz, t.id),
+      ...(vinculo ? { sessao: vinculo.sessao, ...(vinculo.evidencia ? { evidencia: vinculo.evidencia } : {}) } : {}) });
     return pedido;
   });
 }

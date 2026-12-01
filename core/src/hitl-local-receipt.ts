@@ -8,7 +8,7 @@ import { EventoLedger } from './types';
 import { lerLedger } from './ledger';
 import { alvoDoPedido, escolhasDoPedido, PedidoHitl, PedidoHitlQualquer, validarPedidoHitl,
   VereditoGate, vereditoDoGate } from './hitl-contract';
-import { reciboDoMaterial } from './hitl-local-atestado';
+import { reciboDoAtestado, reciboDoMaterial } from './hitl-local-atestado';
 
 export interface AtestacaoLocal {
   raiz: string; thread: string; pedidoId: string; contexto: string; pedidoSha256: string;
@@ -30,6 +30,13 @@ interface DadosReciboLocalSessao {
   respostaSha256: string;
   /** O recibo que o receptor confirmou, derivado do mesmo hash de resposta. */
   reciboEntrega: string;
+}
+
+/** RM-106 (D10): reserva anterior à entrega, no contrato de ingresso já público. */
+interface DadosIngressoLocalSessao {
+  contrato: 'ork.hitl-ingress/v1'; thread: string; pedidoId: string; pedidoSha256: string;
+  por: `mcp-local:${'claude-code'|'codex'}`; mensagem: string; recebidoEm: string;
+  recibo: string; respostaSha256: string; canal: 'claude-code'|'codex'; observadoEm: string;
 }
 
 interface DadosReciboLocal {
@@ -114,7 +121,7 @@ export function chaveLocal(raiz: string, criar: boolean): Buffer {
   } finally { fs.closeSync(dfd); }
 }
 
-const assinatura = (chave: Buffer, dados: DadosReciboLocal | DadosReciboLocalSessao | DadosReciboLocalNota): string =>
+const assinatura = (chave: Buffer, dados: DadosReciboLocal | DadosReciboLocalSessao | DadosReciboLocalNota | DadosIngressoLocalSessao): string =>
   createHmac('sha256', chave).update(JSON.stringify(dados)).digest('hex');
 
 function referencia(thread: string, nome: string): string {
@@ -148,7 +155,7 @@ const nomeDoRecibo = (a: AtestacaoLocal): string =>
  * Escrita atomica e conferida do recibo assinado. Extraida porque gate e sessao gravam a
  * mesma coisa em lugares diferentes do contrato: duplicar aqui seria duplicar o cofre.
  */
-function gravarRecibo<D extends DadosReciboLocal | DadosReciboLocalSessao | DadosReciboLocalNota>(
+function gravarRecibo<D extends DadosReciboLocal | DadosReciboLocalSessao | DadosReciboLocalNota | DadosIngressoLocalSessao>(
   raiz: string, thread: string, nome: string, dados: D
 ): { arquivo: string; sha256: string; recibo: string } {
   const chave = chaveLocal(raiz, true);
@@ -225,6 +232,51 @@ export interface EntregaLocalDeSessao {
   fase: string; sessionId: string; runtime: string; instancia: string; bloqueio: string; envioId: string;
 }
 
+export interface IngressoLocalDeSessao {
+  arquivo: string; sha256: string; recibo: string; respostaSha256: string; observadoEm: string;
+}
+
+const nomeDoIngressoLocal = (a: Pick<AtestacaoLocal, 'connectionId'|'requestId'>): string =>
+  sha(JSON.stringify([a.connectionId, a.requestId])) + '-ingress.json';
+
+/** Reserva a autoria humana antes de qualquer tentativa de entrega. O texto fica só em memória. */
+export function reservarIngressoLocalSessao(atestado: AtestacaoLocal): IngressoLocalDeSessao {
+  const respostaSha256 = sha(atestado.opcao), observadoEm = new Date().toISOString();
+  const dados: DadosIngressoLocalSessao = { contrato: 'ork.hitl-ingress/v1', thread: atestado.thread,
+    pedidoId: atestado.pedidoId, pedidoSha256: atestado.pedidoSha256,
+    por: `mcp-local:${atestado.host}`, mensagem: `${atestado.connectionId}:${atestado.requestId}`,
+    recebidoEm: atestado.recebidoEm, recibo: reciboDoAtestado(atestado), respostaSha256,
+    canal: atestado.host, observadoEm };
+  return { ...gravarRecibo(atestado.raiz, atestado.thread, nomeDoIngressoLocal(atestado), dados),
+    respostaSha256, observadoEm };
+}
+
+function validarIngressoLocalSessao(raiz: string, thread: string, evento: EventoLedger,
+  respostaSha256: string): boolean {
+  try {
+    if (typeof evento.ingresso !== 'string' || typeof evento.ingressoSha256 !== 'string' ||
+        typeof evento.reciboIngresso !== 'string' || typeof evento.conexao !== 'string' ||
+        typeof evento.solicitacao !== 'string' || typeof evento.recebidoEm !== 'string' ||
+        typeof evento.pedidoSha256 !== 'string' || typeof evento.reciboEntrega !== 'string' ||
+        !['codex','claude-code'].includes(String(evento.canal))) return false;
+    const host = String(evento.canal) as 'codex'|'claude-code';
+    const nome = sha(JSON.stringify([evento.conexao, evento.solicitacao])) + '-ingress.json';
+    if (evento.ingresso !== referencia(thread, nome)) return false;
+    const lido = lerRecibo<DadosIngressoLocalSessao>(raiz, thread, nome);
+    const esperado: DadosIngressoLocalSessao = { contrato:'ork.hitl-ingress/v1', thread,
+      pedidoId:String(evento.pedidoId), pedidoSha256:evento.pedidoSha256,
+      por:`mcp-local:${host}`, mensagem:`${evento.conexao}:${evento.solicitacao}`,
+      recebidoEm:evento.recebidoEm, recibo:evento.reciboEntrega, respostaSha256, canal:host,
+      observadoEm:String(lido.dados.observadoEm) };
+    const idade=Date.parse(esperado.observadoEm)-Date.parse(esperado.recebidoEm);
+    const sig=assinatura(chaveLocal(raiz,false),esperado);
+    return Number.isFinite(idade) && idade>=0 && idade<=60000 &&
+      JSON.stringify(lido.dados)===JSON.stringify(esperado) &&
+      timingSafeEqual(Buffer.from(lido.assinatura,'hex'),Buffer.from(sig,'hex')) &&
+      evento.ingressoSha256===sha(lido.bytes) && evento.reciboIngresso===sha(lido.assinatura);
+  } catch { return false; }
+}
+
 export function gravarEvidenciaLocalSessao(atestado: AtestacaoLocal, entrega: EntregaLocalDeSessao): { arquivo: string; sha256: string; recibo: string } {
   const dados: DadosReciboLocalSessao = { contrato: 'ork.hitl-local-session/v1', thread: atestado.thread,
     pedidoId: atestado.pedidoId, contexto: atestado.contexto, pedidoSha256: atestado.pedidoSha256,
@@ -270,7 +322,8 @@ export function validarEvidenciaLocalSessao(raiz: string, thread: string, evento
         String(evento.pedidoSha256), String(lido.dados.respostaSha256)) };
     // O recibo confirmado pelo receptor tem de derivar do MESMO hash de resposta: sem isso
     // o recibo provaria so que alguem respondeu daquela conexao, nunca o que ele recebeu.
-    if (evento.reciboEntrega !== esperado.reciboEntrega) return false;
+    if (evento.reciboEntrega !== esperado.reciboEntrega ||
+        !validarIngressoLocalSessao(raiz,thread,evento,esperado.respostaSha256)) return false;
     const sig = assinatura(chaveLocal(raiz, false), esperado);
     return JSON.stringify(lido.dados) === JSON.stringify(esperado) &&
       timingSafeEqual(Buffer.from(lido.assinatura, 'hex'), Buffer.from(sig, 'hex')) &&
