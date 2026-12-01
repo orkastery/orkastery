@@ -120,6 +120,15 @@
       "nome": "^RM-105 doctor nao apaga entradas$"
     },
     {
+      "id": "A1",
+      "descricao": "o reaper sem identidade deixa a pasta local do guard para trás",
+      "modulo": "security-scan/guard",
+      "de": "fs.rmSync(dir, { recursive: true, force: true });",
+      "para": "void dir;",
+      "teste": "rm105-temporarios",
+      "nome": "^RM-105 security scan interrompido sem identidade remove pasta do guard$"
+    },
+    {
       "id": "KB3",
       "descricao": "o worker do SHIP volta ao TMPDIR fixo do transporte",
       "modulo": "mcp-ship",

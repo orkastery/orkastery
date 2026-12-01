@@ -192,7 +192,8 @@ function cleanup(dir: string, state: GuardState, registroDoGuard: string): void 
     if (registro) executarReaper(registro);
     else fs.rmSync(out, { recursive: true, force: true });
   }
-  executarReaper(registroDoGuard);
+  if (registroDoGuard) executarReaper(registroDoGuard);
+  else fs.rmSync(dir, { recursive: true, force: true });
 }
 
 function alive(pid: number): boolean {
