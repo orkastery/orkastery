@@ -422,11 +422,13 @@ test('RM-105 security scan interrompido sem identidade remove pasta do guard', a
   const f = fixture('scan-interrompido-sem-identidade');
   const modulo = path.resolve(__dirname, '../src/security-scan/guard.js');
   const preload = path.resolve(__dirname, 'identidade-processo-indisponivel.js');
-  let terminal = false, filho: ReturnType<typeof spawn> | null = null;
+  let terminal = false, filho: ReturnType<typeof spawn> | null = null, reaper: IdentidadeProcesso | null = null;
   try {
-    const programa = `const fs=require("node:fs"),{RoundGuard}=require(${JSON.stringify(modulo)});` +
+    const programa = `const fs=require("node:fs"),cp=require("node:child_process"),spawn=cp.spawn;let reaper=0;` +
+      `cp.spawn=(bin,args,opcoes)=>{const p=spawn(bin,args,opcoes);if(args[1]==="reap")reaper=p.pid;return p;};` +
+      `const {RoundGuard}=require(${JSON.stringify(modulo)});` +
       `const g=new RoundGuard(${JSON.stringify(f.raiz)}),s=g.criarSaida();` +
-      `fs.writeSync(1,JSON.stringify({guard:g.dir,saida:s})+"\\n");setInterval(()=>{},1000);`;
+      `fs.writeSync(1,JSON.stringify({guard:g.dir,saida:s,reaper})+"\\n");setInterval(()=>{},1000);`;
     const processo = spawn(process.execPath, ['-e', programa], { stdio: ['ignore', 'pipe', 'pipe'], env: {
       ...process.env,
       TMPDIR: f.raiz,
@@ -439,20 +441,24 @@ test('RM-105 security scan interrompido sem identidade remove pasta do guard', a
     processo.stderr.setEncoding('utf8'); processo.stderr.on('data', (parte: string) => { erro += parte; });
     processo.once('close', () => { terminal = true; });
     const evento = await esperarEventoAssincrono(() => saida.includes('\n')
-      ? JSON.parse(saida.trim()) as { guard: string; saida: string } : null,
+      ? JSON.parse(saida.trim()) as { guard: string; saida: string; reaper: number } : null,
     'aquisição do guard sem identidade',
     { falhaTerminal: () => terminal ? erro || 'scan terminou sem publicar aquisição' : null });
+    reaper = identidadeProcesso(evento.reaper);
+    assert.ok(reaper);
     assert.equal(fs.existsSync(evento.guard), true);
     assert.equal(fs.existsSync(evento.saida), true);
     assert.deepEqual(fs.readdirSync(f.raiz).filter(nome => /^\.ork-temporario-.+\.json$/.test(nome)), []);
     processo.kill('SIGTERM');
     await esperarEventoAssincrono(() => terminal || null, 'término do scan sem identidade');
-    await esperarEventoAssincrono(() => !fs.existsSync(evento.guard) || null,
-      'fechamento local do guard sem identidade');
+    await esperarEventoAssincrono(() => estadoProcesso(reaper) === 'ausente' || null,
+      'término do reaper do guard sem identidade');
+    assert.equal(fs.existsSync(evento.guard), false);
     assert.equal(fs.existsSync(evento.saida), false);
     assert.deepEqual(fs.readdirSync(f.raiz), []);
   } finally {
     if (filho && !terminal) filho.kill('SIGKILL');
+    if (reaper && estadoProcesso(reaper) === 'vivo') process.kill(reaper.pid, 'SIGKILL');
     f.limpar();
   }
 });
