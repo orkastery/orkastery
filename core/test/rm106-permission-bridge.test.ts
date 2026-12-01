@@ -114,6 +114,18 @@ test('RM-106 T4: despacho vencido nega sem abrir espera real',()=>{
   }finally{f.limpar();}
 });
 
+test('RM-106 T5: prazo insuficiente devolve lacuna tipada sem abrir pedido',()=>{
+  const f=ponte('rm106-permission-timeout');
+  try{
+    const r=ingerirEvento(f.dir,f.sessionId,'permission_request',JSON.stringify({observedAt:AGORA,eventId:'timeout',
+      tool_name:'Bash',command:'true',description:'teste',permission_mode:'default',sensor_timeout_ms:1000}),Date.parse(AGORA),{
+      dispatchId:f.dispatchId,dispatchThread:f.t.id,receptorPid:process.pid,agora:()=>Date.parse(AGORA)}) as ResultadoPermissionRequest;
+    assert.equal(r.reconhecido,true);assert.equal(r.disponivel,false);
+    assert.equal(r.motivo,'permission-request.prazo-nao-cabe');
+    assert.equal(lerLedger(f.estado).some(e=>e.tipo==='hitl_requested'),false);
+  }finally{f.limpar();}
+});
+
 test('RM-106 A45: pedido registrado pela porta única preserva instância e bloqueio', () => {
   const p = projetoTemporario('rm106-vinculo');
   try {

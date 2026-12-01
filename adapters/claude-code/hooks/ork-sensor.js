@@ -7,6 +7,21 @@ const { spawnSync } = require('node:child_process');
 const { createHash, randomUUID } = require('node:crypto');
 const { accountFailure } = require('./quota-signal');
 
+// O pedido do núcleo cabe dentro desta chamada e o gancho do host mantém uma
+// margem acima dela. O teste lê estes valores das fontes reais.
+const PRAZO_DA_CHAMADA_PERMISSION_REQUEST_MS = 3_610_000;
+
+function decisaoDaPermissao(behavior, interrupt = false) {
+  const decision = behavior === 'allow' ? { behavior } : {
+    behavior: 'deny',
+    message: 'Permissão negada pelo pedido correlacionado do Orkastery.',
+    ...(interrupt ? { interrupt: true } : {}),
+  };
+  process.stdout.write(JSON.stringify({
+    hookSpecificOutput: { hookEventName: 'PermissionRequest', decision },
+  }));
+}
+
 function executar() {
   const limite = 1024 * 1024;
   const buffer = Buffer.alloc(limite + 1);
@@ -25,6 +40,21 @@ function executar() {
   let tipo = tipos[h.hook_event_name];
   if (!tipo) return;
   const payload = { observedAt: new Date().toISOString() };
+  const permissionRequest = h.hook_event_name === 'PermissionRequest';
+  const dispatchId = process.env.ORK_DISPATCH_ID;
+  const dispatchThread = process.env.ORK_DISPATCH_THREAD;
+  const despachoMarcado = permissionRequest && typeof dispatchId === 'string' && dispatchId.length > 0 &&
+    typeof dispatchThread === 'string' && dispatchThread.length > 0;
+  if (permissionRequest) {
+    const entrada = h.tool_input && typeof h.tool_input === 'object' ? h.tool_input : {};
+    if (typeof h.tool_name === 'string') payload.tool_name = h.tool_name;
+    const caminho = typeof entrada.file_path === 'string' ? entrada.file_path : entrada.path;
+    if (typeof caminho === 'string') payload.path = caminho;
+    if (typeof entrada.command === 'string') payload.command = entrada.command;
+    if (typeof entrada.description === 'string') payload.description = entrada.description;
+    if (typeof h.permission_mode === 'string') payload.permission_mode = h.permission_mode;
+    if (despachoMarcado) payload.sensor_timeout_ms = PRAZO_DA_CHAMADA_PERMISSION_REQUEST_MS;
+  }
   if (h.hook_event_name === 'Notification') payload.notificationType = h.notification_type;
   // RM-037 (CHECK 3 da ork-rm037defeit2): o Stop conta o trabalho que ainda vai acordar a sessão. Com despertar agendado
   // (CronCreate, ScheduleWakeup, /loop) ou tarefa MCP, o Claude Code mostra a sessão `idle`; só a entrada do Stop separa
@@ -59,7 +89,8 @@ function executar() {
   }
   const enviar = (p) => spawnSync(process.env.ORK_SENSOR_CLI || 'ork',
     ['sessions', 'event', '--tipo', tipo, '--sessao', h.session_id], {
-      cwd: h.cwd, input: JSON.stringify(p), encoding: 'utf8', timeout: 3000,
+      cwd: h.cwd, input: JSON.stringify(p), encoding: 'utf8',
+      timeout: despachoMarcado ? PRAZO_DA_CHAMADA_PERMISSION_REQUEST_MS : 3000,
       maxBuffer: 32768, windowsHide: true,
     });
   let r = enviar(payload);
@@ -67,6 +98,21 @@ function executar() {
   if (r.status === 1 && /^evento recusado: campo de payload inválido: (?:backgroundTasks|sessionCrons)$/m.test(r.stderr || '')) {
     const { backgroundTasks: _tarefas, sessionCrons: _despertares, ...semContagens } = payload;
     r = enviar(semContagens);
+  }
+  if (despachoMarcado) {
+    if (r.status !== 0 || r.error || !r.stdout?.trim()) return decisaoDaPermissao('deny', true);
+    let resposta;
+    try { resposta = JSON.parse(r.stdout); }
+    catch { return decisaoDaPermissao('deny', true); }
+    // Núcleo antigo ou integração indisponível preservam o contrato passivo.
+    if (resposta?.contrato !== 'ork.permission-decision/v1' || resposta.reconhecido !== true ||
+        resposta.disponivel === false) return;
+    if (resposta.sessionId !== h.session_id || resposta.disponivel !== true) return decisaoDaPermissao('deny', true);
+    if (resposta.behavior === 'allow' && typeof resposta.pedidoId === 'string' && resposta.pedidoId.length > 0) {
+      return decisaoDaPermissao('allow');
+    }
+    if (resposta.behavior === 'deny') return decisaoDaPermissao('deny', resposta.interrupt === true);
+    return decisaoDaPermissao('deny', true);
   }
   if (r.status !== 0) {
     // Recusa conhecida não identifica o papel da sessão nem comprova ingestão.

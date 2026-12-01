@@ -38,7 +38,7 @@ import { inspectPortfolio } from './portfolio-context';
  */
 
 import { fecharAdministrativamente, registrarArtefato } from './thread-close';
-import { ingerirEvento, lerPayloadSensor } from './session-events';
+import { ingerirEvento, lerPayloadSensor, LIMITE_PERMISSION_REQUEST_BYTES } from './session-events';
 import { iniciarWatcher, observarSessao } from './session-watcher';
 import { migrarMaster } from './master-migracao';
 import { listarBatch, ratificarBatch, SelecaoMaster } from './master-batch';
@@ -1299,7 +1299,10 @@ function comandoSessions(args: Args): number {
       console.error(ms.usoEvent);
       return 2;
     }
-    try { console.log(JSON.stringify(ingerirEvento(raiz, sessao, tipo, lerPayloadSensor()))); return 0; }
+    try {
+      const limite = tipo === 'permission_request' ? LIMITE_PERMISSION_REQUEST_BYTES : undefined;
+      console.log(JSON.stringify(ingerirEvento(raiz, sessao, tipo, lerPayloadSensor(0, limite)))); return 0;
+    }
     catch (e) { console.error(ms.eventoRecusado((e as Error).message)); return 1; }
   }
   if (sub === undefined || sub === 'list') {

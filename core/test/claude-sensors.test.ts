@@ -7,6 +7,7 @@ import { projetoTemporario, commitar } from './apoio';
 import { novaThread, gravarThread, dirThread } from '../src/thread';
 import { lerLedger } from '../src/ledger';
 import { executarProcessoPorEvento } from './processo-evento';
+import { MARGEM_DE_ABERTURA_DA_PERMISSAO_MS, PRAZO_PADRAO_DO_PEDIDO_DE_SESSAO_MS } from '../src/session-events';
 
 const hook = path.resolve(__dirname, '../../../adapters/claude-code/hooks/ork-sensor.js');
 const cli = path.resolve(__dirname, '../../dist/index.js');
@@ -17,19 +18,97 @@ function fixture() {
   t.sessoes.push({ sessionId, slug: t.slug, fase: 'GO', bloco: 'GO', runtime: 'claude-bg',
     despachadaEm: new Date(Date.now() - 1000).toISOString(), promptPath: '', promptSha256: '', verificada: true });
   gravarThread(p.dir, t);
-  const run = (name: string, extra = {}, cliPath = cli) => spawnSync(process.execPath, [hook], {
+  const ambiente = (extra: NodeJS.ProcessEnv = {}) => {
+    const env = { ...process.env };
+    delete env.ORK_DISPATCH_ID;
+    delete env.ORK_DISPATCH_THREAD;
+    return { ...env, ...extra };
+  };
+  const run = (name: string, extra: Record<string, unknown> = {}, cliPath = cli, env: NodeJS.ProcessEnv = {}) =>
+    spawnSync(process.execPath, [hook], {
     cwd: p.dir, input: JSON.stringify({ session_id: sessionId, cwd: p.dir, hook_event_name: name, ...extra }),
     // O prazo do spawn NAO e o orcamento de desempenho: quando ele mata o filho, o teste
     // para de medir e devolve resultado vazio, derrubando as outras assercoes do arquivo em
     // cascata. Aqui ele serve so para nao pendurar; o orcamento e afirmado abaixo.
-    env: { ...process.env, ORK_SENSOR_CLI: cliPath }, encoding: 'utf8', timeout: 60000,
+    env: ambiente({ ORK_SENSOR_CLI: cliPath, ...env }), encoding: 'utf8', timeout: 60000,
   });
   const runEvento = (name: string, extra = {}, cliPath = cli) => executarProcessoPorEvento(process.execPath, [hook], {
     cwd: p.dir, input: JSON.stringify({ session_id: sessionId, cwd: p.dir, hook_event_name: name, ...extra }),
-    env: { ...process.env, ORK_SENSOR_CLI: cliPath }, descricao: `hook ${name} termina`,
+    env: ambiente({ ORK_SENSOR_CLI: cliPath }), descricao: `hook ${name} termina`,
   });
-  return { ...p, run, runEvento, eventos: () => lerLedger(dirThread(p.dir, t.id)) };
+  let falsos = 0;
+  const cliFalso = (saida: string, codigo = 0) => {
+    const arquivo = path.join(p.dir, `cli-falso-${falsos++}.js`);
+    fs.writeFileSync(arquivo, `#!/usr/bin/env node\n'use strict';\nconst fs=require('node:fs');\n` +
+      `const entrada=fs.readFileSync(0,'utf8');\nif(process.env.ORK_SENSOR_CAPTURE)fs.writeFileSync(process.env.ORK_SENSOR_CAPTURE,entrada);\n` +
+      `process.stdout.write(${JSON.stringify(saida)});\nprocess.exitCode=${codigo};\n`);
+    fs.chmodSync(arquivo, 0o755);
+    return arquivo;
+  };
+  return { ...p, t, sessionId, run, runEvento, cliFalso, eventos: () => lerLedger(dirThread(p.dir, t.id)) };
 }
+
+test('A49 e A50: prazos efetivos vêm das fontes reais e mantêm as margens', () => {
+  const config = JSON.parse(fs.readFileSync(path.join(path.dirname(hook), 'hooks.json'), 'utf8'));
+  const fonte = fs.readFileSync(hook, 'utf8');
+  const literal = /PRAZO_DA_CHAMADA_PERMISSION_REQUEST_MS\s*=\s*([\d_]+)/.exec(fonte)?.[1];
+  assert.ok(literal, 'o sensor declara o prazo da chamada');
+  const chamada = Number(literal.replaceAll('_', ''));
+  const gancho = Number(config.hooks.PermissionRequest[0].hooks[0].timeout) * 1000;
+  assert.ok(PRAZO_PADRAO_DO_PEDIDO_DE_SESSAO_MS + MARGEM_DE_ABERTURA_DA_PERMISSAO_MS < chamada);
+  assert.ok(chamada < gancho);
+});
+
+test('A46 e A51: marca injetada decide e a projeção nunca envia conteúdo de Write ou Edit', () => {
+  const p = fixture();
+  try {
+    const captura = path.join(p.dir, 'payload.json');
+    const resposta = JSON.stringify({ contrato:'ork.permission-decision/v1', reconhecido:true, disponivel:true,
+      sessionId:p.sessionId, pedidoId:'pedido-1', behavior:'allow', interrupt:false });
+    const r = p.run('PermissionRequest', { tool_name:'Bash', permission_mode:'default', tool_input:{
+      path:'/tmp/alvo', command:'true', description:'validar artefato', content:'segredo',
+      new_string:'novo segredo', old_string:'segredo anterior',
+    } }, p.cliFalso(resposta), { ORK_DISPATCH_ID:'22222222-3333-4444-8555-666666666666',
+      ORK_DISPATCH_THREAD:p.t.id, ORK_SENSOR_CAPTURE:captura });
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(JSON.parse(r.stdout), { hookSpecificOutput:{ hookEventName:'PermissionRequest',
+      decision:{ behavior:'allow' } } });
+    const payload = JSON.parse(fs.readFileSync(captura, 'utf8'));
+    assert.deepEqual(Object.keys(payload).sort(), [
+      'command','description','eventId','observedAt','path','permission_mode','sensor_timeout_ms','tool_name',
+    ]);
+    assert.equal(payload.content, undefined);
+    assert.equal(payload.new_string, undefined);
+    assert.equal(payload.old_string, undefined);
+  } finally { p.limpar(); }
+});
+
+test('T5: despacho reconhecido nega falhas e preserva passividade de núcleo antigo ou indisponível', () => {
+  const p = fixture();
+  try {
+    const env = { ORK_DISPATCH_ID:'22222222-3333-4444-8555-666666666666', ORK_DISPATCH_THREAD:p.t.id };
+    const entrada = { tool_name:'Bash', permission_mode:'default', tool_input:{ command:'true' } };
+    for (const cliPath of [p.cliFalso('', 1), p.cliFalso(''), p.cliFalso('{')]) {
+      const r = p.run('PermissionRequest', entrada, cliPath, env);
+      assert.equal(JSON.parse(r.stdout).hookSpecificOutput.decision.behavior, 'deny');
+      assert.equal(JSON.parse(r.stdout).hookSpecificOutput.decision.interrupt, true);
+    }
+    for (const resposta of [
+      { gravado:true, thread:p.t.id, tipo:'sessao_bloqueada' },
+      { contrato:'ork.permission-decision/v1', reconhecido:true, disponivel:false, sessionId:p.sessionId,
+        motivo:'permission-request.prazo-nao-cabe' },
+    ]) {
+      const r = p.run('PermissionRequest', entrada, p.cliFalso(JSON.stringify(resposta)), env);
+      assert.equal(r.stdout, '');
+    }
+    const negada = { contrato:'ork.permission-decision/v1', reconhecido:true, disponivel:true,
+      sessionId:p.sessionId, pedidoId:'pedido-2', behavior:'deny', interrupt:false };
+    const r = p.run('PermissionRequest', entrada, p.cliFalso(JSON.stringify(negada)), env);
+    assert.deepEqual(JSON.parse(r.stdout).hookSpecificOutput.decision, {
+      behavior:'deny', message:'Permissão negada pelo pedido correlacionado do Orkastery.',
+    });
+  } finally { p.limpar(); }
+});
 
 test('hooks preservam guard e carimbam PermissionRequest via CLI real abaixo de 5000 ms, sem duplicar', () => {
   const p = fixture();
