@@ -130,14 +130,24 @@ or sandbox. The notice only shows after reinstalling the plugin (`ork adapter in
 `PermissionRequest`, `Notification`, `Stop`, `SubagentStop` and `PostToolUse` call
 `ork sessions event` with the session and the directory provided by Claude. The session must
 be registered in a project thread. `ORK_SENSOR_CLI` can point to the installed ork
-executable; the default is `ork` in the PATH. Each call has a three-second timeout.
+executable; the default is `ork` in the PATH.
 
-The sensor leaves stdout empty and exits with code zero, even on failure. It observes the
-block without deciding the permission. `PermissionRequest` captures the immediate request;
-`Notification` with `permission_prompt` only fires after about six seconds, according to the
-[hooks reference](https://code.claude.com/docs/en/hooks#permissionrequest).
+Outside a recognized dispatch, the sensor remains passive: it leaves stdout empty and exits with
+code zero while only observing the block. Inside the dispatch identified by
+`ORK_DISPATCH_ID` and `ORK_DISPATCH_THREAD`, `PermissionRequest` projects only the tool, path,
+Bash command and description, and `permission_mode`; Write and Edit content is not sent.
+The core opens the correlated request, and the answer applies only to that call.
+`allow` returns no `updatedInput`, `updatedPermissions`, or permission suggestions.
 
-The ledger receives timestamps and identifiers, without prompts, commands or transcripts.
+An older core, an unavailable integration, and a teammate session outside the thread keep the
+sensor passive. Once the dispatch is recognized, refusal, expiry, empty or invalid output, and
+call failure end in `deny`; a mode that cannot apply approval also only produces denial. The
+effective request deadline plus the opening margin fits within the sensor call, and the call
+fits within the hook limit. Those values come from their real sources and are not duplicated here.
+
+The ledger receives timestamps and identifiers without prompts or transcripts. In the permission
+queue, the summary is redacted before truncation and the hash covers the full redacted command;
+raw Write and Edit content is not persisted.
 `PostToolUse` records progress; for Bash, a commit receipt is only emitted when the
 result contains the HEAD SHA confirmed in Git. The received command is never executed.
 `Stop` and `SubagentStop` are separate observations and do not approve a phase.
@@ -156,9 +166,12 @@ node core/scripts/smoke-sensores.cjs --runtime codex
 ```
 
 The harness requires a regular user; Claude requires Python 3 with `pexpect`. It creates a temporary
-project and accepts trust only in that project it has just created. Claude runs
-in a PTY with a mandatory Bash permission: the test observes the real dialog, the moment of the
-hook and the ingestion in the ledger, and ends the session without approving the tool. The output includes
+project and accepts trust only in that project it has just created. Claude runs in a PTY in
+`default` and `acceptEdits` modes with a mandatory Bash permission: the test observes the dispatch
+marks, the installed hook limit, the real dialog, the moment of the hook and the ingestion in the
+ledger, and ends the session without approving the tool. The output lists only the tools that
+actually reached `PermissionRequest`; Bash is the explicit probe and the contract promises no other.
+The output also includes
 the code/signal of that controlled shutdown, without claiming a human answer or approval.
 Codex runs a short command and the harness checks the produced file, tokens, rollout
 and supervised receipt. Rollout discovery is redone at the end because its creation
