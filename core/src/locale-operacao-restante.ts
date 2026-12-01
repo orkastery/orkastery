@@ -80,6 +80,10 @@ export const OPERACAO_RESTANTE_PT_BR = {
       sessaoFora: 'sessao fora do ork',
       paradaDesconhecida: 'desconhecido; registre com --registrar',
       desdeObservacao: 'desde a primeira observação', idade: 'idade da sessao', desdeInicio: 'desde que a sessao comecou',
+      parcial: (detalhe: string) => `  [fail] inventário parcial: ${detalhe}`,
+      perguntaAusenteGrok: 'pergunta ausente: a fonte Grok não expõe o conteúdo nativo',
+      perfilDesativado: (perfil: string) => `perfil ${perfil} desativado com sessão viva`,
+      orcamentoEsgotado: 'orçamento total do scanner esgotado',
     },
   },
   gate: {
@@ -604,6 +608,10 @@ export const OPERACAO_RESTANTE_EN: typeof OPERACAO_RESTANTE_PT_BR = {
       sessaoFora: 'session outside ork',
       paradaDesconhecida: 'unknown; record with --registrar',
       desdeObservacao: 'since the first observation', idade: 'session age', desdeInicio: 'since the session started',
+      parcial: (detail) => `  [fail] partial inventory: ${detail}`,
+      perguntaAusenteGrok: 'question unavailable: the Grok source does not expose native content',
+      perfilDesativado: (profile) => `disabled profile ${profile} with a live session`,
+      orcamentoEsgotado: 'total scanner budget exhausted',
     },
   },
   gate: {

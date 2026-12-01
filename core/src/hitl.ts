@@ -51,7 +51,7 @@ import { agora, tabela } from './util';
 import { duracaoCurta, duracaoRelativa } from './horario';
 import { carimbarSessoes } from './hitl-estado';
 import { redigirCredenciaisUrl } from './redacao-url';
-import { msg, textoDoCatalogo } from './locale';
+import { msg, remontar, textoDoCatalogo } from './locale';
 import { PULSE_PT_BR } from './locale-pulse';
 import { consultarContas, FonteDeSessoes, SessaoDaConta } from './sessoes-contas';
 
@@ -428,8 +428,11 @@ export function radarParcial(radar: RadarDeSessoes): boolean {
 function fontePublica(fonte: FonteDeSessoes): NonNullable<RadarComFontes['fontes']>[number] {
   const origem = /^(?:claude agents|codex \(|grok sessions|perfis de conta)/.test(fonte.origem)
     ? fonte.origem : 'fonte de sessões';
-  const detalhe = redigirSegredos(fonte.detalhe).replace(/(?:\/[\w.@%+,:=-]+){2,}/g, '[caminho redigido]');
-  return { origem, ok: fonte.ok, codigo: fonte.ok ? null : detalhe.match(/^([a-z][\w.-]+):/)?.[1] ?? 'sessions.fonte-parcial', detalhe };
+  const redigido = redigirSegredos(fonte.detalhe).replace(/(?:\/[\w.@%+,:=-]+){2,}/g, '[caminho redigido]');
+  const codigo = fonte.ok ? null : redigido.match(/^([a-z][\w.-]+):/)?.[1] ?? 'sessions.fonte-parcial';
+  const detalhe = codigo === 'sessions.orcamento-esgotado'
+    ? textoDoCatalogo((m) => m.pulse.scanner.orcamentoEsgotado) : redigido;
+  return { origem, ok: fonte.ok, codigo, detalhe };
 }
 
 function caminhoDeEncerradas(raiz: string): string {
@@ -511,7 +514,12 @@ export function varrerSessoes(opcoes: OpcoesDoRadar = {}): RadarDeSessoes {
   for (const s of nativas.values()) porSessao.set(s.sessionId, s);
   const fontesPublicas = fontes.map(fontePublica);
   const parcial = fontesPublicas.some(f => !f.ok);
-  const detalheParcial = fontesPublicas.filter(f => !f.ok).map(f => `${f.codigo}: ${f.origem}: ${f.detalhe}`).join('; ');
+  const detalheParcial = fontesPublicas.filter(f => !f.ok).map(f => {
+    const perfil = f.origem.match(/^(.+) \(perfil ([^)]+)\)$/);
+    return textoDoCatalogo((m) => m.pulse.scanner.fonteParcial(f.codigo!,
+      perfil ? m.pulse.scanner.origemPerfil(perfil[1], perfil[2]) : f.origem,
+      f.codigo === 'sessions.orcamento-esgotado' ? m.pulse.scanner.orcamentoEsgotado : f.detalhe));
+  }).join('; ');
   const consulta = { ...consultaClaude, ok: consultaClaude.ok || nativas.size > 0,
     detalhe: detalheParcial || consultaClaude.detalhe, sessoes: [...porSessao.values()] };
   if (!consulta.ok) {
@@ -632,19 +640,25 @@ export function varrerSessoes(opcoes: OpcoesDoRadar = {}): RadarDeSessoes {
     } else if (regra.precisaDeHumano && runtime !== 'claude-bg') {
       pergunta = '';
       detalhe = runtime === 'grok'
-        ? 'pergunta ausente: a fonte Grok não expõe o conteúdo nativo'
-        : 'pergunta ausente: a fonte deste runtime não expõe o conteúdo nativo';
+        ? textoDoCatalogo((m) => m.pulse.scanner.perguntaAusenteGrok)
+        : textoDoCatalogo((m) => m.pulse.scanner.perguntaAusenteRuntime);
     }
 
     if (meta?.perfilEstado === 'desativado' && meta.viva) {
-      detalhe = `perfil ${meta.perfil ?? 'desconhecido'} desativado com sessão viva; ${detalhe}`;
+      const perfil = meta.perfil ?? 'desconhecido';
+      const grokSemPergunta = regra.precisaDeHumano && runtime === 'grok';
+      const runtimeSemPergunta = regra.precisaDeHumano && runtime !== 'claude-bg';
+      detalhe = textoDoCatalogo((m) => m.pulse.scanner.perfilDesativado(perfil,
+        grokSemPergunta ? m.pulse.scanner.perguntaAusenteGrok
+          : runtimeSemPergunta ? m.pulse.scanner.perguntaAusenteRuntime : detalhe));
     }
 
     return {
       id,
       sessionId: s.sessionId ?? '',
-      nome: `${s.name ?? '(sem nome)'}${meta?.perfilEstado === 'desativado' && meta.viva
-        ? ` [perfil ${meta.perfil ?? 'desconhecido'} desativado]` : ''}`,
+      nome: meta?.perfilEstado === 'desativado' && meta.viva
+        ? textoDoCatalogo((m) => `${s.name ?? '(sem nome)'} [${m.operacao.restante.sessions.radar.perfilDesativado(meta.perfil ?? 'desconhecido')}]`)
+        : s.name ?? '(sem nome)',
       cwd: s.cwd ?? '',
       kind: s.kind ?? '?',
       estadoBruto: estado,
@@ -729,10 +743,10 @@ export function textoDoRadar(r: RadarDeSessoes): string {
     r.resumo.desconhecidas, r.resumo.trabalhando, r.resumo.foraDoOrk));
   L.push(m.limite(r.atencaoMin, r.resumo.acimaDoLimite));
   if (!r.runtimeConsultado) {
-    L.push(m.falha(r.runtimeDetalhe));
+    L.push(m.falha(remontar(r.runtimeDetalhe)));
     return L.join('\n');
   }
-  if (radarParcial(r)) L.push(m.falha(r.runtimeDetalhe));
+  if (radarParcial(r)) L.push(m.parcial(remontar(r.runtimeDetalhe)));
   if (!r.logsLidos) {
     L.push(m.semLogs);
   }
@@ -748,7 +762,7 @@ export function textoDoRadar(r: RadarDeSessoes): string {
       [...m.colunas],
       r.sessoes.map((s) => [
         s.id,
-        s.nome,
+        remontar(s.nome),
         s.classe,
         s.estadoBruto || m.vazio,
         s.tipoDeHitl ?? '-',
@@ -771,20 +785,20 @@ export function textoDoRadar(r: RadarDeSessoes): string {
     L.push('');
     L.push(m.vivas);
     for (const s of vivas) {
-      L.push(`  ${s.id}  ${s.nome}  [${s.classe}${s.tipoDeHitl ? '/' + s.tipoDeHitl : ''}]`);
+      L.push(`  ${s.id}  ${remontar(s.nome)}  [${s.classe}${s.tipoDeHitl ? '/' + s.tipoDeHitl : ''}]`);
       L.push(
         `      ${m.onde.padEnd(9)}: ${s.cwd}` +
           ` (${s.thread ? m.thread(s.thread.id, s.thread.fase) : m.sessaoFora})`
       );
-      L.push(`      ${m.porque.padEnd(9)}: ${s.detalhe}`);
-      if (s.pergunta) L.push(`      ${m.pergunta.padEnd(9)}: ${s.pergunta}`);
+      L.push(`      ${m.porque.padEnd(9)}: ${remontar(s.detalhe)}`);
+      if (s.pergunta) L.push(`      ${m.pergunta.padEnd(9)}: ${remontar(s.pergunta)}`);
       for (const linha of s.contextoLogs ?? []) L.push(`      ${m.log.padEnd(9)}: ${linha}`);
       for (const a of s.alternativas) L.push(`      ${m.opcao.padEnd(9)}: ${a}`);
       L.push(`      ${m.parada.padEnd(9)}: ${s.paradaHaMin == null ? m.paradaDesconhecida : duracaoRelativa(s.paradaHaMin) + ` (${m.desdeObservacao})`}`);
       L.push(`      ${m.viva.padEnd(9)}: ${duracaoRelativa(s.idadeMin)} (${m.idade})`);
       L.push(`      ${m.ver.padEnd(9)}: ${s.comandos.logs}`);
       L.push(`      ${m.responder.padEnd(9)}: ${s.comandos.attach}`);
-      L.push(`      ${m.recomendo.padEnd(9)}: ${s.recomendacao}`);
+      L.push(`      ${m.recomendo.padEnd(9)}: ${remontar(s.recomendacao)}`);
     }
   }
 
@@ -793,14 +807,14 @@ export function textoDoRadar(r: RadarDeSessoes): string {
     L.push('');
     L.push(m.mortas);
     for (const s of abandonadas) {
-      L.push(`  ${s.id}  ${s.nome}`);
+      L.push(`  ${s.id}  ${remontar(s.nome)}`);
       L.push(
         `      ${m.onde.padEnd(9)}: ${s.cwd}` +
           ` (${s.thread ? m.thread(s.thread.id, s.thread.fase) : m.sessaoFora})`
       );
-      L.push(`      ${m.porque.padEnd(9)}: ${s.detalhe}`);
+      L.push(`      ${m.porque.padEnd(9)}: ${remontar(s.detalhe)}`);
       L.push(`      ${m.viva.padEnd(9)}: ${duracaoRelativa(s.idadeMin)} ${m.desdeInicio}`);
-      L.push(`      ${m.recomendo.padEnd(9)}: ${s.recomendacao}`);
+      L.push(`      ${m.recomendo.padEnd(9)}: ${remontar(s.recomendacao)}`);
     }
   }
   return L.join('\n');

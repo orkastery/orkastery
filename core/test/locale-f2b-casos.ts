@@ -34,6 +34,7 @@ import { exigirManifesto } from '../src/manifest';
 import { gravarThread, lerThread } from '../src/thread';
 import { exec, noPath } from '../src/util';
 import { cliNoProcesso, saidaCompativel } from './cli-in-processo';
+import { msg } from '../src/locale';
 
 const SP = 'America/Sao_Paulo';
 /** Instantes fixos fora do ano corrente: a data mostra o ano em qualquer ano de execucao. */
@@ -562,6 +563,14 @@ function casosDoPulse(casos: Record<string, string>): void {
       evidencia: [], branch: 'ork/loc-z', pr: 12, sessionId: null } as never],
     hitlDeConducao: HITL,
   }));
+  caso(casos, 'pulse e sessions hitl: fila parcial da RM-106', () => {
+    const m = msg('pt-BR'), scanner = m.pulse.scanner, radar = m.operacao.restante.sessions.radar;
+    return [scanner.perguntaAusenteGrok, scanner.perfilDesativado('conta-a', scanner.perguntaAusenteGrok),
+      scanner.fonteParcial('sessions.orcamento-esgotado', 'grok sessions (perfil conta-a)', scanner.orcamentoEsgotado),
+      radar.parcial('sessions.orcamento-esgotado'), radar.perguntaAusenteGrok,
+      radar.perfilDesativado('conta-a'), radar.orcamentoEsgotado,
+      m.operacao.restante.sessions.permissionRequest.modoSemAllow('acceptEdits')].join('\n');
+  });
   caso(casos, 'pulse: estado da sessao no radar', () =>
     ['blocked', 'failed', 'working', 'done', 'stopped', 'idle', '', 'xyz'].map((e) => `${e}: ${classificarEstado(e).detalhe}`).join('\n'));
   caso(casos, 'pulse: descricao de cada motivo', () => JSON.stringify(DESCRICAO_DO_MOTIVO, null, 1));
