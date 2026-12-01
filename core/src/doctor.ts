@@ -38,7 +38,7 @@ import { configDoBloco, ConfigDeBlocoComFallback, lerSetup } from './setup';
 import { batidaNoDoctor, BatidaNoDoctor, checarCronDoPulse, checarTransporteDoPulse, LeitorDoCrontab, lerCrontabDoSistema } from './doctor-pulse-cron';
 import { comandoDeConfirmacao, recusaDePostura } from './postura-local';
 import { COMANDO_CONFIRMAR_WORKTREE, recusaDePastaDasWorktrees } from './worktree-local';
-import { avisoDaFabricaPedida, nomeDaMaquina } from './maquina';
+import { avisoDaFabricaPedida, ConfigDaMaquina, lerConfigDaMaquina, nomeDaMaquina } from './maquina';
 import { checarRede } from './doctor-rede';
 import { msg, nomeDoCheck } from './locale';
 import { comTravaPortatil } from './trava-portatil';
@@ -91,6 +91,74 @@ export function checarShellDoVerify(resolver: () => ShellDoVerify | null = resol
     detalhe: Number.isFinite(major) && major < 4 ? msg().doctor.shellVerifyAntigo(shell.caminho, shell.versao)
       : msg().doctor.shellVerifyOk(shell.caminho, shell.versao),
     correcao: Number.isFinite(major) && major < 4 ? msg().doctor.shellVerifyAtualizar : undefined };
+}
+
+const LIMITE_TEMPORARIO_PADRAO_PCT = 20;
+
+export interface CapacidadeDoTemporario {
+  blocosTotal: bigint;
+  blocosDisponiveis: bigint;
+  inodesTotal: bigint;
+  inodesLivres: bigint;
+}
+
+export type LeitorDaCapacidadeDoTemporario = (diretorio: string) => CapacidadeDoTemporario;
+
+function lerCapacidadeDoTemporario(diretorio: string): CapacidadeDoTemporario {
+  const estado = fs.statfsSync(diretorio, { bigint: true });
+  return { blocosTotal: estado.blocks, blocosDisponiveis: estado.bavail,
+    inodesTotal: estado.files, inodesLivres: estado.ffree };
+}
+
+function limiteTemporario(valor: unknown): { valor: number; invalido: boolean } {
+  return typeof valor === 'number' && Number.isFinite(valor) && valor >= 0 && valor <= 100
+    ? { valor, invalido: false }
+    : { valor: LIMITE_TEMPORARIO_PADRAO_PCT, invalido: valor !== undefined };
+}
+
+function percentualLivre(livre: bigint, total: bigint): number | null {
+  if (livre < 0n || total <= 0n) return null;
+  return Number(livre) * 100 / Number(total);
+}
+
+/**
+ * RM-105: mede o sistema de arquivos do diretório temporário efetivo. O check é somente leitura;
+ * configuração inválida e métrica indisponível viram aviso e nunca disparam limpeza.
+ */
+export function checarDiretorioTemporario(opcoes: {
+  diretorio?: string;
+  ler?: LeitorDaCapacidadeDoTemporario;
+  config?: ConfigDaMaquina | null;
+} = {}): Check {
+  const nome = 'temporario efetivo';
+  const config = opcoes.config === undefined ? lerConfigDaMaquina() : opcoes.config;
+  const bruto = config?.temporarios;
+  const objeto = bruto !== null && typeof bruto === 'object' && !Array.isArray(bruto) ? bruto : undefined;
+  const inodes = limiteTemporario(objeto?.inodesLivresMinimoPct);
+  const espaco = limiteTemporario(objeto?.espacoLivreMinimoPct);
+  const causas: string[] = [];
+  if ((bruto !== undefined && objeto === undefined) || inodes.invalido || espaco.invalido) {
+    causas.push('temporario.configuracao-invalida');
+  }
+
+  let capacidade: CapacidadeDoTemporario;
+  try {
+    capacidade = (opcoes.ler ?? lerCapacidadeDoTemporario)(opcoes.diretorio ?? os.tmpdir());
+  } catch {
+    causas.push('temporario.metricas-indisponiveis');
+    return { nome, nivel: 'warn', detalhe: msg().doctor.temporarioEstado(causas),
+      correcao: msg().doctor.temporarioCorrecao };
+  }
+
+  const pctInodes = percentualLivre(capacidade.inodesLivres, capacidade.inodesTotal);
+  const pctEspaco = percentualLivre(capacidade.blocosDisponiveis, capacidade.blocosTotal);
+  if (pctInodes === null) causas.push('temporario.inodes-indisponiveis');
+  else if (pctInodes <= inodes.valor) causas.push('temporario.inodes-baixos');
+  if (pctEspaco === null) causas.push('temporario.espaco-indisponivel');
+  else if (pctEspaco <= espaco.valor) causas.push('temporario.espaco-baixo');
+
+  return { nome, nivel: causas.length ? 'warn' : 'ok', detalhe: msg().doctor.temporarioEstado(causas),
+    correcao: causas.length ? msg().doctor.temporarioCorrecao : undefined };
 }
 
 /**
@@ -509,6 +577,7 @@ export function checar(dirInicial: string = process.cwd(), nomesHerdados = nomes
   // As capacidades transversais novas vêm em seguida, sem esconder nem deslocar essa fronteira.
   checks.push(checarTravaPortatil());
   checks.push(checarShellDoVerify());
+  checks.push(checarDiretorioTemporario());
 
   const git = noPath('git');
   checks.push({

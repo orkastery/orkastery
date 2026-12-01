@@ -108,13 +108,14 @@ function retratoDoScan(arvore, modo) {
     if (scan.status !== 0 && scan.status !== 1) throw new Error(`ork security-scan saiu ${scan.status}: ${scan.stderr}`);
     const uid = `${process.getuid?.() ?? 65534}:${process.getgid?.() ?? 65534}`;
     const arvores = new Map();
+    const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
     const marcar = (texto) => texto
       .replace(/ork-security-scan-([a-z-]+?)-[0-9a-f]{12}\b/g, 'ork-security-scan-$1-<N>')
-      .replace(new RegExp(`${os.tmpdir().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/ork-security-scan-tree-[A-Za-z0-9]+/tree`, 'g'), (m) => {
+      .replace(new RegExp(`${os.tmpdir().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/ork-security-scan-tree-${uuid}/tree`, 'g'), (m) => {
         if (!arvores.has(m)) arvores.set(m, `<ARVORE-${arvores.size + 1}>`);
         return arvores.get(m);
       })
-      .replace(new RegExp(`${os.tmpdir().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/ork-security-scan-out-[A-Za-z0-9]+`, 'g'), '<SAIDA>')
+      .replace(new RegExp(`${os.tmpdir().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/ork-security-scan-out-${uuid}`, 'g'), '<SAIDA>')
       .split(repo).join('<REPO>')
       .split(path.join(arvore, 'assets')).join('<ASSETS>')
       .split(base).join('<BASE>')

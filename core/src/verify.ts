@@ -70,6 +70,7 @@ import { planejarSelecaoNativa } from './check-selecao';
 import { chaveDoReciboDeProva, impressaoDosComandos } from './recibo-prova';
 export { impressaoDosComandos } from './recibo-prova';
 import { ENV_TMPDIR_DA_RODADA, selecionarTemporario } from './temporario-das-lanes';
+import { abrirTemporarioSupervisionado, TemporarioSupervisionado } from './temporarios';
 import { ambienteFuncionalDosTestes, ENV_PATH_FUNCIONAL_DA_RODADA,
   transporteDoAmbienteFuncional } from './ambiente-funcional';
 import { readReport, unscannedLoopTools } from './security-scan/report';
@@ -778,23 +779,24 @@ interface TemporarioDaRodada {
 /** Um unico TMPDIR observavel por lanes e claims; o verify e o unico dono da limpeza. */
 function abrirTemporarioDaRodada(): TemporarioDaRodada {
   const selecao = selecionarTemporario();
-  const dir = fs.mkdtempSync(path.join(selecao.diretorio, 'ork-verify-tmp-'));
+  const temporario = abrirTemporarioSupervisionado({ prefixo: 'ork-verify-tmp-', raiz: selecao.diretorio });
+  const dir = temporario.caminho;
   return {
     dir,
     ambiente: { TMPDIR: dir },
     peca: { peca: 'tmpfs-das-lanes', estado: selecao.estado,
       motivo: selecao.motivo, tmpdirDaRodada: true,
       ...(selecao.estado === 'fallback' ? { fallback: 'disco' } : {}) },
-    fechar: () => fs.rmSync(dir, { recursive: true, force: true }),
+    fechar: () => temporario.fechar(),
   };
 }
 
 /** O dono da rodada fecha todos os recursos mesmo quando uma execução lança exceção. */
 function fecharRecursosDaRodada(relatorio: RelatorioDoCheck | null, temporario: TemporarioDaRodada | null,
-  casa: string | null = null): void {
+  casa: TemporarioSupervisionado | null = null): void {
   try { relatorio?.fechar(); } finally {
-    try { temporario?.fechar(); } finally {
-      if (casa && !temporario) fs.rmSync(casa, { recursive: true, force: true });
+    try { casa?.fechar(); } finally {
+      temporario?.fechar();
     }
   }
 }
@@ -1437,18 +1439,18 @@ function verificarSobConducao(
   const agil = check.modo === 'agile';
   let relatorio: RelatorioDoCheck | null = null;
   let temporarioDaRodada: TemporarioDaRodada | null = null;
-  let casaDaRodada: string | null = null;
+  let casaDaRodada: TemporarioSupervisionado | null = null;
   try {
   relatorio = agil ? new RelatorioDoCheck() : null;
   temporarioDaRodada = agil && Object.keys(manifesto.check?.agile?.test ?? {}).length > 0
     ? abrirTemporarioDaRodada() : null;
   casaDaRodada = agil && !(process.env.ORKASTERY_HOME || '').trim()
-    ? fs.mkdtempSync(path.join(temporarioDaRodada?.dir ?? os.tmpdir(), 'ork-verify-casa-')) : null;
+    ? abrirTemporarioSupervisionado({ prefixo: 'ork-verify-casa-', raiz: temporarioDaRodada?.dir ?? os.tmpdir() }) : null;
   const ambienteFuncional = { ...ambienteDoModo(check), ...temporarioDaRodada?.ambiente,
-    ...(casaDaRodada ? { ORKASTERY_HOME: casaDaRodada } : {}) };
+    ...(casaDaRodada ? { ORKASTERY_HOME: casaDaRodada.caminho } : {}) };
   const ambienteDaRodada = { ...ambienteFuncional, ...relatorio?.ambiente() };
   const ambienteFuncionalDasLanes = { ...temporarioDaRodada?.ambiente,
-    ...(casaDaRodada ? { ORKASTERY_HOME: casaDaRodada } : {}) };
+    ...(casaDaRodada ? { ORKASTERY_HOME: casaDaRodada.caminho } : {}) };
   const ambienteEfetivoDasClaims = ambienteFuncionalDosTestes(ambienteDoVerify(), ambienteFuncionalDasLanes);
 
   // I-37 (D2, D3): o prazo de cada comando sai do manifesto carregado no inicio da rodada;

@@ -1,9 +1,9 @@
 import { strict as assert } from 'node:assert';
-import { test } from 'node:test';
+import { afterEach, test } from 'node:test';
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
+import { TemporariosDoTeste } from './apoio';
 
 const SCRIPT = path.resolve(__dirname, '../../scripts/forja-contrato.cjs');
 const SHA = 'a'.repeat(40);
@@ -35,10 +35,13 @@ function cliFalso(bin: string, cli: string, regras: Regra[]): void {
   fs.writeFileSync(path.join(bin, cli), linhas.join('\n') + '\n', { mode: 0o755 });
 }
 
+let temporarios = new TemporariosDoTeste();
+afterEach(() => { temporarios.fechar(); temporarios = new TemporariosDoTeste(); });
+
 function sandbox(): { bin: string; saida: string } {
   return {
-    bin: fs.mkdtempSync(path.join(os.tmpdir(), 'forja-bin-')),
-    saida: fs.mkdtempSync(path.join(os.tmpdir(), 'forja-saida-')),
+    bin: temporarios.abrir('forja-bin-'),
+    saida: temporarios.abrir('forja-saida-'),
   };
 }
 
@@ -64,7 +67,7 @@ test('grava cada caso com o corpo redigido e o comando sem token', () => {
 });
 
 test('recusa forja desconhecida sem gravar nada', () => {
-  const saida = fs.mkdtempSync(path.join(os.tmpdir(), 'forja-saida-'));
+  const saida = temporarios.abrir('forja-saida-');
   const r = spawnSync(process.execPath, [SCRIPT, '--forja', 'gitea', '--host', 'h', '--repo', 'o/r', '--sha', SHA,
     '--saida', saida], { encoding: 'utf8' });
   assert.equal(r.status, 2);

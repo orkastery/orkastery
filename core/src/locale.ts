@@ -324,6 +324,10 @@ const PT_BR = {
     shellVerifyOk: (caminho: string, versao: string) => `${caminho} (Bash ${versao})`,
     shellVerifyAntigo: (caminho: string, versao: string) => `${caminho} (Bash ${versao}); compativel, mas antigo`,
     shellVerifyAtualizar: 'atualize o Bash do sistema quando possivel; o verify usa somente sintaxe compativel',
+    temporarioEstado: (causas: string[]) => causas.length
+      ? `${causas.join(', ')}: a capacidade do diretorio temporario efetivo exige atencao`
+      : 'temporario.ok: inodes e espaco do diretorio temporario efetivo acima dos limites',
+    temporarioCorrecao: 'corrija os limites invalidos ou libere inodes e espaco no diretorio temporario efetivo; o doctor nao remove entradas',
     gitAusente: 'nao encontrado no PATH',
     instaleGit: 'instale o git',
     securityScanDocker: 'Docker disponivel: as ferramentas do security scan rodam em container',
@@ -888,6 +892,7 @@ const EN: Mensagens = {
       'sandbox do codex': 'codex sandbox',
       'trava portátil': 'portable lock',
       'shell do verify': 'verify shell',
+      'temporario efetivo': 'effective temporary directory',
       'permissoes do estado': 'state permissions',
       'pasta privada': 'private folder',
       'cadencia do pulse no cron': 'pulse cron cadence',
@@ -916,6 +921,10 @@ const EN: Mensagens = {
     shellVerifyOk: (caminho, versao) => `${caminho} (Bash ${versao})`,
     shellVerifyAntigo: (caminho, versao) => `${caminho} (Bash ${versao}); compatible, but old`,
     shellVerifyAtualizar: 'update the system Bash when possible; verify uses compatible syntax only',
+    temporarioEstado: (causas) => causas.length
+      ? `${causas.join(', ')}: the effective temporary directory capacity needs attention`
+      : 'temporario.ok: inodes and space in the effective temporary directory are above their limits',
+    temporarioCorrecao: 'fix invalid limits or free inodes and space in the effective temporary directory; doctor does not remove entries',
     gitAusente: 'not found on PATH',
     instaleGit: 'install git',
     securityScanDocker: 'Docker available: the security scan tools run in containers',

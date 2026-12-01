@@ -11,6 +11,7 @@ import { ResultadoDeComando } from './types';
 import { ExecutorVerify, FUSO_DO_CI, TIMEOUT_VERIFY_MS } from './verify';
 import { exigirShellDoVerify } from './shell-do-verify';
 import type { ShellDoVerify } from './types';
+import { abrirTemporarioSupervisionado } from './temporarios';
 
 const MAX_OUTPUT = 1024 * 1024;
 
@@ -124,9 +125,10 @@ export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar:
   const binStat = fs.statSync(bin);
   if (!binStat.isFile() || (binStat.mode & 0o111) === 0) throw new Error('binário do executor sandbox não é executável');
   const shell = exigirShellDoVerify(opcoes.shellDoVerify);
-  const isolamento = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-verify-config-'));
+  const temporarioDoIsolamento = abrirTemporarioSupervisionado({ prefixo: 'ork-verify-config-', raiz: os.tmpdir() });
+  const isolamento = temporarioDoIsolamento.caminho;
   if (fs.realpathSync(isolamento) === worktree || fs.realpathSync(isolamento).startsWith(worktree + path.sep)) {
-    fs.rmdirSync(isolamento);throw Error('scratch VERIFY deve ficar fora da worktree');
+    temporarioDoIsolamento.fechar();throw Error('scratch VERIFY deve ficar fora da worktree');
   }
   const isolamentoStat=fs.lstatSync(isolamento);
   const identidadeIgual=(file:string,original:fs.Stats):boolean=>{
@@ -143,7 +145,7 @@ export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar:
     if(!consumidoresEncerrados)throw Error('cleanup incompleto: consumidores não comprovadamente encerrados; isolamento preservado: '+isolamento);
     if(!identidadeIgual(isolamento,isolamentoStat))throw Error('cleanup incompleto: isolamento substituído; preservado');
     fechado = true;
-    fs.rmSync(isolamento, { recursive: true, force: false });
+    temporarioDoIsolamento.fechar();
   };
   const executar: ExecutorVerify = (nome, comando, cwd): ResultadoSandbox => {
     if (fechado) throw new Error('executor sandbox fechado');
@@ -153,7 +155,8 @@ export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar:
     if (fs.realpathSync(cwd) !== worktree || atual.dev !== original.dev || atual.ino !== original.ino ||
         atualBin.dev !== binStat.dev || atualBin.ino !== binStat.ino) throw new Error('escopo/binário do executor sandbox mudou');
     if(!identidadeIgual(isolamento,isolamentoStat))throw Error('isolamento sandbox mudou');
-    const scratch = fs.mkdtempSync(path.join(isolamento, 'scratch-'));
+    const temporarioDoScratch = abrirTemporarioSupervisionado({ prefixo: 'scratch-', raiz: isolamento, iniciarReaper: () => {} });
+    const scratch = temporarioDoScratch.caminho;
     const scratchStat=fs.lstatSync(scratch);
     const criados:Array<{file:string;stat:fs.Stats}>=[];
     const home = path.join(scratch, 'home');
@@ -215,7 +218,7 @@ export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar:
         }
         try {
           if(!identidadeIgual(isolamento,isolamentoStat) || !identidadeIgual(scratch,scratchStat))throw Error('scratch mudou');
-          fs.rmSync(scratch,{recursive:true,force:false});
+          temporarioDoScratch.fechar();
         } catch {erros.push('scratch');}
         if(erros.length)erroCleanup='cleanup incompleto: objetos substituídos ou não vazios preservados: '+erros.join(', ')+'; isolamento preservado: '+isolamento;
       }

@@ -10,6 +10,7 @@ import { lerLedger } from '../src/ledger';
 import { estadoProcesso, IdentidadeProcesso } from '../src/adapters/codex-runner';
 import { adicionarPerfil } from '../src/runtime-profiles';
 import { ENV_HITL_VERIFIERS } from '../src/hitl-public-receipt';
+import { abrirTemporarioSupervisionado, TemporarioSupervisionado } from '../src/temporarios';
 
 // I-49: o registro compartilhado de contas dos testes vive numa pasta propria, nunca no home
 // de quem roda a suite. Vale para os processos filhos, que herdam o ambiente.
@@ -121,6 +122,29 @@ export function comAmbientePtBr<T>(fn: () => T): T {
 /** Diretorio temporario com caminho real (o macOS e o /tmp do linux usam symlink). */
 export function dirTemporario(nome: string): string {
   return fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), `ork-test-${nome}-`)));
+}
+
+/**
+ * Registro comum para fixtures que precisam sobreviver durante um caso e fechar
+ * mesmo quando o corpo do teste lança. O reaper da primitiva cobre a interrupção
+ * do processo; `fechar` é chamado pelo ciclo normal do teste.
+ */
+export class TemporariosDoTeste {
+  private readonly abertos: TemporarioSupervisionado[] = [];
+
+  abrir(prefixo: string): string {
+    const temporario = abrirTemporarioSupervisionado({ prefixo, raiz: os.tmpdir() });
+    this.abertos.push(temporario);
+    return temporario.caminho;
+  }
+
+  fechar(): void {
+    let primeiroErro: unknown = null;
+    for (const temporario of this.abertos.splice(0).reverse()) {
+      try { temporario.fechar(); } catch (erro) { primeiroErro ??= erro; }
+    }
+    if (primeiroErro) throw primeiroErro;
+  }
 }
 
 /**

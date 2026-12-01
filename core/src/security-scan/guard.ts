@@ -19,22 +19,88 @@ import { spawn, spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { abrirTemporarioSupervisionado, executarReaper, TemporarioSupervisionado } from '../temporarios';
 
-interface GuardState { mainRoot: string; worktrees: string[]; outDirs: string[]; containers: string[] }
+interface GuardState {
+  mainRoot: string;
+  worktrees: string[];
+  outDirs: string[];
+  containers: string[];
+  registros: Record<string, string>;
+}
+type GuardCollection = 'worktrees' | 'outDirs' | 'containers';
 
 const STATE = 'state.json';
 const POLL_MS = 200;
+const PAUSA_DE_GRUPO = new Int32Array(new SharedArrayBuffer(4));
+
+/**
+ * No Linux, sinal zero ainda encontra um líder morto que o próprio chamador precisa recolher. Enquanto close bloqueia
+ * o laço de eventos esse líder fica em Z, portanto a ausência de consumidores vivos precisa vir dos membros do grupo,
+ * não apenas de kill(0). null deixa plataformas sem /proc usarem a sonda portátil abaixo.
+ */
+function grupoAtivoNoProc(pgid: number): boolean | null {
+  let entradas: string[];
+  try { entradas = fs.readdirSync('/proc'); } catch { return null; }
+  let encontrou = false;
+  for (const entrada of entradas) {
+    if (!/^\d+$/.test(entrada)) continue;
+    let stat: string;
+    try { stat = fs.readFileSync(path.join('/proc', entrada, 'stat'), 'utf8'); }
+    catch { continue; } // o processo pode terminar entre readdir e readFile
+    const fimDoNome = stat.lastIndexOf(') ');
+    if (fimDoNome < 0) continue;
+    const campos = stat.slice(fimDoNome + 2).trim().split(/\s+/);
+    if (Number(campos[2]) !== pgid) continue;
+    encontrou = true;
+    if (campos[0] !== 'Z' && campos[0] !== 'X') return true;
+  }
+  return encontrou ? false : null;
+}
+
+function grupoExiste(pgid: number): boolean {
+  const ativoNoProc = grupoAtivoNoProc(pgid);
+  if (ativoNoProc !== null) return ativoNoProc;
+  try { process.kill(-pgid, 0); return true; }
+  catch (erro) {
+    if ((erro as NodeJS.ErrnoException).code === 'ESRCH') return false;
+    if ((erro as NodeJS.ErrnoException).code === 'EPERM') return false;
+    throw erro;
+  }
+}
+
+/** SIGKILL inicia o encerramento; ausência ou somente membros terminais, e não um prazo, confirma o término. */
+function encerrarGrupo(pgid: number): void {
+  try { process.kill(-pgid, 'SIGKILL'); }
+  catch (erro) {
+    if ((erro as NodeJS.ErrnoException).code === 'ESRCH') return;
+    if ((erro as NodeJS.ErrnoException).code === 'EPERM') return;
+    throw erro;
+  }
+  while (grupoExiste(pgid)) Atomics.wait(PAUSA_DE_GRUPO, 0, 0, POLL_MS);
+}
 
 /** Parent side: the state file the reaper reads, kept current by the round. */
 export class RoundGuard {
   readonly dir: string;
   private readonly state: GuardState;
+  private readonly temporarioDoGuard: TemporarioSupervisionado;
+  private readonly temporarios = new Map<string, TemporarioSupervisionado>();
 
   constructor(mainRoot: string) {
-    this.dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ork-security-scan-guard-')));
-    this.state = { mainRoot, worktrees: [], outDirs: [], containers: [] };
+    let registroDoGuard = '';
+    this.temporarioDoGuard = abrirTemporarioSupervisionado({
+      prefixo: 'ork-security-scan-guard-',
+      raiz: os.tmpdir(),
+      // O reaper da rodada precisa ler state.json antes de o diretório do guard sumir.
+      // Ele próprio conclui o registro supervisionado depois de limpar os consumidores.
+      iniciarReaper: registro => { registroDoGuard = registro; },
+    });
+    this.dir = fs.realpathSync(this.temporarioDoGuard.caminho);
+    this.state = { mainRoot, worktrees: [], outDirs: [], containers: [], registros: {} };
     this.save();
-    const reaper = spawn(process.execPath, [__filename, 'reap', this.dir, String(process.pid)], { detached: true, stdio: 'ignore', env: process.env });
+    const reaper = spawn(process.execPath, [__filename, 'reap', this.dir, String(process.pid), registroDoGuard],
+      { detached: true, stdio: 'ignore', env: process.env });
     reaper.unref();
   }
 
@@ -44,16 +110,60 @@ export class RoundGuard {
     fs.renameSync(tmp, path.join(this.dir, STATE));
   }
 
-  add(kind: keyof Omit<GuardState, 'mainRoot'>, value: string): void { this.state[kind].push(value); this.save(); }
-  remove(kind: keyof Omit<GuardState, 'mainRoot'>, value: string): void {
+  add(kind: GuardCollection, value: string): void { this.state[kind].push(value); this.save(); }
+  remove(kind: GuardCollection, value: string): void {
+    const temporario = this.temporarios.get(value);
+    if (temporario) { temporario.fechar(); this.temporarios.delete(value); }
+    delete this.state.registros[value];
     this.state[kind] = this.state[kind].filter(v => v !== value); this.save();
+  }
+  /** Aquisição registrada antes de a saída bruta existir. */
+  criarSaida(prefixo = 'ork-security-scan-out-'): string {
+    let registro = '';
+    const temporario = abrirTemporarioSupervisionado({
+      prefixo, raiz: os.tmpdir(), iniciarReaper: valor => { registro = valor; },
+    });
+    this.temporarios.set(temporario.caminho, temporario);
+    this.state.registros[temporario.caminho] = registro;
+    this.add('outDirs', temporario.caminho);
+    return temporario.caminho;
+  }
+  /** Aquisição registrada antes de o Git materializar a árvore destacada. */
+  criarCaminhoDeWorktree(prefixo = 'ork-security-scan-tree-'): string {
+    let registro = '';
+    const temporario = abrirTemporarioSupervisionado({
+      prefixo, raiz: os.tmpdir(), iniciarReaper: valor => { registro = valor; },
+    });
+    const tree = path.join(temporario.caminho, 'tree');
+    this.temporarios.set(tree, temporario);
+    this.state.registros[tree] = registro;
+    this.add('worktrees', tree);
+    return tree;
   }
   /** File where the launcher of a native tool writes its process group id. */
   pgidFile(): string { return path.join(this.dir, `native-${process.hrtime.bigint()}.pgid`); }
 
   /** The round ended (normally or by an exception): everything is cleaned here, and the reaper exits on its own. */
   close(): void {
-    cleanup(this.dir, this.state);
+    for (const name of this.state.containers) spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore', timeout: 30000 });
+    for (const f of fs.existsSync(this.dir) ? fs.readdirSync(this.dir).filter(n => n.endsWith('.pgid')) : []) {
+      const pgid = Number(fs.readFileSync(path.join(this.dir, f), 'utf8'));
+      if (pgid > 1) encerrarGrupo(pgid);
+    }
+    let removeFailed = false;
+    for (const wt of this.state.worktrees) {
+      if (!git(this.state.mainRoot, ['worktree', 'remove', '--force', wt])) removeFailed = true;
+      const temporario = this.temporarios.get(wt);
+      if (temporario) { temporario.fechar(); this.temporarios.delete(wt); delete this.state.registros[wt]; }
+      else fs.rmSync(path.dirname(wt), { recursive: true, force: true });
+    }
+    if (removeFailed) git(this.state.mainRoot, ['worktree', 'prune']);
+    for (const out of this.state.outDirs) {
+      const temporario = this.temporarios.get(out);
+      if (temporario) { temporario.fechar(); this.temporarios.delete(out); delete this.state.registros[out]; }
+      else fs.rmSync(out, { recursive: true, force: true });
+    }
+    this.temporarioDoGuard.fechar();
   }
 }
 
@@ -62,28 +172,35 @@ function git(cwd: string, args: string[]): boolean {
   return !r.error && r.status === 0;
 }
 
-function cleanup(dir: string, state: GuardState): void {
+function cleanup(dir: string, state: GuardState, registroDoGuard: string): void {
   for (const name of state.containers) spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore', timeout: 30000 });
   for (const f of fs.existsSync(dir) ? fs.readdirSync(dir).filter(n => n.endsWith('.pgid')) : []) {
     const pgid = Number(fs.readFileSync(path.join(dir, f), 'utf8'));
-    if (pgid > 1) try { process.kill(-pgid, 'SIGKILL'); } catch { /* already gone */ }
+    if (pgid > 1) encerrarGrupo(pgid);
   }
   let removeFailed = false;
   for (const wt of state.worktrees) {
     if (!git(state.mainRoot, ['worktree', 'remove', '--force', wt])) removeFailed = true;
-    fs.rmSync(path.dirname(wt), { recursive: true, force: true });
+    const registro = state.registros?.[wt];
+    if (registro) executarReaper(registro);
+    else fs.rmSync(path.dirname(wt), { recursive: true, force: true });
   }
   // Prune only what a failed remove left registered: a blanket prune would also drop other sessions' stale entries.
   if (removeFailed) git(state.mainRoot, ['worktree', 'prune']);
-  for (const out of state.outDirs) fs.rmSync(out, { recursive: true, force: true });
-  fs.rmSync(dir, { recursive: true, force: true });
+  for (const out of state.outDirs) {
+    const registro = state.registros?.[out];
+    if (registro) executarReaper(registro);
+    else fs.rmSync(out, { recursive: true, force: true });
+  }
+  if (registroDoGuard) executarReaper(registroDoGuard);
+  else fs.rmSync(dir, { recursive: true, force: true });
 }
 
 function alive(pid: number): boolean {
   try { process.kill(pid, 0); return true; } catch (e) { return (e as NodeJS.ErrnoException).code === 'EPERM'; }
 }
 
-function reap(dir: string, pid: number): void {
+function reap(dir: string, pid: number, registroDoGuard: string): void {
   const timer = setInterval(() => {
     const file = path.join(dir, STATE);
     if (!fs.existsSync(file)) { clearInterval(timer); return; } // the round cleaned up itself
@@ -91,7 +208,7 @@ function reap(dir: string, pid: number): void {
     clearInterval(timer);
     let state: GuardState;
     try { state = JSON.parse(fs.readFileSync(file, 'utf8')) as GuardState; } catch { return; }
-    cleanup(dir, state);
+    cleanup(dir, state, registroDoGuard);
   }, POLL_MS);
 }
 
@@ -123,7 +240,7 @@ export function launcherArgs(pgidFile: string, timeoutMs: number, bin: string, a
 }
 
 if (require.main === module) {
-  const [mode, a, b, ...rest] = process.argv.slice(2);
-  if (mode === 'reap') reap(a, Number(b));
-  else if (mode === 'launch') launch(a, Number(b), rest[0], rest.slice(1));
+  const [mode, ...args] = process.argv.slice(2);
+  if (mode === 'reap') reap(args[0], Number(args[1]), args[2]);
+  else if (mode === 'launch') launch(args[0], Number(args[1]), args[2], args.slice(3));
 }

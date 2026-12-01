@@ -47,6 +47,8 @@ sdlc:
 
 As fatias publicadas continuam registradas nesta página. Em 23/11/2026, as pendências de diagnóstico uniforme, classificação e preservação da evidência em todos os caminhos do verify passaram para a [RM-080](RM-080-saida-completa-e-causa-tipada-no-verify.md). Trabalho novo nesse recorte não abre outra fatia da RM-037.
 
+A [RM-105](RM-105-limpeza-de-diretorios-temporarios-do-verify-do-scan-e-dos-testes.md) registra dois defeitos futuros neste item. Uma sessão de CHECK pode terminar sem `phase_result` e deixar o observador esperando. O fechamento administrativo da thread não oferece um motivo neutro para a decisão de não publicar. A RM-105 não corrige esses comportamentos.
+
 - **Features:** [FEAT-004](../produto/FEAT-004-claims-e-verify.md), [FEAT-014](../produto/FEAT-014-monitor-board-e-pulse.md), [FEAT-020](../produto/FEAT-020-mcp-e-adaptadores.md)
 - **Thread:** `ork-rm037defeit2` (a mais recente); antes, `ork-rm037esperas`, `ork-rm037fatia6r`, `ork-rm037fatia5p`, `ork-rm037fatia4t`, `ork-rm037fatia3d`, `ork-rm037noite`, `ork-rm037defeito`, `ork-defeitosdeco`, `ork-i54compilaca` e `ork-verifytimeou`
 

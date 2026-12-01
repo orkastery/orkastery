@@ -30,6 +30,7 @@ import { assinaturaDoAmbiente } from './ambiente-funcional';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { abrirTemporarioSupervisionado, TemporarioSupervisionado } from './temporarios';
 import { ENV_RELATORIO_DO_CHECK } from './check-modo';
 import { planejarCpuDoGrupo } from './agendador-cpu';
 import { redigirCredenciaisUrl } from './redacao-url';
@@ -666,8 +667,10 @@ export const TETO_DO_RELATORIO_BYTES = 4 * 1024 * 1024;
 export class RelatorioDoCheck {
   readonly arquivo: string;
   private readonly dir: string;
+  private readonly temporario: TemporarioSupervisionado;
   constructor() {
-    this.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-check-relatorio-'));
+    this.temporario = abrirTemporarioSupervisionado({ prefixo: 'ork-check-relatorio-', raiz: os.tmpdir() });
+    this.dir = this.temporario.caminho;
     this.arquivo = path.join(this.dir, 'pecas.jsonl');
     fs.writeFileSync(this.arquivo, '', { mode: 0o600 });
   }
@@ -703,7 +706,7 @@ export class RelatorioDoCheck {
   }
 
   fechar(): void {
-    fs.rmSync(this.dir, { recursive: true, force: true });
+    this.temporario.fechar();
   }
 }
 

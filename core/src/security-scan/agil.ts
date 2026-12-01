@@ -11,7 +11,6 @@
  * (`check.pecas`) e ao `ORK_CHECK_RELATORIO` do verify.
  */
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import { rodarEmParalelo } from '../check-paralelo';
 import { ENV_RELATORIO_DO_CHECK, ENV_VARREDURA_PARALELA_DO_CHECK } from '../check-modo';
@@ -236,8 +235,7 @@ export function runScanAgil(opts: RunScanOptions, rodar: typeof rodarEmParalelo 
     if (!baseTree) {
       try { baseTree = checkout(mainRoot, base, guard); } catch { /* cada trabalhador tenta de novo e falha com base-worktree-failed */ }
     }
-    const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ork-security-scan-agil-')));
-    guard.add('outDirs', dir);
+    const dir = guard.criarSaida('ork-security-scan-agil-');
     // A peça do cache já fazia parte do contrato ordenado do relatório antes das peças de executor. Resolver aqui mantém
     // essa ordem pública; o mesmo resultado segue no trabalho que será entregue ao processo da ferramenta.
     const regrasSemgrepPorIndice = new Map<number, ReturnType<typeof resolverRegrasSemgrep>>();

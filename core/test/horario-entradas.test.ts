@@ -127,6 +127,7 @@ const ENTRADAS: { arquivo: string; registra?: 'no main' | 'na entrada'; razao?: 
   { arquivo: 'core/src/adapters/grok-mcp-servidor.ts', razao: '--run serve o MCP do ork à sessão do grok; o fuso do dono vem do criarServidorMcp, pelo projeto servido, e o recibo e o stderr não mostram horário a pessoa' },
   { arquivo: 'monitor/pulse-scope.cjs', razao: 'imprime a allowlist de threads do escopo do pulse' },
   { arquivo: 'core/src/security-scan/guard.ts', razao: 'reaper e lançador do security-scan: limpam worktrees, containers e grupos de processo, sem imprimir texto' },
+  { arquivo: 'core/src/temporarios.ts', razao: 'reaper de temporários supervisionados: remove somente recursos próprios depois do término, sem imprimir texto' },
   { arquivo: 'core/src/check-paralelo.ts', razao: 'auxiliar do grupo paralelo do Agile Check: roda os comandos e grava a saída de cada um em arquivo, sem texto para pessoa' },
   { arquivo: 'core/src/security-scan/trabalhador.ts', razao: 'trabalhador da varredura do Agile Check: roda uma ferramenta e grava o resultado em JSON (dado de máquina)' },
 ];

@@ -35,6 +35,16 @@ function semNetworkEmpresa(texto: string): string {
   return partes.join('');
 }
 
+/** A RM-105 acrescenta um check local; a base congelada da F2a continua sem essa linha. */
+function semTemporarioEfetivo(texto: string): string {
+  const linhas = texto.split('\n');
+  const indice = linhas.findIndex((linha) => /^  \[(?:ok|warn|FAIL)\]\s+temporario efetivo\s{2}/.test(linha));
+  if (indice < 0) return texto;
+  linhas.splice(indice, 1);
+  if (linhas[indice]?.includes('correcao:')) linhas.splice(indice, 1);
+  return linhas.join('\n');
+}
+
 /**
  * RM-071 F1 (D4): `roadmap fluxo` entrou na família `roadmap` da ajuda, e a fixture recebeu só este bloco, logo depois de
  * `roadmap status`. O recorte confere que o bloco aparece uma vez, com estes bytes, na ajuda gerada e na fixture.
@@ -54,7 +64,8 @@ test('locale pt-BR F2a: doctor, onboarding, experiencia, thread, phase e ajuda i
   assert.deepEqual(Object.keys(obtido), Object.keys(esperado), 'os mesmos casos, na mesma ordem');
   for (const nome of Object.keys(esperado)) {
     const ajuda = nome.startsWith('ajuda cli:');
-    const semTelemetria = ajuda ? semAdicaoDaTelemetria(obtido[nome]) : obtido[nome];
+    const semTemporario = semTemporarioEfetivo(obtido[nome]);
+    const semTelemetria = ajuda ? semAdicaoDaTelemetria(semTemporario) : semTemporario;
     const semFamiliasNovas = ajuda ? semNetworkEmpresa(semTelemetria) : semTelemetria;
     if (ajuda) {
       comRoadmapFluxo(semFamiliasNovas, `${nome} gerada`);

@@ -30,7 +30,8 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn, spawnSync } = require('node:child_process');
+const { spawnSync } = require('node:child_process');
+const { abrirTemporario, criarSupervisorDeRoteiro } = require('./temporarios.cjs');
 const { ENV_TMPDIR_DA_RODADA, ENV_TMPFS, selecionarTemporario, sondarTmpfs } =
   require('../dist/temporario-das-lanes.js');
 const { ambienteFuncionalDosTestes, assinaturaDoAmbiente } = require('../dist/ambiente-funcional.js');
@@ -220,12 +221,12 @@ const caminhoDoTeste = (dir, nome) => (process.env.ORK_LANES_DIR
  * Sem plano dinamico, conserva o contrato externo: um unico `node --test`, com a concorrencia da lane. O reporter
  * nominal corre ao lado do TAP normal e nao muda isolamento, resultado ou quantidade de processos do runner.
  */
-function rodarProcessoUnico({ arquivos, dir, env, pastaDaLane, vagas }) {
+function rodarProcessoUnico({ arquivos, dir, env, pastaDaLane, vagas, supervisor }) {
   return new Promise((resolve) => {
     const reporter = path.join(pastaDaLane, 'lane.json');
     const args = ['--test', `--test-concurrency=${vagas}`, '--test-reporter=tap', '--test-reporter-destination=stdout',
       `--test-reporter=${REPORTER}`, `--test-reporter-destination=${reporter}`, ...arquivos.map((nome) => caminhoDoTeste(dir, nome))];
-    const filho = spawn(process.execPath, args, { cwd: CORE, env, stdio: ['ignore', 'inherit', 'inherit'] });
+    const filho = supervisor.spawn(process.execPath, args, { cwd: CORE, env, stdio: ['ignore', 'inherit', 'inherit'] });
     filho.on('error', () => resolve({ code: 1, medidas: {}, testes: [] }));
     filho.on('close', (code, signal) => resolve({ code: code ?? (signal ? 1 : 1),
       medidas: lerDuracoesDoReporter(reporter), testes: lerResultadosDoReporter(reporter) }));
@@ -236,7 +237,7 @@ function rodarProcessoUnico({ arquivos, dir, env, pastaDaLane, vagas }) {
  * Pool LPT da hermetica. Cada arquivo conserva o isolamento do runner e grava TAP/reporter proprios; o controlador
  * so abre vagas novas quando o grupo cria o sinal depois de varredura e integracao.
  */
-function rodarPoolDeArquivos({ arquivos, dir, env, pastaDaLane, plano }) {
+function rodarPoolDeArquivos({ arquivos, dir, env, pastaDaLane, plano, supervisor }) {
   const inicio = Date.now();
   const resultados = new Array(arquivos.length);
   let proximo = 0, ativos = 0, concluidos = 0, vagas = plano.inicial;
@@ -261,7 +262,7 @@ function rodarPoolDeArquivos({ arquivos, dir, env, pastaDaLane, plano }) {
           `--test-reporter-destination=${tap}`,
           `--test-reporter=${REPORTER}`, `--test-reporter-destination=${reporter}`, caminhoDoTeste(dir, arquivo)];
         ativos++;
-        const filho = spawn(process.execPath, args, { cwd: CORE, env, stdio: ['ignore', 'ignore', 'inherit'] });
+        const filho = supervisor.spawn(process.execPath, args, { cwd: CORE, env, stdio: ['ignore', 'ignore', 'inherit'] });
         filho.on('close', (code, signal) => {
           resultados[i] = { arquivo, code: code ?? (signal ? 1 : 1), tap: (() => { try { return fs.readFileSync(tap, 'utf8'); } catch { return ''; } })(),
             medidas: lerDuracoesDoReporter(reporter), testes: lerResultadosDoReporter(reporter) };
@@ -289,6 +290,7 @@ function raizDoHead(dir) {
 }
 
 function rodarLane(lane) {
+  const supervisor = criarSupervisorDeRoteiro();
   const { dir } = origem();
   const listas = listasDasLanes();
   const cache = dirDoCache();
@@ -300,6 +302,7 @@ function rodarLane(lane) {
   const tmpdirDaRodada = process.env[ENV_TMPDIR_DA_RODADA] === '1' && process.env.TMPDIR
     ? path.resolve(process.env.TMPDIR) : null;
   let pastaDaLane;
+  let temporarioDaLane = null;
   if (tmpdirDaRodada) {
     if (!path.isAbsolute(tmpdirDaRodada) || !fs.statSync(tmpdirDaRodada).isDirectory()) {
       throw new Error('TMPDIR da rodada nao e um diretorio absoluto');
@@ -310,7 +313,8 @@ function rodarLane(lane) {
     const temporario = selecionarTemporario();
     relatar({ tipo: 'peca', peca: 'tmpfs-das-lanes', estado: temporario.estado, motivo: temporario.motivo,
       ...(temporario.estado === 'fallback' ? { fallback: 'disco' } : {}) });
-    pastaDaLane = fs.mkdtempSync(path.join(temporario.diretorio, 'ork-lanes-'));
+    temporarioDaLane = abrirTemporario('ork-lanes-', temporario.diretorio);
+    pastaDaLane = temporarioDaLane.caminho;
   }
   const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: raizDoHead(dir), encoding: 'utf8' }).stdout.trim();
 
@@ -320,9 +324,9 @@ function rodarLane(lane) {
   // unica, e a assinatura da lane passa a diferir da claim que rode sem a cota: essa claim e recusada e roda de verdade.
   const cotaDockerDaIntegracao = lane === 'integracao' ? process.env.ORK_CHECK_CPUS_DOCKER : undefined;
   let casa = null;
-  if (!(process.env.ORKASTERY_HOME || '').trim()) casa = fs.mkdtempSync(path.join(pastaDaLane, 'ork-casa-'));
+  if (!(process.env.ORKASTERY_HOME || '').trim()) casa = abrirTemporario('ork-casa-', pastaDaLane);
   const acrescimosDoAmbiente = { TMPDIR: tmpdirDaRodada ?? pastaDaLane,
-    ...(casa ? { ORKASTERY_HOME: casa } : {}),
+    ...(casa ? { ORKASTERY_HOME: casa.caminho } : {}),
     ...(cotaDockerDaIntegracao ? { ORK_CHECK_CPUS_DOCKER: cotaDockerDaIntegracao } : {}) };
   const env = ambienteFuncionalDosTestes(process.env, acrescimosDoAmbiente);
   const ambiente = assinaturaDoAmbiente(process.env, acrescimosDoAmbiente);
@@ -342,8 +346,11 @@ function rodarLane(lane) {
       const maiores = Object.entries(medidas).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([arquivo, ms]) => ({ arquivo, ms }));
       relatar({ tipo: 'duracoes', lane, orcamentoMs: orcamento, medidos: Object.keys(medidas).length, acima, maiores });
       relatar({ tipo: 'resultados', lane, head, ambiente, testes });
-      if (!tmpdirDaRodada) fs.rmSync(pastaDaLane, { recursive: true, force: true });
-      return code;
+      casa?.fechar();
+      temporarioDaLane?.fechar();
+      const final = supervisor.codigo(code, null);
+      supervisor.fechar();
+      return final;
   };
   const dinamico = planoDoPool(lane);
   const vagas = concorrenciaDaLane(lane);
@@ -352,8 +359,8 @@ function rodarLane(lane) {
   const precisaDeEvidenciaNominal = !!process.env.ORK_CHECK_RELATORIO;
   const plano = dinamico ?? { inicial: vagas, aposVarredura: vagas, final: vagas, sinal: '' };
   return (dinamico || precisaDeEvidenciaNominal
-    ? rodarPoolDeArquivos({ arquivos, dir, env, pastaDaLane, plano })
-    : rodarProcessoUnico({ arquivos, dir, env, pastaDaLane, vagas })).then(terminar);
+    ? rodarPoolDeArquivos({ arquivos, dir, env, pastaDaLane, plano, supervisor })
+    : rodarProcessoUnico({ arquivos, dir, env, pastaDaLane, vagas, supervisor })).then(terminar);
 }
 
 module.exports = { listasDasLanes, ordenarPorDuracao, lerDuracoesDoReporter, lerResultadosDoReporter, assinaturaDoAmbiente,
