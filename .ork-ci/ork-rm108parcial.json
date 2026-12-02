@@ -708,6 +708,112 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C31",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm108-telemetria.json",
+      "alegacao": "Mutante X1-aviso-bruto morre quando o aviso normaliza o valor bruto no lugar do texto já redigido.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json X1-aviso-bruto"
+      ],
+      "criadoEm": "2026-12-02T16:58:10.715Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm108-telemetria.json",
+      "alegacao": "Mutante M14-sem-segunda-redacao morre quando o aviso deixa de repetir a redação depois de emUmaLinha.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json M14-sem-segunda-redacao"
+      ],
+      "criadoEm": "2026-12-02T16:58:10.937Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm108-telemetria.json",
+      "alegacao": "Mutante X2-contador-bruto-terminal morre quando o terminal de protocolo volta a persistir o contador inválido.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json X2-contador-bruto-terminal"
+      ],
+      "criadoEm": "2026-12-02T16:59:17.852Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "core/test/telemetria-exportador.test.ts",
+      "alegacao": "A C3 prova que a saída redige chave separada por U+200B com o catálogo da CLI, recusa a segunda redação sem expor o texto externo e falha por asserção de saída nos mutantes X1 e M14.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test-name-pattern=\"^RM108 C3:\" core/dist-test/test/telemetria-exportador.test.js",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json X1-aviso-bruto",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json M14-sem-segunda-redacao"
+      ],
+      "criadoEm": "2026-12-02T17:59:24.549Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [
@@ -733,13 +839,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm108parcial",
-    "head": "c777c174ac6658d43373aeb8cf88846bb5279fe3",
-    "verifyRun": "8a873cfd-b388-4e5e-b635-49c34fc3ad45",
-    "claimsSha256": "8a463302d248eac24ee72b46f1fed386b6215670d07d2defa67edc0f78709cd7"
+    "head": "0829f3c02aa991f090f6081c366925f9e6eaee2a",
+    "verifyRun": "ca21ea29-1db1-4d41-9317-209b4782ff47",
+    "claimsSha256": "b528991f9ee3aad1b3de043493aaca5fefc5fec069ab638a163dd462b8816bfd"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "c777c174ac6658d43373aeb8cf88846bb5279fe3",
-    "sha256": "4c2b1ea95e3a086e231fcac7d77dea713365647e2c641b84e5384c3d31fa9d04"
+    "head": "0829f3c02aa991f090f6081c366925f9e6eaee2a",
+    "sha256": "9c8141c72337f33754017547c931681905b8504499b2c18d9baff4e7207cdacb"
   }
 }
