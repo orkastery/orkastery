@@ -346,3 +346,12 @@ test('HER1: suite usa ambiente e projetos temporarios sem o adaptador da worktre
     controle.limpar();
   }
 });
+
+test('CHG1: Nao publicado registra a RM-107 como alvo da 0.6.18 sem declarar entrega', () => {
+  const changelog = fs.readFileSync(path.resolve(__dirname, '../../../CHANGELOG.md'), 'utf8');
+  const naoPublicado = changelog.slice(changelog.indexOf('## Não publicado'), changelog.indexOf('\n## [', changelog.indexOf('## Não publicado')));
+  const linha = naoPublicado.split('\n').find((l) => l.includes('RM-107')) ?? '';
+  assert.match(linha, /^\- \*\*IDs de thread e diagnóstico do adaptador \(RM-107, alvo 0\.6\.18; issues #328 e #326\):\*\*/);
+  assert.equal(/publicad|mesclad|deploy|tag criada/i.test(linha), false);
+  assert.equal(linha.includes('—'), false);
+});

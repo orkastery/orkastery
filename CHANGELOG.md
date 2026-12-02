@@ -8,6 +8,7 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ### Corrigido
 
+- **IDs de thread e diagnóstico do adaptador (RM-107, alvo 0.6.18; issues #328 e #326):** a criação persistida informa o id final, o bundle aceita o contrato estrutural com vínculo ao projeto no preparo e o adaptador ausente mostra caminho relativo e reparo do host.
 - Corrige o ciclo de vida dos diretórios temporários do verify, do security scan e dos testes, com proprietário supervisionado no Linux, fechamento local sem identidade de processo, diagnóstico antes da limpeza e avisos separados de inodes e espaço no doctor, sem remoção automática.
 
 ## [0.6.16] - 2026-11-30
