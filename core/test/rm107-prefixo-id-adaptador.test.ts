@@ -20,6 +20,7 @@ import { instalarMcp } from '../src/mcp-install';
 import { rodarFase } from '../src/phase';
 import { dirThread } from '../src/thread';
 import { lerLedger } from '../src/ledger';
+import { gravarSetup, setupPadrao } from '../src/setup';
 
 const AMBIENTE_ANTERIOR = Object.fromEntries(['HOME', 'ORKASTERY_HOME', 'TMPDIR'].map((chave) => [chave, process.env[chave]]));
 const RAIZ_HERMETICA = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm107-hermetico-'));
@@ -123,27 +124,43 @@ test('CI4: docs reconhece bundle versionado por id estrutural sem prefixo fixo',
 
 test('ID1: criacao persistida avisa somente quando o limite encurta o assunto', () => {
   assert.deepEqual(normalizarAssuntoComDiagnostico('Árvore, visão!'), { assunto: 'arvorevisao', encurtado: false });
-  assert.deepEqual(normalizarAssuntoComDiagnostico('documentosrev'), { assunto: 'documentosre', encurtado: true });
+  assert.deepEqual(normalizarAssuntoComDiagnostico('cadernosverde'), { assunto: 'cadernosverd', encurtado: true });
   const p = projetoTemporario('rm107-id1');
   try {
     const curta = executarMain(p.dir, ['thread', 'new', 'Árvore, visão!', '--modo', 'auto', '--sem-worktree']);
     assert.equal(curta.status, 0, curta.stderr);
     assert.doesNotMatch(curta.stderr, /foi encurtado pelo limite/);
-    const longa = executarMain(p.dir, ['thread', 'new', 'documentosrev', '--modo', 'auto', '--sem-worktree']);
+    const longa = executarMain(p.dir, ['thread', 'new', 'cadernosverde', '--modo', 'auto', '--sem-worktree']);
     assert.equal(longa.status, 0, longa.stderr);
-    assert.match(longa.stderr, /Aviso: o nome da thread foi encurtado pelo limite; o assunto efetivo e "documentosre"\./);
+    assert.match(longa.stderr, /Aviso: o assunto da thread foi encurtado pelo limite; o assunto efetivo e "cadernosverd"\./);
+  } finally { p.limpar(); }
+});
+
+test('ID4: criacao em ingles localiza o aviso de encurtamento', () => {
+  const p = projetoTemporario('rm107-id4');
+  try {
+    const localeAnterior = process.env.LC_ALL;
+    process.env.LC_ALL = 'en';
+    let longa: ReturnType<typeof executarMain>;
+    try { longa = executarMain(p.dir, ['thread', 'new', 'cadernosverde', '--modo', 'auto', '--sem-worktree'], 'en'); }
+    finally {
+      if (localeAnterior === undefined) delete process.env.LC_ALL; else process.env.LC_ALL = localeAnterior;
+    }
+    assert.equal(longa.status, 0, longa.stderr);
+    assert.match(longa.stderr,
+      /Warning: the thread subject was shortened by the limit; the effective subject is "cadernosverd"\./);
   } finally { p.limpar(); }
 });
 
 test('ID2: criacao comum imprime o id final da colisao como ultima linha', () => {
   const p = projetoTemporario('rm107-id2');
   try {
-    const primeira = executarMain(p.dir, ['thread', 'new', 'loteonda1', '--modo', 'auto', '--sem-worktree']);
+    const primeira = executarMain(p.dir, ['thread', 'new', 'fluxoluz1', '--modo', 'auto', '--sem-worktree']);
     assert.equal(primeira.status, 0, primeira.stderr);
-    assert.match(primeira.stdout, /\nthread\.id=ork-loteonda1\n$/);
-    const colisao = executarMain(p.dir, ['thread', 'new', 'loteonda1', '--modo', 'auto', '--sem-worktree']);
+    assert.match(primeira.stdout, /\nthread\.id=ork-fluxoluz1\n$/);
+    const colisao = executarMain(p.dir, ['thread', 'new', 'fluxoluz1', '--modo', 'auto', '--sem-worktree']);
     assert.equal(colisao.status, 0, colisao.stderr);
-    assert.match(colisao.stdout, /\nthread\.id=ork-loteonda12\n$/);
+    assert.match(colisao.stdout, /\nthread\.id=ork-fluxoluz12\n$/);
     const ensaio = executarMain(p.dir, ['thread', 'new', 'ensaio', '--modo', 'auto', '--dry-run']);
     assert.equal(ensaio.status, 0, ensaio.stderr);
     assert.doesNotMatch(ensaio.stdout, /thread\.id=/);
@@ -162,7 +179,7 @@ test('ID3: --from-finding leva aviso de encurtamento e id efetivo a ultima linha
     carimbarAchado(p.dir, achado, { claim: { ...achado.claim, estado: 'verificado' } });
     const criada = executarMain(p.dir, ['thread', 'new', '--from-finding', achado.id, '--modo', 'auto', '--sem-worktree']);
     assert.equal(criada.status, 0, criada.stderr);
-    assert.match(criada.stderr, /Aviso: o nome da thread foi encurtado pelo limite/);
+    assert.match(criada.stderr, /Aviso: o assunto da thread foi encurtado pelo limite/);
     assert.match(criada.stdout, /\nthread\.id=ork-utilitariodu\n$/);
   } finally { p.limpar(); }
 });
@@ -201,9 +218,26 @@ test('AD5: moldura inglesa preserva causa, caminho relativo e comando', () => {
   try {
     instalarMcp({ projeto: p.dir, host: 'claude-code' });
     const check = comLocale('en', () => checarRuntimeClaude(p.carregado, '/opt/bin/claude', '2.1.0'));
-    assert.match(check.detalhe, /^claude-bg has no usable adapter: runtime\.context\.installation:/);
+    assert.match(check.detalhe,
+      /^claude-bg has no usable adapter: runtime\.context\.installation: install\/check the runtime adapter in this project/);
+    assert.match(check.detalhe, /relative target \.claude\/plugins\/orkastery/);
+    assert.match(check.detalhe, /repair with ork adapter install claude-code/);
+  } finally { p.limpar(); }
+});
+
+test('AD7: doctor avisa com detalhe e reparo quando nenhum bloco usa o claude-bg', () => {
+  const p = projetoTemporario('rm107-ad7');
+  try {
+    instalarMcp({ projeto: p.dir, host: 'claude-code' });
+    p.carregado.manifesto.conduction.allowed_modes = ['auto'];
+    const setup = setupPadrao();
+    setup.modos.auto.blocos[0] = { runtime: 'codex', model: 'gpt-5.5', effort: 'high' };
+    gravarSetup(p.dir, setup);
+    const check = checarRuntimeClaude(p.carregado, '/opt/bin/claude', '2.1.0');
+    assert.equal(check.nivel, 'warn');
+    assert.match(check.detalhe, /runtime\.context\.installation:/);
     assert.match(check.detalhe, /\.claude\/plugins\/orkastery/);
-    assert.match(check.detalhe, /ork adapter install claude-code/);
+    assert.equal(check.correcao, 'ork adapter install claude-code');
   } finally { p.limpar(); }
 });
 
@@ -246,6 +280,7 @@ test('AD4: terminal localizado mostra causa, caminho e reparo sem mudar o inicio
     assert.match(saidaPt.stderr, /^Despacho BLOQUEADO pelo gate tipado: runtime\.unavailable\n/);
     assert.match(saidaPt.stderr, /  detalhe: runtime\.unavailable: runtime\.context\.installation:.*\.claude\/plugins\/orkastery/);
     assert.match(saidaPt.stderr, new RegExp(`  correcao: ork adapter install claude-code; depois, ork retry run ${pt.id} `));
+    assert.doesNotMatch(saidaPt.stderr, /o prompt nao foi gravado em disco/);
 
     const en = novaThread(p.carregado, { nome: 'ad4en', modo: 'auto' }).thread;
     const localeAnterior = process.env.LC_ALL;
@@ -257,8 +292,12 @@ test('AD4: terminal localizado mostra causa, caminho e reparo sem mudar o inicio
     }
     assert.equal(saidaEn.status, 1);
     assert.match(saidaEn.stderr, /^Dispatch BLOCKED by the typed gate: runtime\.unavailable\n/);
-    assert.match(saidaEn.stderr, /  detail: runtime\.unavailable: runtime\.context\.installation:/);
-    assert.match(saidaEn.stderr, new RegExp(`  fix: ork adapter install claude-code; depois, ork retry run ${en.id} `));
+    assert.match(saidaEn.stderr,
+      /  detail: runtime\.unavailable: runtime\.context\.installation: install\/check the runtime adapter in this project/);
+    assert.match(saidaEn.stderr, /relative target \.claude\/plugins\/orkastery; repair with ork adapter install claude-code/);
+    assert.match(saidaEn.stderr,
+      new RegExp(`  fix: ork adapter install claude-code; then, ork retry run ${en.id} redispatches the same prompt`));
+    assert.doesNotMatch(saidaEn.stderr, /the prompt was not written to disk/);
   } finally { p.limpar(); }
 });
 
@@ -306,6 +345,7 @@ test('DOC3: pagina RM-107 separa SHIP pelo Codex como futuro ligado a RM-063 e R
   const pagina = fs.readFileSync(path.resolve(__dirname, '../../../docs/roadmap/RM-107-ids-de-thread-e-diagnostico-do-adaptador.md'), 'utf8');
   const futuro = secao(pagina, '### Item futuro: SHIP pelo Codex');
   assert.match(futuro, /proposta futura, sem implementação ou habilitação/);
+  assert.match(futuro, /item 2 do relato #328/);
   assert.match(futuro, /\[RM-063\]\(RM-063-fabrica-que-nao-para\.md\)/);
   assert.match(futuro, /\[RM-093\]\(RM-093-acao-do-dono-executada-pela-fabrica\.md\)/);
 });
@@ -355,4 +395,5 @@ test('CHG1: Nao publicado registra a RM-107 como alvo da 0.6.18 sem declarar ent
   assert.match(linha, /^\- \*\*IDs de thread e diagnóstico do adaptador \(RM-107, alvo 0\.6\.18; issues #328 e #326\):\*\*/);
   assert.equal(/publicad|mesclad|deploy|tag criada/i.test(linha), false);
   assert.equal(linha.includes('—'), false);
+  assert.match(linha, /assuntoEncurtado/);
 });
