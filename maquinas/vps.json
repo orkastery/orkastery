@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.16",
-  "publicadoEm": "2026-12-02T08:06:55.310Z",
+  "publicadoEm": "2026-12-02T08:07:23.701Z",
   "threads": [
     {
       "id": "ork-rm106permiss",
@@ -48,6 +48,28 @@
         "viva": true,
         "desdeEm": null,
         "motivo": null
+      }
+    },
+    {
+      "id": "ork-versao0617",
+      "nome": "versao0617",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-versao0617-full",
+      "atualizadaEm": "2026-12-02T08:07:20.809Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-02T08:07:23.252Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
       }
     }
   ]
