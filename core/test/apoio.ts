@@ -409,8 +409,18 @@ export function runtimeFalso(nome: string): RuntimeFalso {
   fs.writeFileSync(bin, SCRIPT_DO_RUNTIME, { encoding: 'utf8', mode: 0o755 });
   const pathAnterior = process.env.PATH ?? '';
   const stubAnterior = process.env.ORK_STUB_DIR;
+  const codexHomeAnterior = process.env.CODEX_HOME;
+  const grokHomeAnterior = process.env.GROK_HOME;
+  const codexHome = path.join(dir, 'codex-home');
+  const grokHome = path.join(dir, 'grok-home');
+  fs.mkdirSync(codexHome);
+  fs.mkdirSync(grokHome);
   process.env.PATH = `${dir}:${pathAnterior}`;
   process.env.ORK_STUB_DIR = dir;
+  // RM-106: o scanner consulta todas as fontes cadastradas. O runtime falso precisa isolar
+  // também as casas implícitas, para a suíte não herdar sessões reais do processo que a roda.
+  process.env.CODEX_HOME = codexHome;
+  process.env.GROK_HOME = grokHome;
   // I-34: sessão viva tem `pid` no `claude agents`; o do processo de teste é uma prova de vida real.
   fs.writeFileSync(path.join(dir, 'pid'), String(process.pid), 'utf8');
   return {
@@ -458,6 +468,10 @@ export function runtimeFalso(nome: string): RuntimeFalso {
       process.env.PATH = pathAnterior;
       if (stubAnterior === undefined) delete process.env.ORK_STUB_DIR;
       else process.env.ORK_STUB_DIR = stubAnterior;
+      if (codexHomeAnterior === undefined) delete process.env.CODEX_HOME;
+      else process.env.CODEX_HOME = codexHomeAnterior;
+      if (grokHomeAnterior === undefined) delete process.env.GROK_HOME;
+      else process.env.GROK_HOME = grokHomeAnterior;
       fs.rmSync(dir, { recursive: true, force: true });
     },
   };

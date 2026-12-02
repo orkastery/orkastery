@@ -500,8 +500,11 @@ export function varrerSessoes(opcoes: OpcoesDoRadar = {}): RadarDeSessoes {
     const saldo = Math.max(0, Math.floor(fimDoScanner - performance.now()));
     const multiperfil = opcoes.consultaContas ?? consultarContas(raiz || null, { todas: true, prazoMs: saldo });
     fontes = multiperfil.fontes;
-    consultaClaude = { ok: multiperfil.sessoes.length > 0 || fontes.some(f => f.ok),
-      sessoes: multiperfil.sessoes, detalhe: fontes.filter(f => !f.ok).map(f => f.detalhe).join('; ') };
+    const fonteConfirmada = fontes.some(f => f.ok && !f.ausente && f.detalhe !== 'diretório opcional ausente');
+    const detalheDaAusencia = fontes.find(f => f.ausente)?.detalhe.replace(/: nenhuma sessão claude-bg a listar$/, '');
+    consultaClaude = { ok: multiperfil.sessoes.length > 0 || fonteConfirmada,
+      sessoes: multiperfil.sessoes, detalhe: fontes.filter(f => !f.ok).map(f => f.detalhe).join('; ') ||
+        (!fonteConfirmada ? detalheDaAusencia ?? 'runtime indisponivel: nenhuma fonte cadastrada está presente' : '') };
   }
   const porSessao = new Map<string, SessaoRuntime>();
   for (const s of consultaClaude.sessoes) {
@@ -514,7 +517,7 @@ export function varrerSessoes(opcoes: OpcoesDoRadar = {}): RadarDeSessoes {
   for (const s of nativas.values()) porSessao.set(s.sessionId, s);
   const fontesPublicas = fontes.map(fontePublica);
   const parcial = fontesPublicas.some(f => !f.ok);
-  const detalheParcial = fontesPublicas.filter(f => !f.ok).map(f => {
+  const detalheParcial = (opcoes.consulta ? [] : fontesPublicas.filter(f => !f.ok)).map(f => {
     const perfil = f.origem.match(/^(.+) \(perfil ([^)]+)\)$/);
     return textoDoCatalogo((m) => m.pulse.scanner.fonteParcial(f.codigo!,
       perfil ? m.pulse.scanner.origemPerfil(perfil[1], perfil[2]) : f.origem,
@@ -542,7 +545,7 @@ export function varrerSessoes(opcoes: OpcoesDoRadar = {}): RadarDeSessoes {
         acimaDoLimite: 0,
         foraDoOrk: 0,
       },
-      parcial: true,
+      parcial: false,
       fontes: fontesPublicas,
     };
     return falha;
