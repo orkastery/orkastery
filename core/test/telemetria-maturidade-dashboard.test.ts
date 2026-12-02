@@ -14,6 +14,7 @@ const modelo = JSON.parse(fs.readFileSync(arquivo, 'utf8')) as { dashboard: { pa
   templating: { list: Array<Record<string, unknown>> } } };
 
 const contexto = { serviceVersion: 'teste', instrumentacaoVersion: 'teste', pseudonimo: 'hash',
+  repositoryHash: '0123456789abcdef',
   serviceNamespace: 'time', redigir: (texto: string) => ({ ok: true, texto }), observadoEmNano: () => 1n };
 const janela = { desde: '2026-11-01T00:00:00.000Z', ate: '2026-12-01T00:00:00.000Z' };
 const fatos: EventoAnalitico[] = [

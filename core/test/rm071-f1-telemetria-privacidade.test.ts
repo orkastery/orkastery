@@ -15,6 +15,7 @@ import { EventoLedger } from '../src/types';
 
 const contexto = {
   serviceVersion: 'teste', instrumentacaoVersion: 'teste', pseudonimo: 'hash-estavel',
+  repositoryHash: '0123456789abcdef',
   serviceNamespace: 'namespace-da-politica', redigir: (texto: string) => ({ ok: true, texto }),
   observadoEmNano: () => 1n,
 };
@@ -72,7 +73,8 @@ test('RM-071 F1: a projeção usa allowlist e não publica campos operacionais',
   const chaves = new Set<string>(registro.attributes.map((atributo) => atributo.key));
   const omitidas: readonly string[] = [C.atributosFluxo.ciMs, C.atributosFluxo.maquinaForaMs];
   const esperadas = Object.values(C.atributosFluxo).filter((atributo) => !omitidas.includes(atributo));
-  assert.deepEqual(chaves, new Set([C.atributos.uid, C.atributos.userHash, ...esperadas]));
+  assert.deepEqual(chaves, new Set([C.atributos.uid, C.atributos.userHash,
+    C.atributos.repositoryHash, ...esperadas]));
   assert.equal(registro.attributes.some((atributo) => atributo.key === C.atributos.threadId), false);
   const payload = montarExportLogsServiceRequest([registro], contexto);
   const serializado = JSON.stringify(payload);
