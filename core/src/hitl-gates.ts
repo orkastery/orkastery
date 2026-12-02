@@ -77,11 +77,11 @@ export function contextoDoPedidoNativo(raiz: string, id: string, pedidoId: strin
   return { pedido, contexto: event.contexto, pedidoSha256: hashPedidoLocal(pedido) };
 }
 
-/** Serializa respostas concorrentes da mesma thread; lock ocupado recusa sem efeito. */
-export function comLockHitl<T>(raiz: string, id: string, executar: () => T): T {
+/** Serializa respostas concorrentes da mesma thread; o chamador decide se espera a posse dentro do próprio prazo. */
+export function comLockHitl<T>(raiz: string, id: string, executar: () => T, esperarMs = 0): T {
   const dir = dirThread(raiz, id);
   lerThread(raiz, id);
-  return comLockInspecionavel(dir, 'thread-dispatch-ou-hitl', executar);
+  return comLockInspecionavel(dir, 'thread-dispatch-ou-hitl', executar, process.platform, esperarMs);
 }
 
 /** O corpo não é gravado. A chave pertence somente ao ingresso nativo do gateway. */

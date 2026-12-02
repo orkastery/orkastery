@@ -13,12 +13,15 @@ import { chavesAceitas, ehV2, escolhasDoPedido, PedidoHitl, PedidoHitlQualquer,
   profundidadeDoModo, validarPedidoHitl, validarRespostaHitl } from './hitl-contract';
 import { consumirAtestadoLocal, hashPedidoLocal, reciboDoAtestado } from './hitl-local-atestado';
 import { confirmarIngressoLocalSessao, gravarConfirmacaoLocalSessao,
-  gravarEvidenciaLocalSessao, reservarIngressoLocalSessao } from './hitl-local-receipt';
+  gravarEvidenciaLocalSessao, reservarIngressoLocalSessao, validarEvidenciaLocalSessao } from './hitl-local-receipt';
 import { evidenciaDoIngresso, validarEvidenciaReconstruida } from './hitl-ingress-receipt';
 import { redigirSegredos } from './hitl';
 import { conferirCanalSelecionado } from './hitl-canais';
 import { PerguntaNativa, projetarPergunta } from './adapters/codex-question';
 import { CaixaDeSaida, controleClaudeBgPorMod } from './entrega-por-mod';
+
+export const PRAZO_PADRAO_DO_PEDIDO_DE_SESSAO_MS = 60 * 60 * 1000;
+export const MARGEM_DE_ABERTURA_DA_PERMISSAO_MS = 5000;
 
 export interface IdentidadeSessao {
   sessionId: string; runtime: string; cwd: string; estado: string; instancia: string;
@@ -174,7 +177,7 @@ export function abrirPedidoSessao(raiz: string, id: string, sessionId: string, o
     const pedido: PedidoHitl = { contrato: 'ork.hitl/v1', id: randomUUID(), thread: id, fase: opcoes.fase,
       modo: t.modo, alvo: { tipo: 'session', sessionId, runtime: opcoes.runtime }, motivo: 'hitl.pergunta',
       pergunta: nativa.question, opcoes: escolhas, recomendacao: orientacaoDaResposta(tipoAceito, escolhas.length),
-      criadoEm: quando, prazo: opcoes.prazo ?? new Date(Date.parse(quando) + 3600000).toISOString(),
+      criadoEm: quando, prazo: opcoes.prazo ?? new Date(Date.parse(quando) + PRAZO_PADRAO_DO_PEDIDO_DE_SESSAO_MS).toISOString(),
       acaoPadraoAoExpirar: 'esperar', respostaAceita: { tipo: tipoAceito, maxCaracteres: 4096 }, profundidade: profundidadeDoModo(t.modo) };
     validarPedidoHitl(pedido);
     registrar(dir, id, 'hitl_requested', { fase: pedido.fase, pedido, contexto, sessao,
@@ -331,6 +334,11 @@ export function responderSessao(raiz: string, id: string, pedidoId: string, r: R
 export function responderSessaoLocal(raiz: string, id: string, pedidoId: string, token: unknown,
   controle?: ControleSessao, caixa?: CaixaDeSaida | null): ResultadoEntregaSessao {
   const atestado = consumirAtestadoLocal(token, raiz, id, pedidoId);
+  const solicitadoAntes=lerLedger(dirThread(raiz,id)).find(e=>e.tipo==='hitl_requested' &&
+    (e.pedido as PedidoHitlQualquer|undefined)?.id===pedidoId);
+  const pedidoAntes=solicitadoAntes?.pedido as PedidoHitlQualquer|undefined;
+  const esperarMs=pedidoAntes && 'prazo' in pedidoAntes
+    ? Math.max(0,Date.parse(pedidoAntes.prazo)+MARGEM_DE_ABERTURA_DA_PERMISSAO_MS-Date.now()) : 0;
   return comLockHitl(raiz, id, () => {
     const eventos = lerLedger(dirThread(raiz, id));
     const evento = eventos.find(e => e.tipo === 'hitl_requested' && (e.pedido as PedidoHitl)?.id === pedidoId);
@@ -381,7 +389,7 @@ export function responderSessaoLocal(raiz: string, id: string, pedidoId: string,
         sessionId: entrega.sessao.sessionId, runtime: entrega.sessao.runtime,
         instancia: entrega.sessao.instancia, bloqueio: String(entrega.sessao.bloqueio), envioId: entrega.envioId }),
     }, controle, caixa);
-  });
+  }, esperarMs);
 }
 
 export interface ResultadoDaPermissaoCorrelacionada {
@@ -391,16 +399,34 @@ export interface ResultadoDaPermissaoCorrelacionada {
 /** O processo iniciado pelo gancho confirma o ingresso assinado e só então grava a entrega. */
 export function confirmarRespostaDePermissao(raiz: string, id: string,
   pedidoId: string): ResultadoDaPermissaoCorrelacionada | null {
+  const dir=dirThread(raiz,id),antes=lerLedger(dir);
+  const solicitadoAntes=antes.find(e=>e.tipo==='hitl_requested' &&
+    (e.pedido as PedidoHitlQualquer|undefined)?.id===pedidoId);
+  const ponteAntes=vinculoPermissionRequest(solicitadoAntes);
+  if(!ponteAntes)throw new Error('hitl.permission.vinculo-invalido');
+  const anteriorAntes=antes.find(e=>e.tipo==='session_answered' && e.pedidoId===pedidoId);
+  if(anteriorAntes){
+    if(!validarEvidenciaLocalSessao(raiz,id,anteriorAntes))throw new Error('hitl.permission.evidencia-invalida');
+    return {pedidoId,sessionId:ponteAntes.sessionId,decisao:anteriorAntes.decisao==='allow'?'allow':'deny',
+      interrupt:anteriorAntes.interrupt===true,letra:String(anteriorAntes.letra??'')};
+  }
+  if(!antes.some(e=>e.tipo==='session_answer_sending' && e.pedidoId===pedidoId))return null;
+  const pedidoAntes=solicitadoAntes!.pedido as PedidoHitlQualquer;
+  const esperarMs='prazo' in pedidoAntes
+    ? Math.max(0,Date.parse(pedidoAntes.prazo)+MARGEM_DE_ABERTURA_DA_PERMISSAO_MS-Date.now()) : 0;
   return comLockHitl(raiz,id,()=>{
-    const dir=dirThread(raiz,id), eventos=lerLedger(dir);
+    const eventos=lerLedger(dir);
     const solicitado=eventos.find(e=>e.tipo==='hitl_requested' &&
       (e.pedido as PedidoHitlQualquer|undefined)?.id===pedidoId);
     const ponte=vinculoPermissionRequest(solicitado);
     if (!ponte) throw new Error('hitl.permission.vinculo-invalido');
     const anterior=eventos.find(e=>e.tipo==='session_answered' && e.pedidoId===pedidoId);
-    if (anterior) return { pedidoId, sessionId:ponte.sessionId,
-      decisao:anterior.decisao==='allow'?'allow':'deny', interrupt:anterior.interrupt===true,
-      letra:String(anterior.letra??'') };
+    if (anterior) {
+      if(!validarEvidenciaLocalSessao(raiz,id,anterior))throw new Error('hitl.permission.evidencia-invalida');
+      return { pedidoId, sessionId:ponte.sessionId,
+        decisao:anterior.decisao==='allow'?'allow':'deny', interrupt:anterior.interrupt===true,
+        letra:String(anterior.letra??'') };
+    }
     const envios=eventos.filter(e=>e.tipo==='session_answer_sending' && e.pedidoId===pedidoId);
     if (envios.length===0) return null;
     if (envios.length!==1) throw new Error('hitl.permission.ingresso-ambiguo');
@@ -433,7 +459,7 @@ export function confirmarRespostaDePermissao(raiz: string, id: string,
       envioId:String(envio.envioId),estado:'entregue',decisao,interrupt,letra,
       evidencia:evidencia.arquivo,evidenciaSha256:evidencia.sha256,recibo:evidencia.recibo });
     return { pedidoId,sessionId:ponte.sessionId,decisao,interrupt,letra };
-  });
+  },esperarMs);
 }
 
 /** FX3: o desfecho possivel de reconciliar um envio pendente, so com (thread, pedido). */

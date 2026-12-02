@@ -13,13 +13,13 @@ import { AlternativaHitlV2, CONTRATO_HITL_V2, PerguntaAoDono,
   profundidadeDoModo } from './hitl-contract';
 import { gerarCodigo } from './pulse-consentimento';
 import { redigirSegredos } from './hitl';
-import { confirmarRespostaDePermissao } from './hitl-sessions';
+import { confirmarRespostaDePermissao, MARGEM_DE_ABERTURA_DA_PERMISSAO_MS,
+  PRAZO_PADRAO_DO_PEDIDO_DE_SESSAO_MS } from './hitl-sessions';
+export { MARGEM_DE_ABERTURA_DA_PERMISSAO_MS, PRAZO_PADRAO_DO_PEDIDO_DE_SESSAO_MS } from './hitl-sessions';
 import { exigirModoVivo } from './modos';
 
 export const LIMITE_EVENTO_BYTES = 16384;
 export const LIMITE_PERMISSION_REQUEST_BYTES = 1024 * 1024;
-export const PRAZO_PADRAO_DO_PEDIDO_DE_SESSAO_MS = 60 * 60 * 1000;
-export const MARGEM_DE_ABERTURA_DA_PERMISSAO_MS = 5000;
 export const TIPOS_SENSOR = ['permission_prompt', 'permission_request', 'notification',
   'stop', 'subagent_stop', 'commit', 'heartbeat', 'resumed'] as const;
 export type TipoSensor = typeof TIPOS_SENSOR[number];
@@ -130,21 +130,36 @@ function validarPayload(bruto: string, tipo: TipoSensor, agoraMs: number): Paylo
 }
 
 /** Mesmo lock do carimbo HITL: pulse e hook não criam dois episódios concorrentes. */
-export function comLockDeSessao<T>(dir: string, executar: () => T): T {
+function aguardarLockDeSessao(lock:string,ateMs:number):void{
+  const restante=ateMs-Date.now();if(restante<=0)return;
+  const area=new Int32Array(new SharedArrayBuffer(4));
+  const codigo=`const {workerData}=require('node:worker_threads');const fs=require('node:fs'),path=require('node:path');
+const a=new Int32Array(workerData.area);let w;const avisar=()=>{Atomics.store(a,0,1);Atomics.notify(a,0);try{w.close()}catch{}};
+const livre=()=>!fs.existsSync(workerData.lock);try{if(livre())avisar();else{w=fs.watch(path.dirname(workerData.lock),()=>{if(livre())avisar();});if(livre())avisar();}}catch{avisar();}`;
+  const worker=new Worker(codigo,{eval:true,workerData:{lock,area:area.buffer}});worker.unref();
+  try{if(Atomics.load(area,0)===0)Atomics.wait(area,0,0,restante);}finally{void worker.terminate();}
+}
+
+export function comLockDeSessao<T>(dir: string, executar: () => T, ateMs?:number): T {
   const lock = path.join(dir, 'ledger.jsonl.hitl-lock');
   const dono = path.join(lock, 'pid');
-  try { fs.mkdirSync(lock); }
-  catch (e) {
-    if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
-    const pid = fs.existsSync(dono) ? Number(fs.readFileSync(dono, 'utf8')) : null;
-    if (pid !== null) {
-      if (!Number.isInteger(pid) || pid <= 0) throw new Error('lock de sessão inválido');
-      try { process.kill(pid, 0); throw new Error('ingestão ocupada; tente novamente'); }
-      catch (erro) { if ((erro as NodeJS.ErrnoException).code !== 'ESRCH') throw erro; }
-    } else if (Date.now() - fs.statSync(lock).mtimeMs < 60000) throw new Error('ingestão ocupada; tente novamente');
-    fs.rmSync(dono, { force: true });
-    fs.rmdirSync(lock);
-    fs.mkdirSync(lock);
+  for(;;){
+    try { fs.mkdirSync(lock); break; }
+    catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+      const pid = fs.existsSync(dono) ? Number(fs.readFileSync(dono, 'utf8')) : null;
+      let ocupada=false;
+      if (pid !== null) {
+        if (!Number.isInteger(pid) || pid <= 0) throw new Error('lock de sessão inválido');
+        try { process.kill(pid, 0); ocupada=true; }
+        catch (erro) { if ((erro as NodeJS.ErrnoException).code !== 'ESRCH') throw erro; }
+      } else ocupada=Date.now()-fs.statSync(lock).mtimeMs<60000;
+      if(ocupada){
+        if(ateMs!==undefined && Date.now()<ateMs){aguardarLockDeSessao(lock,ateMs);continue;}
+        throw new Error('ingestão ocupada; tente novamente');
+      }
+      fs.rmSync(dono, { force: true });fs.rmdirSync(lock);
+    }
   }
   fs.writeFileSync(dono, String(process.pid), { flag: 'wx', mode: 0o600 });
   try { return executar(); }
@@ -205,7 +220,7 @@ function alternativasDaPermissao(permiteAllow:boolean): AlternativaHitlV2[] {
 }
 
 function registrarBloqueioDaPermissao(dir:string, thread:Thread, sessao:SessaoDespachada,
-  payload:PayloadSensor,eventId:string,observedAt:string,agoraMs:number): void {
+  payload:PayloadSensor,eventId:string,observedAt:string,agoraMs:number,ateMs:number): void {
   comLockDeSessao(dir,()=>{
     const eventos=lerLedger(dir);
     if (eventos.some(e=>e.sensorEventId===eventId)) return;
@@ -213,7 +228,7 @@ function registrarBloqueioDaPermissao(dir:string, thread:Thread, sessao:SessaoDe
       runtime:sessao.runtime,despachoEm:sessao.despachadaEm,fonte:'ork sessions event',sensor:'permission_request',
       sensorEventId:eventId,recebidoEm:new Date(agoraMs).toISOString(),tipoDeHitl:'permissao',pergunta:null,
       estadoRuntime:'blocked',permissionMode:payload.permission_mode });
-  });
+  },ateMs);
 }
 
 function abrirPedidoDePermissao(raiz:string,thread:Thread,sessao:SessaoDespachada,payload:PayloadSensor,
@@ -272,7 +287,7 @@ function sessaoSeguiu(eventos:ReturnType<typeof lerLedger>,sessionId:string,even
 }
 
 function fecharPedidoDePermissao(raiz:string,dir:string,threadId:string,pedidoId:string,sessionId:string,
-  motivo:'prazo-expirado'|'sessao-seguiu'|'receptor-ausente'):boolean {
+  motivo:'prazo-expirado'|'sessao-seguiu'|'receptor-ausente',esperarMs=0):boolean {
   return comLockHitl(raiz,threadId,()=>{
     const eventos=lerLedger(dir);
     if(eventos.some(e=>e.tipo==='session_answered' && e.pedidoId===pedidoId))return false;
@@ -280,7 +295,7 @@ function fecharPedidoDePermissao(raiz:string,dir:string,threadId:string,pedidoId
     if(eventos.some(e=>e.tipo==='session_answer_sending' && e.pedidoId===pedidoId))return false;
     registrar(dir,threadId,'session_permission_closed',{pedidoId,sessionId,estado:'negado',motivo});
     return true;
-  });
+  },esperarMs);
 }
 
 function esperarPermissao(raiz:string,thread:Thread,sessao:SessaoDespachada,pedido:PerguntaAoDono,
@@ -296,7 +311,8 @@ function esperarPermissao(raiz:string,thread:Thread,sessao:SessaoDespachada,pedi
     const receptor=deps.receptorPid??process.pid;
     const motivo=atual>=Date.parse(pedido.prazo)?'prazo-expirado':seguiu?'sessao-seguiu':
       (()=>{try{process.kill(receptor,0);return null;}catch{return 'receptor-ausente' as const;}})();
-    if(motivo && fecharPedidoDePermissao(raiz,dir,thread.id,pedido.id,sessao.sessionId,motivo))
+    const esperarMs=Math.max(0,Date.parse(pedido.prazo)+MARGEM_DE_ABERTURA_DA_PERMISSAO_MS-Date.now());
+    if(motivo && fecharPedidoDePermissao(raiz,dir,thread.id,pedido.id,sessao.sessionId,motivo,esperarMs))
       return {contrato:'ork.permission-decision/v1',reconhecido:true,disponivel:true,
         sessionId:sessao.sessionId,pedidoId:pedido.id,behavior:'deny',interrupt:false,motivo};
     aguardar({arquivo,pedidoId:pedido.id,sessionId:sessao.sessionId,ateMs:Date.parse(pedido.prazo)});
@@ -349,13 +365,21 @@ export function ingerirEvento(raiz: string, sessionId: string, tipoBruto: string
           sessionId,motivo:'permission-request.projecao-ausente'};
       }
       const fim=prazoDaPermissao(raiz,thread,sessao,agoraMs);
-      if(fim<=agoraMs)return {contrato:'ork.permission-decision/v1',reconhecido:true,disponivel:true,
-        sessionId,behavior:'deny',interrupt:false,motivo:'prazo-expirado'};
+      if(fim<=agoraMs){
+        const pedidoId=`permission-${eventId.slice(0,48)}`;
+        registrarBloqueioDaPermissao(dir,thread,sessao,payload,eventId,observedAt,agoraMs,
+          agoraMs+MARGEM_DE_ABERTURA_DA_PERMISSAO_MS);
+        fecharPedidoDePermissao(raiz,dir,thread.id,pedidoId,sessionId,'prazo-expirado',
+          MARGEM_DE_ABERTURA_DA_PERMISSAO_MS);
+        return {contrato:'ork.permission-decision/v1',reconhecido:true,disponivel:true,
+          sessionId,pedidoId,behavior:'deny',interrupt:false,motivo:'prazo-expirado'};
+      }
       if(payload.sensor_timeout_ms<=fim-agoraMs+MARGEM_DE_ABERTURA_DA_PERMISSAO_MS){
         return {contrato:'ork.permission-decision/v1',reconhecido:true,disponivel:false,
           sessionId,motivo:'permission-request.prazo-nao-cabe'};
       }
-      registrarBloqueioDaPermissao(dir,thread,sessao,payload,eventId,observedAt,agoraMs);
+      registrarBloqueioDaPermissao(dir,thread,sessao,payload,eventId,observedAt,agoraMs,
+        fim+MARGEM_DE_ABERTURA_DA_PERMISSAO_MS);
       const pedido=abrirPedidoDePermissao(raiz,thread,sessao,payload,eventId,dispatchId,
         deps.receptorPid??process.pid,agoraMs);
       return esperarPermissao(raiz,thread,sessao,pedido,eventId,deps);
