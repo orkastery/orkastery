@@ -22,6 +22,25 @@ test('RM109 C11: referências públicas descrevem o envio diário e a privacidad
       const linha = texto.split('\n').find((item) => item.includes('ork telemetria enviar')) ?? '';
       assert.doesNotMatch(linha, /anônim|anonymous|irrevers/i);
     }
+    const changelog = fs.readFileSync(path.join(raiz, 'CHANGELOG.md'), 'utf8');
+    const naoPublicado = changelog.slice(changelog.indexOf('## Não publicado'), changelog.indexOf('## [0.6.17]'));
+    assert.match(naoPublicado, /RM-109, alvo 0\.6\.19/);
+    assert.match(naoPublicado, /orkastery\.repository\.hash/);
+    assert.match(naoPublicado, /não é legível, mas pode ser confirmado/);
+    assert.doesNotMatch(naoPublicado, /já publicad|foi publicad|publicação concluída|anônim|irrevers/i);
+  });
+});
+
+test('RM109 C10: roadmap registra decisões, critérios, recuperação e migração futura', async (t) => {
+  await t.test('RM10: confere a página pública e o índice', () => {
+    const pagina = fs.readFileSync(path.join(raiz,
+      'docs/roadmap/RM-109-envio-dos-indicadores-de-maturidade.md'), 'utf8');
+    const indice = fs.readFileSync(path.join(raiz, 'docs/roadmap/README.md'), 'utf8');
+    for (const trecho of ['C1 a C11', 'D1 fixa o hash', 'maturidade/<hash>.json',
+      'rejeição permanente', 'Item futuro', 'Migrar painéis externos',
+      'não é legível, mas pode ser confirmado']) assert.ok(pagina.includes(trecho), trecho);
+    assert.match(indice, /\[RM-109\]\(RM-109-envio-dos-indicadores-de-maturidade\.md\)/);
+    assert.doesNotMatch(pagina, /publicação concluída|merge concluído|anônim|irrevers/i);
   });
 });
 

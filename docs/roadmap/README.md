@@ -136,5 +136,6 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-105](RM-105-limpeza-de-diretorios-temporarios-do-verify-do-scan-e-dos-testes.md) | Limpeza de diretórios temporários do verify, do scan e dos testes | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-02 |
 | [RM-107](RM-107-ids-de-thread-e-diagnostico-do-adaptador.md) | IDs de thread e diagnóstico do adaptador | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-02 |
 | [RM-108](RM-108-resposta-otlp-de-sucesso-nao-bloqueia-envios.md) | Resposta OTLP de sucesso não bloqueia envios | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-02 |
+| [RM-109](RM-109-envio-dos-indicadores-de-maturidade.md) | Envio dos indicadores de maturidade | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-02 |
 
 <!-- ork-docs:indice:fim -->
