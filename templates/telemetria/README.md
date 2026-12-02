@@ -21,6 +21,8 @@ A pipeline dos logs Orkastery mantém esta ordem: `memory_limiter`, `filter/requ
 
 O filtro exige o serviço, o scope e o UID. Ele exige thread nos eventos do ledger, mas não no resultado calculado de SDLC Analytics; exige fase nos eventos de fase e prompt; e descarta estados de prompt incoerentes. O resultado usa o evento ratificado `orkastery.sdlc.analytics.result.v1` e os atributos do contrato único `orkastery.sdlc.analytics.*`. `transform/sanitize` conserva apenas o mapeamento publicado e os campos tipados do resultado calculado.
 
+Os resultados de maturidade e fluxo incluem `orkastery.repository.hash`. O valor não é legível, mas pode ser confirmado por quem conhece a origem do repositório. Ele também integra `log.record.uid`, portanto painéis que deduplicam pelo UID anterior precisam migrar a chave. Os dois modelos preservam o atributo na mesma allowlist.
+
 ### Pipeline DORA
 
 `logs/dora` é separada de `logs/orkastery` e aceita somente `orkastery.sdlc.deployment.v1` e `orkastery.sdlc.incident.v1`. O filtro exige o conjunto exato de campos de cada variante; atributo extra, campo obrigatório ausente, versão desconhecida ou identidade trazida pelo payload descarta o LogRecord. A pipeline original descarta esses dois eventos DORA e preserva o resultado calculado de SDLC Analytics.

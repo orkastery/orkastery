@@ -46,6 +46,15 @@ function allowlistDeRecursoDoModelo(arquivo: string): Set<string> {
   return new Set(JSON.parse(comando.slice(abre, fecha + 1)) as string[]);
 }
 
+function allowlistDeLogDoModelo(arquivo: string): Set<string> {
+  const raiz = path.resolve(__dirname, '../../..');
+  const linhas = fs.readFileSync(path.join(raiz, 'templates/telemetria', arquivo), 'utf8').split('\n');
+  const comando = linhas.find((linha) => linha.includes('keep_keys(log.attributes'));
+  assert.ok(comando, `${arquivo}: allowlist de log ausente`);
+  const abre = comando.indexOf('['), fecha = comando.lastIndexOf(']');
+  return new Set(JSON.parse(comando.slice(abre, fecha + 1)) as string[]);
+}
+
 test('RM109 C7: normaliza origins reservados e usa a raiz de estado numa worktree ligada', async (t) => {
   await t.test('RM7: confere a identidade estável do repositório', () => {
     const origens = [
@@ -81,6 +90,9 @@ test('RM109 C8: maturidade e fluxo levam o hash ao atributo e ao UID', async (t)
       const atributos = attrs(registro);
       assert.deepEqual(atributos[C.atributos.repositoryHash], { stringValue: contexto.repositoryHash });
       assert.equal(textoOtlp(atributos[C.atributos.uid])?.includes(contexto.repositoryHash), true);
+    }
+    for (const arquivo of ['collector-loki.yaml', 'collector-otlp.yaml']) {
+      assert.equal(allowlistDeLogDoModelo(arquivo).has(C.atributos.repositoryHash), true, arquivo);
     }
     assert.equal(JSON.stringify([...maturidade, fluxo]).includes('example.com'), false);
   });
