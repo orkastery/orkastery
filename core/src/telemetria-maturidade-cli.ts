@@ -22,7 +22,7 @@ export interface DependenciasMaturidadeCli {
   eventos(raiz: string): EventoAnalitico[];
 }
 
-function eventosPadrao(raiz: string): EventoAnalitico[] {
+export function eventosDaMaturidade(raiz: string): EventoAnalitico[] {
   // A resolução da raiz segue a mesma política do estado; não abre endpoint nem configuração de telemetria.
   raizDoEstado(raiz);
   const eventos: EventoAnalitico[] = [];
@@ -45,12 +45,17 @@ function janela(desde?: string, ate?: string): JanelaAnalitica {
   return { desde: new Date(desde).toISOString(), ate: new Date(ate).toISOString() };
 }
 
-const DEPENDENCIAS: DependenciasMaturidadeCli = { eventos: eventosPadrao };
+export function calcularMaturidadeLocal(raiz: string, intervalo: JanelaAnalitica,
+  eventos: (raiz: string) => EventoAnalitico[] = eventosDaMaturidade) {
+  return calcularMaturidade(eventos(raiz), intervalo);
+}
+
+const DEPENDENCIAS: DependenciasMaturidadeCli = { eventos: eventosDaMaturidade };
 
 export function comandoMaturidade(entrada: EntradaMaturidadeCli): { codigo: number; resposta: Record<string, unknown> } {
   const intervalo = janela(entrada.desde, entrada.ate);
   const d = { ...DEPENDENCIAS, ...entrada.dependencias } as DependenciasMaturidadeCli;
-  const analytics = calcularMaturidade(d.eventos(entrada.raiz), intervalo);
+  const analytics = calcularMaturidadeLocal(entrada.raiz, intervalo, d.eventos);
   const dora = calcularDora([], []);
   const resposta = { schema: CONTRATO_CLI_MATURIDADE, command: 'maturidade', window: intervalo,
     analytics, dora, doraSource: 'fatos externos não disponíveis na leitura local' };
