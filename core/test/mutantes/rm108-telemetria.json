@@ -109,6 +109,15 @@
       "para": "aviso: (thread, message) => `${thread}: aviso OTLP: ${message}`",
       "teste": "telemetria-cli",
       "nome": "^RM108 C4:"
+    },
+    {
+      "id": "M13-zero-bloqueia-cli",
+      "descricao": "partialSuccess vazio volta a bloquear o segundo envio da CLI",
+      "modulo": "telemetria-exportador",
+      "de": "if (contadorAusenteOuZero(rejeitados))\n        return aviso ? { aviso } : {};",
+      "para": "if (false)\n        return aviso ? { aviso } : {};",
+      "teste": "telemetria-integracao",
+      "nome": "^RM108 C10:"
     }
   ]
 }
