@@ -14,7 +14,7 @@ export const OPERACAO_RESTANTE_PT_BR = {
     atencao: (valor: string) => `--atencao espera minutos (inteiro >= 0), recebeu "${valor}"`,
     usoWatch: 'uso: ork sessions watch --thread T [--sessao ID] [--once]',
     sessaoDaThread: 'sessão não pertence à thread',
-    usoEvent: 'uso: ork sessions event --tipo <tipo> --sessao <id> < payload.json',
+    usoEvent: 'uso: ork sessions event --tipo <tipo> --sessao <id> < payload.json (máximo 16384 bytes)',
     eventoRecusado: (detalhe: string) => `evento recusado: ${detalhe}`,
     permissionRequest: {
       estados: { aberto:'pedido aberto', esperando:'esperando resposta do dono', permitido:'permitido nesta chamada',
@@ -542,7 +542,7 @@ export const OPERACAO_RESTANTE_EN: typeof OPERACAO_RESTANTE_PT_BR = {
     atencao: (value) => `--atencao expects minutes (integer >= 0), received "${value}"`,
     usoWatch: 'usage: ork sessions watch --thread T [--sessao ID] [--once]',
     sessaoDaThread: 'session does not belong to the thread',
-    usoEvent: 'usage: ork sessions event --tipo <type> --sessao <id> < payload.json',
+    usoEvent: 'usage: ork sessions event --tipo <type> --sessao <id> < payload.json (maximum 16384 bytes)',
     eventoRecusado: (detail) => `event rejected: ${detail}`,
     permissionRequest: {
       estados: { aberto:'request opened', esperando:'waiting for the owner response', permitido:'allowed for this call',
