@@ -11,10 +11,11 @@ const { accountFailure } = require('./quota-signal');
 // margem acima dela. O teste lê estes valores das fontes reais.
 const PRAZO_DA_CHAMADA_PERMISSION_REQUEST_MS = 3_610_000;
 
-function decisaoDaPermissao(behavior, interrupt = false) {
+function decisaoDaPermissao(behavior, interrupt = false,
+  message = 'Permissão negada pelo pedido correlacionado do Orkastery.') {
   const decision = behavior === 'allow' ? { behavior } : {
     behavior: 'deny',
-    message: 'Permissão negada pelo pedido correlacionado do Orkastery.',
+    message,
     ...(interrupt ? { interrupt: true } : {}),
   };
   process.stdout.write(JSON.stringify({
@@ -99,20 +100,27 @@ function executar() {
     const { backgroundTasks: _tarefas, sessionCrons: _despertares, ...semContagens } = payload;
     r = enviar(semContagens);
   }
+  // O núcleo anterior à ponte recusa a projeção nova antes de reconhecer o
+  // PermissionRequest. Nesse caso o sensor permanece passivo, como no Stop.
+  if (despachoMarcado && r.status === 1 && !r.error && !r.stdout?.trim() &&
+      /^evento recusado: campo de payload inválido: (?:tool_name|path|command|description|permission_mode|sensor_timeout_ms)$/m
+        .test(r.stderr || '')) return;
   if (despachoMarcado) {
-    if (r.status !== 0 || r.error || !r.stdout?.trim()) return decisaoDaPermissao('deny', true);
+    const falha = () => decisaoDaPermissao('deny', false,
+      'Permissão negada porque a integração do Orkastery falhou; nenhuma decisão do dono foi aplicada.');
+    if (r.status !== 0 || r.error || !r.stdout?.trim()) return falha();
     let resposta;
     try { resposta = JSON.parse(r.stdout); }
-    catch { return decisaoDaPermissao('deny', true); }
+    catch { return falha(); }
     // Núcleo antigo ou integração indisponível preservam o contrato passivo.
     if (resposta?.contrato !== 'ork.permission-decision/v1' || resposta.reconhecido !== true ||
         resposta.disponivel === false) return;
-    if (resposta.sessionId !== h.session_id || resposta.disponivel !== true) return decisaoDaPermissao('deny', true);
+    if (resposta.sessionId !== h.session_id || resposta.disponivel !== true) return falha();
     if (resposta.behavior === 'allow' && typeof resposta.pedidoId === 'string' && resposta.pedidoId.length > 0) {
       return decisaoDaPermissao('allow');
     }
     if (resposta.behavior === 'deny') return decisaoDaPermissao('deny', resposta.interrupt === true);
-    return decisaoDaPermissao('deny', true);
+    return falha();
   }
   if (r.status !== 0) {
     // Recusa conhecida não identifica o papel da sessão nem comprova ingestão.

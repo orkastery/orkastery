@@ -139,10 +139,12 @@ Bash command and description, and `permission_mode`; Write and Edit content is n
 The core opens the correlated request, and the answer applies only to that call.
 `allow` returns no `updatedInput`, `updatedPermissions`, or permission suggestions.
 
-An older core, an unavailable integration, and a teammate session outside the thread keep the
-sensor passive. Once the dispatch is recognized, refusal, expiry, empty or invalid output, and
-call failure end in `deny`; a mode that cannot apply approval also only produces denial. The
-effective request deadline plus the opening margin fits within the sensor call, and the call
+An older core that rejects the new projection, a typed unavailable integration, and a teammate
+session outside the thread keep the sensor passive. Once the dispatch is recognized, refusal and
+expiry end in `deny`; empty or invalid output and call failure also deny without interrupting the
+session, with a message that distinguishes them from an owner decision. Interruption only follows
+the owner's explicit alternative. A mode that cannot apply approval also only produces denial.
+The effective request deadline plus the opening margin fits within the sensor call, and the call
 fits within the hook limit. Those values come from their real sources and are not duplicated here.
 
 The ledger receives timestamps and identifiers without prompts or transcripts. In the permission

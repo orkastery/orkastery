@@ -139,10 +139,12 @@ caminho, comando e descrição de Bash e `permission_mode`; conteúdo de Write e
 enviado. O núcleo abre o pedido correlacionado e a resposta vale somente para aquela chamada.
 `allow` não devolve `updatedInput`, `updatedPermissions` nem sugestões de permissão.
 
-Núcleo antigo, integração indisponível e sessão de colega fora da thread mantêm o sensor
-passivo. Depois que o despacho foi reconhecido, recusa, expiração, saída vazia ou inválida e
-falha da chamada terminam em `deny`; o modo que não comporta aprovação também só produz
-negação. O prazo efetivo do pedido mais a margem de abertura cabe na chamada do sensor, e a
+Núcleo antigo que recusa a projeção nova, integração tipada como indisponível e sessão de colega
+fora da thread mantêm o sensor passivo. Depois que o despacho foi reconhecido, recusa e expiração
+terminam em `deny`; saída vazia ou inválida e falha da chamada também negam, sem interromper a
+sessão e com mensagem que as distingue de uma decisão do dono. A interrupção só acompanha a
+alternativa explícita do dono. O modo que não comporta aprovação também só produz negação. O
+prazo efetivo do pedido mais a margem de abertura cabe na chamada do sensor, e a
 chamada cabe no limite do gancho. Esses valores vêm das fontes reais e não são duplicados aqui.
 
 O ledger recebe carimbos e identificadores sem prompts nem transcrições. Na fila de permissão,

@@ -37,11 +37,12 @@ function fixture() {
     env: ambiente({ ORK_SENSOR_CLI: cliPath }), descricao: `hook ${name} termina`,
   });
   let falsos = 0;
-  const cliFalso = (saida: string, codigo = 0) => {
+  const cliFalso = (saida: string, codigo = 0, erro = '') => {
     const arquivo = path.join(p.dir, `cli-falso-${falsos++}.js`);
     fs.writeFileSync(arquivo, `#!/usr/bin/env node\n'use strict';\nconst fs=require('node:fs');\n` +
       `const entrada=fs.readFileSync(0,'utf8');\nif(process.env.ORK_SENSOR_CAPTURE)fs.writeFileSync(process.env.ORK_SENSOR_CAPTURE,entrada);\n` +
       `process.stdout.write(${JSON.stringify(saida)});\nprocess.exitCode=${codigo};\n`);
+    if (erro) fs.appendFileSync(arquivo, `process.stderr.write(${JSON.stringify(erro)});\n`);
     fs.chmodSync(arquivo, 0o755);
     return arquivo;
   };
@@ -90,9 +91,15 @@ test('T5: despacho reconhecido nega falhas e preserva passividade de núcleo ant
     const entrada = { tool_name:'Bash', permission_mode:'default', tool_input:{ command:'true' } };
     for (const cliPath of [p.cliFalso('', 1), p.cliFalso(''), p.cliFalso('{')]) {
       const r = p.run('PermissionRequest', entrada, cliPath, env);
-      assert.equal(JSON.parse(r.stdout).hookSpecificOutput.decision.behavior, 'deny');
-      assert.equal(JSON.parse(r.stdout).hookSpecificOutput.decision.interrupt, true);
+      const decisao = JSON.parse(r.stdout).hookSpecificOutput.decision;
+      assert.equal(decisao.behavior, 'deny');
+      assert.equal(decisao.interrupt, undefined);
+      assert.match(decisao.message, /integração.*falhou/);
+      assert.doesNotMatch(decisao.message, /pedido correlacionado/);
     }
+    const antigo = p.run('PermissionRequest', entrada, p.cliFalso('', 1,
+      'evento recusado: campo de payload inválido: tool_name\n'), env);
+    assert.equal(antigo.stdout, '', 'núcleo de contrato antigo mantém o sensor passivo');
     for (const resposta of [
       { gravado:true, thread:p.t.id, tipo:'sessao_bloqueada' },
       { contrato:'ork.permission-decision/v1', reconhecido:true, disponivel:false, sessionId:p.sessionId,
