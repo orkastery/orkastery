@@ -1,0 +1,745 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm108parcial",
+  "branch": "ork/ork-rm108parcial-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-rm108parcial",
+      "fase": "GOAL",
+      "arquivo": "core/src/telemetria-exportador.ts",
+      "alegacao": "Uma resposta HTTP 200 sem rejeições classificadas produz estado enviado nos caminhos de ledger e de registros derivados.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test --test-name-pattern=\"RM108 C1:\" core/dist-test/test/telemetria-exportador.test.js"
+      ],
+      "criadoEm": "2026-12-02T14:44:56.068Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-rm108parcial",
+      "fase": "GOAL",
+      "arquivo": "core/test/telemetria-exportador.test.ts",
+      "alegacao": "Uma resposta HTTP 200 com rejectedLogRecords igual a 0 e aviso não vazio produz estado enviado e avança o cursor sem terminal.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test --test-name-pattern=\"RM108 C2:\" core/dist-test/test/telemetria-exportador.test.js"
+      ],
+      "criadoEm": "2026-12-02T14:44:56.135Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-rm108parcial",
+      "fase": "GOAL",
+      "arquivo": "core/src/telemetria-exportador.ts",
+      "alegacao": "O aviso de sucesso OTLP é redigido pela política vigente e limitado antes de ser exposto.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test --test-name-pattern=\"RM108 C3:\" core/dist-test/test/telemetria-exportador.test.js"
+      ],
+      "criadoEm": "2026-12-02T14:44:56.212Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-rm108parcial",
+      "fase": "GOAL",
+      "arquivo": "core/src/locale-telemetria.ts",
+      "alegacao": "A saída humana mostra o aviso de sucesso OTLP no locale ativo sem converter o envio em falha.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test --test-name-pattern=\"RM108 C4:\" core/dist-test/test/telemetria-cli.test.js"
+      ],
+      "criadoEm": "2026-12-02T14:44:56.301Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-rm108parcial",
+      "fase": "GOAL",
+      "arquivo": "core/src/telemetria-cli.ts",
+      "alegacao": "A saída JSON inclui o aviso de sucesso OTLP e conserva o estado enviado com código de saída zero.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test --test-name-pattern=\"RM108 C5:\" core/dist-test/test/telemetria-cli.test.js"
+      ],
+      "criadoEm": "2026-12-02T14:44:56.442Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-rm108parcial",
+      "fase": "GOAL",
+      "arquivo": "core/test/telemetria-exportador.test.ts",
+      "alegacao": "Uma resposta HTTP 200 com rejectedLogRecords maior que 0 permanece rejeição terminal e não dispara novo POST na mesma thread.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test --test-name-pattern=\"RM108 C6:\" core/dist-test/test/telemetria-exportador.test.js"
+      ],
+      "criadoEm": "2026-12-02T14:44:56.584Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-rm108parcial",
+      "fase": "GOAL",
+      "arquivo": "core/test/telemetria-exportador.test.ts",
+      "alegacao": "Um rejectedLogRecords inválido permanece rejeição de protocolo sem persistir entrada externa.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test --test-name-pattern=\"RM108 C7:\" core/dist-test/test/telemetria-exportador.test.js"
+      ],
+      "criadoEm": "2026-12-02T14:44:56.700Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-rm108parcial",
+      "fase": "GOAL",
+      "arquivo": "core/test/telemetria-exportador.test.ts",
+      "alegacao": "Um cursor legado falsamente terminal por partialSuccess sem rejeições é retomado do offset gravado.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test --test-name-pattern=\"RM108 C8:\" core/dist-test/test/telemetria-exportador.test.js"
+      ],
+      "criadoEm": "2026-12-02T14:44:56.780Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-rm108parcial",
+      "fase": "GOAL",
+      "arquivo": "core/test/telemetria-cli.test.ts",
+      "alegacao": "A regressão de CLI é coberta nas superfícies humana e JSON sem expor segredo externo.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test --test-name-pattern=\"RM108 C9:\" core/dist-test/test/telemetria-cli.test.js"
+      ],
+      "criadoEm": "2026-12-02T14:44:56.847Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-rm108parcial",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-108-resposta-otlp-de-sucesso-nao-bloqueia-envios.md",
+      "alegacao": "A página RM-108 registra o defeito, as decisões da correção e o item futuro sobre rejeição real.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && node core/dist/index.js docs verificar",
+        "node -e 'const s=require(\"node:fs\").readFileSync(\"docs/roadmap/RM-108-resposta-otlp-de-sucesso-nao-bloqueia-envios.md\",\"utf8\"); for(const x of [\"partialSuccess\",\"rejectedLogRecords\",\"item futuro\"]) if(!s.includes(x)) process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-02T14:44:57.070Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-rm108parcial",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice do roadmap referencia a página RM-108 válida.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && node core/dist/index.js docs verificar",
+        "node -e 'const s=require(\"node:fs\").readFileSync(\"docs/roadmap/README.md\",\"utf8\"); if(!s.includes(\"RM-108-resposta-otlp-de-sucesso-nao-bloqueia-envios.md\")) process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-02T14:45:12.379Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-rm108parcial",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A seção Não publicado registra a correção da RM-108 em pt-BR e inglês.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/checar-changelog.cjs --base \"origin/main\"",
+        "node -e 'const s=require(\"node:fs\").readFileSync(\"CHANGELOG.md\",\"utf8\"); const i=s.indexOf(\"\\n## [\"); const top=i<0?s:s.slice(0,i); if(!top.includes(\"RM-108\")||!top.includes(\"Corrige\")||!top.includes(\"Fixes\")) process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-02T14:47:05.698Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm108-telemetria.json",
+      "alegacao": "Mutante M1-zero-terminal morre quando contador ausente ou zero volta a ser rejeição parcial.",
+      "negativa": true,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json M1-zero-terminal"
+      ],
+      "criadoEm": "2026-12-02T15:36:53.725Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm108-telemetria.json",
+      "alegacao": "Mutante M2-zero-textual morre quando menos zero deixa de compartilhar a definição inteira de zero.",
+      "negativa": true,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json M2-zero-textual"
+      ],
+      "criadoEm": "2026-12-02T15:36:53.774Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm108-telemetria.json",
+      "alegacao": "Mutante M3-d5-sem-tipo morre quando a D5 neutraliza terminal que não é parcial.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json M3-d5-sem-tipo"
+      ],
+      "criadoEm": "2026-12-02T15:36:53.816Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm108-telemetria.json",
+      "alegacao": "Mutante M4-sem-saida-segura morre quando o aviso deixa de passar por emUmaLinha.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json M4-sem-saida-segura"
+      ],
+      "criadoEm": "2026-12-02T15:36:53.863Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm108-telemetria.json",
+      "alegacao": "Mutante M5-corte-utf16 morre quando o limite volta a cortar unidade UTF-16.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json M5-corte-utf16"
+      ],
+      "criadoEm": "2026-12-02T15:36:53.912Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm108-telemetria.json",
+      "alegacao": "Mutante M6-nao-objeto-sucesso morre quando partialSuccess não objeto deixa de ser protocolo.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json M6-nao-objeto-sucesso"
+      ],
+      "criadoEm": "2026-12-02T15:36:53.958Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm108-telemetria.json",
+      "alegacao": "Mutante M7-negativo-parcial morre quando contador negativo deixa de ser protocolo.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json M7-negativo-parcial"
+      ],
+      "criadoEm": "2026-12-02T15:36:54.002Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm108-telemetria.json",
+      "alegacao": "Mutante M8-recusa-omitida morre quando a recusa da redação deixa de produzir aviso tipado.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json M8-recusa-omitida"
+      ],
+      "criadoEm": "2026-12-02T15:36:54.050Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm108-telemetria.json",
+      "alegacao": "Mutante M9-warning-json-omitido morre quando o warning do ledger some do JSON.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json M9-warning-json-omitido"
+      ],
+      "criadoEm": "2026-12-02T15:40:37.315Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm108-telemetria.json",
+      "alegacao": "Mutante M10-warning-fluxo-omitido morre quando o warning do fluxo some do JSON.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json M10-warning-fluxo-omitido"
+      ],
+      "criadoEm": "2026-12-02T15:40:37.379Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm108-telemetria.json",
+      "alegacao": "Mutante M11-status-legado-ativo morre quando o status volta a ativar terminal legado falso.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json M11-status-legado-ativo"
+      ],
+      "criadoEm": "2026-12-02T15:40:37.441Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm108-telemetria.json",
+      "alegacao": "Mutante M12-aviso-en-ptbr morre quando a saída inglesa reutiliza o aviso em pt-BR.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json M12-aviso-en-ptbr"
+      ],
+      "criadoEm": "2026-12-02T15:40:37.506Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm108-telemetria.json",
+      "alegacao": "Mutante M13-zero-bloqueia-cli morre quando partialSuccess vazio volta a bloquear o segundo envio da CLI.",
+      "negativa": true,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm108-telemetria.json M13-zero-bloqueia-cli"
+      ],
+      "criadoEm": "2026-12-02T15:42:11.637Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "docs/guias/telemetria-opentelemetry.md",
+      "alegacao": "The English telemetry guide distinguishes successful partial responses, safe warnings, and terminal rejections.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node core/dist-test/test/telemetria-documentacao-modelos.test.js && node core/dist-test/test/telemetria-maturidade-documentacao.test.js && node core/dist-test/test/locale-f3a-referencia.test.js"
+      ],
+      "criadoEm": "2026-12-02T15:45:23.146Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-rm108parcial",
+      "fase": "GO",
+      "arquivo": "docs/guias/telemetria-opentelemetry.pt-BR.md",
+      "alegacao": "O guia de telemetria em pt-BR distingue resposta parcial bem-sucedida, aviso seguro e rejeição terminal.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node core/dist-test/test/telemetria-documentacao-modelos.test.js && node core/dist-test/test/telemetria-maturidade-documentacao.test.js && node core/dist-test/test/locale-f3a-referencia.test.js"
+      ],
+      "criadoEm": "2026-12-02T15:45:23.544Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [
+    {
+      "id": "C10",
+      "reason": "local-integration-required"
+    },
+    {
+      "id": "C30",
+      "reason": "local-integration-required"
+    }
+  ],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-rm108parcial",
+    "head": "c777c174ac6658d43373aeb8cf88846bb5279fe3",
+    "verifyRun": "8a873cfd-b388-4e5e-b635-49c34fc3ad45",
+    "claimsSha256": "8a463302d248eac24ee72b46f1fed386b6215670d07d2defa67edc0f78709cd7"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "c777c174ac6658d43373aeb8cf88846bb5279fe3",
+    "sha256": "4c2b1ea95e3a086e231fcac7d77dea713365647e2c641b84e5384c3d31fa9d04"
+  }
+}
