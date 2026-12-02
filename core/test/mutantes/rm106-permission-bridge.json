@@ -1,0 +1,86 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M1",
+      "descricao": "expiracao durante a espera devolve allow",
+      "modulo": "session-events",
+      "de": "behavior: 'deny', interrupt: false, motivo }",
+      "para": "behavior: 'allow', interrupt: false, motivo }",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106"
+    },
+    {
+      "id": "M2",
+      "descricao": "fecho do pedido sem registro no ledger",
+      "modulo": "session-events",
+      "de": "(0, ledger_1.registrar)(dir, threadId, 'session_permission_closed', { pedidoId, sessionId, estado: 'negado', motivo });",
+      "para": "void 0;",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106"
+    },
+    {
+      "id": "M3",
+      "descricao": "session_answered de outro pedido decide este pedido",
+      "modulo": "hitl-sessions",
+      "de": "e.tipo === 'session_answered' && e.pedidoId === pedidoId);\n        if (anterior)\n            return { pedidoId, sessionId: ponte.sessionId,",
+      "para": "e.tipo === 'session_answered');\n        if (anterior)\n            return { pedidoId, sessionId: ponte.sessionId,",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106"
+    },
+    {
+      "id": "M4",
+      "descricao": "motivo fabricado fora do Bash",
+      "modulo": "session-events",
+      "de": "payload.tool_name === 'Bash' ? (payload.description ?? 'ausente') : 'ausente'",
+      "para": "payload.description ?? payload.tool_name ?? 'ausente'",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106"
+    },
+    {
+      "id": "M4b",
+      "descricao": "caminho ausente vira caminho fabricado",
+      "modulo": "session-events",
+      "de": "payload.path ?? 'ausente'",
+      "para": "payload.path ?? '/'",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106"
+    },
+    {
+      "id": "M5",
+      "descricao": "resposta negar do dono vira allow no modo default",
+      "modulo": "hitl-sessions",
+      "de": "const escolha = (0, hitl_contract_1.escolhasDoPedido)(pedido).find(",
+      "para": "const escolha = (0, hitl_contract_1.escolhasDoPedido)(pedido).find(o => o.acao === 'aprovar') ?? (0, hitl_contract_1.escolhasDoPedido)(pedido).find(",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106"
+    },
+    {
+      "id": "M6",
+      "descricao": "session_answered sem origem nem canal",
+      "modulo": "hitl-sessions",
+      "de": "origem: 'mcp-local', source: 'human', proveniencia: 'ork.mcp-elicitation/v1', canal: ingresso.host,",
+      "para": "source: 'human', proveniencia: 'ork.mcp-elicitation/v1',",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106"
+    },
+    {
+      "id": "M7",
+      "descricao": "servidor despachado apresenta o dialogo do dono",
+      "modulo": "mcp-server",
+      "de": "if (servidorDespachado)",
+      "para": "if (servidorDespachado && process.env.ORK_MUTANTE_NUNCA === 'x')",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106"
+    },
+    {
+      "id": "M7b",
+      "descricao": "servidor despachado apresenta o dialogo do dono",
+      "modulo": "mcp-server",
+      "de": "if (servidorDespachado)",
+      "para": "if (servidorDespachado && process.env.ORK_MUTANTE_NUNCA === 'x')",
+      "teste": "mcp-server",
+      "nome": "^RM-106 A46"
+    }
+  ]
+}
