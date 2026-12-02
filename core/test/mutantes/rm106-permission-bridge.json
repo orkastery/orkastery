@@ -23,8 +23,8 @@
       "id": "M3",
       "descricao": "session_answered de outro pedido decide este pedido",
       "modulo": "hitl-sessions",
-      "de": "e.tipo === 'session_answered' && e.pedidoId === pedidoId);\n        if (anterior)\n            return { pedidoId, sessionId: ponte.sessionId,",
-      "para": "e.tipo === 'session_answered');\n        if (anterior)\n            return { pedidoId, sessionId: ponte.sessionId,",
+      "de": "const anteriorAntes = antes.find(e => e.tipo === 'session_answered' && e.pedidoId === pedidoId);\n    if (anteriorAntes) {",
+      "para": "const anteriorAntes = antes.find(e => e.tipo === 'session_answered');\n    if (anteriorAntes) {",
       "teste": "rm106-permission-bridge",
       "nome": "^RM-106"
     },
