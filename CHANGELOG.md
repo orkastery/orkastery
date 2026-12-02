@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Corrigido
+
+- Corrige respostas OTLP HTTP 200 sem registros rejeitados para confirmar o lote e manter o próximo envio apto, com aviso seguro em pt-BR, inglês e JSON. Fixes OTLP HTTP 200 responses without rejected records so they confirm the batch and keep the next delivery ready, with a safe warning in pt-BR, English, and JSON. RM-108.
+
 ## [0.6.17] - 2026-12-02
 
 A 0.6.17 corrige o ciclo de vida dos diretórios temporários do verify, do security scan e dos testes (RM-105).
