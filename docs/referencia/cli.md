@@ -271,7 +271,8 @@ Por isso ele enxerga a sessão `claude --bg` que travou sem ter thread nenhuma n
 
 No PermissionRequest despachado, `sessions event` projeta somente ferramenta, caminho,
 comando, descrição e `permission_mode`. Conteúdo de Write ou Edit e sugestões de permissão
-não entram no pedido. Quando o modo não admite allow, a fila oferece apenas as alternativas
+não entram no pedido. Somente `default` admite allow. A sessão despachada herda o modo da conta
+porque o despacho não troca esse modo. Nos demais modos, a fila oferece apenas as alternativas
 compatíveis. O prazo canônico precisa caber, com margem de abertura, na chamada do sensor e
 no gancho; sem essa prova, a integração fica indisponível. A separação do diálogo local é uma
 garantia de protocolo dentro da conta do sistema operacional, não isolamento contra outro

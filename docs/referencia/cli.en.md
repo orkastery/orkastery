@@ -272,7 +272,8 @@ That is why it sees the `claude --bg` session that got stuck without having any 
 
 For a dispatched PermissionRequest, `sessions event` projects only the tool, path, command,
 description, and `permission_mode`. Write or Edit content and permission suggestions do not enter
-the request. When the mode does not admit allow, the queue offers only compatible alternatives.
+the request. Only `default` admits allow. The dispatched session inherits the account mode because
+dispatch does not change that mode. In the other modes, the queue offers only compatible alternatives.
 The canonical deadline must fit, with an opening margin, in the sensor call and the hook; without
 that proof, the integration is unavailable. Separation of the local dialog is a protocol guarantee
 inside the operating system account, not isolation from another process of the same account.
