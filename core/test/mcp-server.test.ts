@@ -243,6 +243,30 @@ test('MCP elicitation sintetica separa tool args da resposta protocolar e cancel
   assert.equal(lerLedger(dirThread(p.dir,t.id)).some(e=>e.tipo==='human_gate'),false);
 }));
 
+test('RM-106 A46: servidor marcado recusa diálogo e factory sem injeção não herda o processo',async()=>{
+  const p=projetoTemporario('mcp-rm106-marca');
+  const {t,q}=pedido(p);
+  const montar=async(marcasDespacho?:{dispatchId?:string;dispatchThread?:string})=>{
+    const server=criarServidorMcp({projeto:p.dir,host:'codex',marcasDespacho});
+    const client=new Client({name:'rm106-marca',version:'1'},{capabilities:{elicitation:{form:{}}}});
+    const [ct,st]=InMemoryTransport.createLinkedPair();
+    await server.connect(st);await client.connect(ct);
+    return {server,client};
+  };
+  const livre=await montar();
+  try {
+    livre.client.setRequestHandler(ElicitRequestSchema,async()=>({action:'cancel' as const}));
+    const r=await call(livre.client,'ork_request_decision',{threadId:t.id,pedidoId:q.id});
+    assert.equal(r.error,false,r.text);
+  } finally {await livre.client.close();await livre.server.close();}
+  const marcado=await montar({dispatchId:'despacho-fixture'});
+  try {
+    assert.ok((await marcado.client.listTools()).tools.some(tool=>tool.name==='ork_request_decision'));
+    const r=await call(marcado.client,'ork_request_decision',{threadId:t.id,pedidoId:q.id});
+    assert.equal(r.error,true);assert.match(r.text,/mcp\.hitl\.dispatched-server/);
+  } finally {await marcado.client.close();await marcado.server.close();p.limpar();}
+});
+
 test('MCP observe Claude usa filtro nativo da raiz e retorna apenas UUID/cwd da fase',()=>fixture(async(p,c)=>{
   const t=novaThread(p.carregado,{nome:'observada',modo:'auto'}).thread;
   const sid='11111111-2222-4333-8444-555555555555';

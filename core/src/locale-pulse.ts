@@ -15,7 +15,7 @@ const CLASSES_EN: Readonly<Record<string, string>> = {
   abandonada: 'abandoned', falha: 'failed', trabalhando: 'working', concluida: 'done', interrompida: 'stopped',
   interativa: 'interactive', desconhecida: 'unknown', fase_orfa: 'orphan phase', score_pendente: 'pending score',
   // RM-063 (F5): o item de uma acao da varredura.
-  varredura: 'sweep',
+  varredura: 'sweep', pedido: 'request',
 };
 
 /** As alternativas do pedido curto do impedimento do despacho (`impedimento.ts`), pelo texto que ele grava. */
@@ -64,6 +64,14 @@ export const PULSE_PT_BR = {
   semHeartbeat: (fase: string, desde: string) => `Fase ${fase} sem heartbeat desde ${desde}.`,
   semRuntime: 'runtime não consultado por --sem-runtime',
   telasAdiadas: (n: number) => `radar.orcamento: ${n} tela(s) de sessão ficaram para a próxima varredura`,
+  scanner: {
+    perguntaAusenteGrok: 'pergunta ausente: a fonte Grok não expõe o conteúdo nativo',
+    perguntaAusenteRuntime: 'pergunta ausente: a fonte deste runtime não expõe o conteúdo nativo',
+    perfilDesativado: (perfil: string, detalhe: string) => `perfil ${perfil} desativado com sessão viva; ${detalhe}`,
+    origemPerfil: (fonte: string, perfil: string) => `${fonte} (perfil ${perfil})`,
+    orcamentoEsgotado: 'orçamento total do scanner terminou antes desta fonte',
+    fonteParcial: (codigo: string, origem: string, detalhe: string) => `${codigo}: ${origem}: ${detalhe}`,
+  },
   // orquestracao.ts: as paradas que o monitor monta (pergunta e correcao do item do pulse)
   pausaTrabalhando: (sessao: string) => `a sessao ${sessao} do bloco ainda esta trabalhando no runtime: a pausa chega quando ela terminar`,
   pausaBloqueada: (sessao: string) =>
@@ -244,6 +252,14 @@ export const PULSE_EN: typeof PULSE_PT_BR = {
   semHeartbeat: (fase, desde) => `Phase ${fase} with no heartbeat since ${desde}.`,
   semRuntime: 'runtime not queried because of `--sem-runtime`',
   telasAdiadas: (n) => `radar.orcamento: ${n} session screen(s) left for the next scan`,
+  scanner: {
+    perguntaAusenteGrok: 'question unavailable: the Grok source does not expose native content',
+    perguntaAusenteRuntime: 'question unavailable: this runtime source does not expose native content',
+    perfilDesativado: (profile, detail) => `disabled profile ${profile} with a live session; ${detail}`,
+    origemPerfil: (source, profile) => `${source} (profile ${profile})`,
+    orcamentoEsgotado: 'the total scanner budget ended before this source',
+    fonteParcial: (code, source, detail) => `${code}: ${source}: ${detail}`,
+  },
   pausaTrabalhando: (sessao) => `session ${sessao} of the block is still working in the runtime: the pause comes when it finishes`,
   pausaBloqueada: (sessao) =>
     `session ${sessao} of the block is BLOCKED in the runtime waiting for human action (prompt, permission or credential): see \`ork sessions hitl\``,

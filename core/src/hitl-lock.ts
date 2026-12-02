@@ -71,7 +71,9 @@ export function reservarDialogoHitl(dir: string, requestId: string, connectionId
     return () => fs.closeSync(fd); // o inode permanece; nunca libera uma reserva por unlink
   } catch (e) { fs.closeSync(fd); throw e; }
 }
-export function comLockInspecionavel<T>(dir: string, operacao: string, executar: () => T, plataforma = process.platform): T {
+export function comLockInspecionavel<T>(dir: string, operacao: string, executar: () => T,
+  plataforma = process.platform, esperarMs = 0): T {
+  if (!Number.isSafeInteger(esperarMs) || esperarMs < 0) throw new Error('prazo da trava HITL inválido');
   // Mesmo inode/nome do protocolo legado: writer wx antigo também recusa enquanto existir.
   const file = path.join(dir, '.hitl.lock');
   if (plataforma === 'darwin') {
@@ -98,7 +100,7 @@ export function comLockInspecionavel<T>(dir: string, operacao: string, executar:
           try { return executar(); }
           finally { info.estado = 'liberado'; salvar(); }
         } finally { fs.closeSync(fd); }
-      }, { esperarMs: 0 });
+      }, { esperarMs });
     } catch (e) {
       if (e instanceof ErroDaTravaPortatil && e.codigo === 'trava.portatil.ocupada') throw new Error('HITL ocupado; exclusão portátil não adquirida');
       if (e instanceof ErroDaTravaPortatil) throw new Error(`runtime.unavailable: lock HITL sem trava portátil (${e.codigo})`);
@@ -113,7 +115,12 @@ export function comLockInspecionavel<T>(dir: string, operacao: string, executar:
   try {
     const st = fs.fstatSync(fd);
     if (!st.isFile() || st.uid !== process.getuid?.() || st.mode & 0o077 || st.nlink !== 1) throw new Error('HITL lock exige arquivo privado do uid');
-    const r = spawnSync('/usr/bin/flock', ['--exclusive', '--nonblock', '3'], { stdio: ['ignore', 'pipe', 'pipe', fd], timeout: 2000 });
+    const args = esperarMs > 0
+      ? ['--exclusive', '--wait', String(esperarMs / 1000), '3']
+      : ['--exclusive', '--nonblock', '3'];
+    const r = spawnSync('/usr/bin/flock', args, {
+      stdio: ['ignore', 'pipe', 'pipe', fd], timeout: Math.min(2_147_483_647, esperarMs + 2000),
+    });
     if (r.status !== 0) throw new Error('HITL ocupado; exclusão do kernel não adquirida');
     // fd 3 no helper é dup do mesmo open file description. Fechar o helper não libera fd no dono.
     const atual = fs.lstatSync(file);

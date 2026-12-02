@@ -3,9 +3,10 @@
  * uma pessoa contra comprometimento do próprio cliente ou da conta local.
  */
 import { randomUUID } from 'node:crypto';
-import { PedidoHitl, validarPedidoHitl, estadoDoPedido } from './hitl-contract';
+import { motivoDoPedido, PedidoHitl, validarPedidoHitl, estadoDoPedido } from './hitl-contract';
 import { comLockHitl, contextoHitl, responderGateLocal } from './hitl-gates';
-import { impedimentoDaEntrega, responderSessaoLocal, ResultadoEntregaSessao } from './hitl-sessions';
+import { impedimentoDaEntrega, MARGEM_DE_ABERTURA_DA_PERMISSAO_MS,
+  responderSessaoLocal, ResultadoEntregaSessao } from './hitl-sessions';
 import type { ControleSessao } from './hitl-sessions';
 import type { CaixaDeSaida } from './entrega-por-mod';
 import { lerLedger, registrar } from './ledger';
@@ -81,6 +82,8 @@ export function criarIngressoLocal(
       const impedimento = alvo === 'session' && !emEnvio ? impedimentoDaEntrega(raiz, threadId, pedido, opcoes.controle, opcoes.caixa) : null;
       if (impedimento) throw new Error(impedimento);
       const pedidoSha256 = hashPedidoLocal(pedido), requestId = randomUUID(), controller = new AbortController();
+      const esperaDaPonte = () => motivoDoPedido(pedido)==='hitl.permissao'
+        ? Math.max(0,Date.parse(pedido.prazo)+MARGEM_DE_ABERTURA_DA_PERMISSAO_MS-Date.now()) : 0;
       let liberarReserva: (() => void) | undefined;
       comLockHitl(raiz, threadId, () => {
         const current = lerLedger(dirThread(raiz, threadId));
@@ -102,7 +105,7 @@ export function criarIngressoLocal(
             canal: conexao.host, transporte: 'mcp-local', connectionId: conexao.connectionId, requestId, contexto, pedidoSha256,
             reserva: 'ork.hitl-dialogue/v1' });
         } catch (e) { liberarReserva(); throw e; }
-      });
+      }, esperaDaPonte());
       ativos.set(key, controller);
       const abortar = () => controller.abort();
       signal?.addEventListener('abort', abortar, { once: true });
@@ -135,7 +138,7 @@ export function criarIngressoLocal(
           if (selected?.requestId === requestId && !current.some(e =>
               ['human_gate', 'session_answer_sending', 'session_answered'].includes(e.tipo) && e.pedidoId === pedidoId))
             registrar(dirThread(raiz, threadId), threadId, 'hitl_channel_released', { pedidoId, requestId, reason: 'dialogue-ended-without-effect' });
-        }); } finally { liberarReserva?.(); }
+        }, esperaDaPonte()); } finally { liberarReserva?.(); }
       }
     }
   };

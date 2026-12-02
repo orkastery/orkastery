@@ -50,6 +50,10 @@ test('locale en F2a ajuda: a inglesa tem as mesmas linhas de comando e as mesmas
     if (linhasEmPortugues(semCabecas(p)).length) assert.notEqual(le[i], p, `linha ${i + 1} sem traducao`);
   });
   assert.ok(en.includes('9.9.9') && en.includes('#Classic #Maestro #Auto #Fast') && en.includes('Secrets live S'));
+  assert.match(pt,/sessions event --tipo T --sessao ID +Ingere JSON limitado; PermissionRequest despachado abre pedido,/);
+  assert.match(pt,/espera e devolve a decisão; os demais eventos só observam/);
+  assert.match(en,/sessions event --tipo T --sessao ID +Ingests bounded JSON; a dispatched PermissionRequest opens a request,/);
+  assert.match(en,/waits and returns the decision; other events only observe/);
 });
 
 test('locale en F2a ajuda: comando desconhecido em ingles, com a ajuda e saida 2', () => {

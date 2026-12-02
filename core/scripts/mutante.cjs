@@ -19,7 +19,8 @@
  *     "de": "<trecho exato do JS compilado>", "para": "<troca>", "teste": "noctum-provas", "nome": "^QP1:" } ] }
  *
  * RM-037 (achado 2 do CHECK da ork-rm037defeit2): o isolamento que um teste prova pode morar fora do módulo compilado,
- * num roteiro de `core/scripts` ou no apoio compilado de `core/dist-test/test`. Nesse caso a especificação traz `arquivo`
+ * num roteiro de `core/scripts`, no apoio compilado de `core/dist-test/test` ou no sensor autorizado do adaptador Claude
+ * Code. Nesse caso a especificação traz `arquivo`
  * (o caminho a partir da raiz) no lugar de `modulo`, e a troca vai só nele; a pasta dele é copiada, e não ligada, para a
  * troca nunca chegar ao checkout. Nos dois modos (GO-FIX 2 e CHECK 3 da ork-rm037defeit2), cada alvo precisa ser arquivo
  * regular dentro da pasta dele (`core/scripts`, `core/dist-test/test`, `core/dist` ou `core/dist-test/src`), sem link
@@ -40,9 +41,9 @@ const CONTRATO = 'ork.mutantes/v1';
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/;
 const MODULO = /^[a-z0-9][a-z0-9-]{0,63}(?:\/[a-z0-9][a-z0-9-]{0,63})?$/;
 const TESTE = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const ARQUIVO = /^core\/(?:scripts\/[a-z0-9][a-z0-9.-]{0,63}\.c?js|dist-test\/test\/[a-z0-9][a-z0-9.-]{0,63}\.js)$/;
+const ARQUIVO = /^(?:core\/(?:scripts\/[a-z0-9][a-z0-9.-]{0,63}\.c?js|dist-test\/test\/[a-z0-9][a-z0-9.-]{0,63}\.js)|adapters\/claude-code\/hooks\/ork-sensor\.js)$/;
 /** As pastas onde um alvo pode morar: as duas do `arquivo` e as duas do `modulo` compilado. */
-const PASTAS_DO_ALVO = ['core/scripts/', 'core/dist-test/test/', 'core/dist/', 'core/dist-test/src/'];
+const PASTAS_DO_ALVO = ['core/scripts/', 'core/dist-test/test/', 'core/dist/', 'core/dist-test/src/', 'adapters/claude-code/hooks/'];
 const PREFIXOS_TEMPORARIOS_REAIS = [
   '.ork-temporario-', 'ork-check-relatorio-', 'ork-verify-casa-', 'ork-verify-config-', 'ork-verify-tmp-',
 ];
@@ -128,10 +129,11 @@ function isolarTmpdirFixoNaCopia(copia, mutante, env) {
 }
 
 /** A cópia com a forma do repositório: as `pastas` de `core` copiadas (`dist`, `dist-test` e a do `arquivo`), o resto ligado. */
-function copiar(destino, pastas) {
+function copiar(destino, pastas, copiarAdapters) {
   for (const nome of fs.readdirSync(RAIZ)) {
     if (nome === 'core' || nome === '.git') continue;
-    fs.symlinkSync(path.join(RAIZ, nome), path.join(destino, nome));
+    if (nome === 'adapters' && copiarAdapters) fs.cpSync(path.join(RAIZ, nome), path.join(destino, nome), { recursive: true });
+    else fs.symlinkSync(path.join(RAIZ, nome), path.join(destino, nome));
   }
   fs.mkdirSync(path.join(destino, 'core'));
   for (const nome of fs.readdirSync(path.join(RAIZ, 'core'))) {
@@ -185,7 +187,8 @@ function main(argv) {
   const copia = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-mutante-'));
   let resultado;
   try {
-    copiar(copia, new Set(['dist', 'dist-test', ...presentes.map((a) => a.split(/[\\/]/)[1])]));
+    copiar(copia, new Set(['dist', 'dist-test', ...presentes.filter(a => a.startsWith('core/')).map((a) => a.split(/[\\/]/)[1])]),
+      presentes.some(a => a.startsWith('adapters/')));
     const recusaNaCopia = recusaDosAlvos(copia, presentes);
     if (resultado === undefined) {
       if (recusaNaCopia) resultado = falha(recusaNaCopia);
@@ -225,10 +228,23 @@ function main(argv) {
 
 /** Roda o arquivo de teste pelo nome e devolve os testes de primeiro nível que rodaram de fato (o pulado não conta). */
 function rodarTeste(cwd, arquivo, nome, env) {
-  const r = spawnSync(process.execPath, ['--test-reporter=tap', `--test-name-pattern=${nome}`, arquivo],
-    { cwd, encoding: 'utf8', timeout: 600000, maxBuffer: 64 * 1024 * 1024, env });
-  const rodaram = (r.stdout || '').split('\n').filter((l) => /^(?:not )?ok \d+ - /.test(l) && !/# SKIP\b/.test(l));
-  return { rodaram, caidos: rodaram.filter((l) => l.startsWith('not ok')), erro: r.error ? r.error.message : `saída ${r.status}` };
+  const dirSaida = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-mutante-saida-'));
+  const arquivoSaida = path.join(dirSaida, 'stdout'), arquivoErro = path.join(dirSaida, 'stderr');
+  let saidaFd, erroFd, r, stdout = '';
+  try {
+    saidaFd = fs.openSync(arquivoSaida, 'w'); erroFd = fs.openSync(arquivoErro, 'w');
+    r = spawnSync(process.execPath, ['--test-reporter=tap', `--test-name-pattern=${nome}`, arquivo],
+      { cwd, stdio: ['ignore', saidaFd, erroFd], timeout: 600000, env });
+    fs.closeSync(saidaFd); fs.closeSync(erroFd); saidaFd = erroFd = undefined;
+    stdout = fs.readFileSync(arquivoSaida, 'utf8');
+  } finally {
+    if (saidaFd !== undefined) fs.closeSync(saidaFd);
+    if (erroFd !== undefined) fs.closeSync(erroFd);
+    fs.rmSync(dirSaida, { recursive: true, force: true });
+  }
+  const rodaram = stdout.split('\n').filter((l) => /^(?:not )?ok \d+ - /.test(l) && !/# SKIP\b/.test(l));
+  const erro = r.status === null && r.error ? r.error.message : `saída ${r.status}`;
+  return { rodaram, caidos: rodaram.filter((l) => l.startsWith('not ok')), erro };
 }
 
 module.exports = { main, recusaDoAlvoArquivo, isolarTmpdirFixoNaCopia };
