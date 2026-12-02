@@ -1,0 +1,78 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "descricao": "RM-108: cada mutante desfaz uma obrigação da matriz de sucesso, da compatibilidade do cursor ou da saída segura.",
+  "mutantes": [
+    {
+      "id": "M1-zero-terminal",
+      "descricao": "contador ausente ou zero volta a ser rejeição parcial",
+      "modulo": "telemetria-exportador",
+      "de": "if (contadorAusenteOuZero(rejeitados))\n        return aviso ? { aviso } : {};",
+      "para": "if (false)\n        return aviso ? { aviso } : {};",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C(1|2):"
+    },
+    {
+      "id": "M2-zero-textual",
+      "descricao": "a definição de zero deixa de aceitar menos zero",
+      "modulo": "telemetria-exportador",
+      "de": "return decimal !== null && BigInt(decimal) === 0n;",
+      "para": "return decimal === '0';",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C(1|8):"
+    },
+    {
+      "id": "M3-d5-sem-tipo",
+      "descricao": "a leitura da D5 neutraliza também terminais de protocolo",
+      "modulo": "telemetria-exportador",
+      "de": "const legadoSemRejeicao = terminal.tipo === 'parcial' && terminal.status === 200 &&\n        contadorAusenteOuZero(terminal.rejectedLogRecords);",
+      "para": "const legadoSemRejeicao = terminal.status === 200 &&\n        contadorAusenteOuZero(terminal.rejectedLogRecords);",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C7:"
+    },
+    {
+      "id": "M4-sem-saida-segura",
+      "descricao": "o aviso redigido deixa de passar por emUmaLinha",
+      "modulo": "telemetria-exportador",
+      "de": "return { mensagem: limitarPontosDeCodigo((0, saida_segura_1.emUmaLinha)(redigido.texto), 512) };",
+      "para": "return { mensagem: limitarPontosDeCodigo(redigido.texto, 512) };",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C3:"
+    },
+    {
+      "id": "M5-corte-utf16",
+      "descricao": "o limite do aviso volta a cortar uma unidade UTF-16",
+      "modulo": "telemetria-exportador",
+      "de": "return texto.slice(0, fronteiras[Math.min(maximo, fronteiras.length - 1)]);",
+      "para": "return texto.slice(0, maximo);",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C3:"
+    },
+    {
+      "id": "M6-nao-objeto-sucesso",
+      "descricao": "partialSuccess não objeto deixa de ser protocolo inválido",
+      "modulo": "telemetria-exportador",
+      "de": "if (!p || typeof p !== 'object' || Array.isArray(p))",
+      "para": "if (false)",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C7:"
+    },
+    {
+      "id": "M7-negativo-parcial",
+      "descricao": "contador negativo deixa de ser protocolo inválido",
+      "modulo": "telemetria-exportador",
+      "de": "if (valido === null || BigInt(valido) < 0n)",
+      "para": "if (valido === null)",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C7:"
+    },
+    {
+      "id": "M8-recusa-omitida",
+      "descricao": "a recusa da redação deixa de produzir aviso tipado",
+      "modulo": "telemetria-exportador",
+      "de": "return { recusado: true };",
+      "para": "return undefined;",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C3:"
+    }
+  ]
+}

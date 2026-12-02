@@ -7,6 +7,7 @@ import { ContextoDoMapeamento, ExportLogsServiceRequest, mapearEventoDoLedger,
   montarExportLogsServiceRequest, OtlpLogRecord, entradaGenAi, OtlpKeyValue } from './telemetria';
 import { MotivoRetentavelDoPrompt } from './telemetria-prompt';
 import { redigirRepresentacoesDeSegredo } from './policies';
+import { emUmaLinha } from './saida-segura';
 
 export const CONTRATO_CURSOR_TELEMETRIA = 'ork.telemetria-cursor/v1' as const;
 export const CONTRATO_REJEICAO_TELEMETRIA = 'ork.telemetria-rejeicao/v1' as const;
@@ -27,6 +28,8 @@ export interface RejeicaoTerminal {
   rejectedLogRecords?: string;
   mensagem?: string;
 }
+
+export type AvisoDaExportacao = { mensagem: string } | { recusado: true };
 
 export interface CursorTelemetria {
   contrato: typeof CONTRATO_CURSOR_TELEMETRIA;
@@ -397,30 +400,68 @@ function int64Decimal(valor: unknown): string | null {
   } catch { return null; }
 }
 
-function parcial(body: string, redigir: ContextoDoMapeamento['redigir']): RejeicaoTerminal | null {
-  if (!body.trim()) return null;
-  if (Buffer.byteLength(body) > MAXIMO_DA_RESPOSTA) return { contrato: CONTRATO_REJEICAO_TELEMETRIA,
-    tipo: 'protocolo', status: 200, mensagem: 'resposta excedeu o limite' };
+/** A escrita e a compatibilidade de leitura da D5 usam exatamente a mesma definição de zero. */
+function contadorAusenteOuZero(valor: unknown): boolean {
+  if (valor === undefined) return true;
+  const decimal = int64Decimal(valor);
+  return decimal !== null && BigInt(decimal) === 0n;
+}
+
+function limitarPontosDeCodigo(texto: string, maximo: number): string {
+  const fronteiras = fronteirasDePontoDeCodigo(texto);
+  return texto.slice(0, fronteiras[Math.min(maximo, fronteiras.length - 1)]);
+}
+
+function avisoSeguro(valor: unknown, redigir: ContextoDoMapeamento['redigir']): AvisoDaExportacao | undefined {
+  if (typeof valor !== 'string' || !valor.trim()) return undefined;
+  const redigido = redigir(valor);
+  if (!redigido.ok || typeof redigido.texto !== 'string') return { recusado: true };
+  return { mensagem: limitarPontosDeCodigo(emUmaLinha(redigido.texto), 512) };
+}
+
+export function terminalBloqueiaTelemetria(valor: unknown): boolean {
+  if (valor === null || valor === undefined) return false;
+  if (!valor || typeof valor !== 'object' || Array.isArray(valor)) return true;
+  const terminal = valor as Partial<RejeicaoTerminal>;
+  const legadoSemRejeicao = terminal.tipo === 'parcial' && terminal.status === 200 &&
+    contadorAusenteOuZero(terminal.rejectedLogRecords);
+  return !legadoSemRejeicao;
+}
+
+interface ClassificacaoDaResposta200 {
+  rejeicao?: RejeicaoTerminal;
+  aviso?: AvisoDaExportacao;
+}
+
+function parcial(body: string, redigir: ContextoDoMapeamento['redigir']): ClassificacaoDaResposta200 {
+  if (!body.trim()) return {};
+  if (Buffer.byteLength(body) > MAXIMO_DA_RESPOSTA) return { rejeicao: {
+    contrato: CONTRATO_REJEICAO_TELEMETRIA, tipo: 'protocolo', status: 200,
+    mensagem: 'resposta excedeu o limite' } };
   let valor: unknown;
-  try { valor = JSON.parse(body); } catch { return { contrato: CONTRATO_REJEICAO_TELEMETRIA,
-    tipo: 'protocolo', status: 200, mensagem: 'resposta OTLP inválida' }; }
-  if (!valor || typeof valor !== 'object' || Array.isArray(valor) || !('partialSuccess' in valor)) return null;
+  try { valor = JSON.parse(body); } catch { return { rejeicao: { contrato: CONTRATO_REJEICAO_TELEMETRIA,
+    tipo: 'protocolo', status: 200, mensagem: 'resposta OTLP inválida' } }; }
+  if (!valor || typeof valor !== 'object' || Array.isArray(valor) || !('partialSuccess' in valor)) return {};
   const p = (valor as { partialSuccess?: unknown }).partialSuccess;
-  const objeto = p && typeof p === 'object' && !Array.isArray(p) ? p as Record<string, unknown> : {};
+  if (p === null) return {};
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return { rejeicao: {
+    contrato: CONTRATO_REJEICAO_TELEMETRIA, tipo: 'protocolo', status: 200,
+    mensagem: 'resposta OTLP inválida' } };
+  const objeto = p as Record<string, unknown>;
   let rejeitados: string | undefined;
   if ('rejectedLogRecords' in objeto) {
     const valido = int64Decimal(objeto.rejectedLogRecords);
-    if (valido === null) return { contrato: CONTRATO_REJEICAO_TELEMETRIA,
-      tipo: 'protocolo', status: 200, mensagem: 'resposta OTLP inválida' };
+    if (valido === null || BigInt(valido) < 0n) return { rejeicao: {
+      contrato: CONTRATO_REJEICAO_TELEMETRIA, tipo: 'protocolo', status: 200,
+      mensagem: 'resposta OTLP inválida' } };
     rejeitados = valido;
   }
-  let mensagem: string | undefined;
-  if (typeof objeto.errorMessage === 'string' && objeto.errorMessage.trim()) {
-    const segura = redigir(objeto.errorMessage);
-    mensagem = segura.ok && segura.texto ? segura.texto.slice(0, 512) : 'mensagem recusada pela privacidade';
-  }
-  return { contrato: CONTRATO_REJEICAO_TELEMETRIA, tipo: 'parcial', status: 200,
-    ...(rejeitados ? { rejectedLogRecords: rejeitados } : {}), ...(mensagem ? { mensagem } : {}) };
+  const aviso = avisoSeguro(objeto.errorMessage, redigir);
+  if (contadorAusenteOuZero(rejeitados)) return aviso ? { aviso } : {};
+  return { rejeicao: { contrato: CONTRATO_REJEICAO_TELEMETRIA, tipo: 'parcial', status: 200,
+    rejectedLogRecords: rejeitados,
+    ...(aviso && 'mensagem' in aviso ? { mensagem: aviso.mensagem } : {}),
+    ...(aviso && 'recusado' in aviso ? { mensagem: 'mensagem recusada pela privacidade' } : {}) } };
 }
 
 const RETENTAVEIS = new Set([429, 502, 503, 504]);
@@ -433,6 +474,7 @@ export interface ResultadoDaExportacao {
   payload?: ExportLogsServiceRequest;
   bloqueio?: BloqueioDoLedger;
   rejeicao?: RejeicaoTerminal;
+  aviso?: AvisoDaExportacao;
 }
 
 /** Envia registros derivados que não pertencem a um ledger nem avançam cursor. */
@@ -479,12 +521,14 @@ export async function exportarRegistros(opcoes: {
   if (falhaDeConexao || resposta === null || RETENTAVEIS.has(resposta.status)) {
     return { estado: 'pendente', registros: opcoes.registros.length, uids };
   }
-  const rejeicao = resposta.status === 200
+  const classificacao = resposta.status === 200
     ? parcial(resposta.body, opcoes.contexto.redigir)
-    : { contrato: CONTRATO_REJEICAO_TELEMETRIA, tipo: 'nao-retentavel' as const, status: resposta.status };
-  return rejeicao
-    ? { estado: 'rejeitado', registros: opcoes.registros.length, uids, rejeicao }
-    : { estado: 'enviado', registros: opcoes.registros.length, uids };
+    : { rejeicao: { contrato: CONTRATO_REJEICAO_TELEMETRIA,
+      tipo: 'nao-retentavel' as const, status: resposta.status } };
+  return classificacao.rejeicao
+    ? { estado: 'rejeitado', registros: opcoes.registros.length, uids, rejeicao: classificacao.rejeicao }
+    : { estado: 'enviado', registros: opcoes.registros.length, uids,
+      ...(classificacao.aviso ? { aviso: classificacao.aviso } : {}) };
 }
 
 export async function exportarLedger(opcoes: {
@@ -497,11 +541,13 @@ export async function exportarLedger(opcoes: {
   const io = opcoes.arquivos ?? arquivosDoNode, agoraMs = opcoes.agoraMs ?? Date.now;
   const preparar = (cursorInformado?: CursorTelemetria) => {
     const id = io.identidade(opcoes.arquivoLedger);
-    const cursor = cursorInformado ?? cursorValido(io.lerJson(opcoes.arquivoCursor), id);
+    const cursorLido = cursorInformado ?? cursorValido(io.lerJson(opcoes.arquivoCursor), id);
+    const terminalNeutralizado = cursorLido.terminal !== null && !terminalBloqueiaTelemetria(cursorLido.terminal);
+    const cursor = terminalNeutralizado ? { ...cursorLido, terminal: null } : cursorLido;
     const lote = lerLoteIncremental({ arquivo: opcoes.arquivoLedger, thread: opcoes.thread, cursor,
       contexto: opcoes.contexto, arquivos: io, serializarPayload: opcoes.serializarPayload });
     const payload = montarExportLogsServiceRequest(lote.registros, opcoes.contexto);
-    return { cursor, lote, payload };
+    return { cursor, lote, payload, terminalNeutralizado };
   };
   if (opcoes.dryRunOffset !== undefined && !opcoes.dryRun) {
     throw new Error('telemetria.dry-run: offset exige --dry-run');
@@ -527,11 +573,13 @@ export async function exportarLedger(opcoes: {
   const token = randomUUID(), dono = { pid: process.pid, token, expiraEm: agoraMs() + VALIDADE_DO_LOCK_MS };
   if (!io.adquirirLock(opcoes.arquivoLock, dono, agoraMs())) return { estado: 'ocupado', registros: 0, uids: [] };
   try {
-    const { cursor, lote, payload } = preparar();
+    const { cursor, lote, payload, terminalNeutralizado } = preparar();
     if (cursor.terminal) return { estado: 'rejeitado', registros: 0, uids: [], rejeicao: cursor.terminal };
     if (!lote.registros.length) {
-      if (lote.fimOffset !== cursor.proximoOffset) io.escreverJsonAtomico(opcoes.arquivoCursor, { ...cursor,
-        proximoOffset: lote.fimOffset, proximaSequencia: lote.proximaSequencia });
+      if (terminalNeutralizado || lote.fimOffset !== cursor.proximoOffset) {
+        io.escreverJsonAtomico(opcoes.arquivoCursor, { ...cursor, terminal: null,
+          proximoOffset: lote.fimOffset, proximaSequencia: lote.proximaSequencia });
+      }
       return { estado: lote.bloqueio ? 'bloqueado' : 'vazio', registros: 0, uids: [],
         ...(lote.bloqueio ? { bloqueio: lote.bloqueio } : {}) };
     }
@@ -558,17 +606,20 @@ export async function exportarLedger(opcoes: {
     if (falhaDeConexao || resposta === null || RETENTAVEIS.has(resposta.status)) {
       return { estado: 'pendente', registros: lote.registros.length, uids: lote.uids };
     }
-    let rejeicao: RejeicaoTerminal | null = null;
-    if (resposta.status === 200) rejeicao = parcial(resposta.body, opcoes.contexto.redigir);
-    else rejeicao = { contrato: CONTRATO_REJEICAO_TELEMETRIA, tipo: 'nao-retentavel', status: resposta.status };
-    if (rejeicao) {
-      io.escreverJsonAtomico(opcoes.arquivoCursor, { ...cursor, terminal: rejeicao });
-      return { estado: 'rejeitado', registros: lote.registros.length, uids: lote.uids, rejeicao };
+    const classificacao = resposta.status === 200
+      ? parcial(resposta.body, opcoes.contexto.redigir)
+      : { rejeicao: { contrato: CONTRATO_REJEICAO_TELEMETRIA,
+        tipo: 'nao-retentavel' as const, status: resposta.status } };
+    if (classificacao.rejeicao) {
+      io.escreverJsonAtomico(opcoes.arquivoCursor, { ...cursor, terminal: classificacao.rejeicao });
+      return { estado: 'rejeitado', registros: lote.registros.length, uids: lote.uids,
+        rejeicao: classificacao.rejeicao };
     }
     opcoes.depoisDoEnvio?.();
-    io.escreverJsonAtomico(opcoes.arquivoCursor, { ...cursor, proximoOffset: lote.fimOffset,
+    io.escreverJsonAtomico(opcoes.arquivoCursor, { ...cursor, terminal: null, proximoOffset: lote.fimOffset,
       proximaSequencia: lote.proximaSequencia, ultimoUidConfirmado: lote.uids.at(-1) ?? cursor.ultimoUidConfirmado });
     return { estado: lote.bloqueio ? 'bloqueado' : 'enviado', registros: lote.registros.length, uids: lote.uids,
-      ...(lote.bloqueio ? { bloqueio: lote.bloqueio } : {}) };
+      ...(lote.bloqueio ? { bloqueio: lote.bloqueio } : {}),
+      ...(classificacao.aviso ? { aviso: classificacao.aviso } : {}) };
   } finally { io.liberarLock(opcoes.arquivoLock, token); }
 }

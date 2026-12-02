@@ -4,7 +4,7 @@ import { after, test } from 'node:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { dirTemporario } from './apoio';
-import { arquivosDoNode, ArquivosTelemetria, exportarLedger, lerLoteIncremental, resolverDestinoOtlp,
+import { arquivosDoNode, ArquivosTelemetria, exportarLedger, exportarRegistros, lerLoteIncremental, resolverDestinoOtlp,
   analisarHeadersOtlp, MAXIMO_DA_REQUISICAO, MAXIMO_DA_RESPOSTA, sanitizarEndpoint,
   transporteHttp } from '../src/telemetria-exportador';
 import { redigirRepresentacoesDeSegredo } from '../src/policies';
@@ -78,38 +78,154 @@ test('sucesso avança cursor; queda depois do POST reenvia os mesmos UIDs', asyn
   assert.equal(cursor.ultimoUidConfirmado, 'e2');
 });
 
-test('partialSuccess é terminal, não repete e redige mensagem externa', async () => {
-  const f = fixture([linha('thread_created', 'e1')]); let chamadas = 0;
-  const segredo = 'sk-' + 'A'.repeat(32);
-  const contexto = { ...ctx, redigir: (texto: string) => ({ ok: true, texto: texto.replace(segredo, '[omitido]') }) };
-  const r = await exportarLedger({ arquivoLedger: f.ledger, arquivoCursor: f.cursor, arquivoLock: f.lock,
-    thread: 'ork-teste', contexto, arquivos: f.arquivos, env, transporte: async () => {
-      chamadas += 1; return { status: 200, body: JSON.stringify({ partialSuccess: { rejectedLogRecords: '1',
-        errorMessage: `${'x'.repeat(500)}${segredo}` } }) };
-    } });
-  assert.equal(chamadas, 1);
-  assert.equal(r.estado, 'rejeitado');
-  assert.equal(r.rejeicao?.tipo, 'parcial');
-  assert.equal(JSON.stringify(r).includes(segredo), false);
-  const deNovo = await exportarLedger({ arquivoLedger: f.ledger, arquivoCursor: f.cursor, arquivoLock: f.lock,
-    thread: 'ork-teste', contexto: ctx, arquivos: f.arquivos, env, transporte: async () => { chamadas += 1; return { status: 200, body: '' }; } });
-  assert.equal(deNovo.estado, 'rejeitado');
-  assert.equal(chamadas, 1);
+const registroDerivado = {
+  timeUnixNano: '1', observadoEmNano: '1', observedTimeUnixNano: '1', severityNumber: 9 as const,
+  severityText: 'INFO' as const, body: { stringValue: 'teste' }, attributes: [], eventName: 'orkastery.teste',
+};
+
+test('RM108 C1: respostas 200 sem rejeição fazem dois envios e nunca gravam terminal parcial neutro', async () => {
+  const corpos = [
+    '', '{}', JSON.stringify({ resourceLogs: [] }), JSON.stringify({ partialSuccess: null }),
+    JSON.stringify({ partialSuccess: {} }), JSON.stringify({ partialSuccess: { rejectedLogRecords: '0' } }),
+    JSON.stringify({ partialSuccess: { rejectedLogRecords: '-0' } }),
+  ];
+  for (const body of corpos) {
+    const f = fixture([linha('thread_created', 'e1')]); let posts = 0;
+    const enviar = () => exportarLedger({ arquivoLedger: f.ledger, arquivoCursor: f.cursor, arquivoLock: f.lock,
+      thread: 'ork-teste', contexto: ctx, arquivos: f.arquivos, env, transporte: async () => {
+        posts += 1; return { status: 200, body };
+      } });
+    const primeiro = await enviar();
+    fs.appendFileSync(f.ledger, linha('phase_dispatch', 'e2') + '\n');
+    const segundo = await enviar();
+    assert.deepEqual([primeiro.estado, segundo.estado], ['enviado', 'enviado'], body);
+    assert.equal(posts, 2, body);
+    assert.equal(JSON.parse(fs.readFileSync(f.cursor, 'utf8')).terminal, null, body);
+  }
 });
 
-test('partialSuccess recusa rejectedLogRecords fora de int64 decimal sem persistir entrada externa', async () => {
-  for (const rejeitados of ['authorization=Bearer segredo', '9223372036854775808', 1]) {
-    const f = fixture([linha('thread_created', 'e1')]);
-    const r = await exportarLedger({ arquivoLedger: f.ledger, arquivoCursor: f.cursor, arquivoLock: f.lock,
-      thread: 'ork-teste', contexto: ctx, arquivos: f.arquivos, env, transporte: async () => ({ status: 200,
-        body: JSON.stringify({ partialSuccess: { rejectedLogRecords: rejeitados, errorMessage: 'externo' } }) }) });
-    assert.equal(r.estado, 'rejeitado');
-    assert.equal(r.rejeicao?.tipo, 'protocolo');
-    assert.equal(r.rejeicao?.rejectedLogRecords, undefined);
-    const persistido = JSON.parse(fs.readFileSync(f.cursor, 'utf8'));
-    assert.equal(persistido.terminal.rejectedLogRecords, undefined);
-    if (typeof rejeitados === 'string') assert.equal(JSON.stringify(r).includes(rejeitados), false);
-    assert.equal(JSON.stringify(persistido).includes('externo'), false);
+test('RM108 C2: contador ausente ou zero com aviso avança o cursor e também cobre registros derivados', async () => {
+  for (const rejeitados of [undefined, '0', '-0']) {
+    const f = fixture([linha('thread_created', 'e1')]); let posts = 0;
+    const body = JSON.stringify({ partialSuccess: {
+      ...(rejeitados === undefined ? {} : { rejectedLogRecords: rejeitados }), errorMessage: 'aviso seguro' } });
+    const enviar = () => exportarLedger({ arquivoLedger: f.ledger, arquivoCursor: f.cursor, arquivoLock: f.lock,
+      thread: 'ork-teste', contexto: ctx, arquivos: f.arquivos, env, transporte: async () => {
+        posts += 1; return { status: 200, body };
+      } });
+    const primeiro = await enviar();
+    fs.appendFileSync(f.ledger, linha('phase_dispatch', 'e2') + '\n');
+    const segundo = await enviar();
+    assert.deepEqual(primeiro.aviso, { mensagem: 'aviso seguro' });
+    assert.deepEqual(segundo.aviso, { mensagem: 'aviso seguro' });
+    assert.equal(posts, 2);
+    const cursor = JSON.parse(fs.readFileSync(f.cursor, 'utf8'));
+    assert.equal(cursor.terminal, null);
+    assert.equal(cursor.ultimoUidConfirmado, 'e2');
+  }
+  const registros = await exportarRegistros({ registros: [registroDerivado], contexto: ctx, env,
+    transporte: async () => ({ status: 200,
+      body: JSON.stringify({ partialSuccess: { rejectedLogRecords: '0', errorMessage: 'aviso seguro' } }) }) });
+  assert.equal(registros.estado, 'enviado');
+  assert.deepEqual(registros.aviso, { mensagem: 'aviso seguro' });
+});
+
+test('RM108 C3: aviso é redigido, fica em uma linha e corta somente em ponto de código', async () => {
+  const controles = `\u001b[2J\nlinha\u202e`;
+  const seguro = await exportarRegistros({ registros: [registroDerivado], contexto: ctx, env,
+    transporte: async () => ({ status: 200,
+      body: JSON.stringify({ partialSuccess: { errorMessage: controles } }) }) });
+  assert.deepEqual(seguro.aviso, { mensagem: '[2J linha' });
+
+  const longo = 'a'.repeat(511) + '🔐' + 'fim';
+  const limitado = await exportarRegistros({ registros: [registroDerivado], contexto: ctx, env,
+    transporte: async () => ({ status: 200,
+      body: JSON.stringify({ partialSuccess: { errorMessage: longo } }) }) });
+  assert.equal('mensagem' in limitado.aviso!, true);
+  const mensagem = (limitado.aviso as { mensagem: string }).mensagem;
+  assert.equal(Array.from(mensagem).length, 512);
+  assert.equal(mensagem.endsWith('🔐'), true);
+  assert.equal(mensagem.includes('�'), false);
+
+  const recusado = await exportarRegistros({ registros: [registroDerivado],
+    contexto: { ...ctx, redigir: () => ({ ok: false, erro: 'privado' }) }, env,
+    transporte: async () => ({ status: 200,
+      body: JSON.stringify({ partialSuccess: { errorMessage: 'texto externo' } }) }) });
+  assert.deepEqual(recusado.aviso, { recusado: true });
+  assert.equal(JSON.stringify(recusado).includes('texto externo'), false);
+});
+
+test('RM108 C6: rejeição real permanece terminal no ledger e nos registros derivados', async () => {
+  const f = fixture([linha('thread_created', 'e1')]); let posts = 0;
+  const transporte = async () => { posts += 1; return { status: 200,
+    body: JSON.stringify({ partialSuccess: { rejectedLogRecords: '1', errorMessage: 'rejeitado' } }) }; };
+  const primeiro = await exportarLedger({ arquivoLedger: f.ledger, arquivoCursor: f.cursor, arquivoLock: f.lock,
+    thread: 'ork-teste', contexto: ctx, arquivos: f.arquivos, env, transporte });
+  const segundo = await exportarLedger({ arquivoLedger: f.ledger, arquivoCursor: f.cursor, arquivoLock: f.lock,
+    thread: 'ork-teste', contexto: ctx, arquivos: f.arquivos, env, transporte });
+  assert.deepEqual([primeiro.estado, segundo.estado], ['rejeitado', 'rejeitado']);
+  assert.equal(primeiro.rejeicao?.tipo, 'parcial');
+  assert.equal(posts, 1);
+  const derivados = await exportarRegistros({ registros: [registroDerivado], contexto: ctx, env, transporte });
+  assert.equal(derivados.estado, 'rejeitado');
+  assert.equal(derivados.rejeicao?.tipo, 'parcial');
+});
+
+test('RM108 C7: protocolo inválido e status não 200 continuam terminais sem segundo POST', async () => {
+  const invalidos: unknown[] = [
+    { rejectedLogRecords: 'authorization=Bearer segredo', errorMessage: 'externo' },
+    { rejectedLogRecords: '9223372036854775808' }, { rejectedLogRecords: '-1' },
+    { rejectedLogRecords: 0 }, 'texto', [], 1, true,
+  ];
+  for (const partialSuccess of invalidos) {
+    const f = fixture([linha('thread_created', 'e1')]); let posts = 0;
+    const transporte = async () => { posts += 1; return { status: 200,
+      body: JSON.stringify({ partialSuccess }) }; };
+    const primeiro = await exportarLedger({ arquivoLedger: f.ledger, arquivoCursor: f.cursor, arquivoLock: f.lock,
+      thread: 'ork-teste', contexto: ctx, arquivos: f.arquivos, env, transporte });
+    const segundo = await exportarLedger({ arquivoLedger: f.ledger, arquivoCursor: f.cursor, arquivoLock: f.lock,
+      thread: 'ork-teste', contexto: ctx, arquivos: f.arquivos, env, transporte });
+    assert.equal(primeiro.rejeicao?.tipo, 'protocolo');
+    assert.equal(segundo.rejeicao?.tipo, 'protocolo');
+    assert.equal(posts, 1, JSON.stringify(partialSuccess));
+    assert.equal(JSON.stringify(primeiro).includes('externo'), false);
+  }
+  const derivados = await exportarRegistros({ registros: [registroDerivado], contexto: ctx, env,
+    transporte: async () => ({ status: 200,
+      body: JSON.stringify({ partialSuccess: { rejectedLogRecords: 0 } }) }) });
+  assert.equal(derivados.rejeicao?.tipo, 'protocolo');
+
+  const f = fixture([linha('thread_created', 'status')]); let posts = 0;
+  const transporte = async () => { posts += 1; return { status: 400, body: 'externo' }; };
+  await exportarLedger({ arquivoLedger: f.ledger, arquivoCursor: f.cursor, arquivoLock: f.lock,
+    thread: 'ork-teste', contexto: ctx, arquivos: f.arquivos, env, transporte });
+  const segundo = await exportarLedger({ arquivoLedger: f.ledger, arquivoCursor: f.cursor, arquivoLock: f.lock,
+    thread: 'ork-teste', contexto: ctx, arquivos: f.arquivos, env, transporte });
+  assert.equal(segundo.rejeicao?.tipo, 'nao-retentavel');
+  assert.equal(posts, 1);
+});
+
+test('RM108 C8: cursor parcial legado retoma no offset e é substituído por cursor confirmado', async () => {
+  for (const rejectedLogRecords of [undefined, '0', '-0']) {
+    const f = fixture([linha('thread_created', 'anterior'), linha('phase_dispatch', 'novo')]);
+    const id = f.arquivos.identidade(f.ledger);
+    const proximoOffset = Buffer.byteLength(linha('thread_created', 'anterior') + '\n');
+    fs.writeFileSync(f.cursor, JSON.stringify({ contrato: 'ork.telemetria-cursor/v1',
+      ledger: { dev: id.dev, ino: id.ino }, proximoOffset, proximaSequencia: 2,
+      ultimoUidConfirmado: 'anterior', terminal: { contrato: 'ork.telemetria-rejeicao/v1',
+        tipo: 'parcial', status: 200, ...(rejectedLogRecords === undefined ? {} : { rejectedLogRecords }) } }));
+    let posts = 0;
+    const resultado = await exportarLedger({ arquivoLedger: f.ledger, arquivoCursor: f.cursor, arquivoLock: f.lock,
+      thread: 'ork-teste', contexto: ctx, arquivos: f.arquivos, env, transporte: async () => {
+        posts += 1; return { status: 200, body: '{}' };
+      } });
+    assert.equal(resultado.estado, 'enviado');
+    assert.deepEqual(resultado.uids, ['novo']);
+    assert.equal(posts, 1);
+    const cursor = JSON.parse(fs.readFileSync(f.cursor, 'utf8'));
+    assert.equal(cursor.terminal, null);
+    assert.equal(cursor.proximoOffset, fs.statSync(f.ledger).size);
+    assert.equal(cursor.ultimoUidConfirmado, 'novo');
   }
 });
 
