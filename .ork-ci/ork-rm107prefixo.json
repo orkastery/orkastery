@@ -1,0 +1,915 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm107prefixo",
+  "branch": "ork/ork-rm107prefixo-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-rm107prefixo",
+      "fase": "GOAL",
+      "arquivo": "core/src/ci.ts",
+      "alegacao": "O preparo do bundle aceita um id de thread com prefixo valido diferente de ork.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js CI 1 '^CI1:'"
+      ],
+      "criadoEm": "2026-12-02T04:24:17.723Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-rm107prefixo",
+      "fase": "GOAL",
+      "arquivo": "core/src/ci-recibo-basico.ts",
+      "alegacao": "O replay aceita a projecao de um id de thread com prefixo valido diferente de ork.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js CI 1 '^CI2:'"
+      ],
+      "criadoEm": "2026-12-02T04:24:17.794Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-rm107prefixo",
+      "fase": "GOAL",
+      "arquivo": "core/src/slug.ts",
+      "alegacao": "Um id de thread invalido informa a regra estrutural que falhou.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js CI 1 '^CI3:'"
+      ],
+      "criadoEm": "2026-12-02T04:24:17.863Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-rm107prefixo",
+      "fase": "GOAL",
+      "arquivo": "core/src/thread.ts",
+      "alegacao": "A criacao avisa quando o assunto perde caracteres pelo limite.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js ID 1 '^ID1:'"
+      ],
+      "criadoEm": "2026-12-02T04:24:17.937Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-rm107prefixo",
+      "fase": "GOAL",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "A criacao imprime o id efetivo como thread.id=<id>.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js ID 1 '^ID2:'"
+      ],
+      "criadoEm": "2026-12-02T04:24:18.026Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-rm107prefixo",
+      "fase": "GOAL",
+      "arquivo": "core/src/doctor.ts",
+      "alegacao": "O doctor reprova o claude-bg quando o adaptador exigido esta ausente.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js AD 1 '^AD1:'"
+      ],
+      "criadoEm": "2026-12-02T04:24:18.108Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-rm107prefixo",
+      "fase": "GOAL",
+      "arquivo": "core/src/doctor.ts",
+      "alegacao": "O doctor identifica .claude/plugins/orkastery como caminho ausente.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js AD 1 '^AD2:'"
+      ],
+      "criadoEm": "2026-12-02T04:24:18.212Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-rm107prefixo",
+      "fase": "GOAL",
+      "arquivo": "core/src/runtime-context.ts",
+      "alegacao": "O phase run identifica .claude/plugins/orkastery como caminho ausente.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js AD 1 '^AD3:'"
+      ],
+      "criadoEm": "2026-12-02T04:24:18.313Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-rm107prefixo",
+      "fase": "GOAL",
+      "arquivo": "core/src/runtime-context.ts",
+      "alegacao": "O phase run informa ork adapter install claude-code como reparo.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js AD 1 '^AD4:'"
+      ],
+      "criadoEm": "2026-12-02T04:24:18.416Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-rm107prefixo",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-107-ids-de-thread-e-diagnostico-do-adaptador.md",
+      "alegacao": "A pagina RM-107 aparece no indice do roadmap.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js DOC 1 '^DOC1:'"
+      ],
+      "criadoEm": "2026-12-02T04:24:18.515Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-rm107prefixo",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-107-ids-de-thread-e-diagnostico-do-adaptador.md",
+      "alegacao": "A pagina RM-107 cita as issues #328 e #326.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js DOC 1 '^DOC2:'"
+      ],
+      "criadoEm": "2026-12-02T04:24:18.597Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-rm107prefixo",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-107-ids-de-thread-e-diagnostico-do-adaptador.md",
+      "alegacao": "A pagina RM-107 registra SHIP pelo Codex como futuro ligado a RM-063 e RM-093.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js DOC 1 '^DOC3:'"
+      ],
+      "criadoEm": "2026-12-02T04:24:18.679Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm107-prefixo-id-adaptador.test.ts",
+      "alegacao": "A suite focada da RM-107 cobre CI, id, adaptador e documentacao usando somente projetos e estado temporarios.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm107-prefixo-id-adaptador.test.js"
+      ],
+      "criadoEm": "2026-12-02T04:29:43.047Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-thread.ts",
+      "alegacao": "O aviso novo de truncamento tem mensagens equivalentes em pt-BR e ingles, sem traduzir a chave thread.id.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js ID 1 '^ID1:'"
+      ],
+      "criadoEm": "2026-12-02T04:29:43.112Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "A referencia pt-BR da CLI documenta thread.id=<id> como saida estavel de ork thread new.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js REF 1 '^REF1:'"
+      ],
+      "criadoEm": "2026-12-02T04:29:43.171Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/cli.en.md",
+      "alegacao": "A referencia em ingles da CLI documenta thread.id=<id> com o mesmo contrato da referencia pt-BR.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js REF 1 '^REF1:'"
+      ],
+      "criadoEm": "2026-12-02T04:29:43.234Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O indice sincronizado do roadmap inclui a RM-107 com o estado da pagina.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js DOC 1 '^DOC1:'"
+      ],
+      "criadoEm": "2026-12-02T04:29:43.310Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-063-fabrica-que-nao-para.md",
+      "alegacao": "A RM-063 registra SHIP pelo Codex como item futuro ligado a RM-107 e RM-093, sem declara-lo entregue.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js DOC 1 '^DOC4:'"
+      ],
+      "criadoEm": "2026-12-02T04:29:43.409Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-093-acao-do-dono-executada-pela-fabrica.md",
+      "alegacao": "A RM-093 registra SHIP pelo Codex como item futuro ligado a RM-107 e RM-063, sem declara-lo entregue.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js DOC 1 '^DOC5:'"
+      ],
+      "criadoEm": "2026-12-02T04:29:43.487Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "O CHANGELOG em Nao publicado registra a RM-107 como alvo da versao 0.6.18 sem declarar publicacao.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js CHG 1 '^CHG1:'"
+      ],
+      "criadoEm": "2026-12-02T04:29:43.561Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "core/src/retry.ts",
+      "alegacao": "O despacho projeta o diagnostico tipado do adaptador ausente com caminho relativo e reparo, sem dado da maquina.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js AD 2 '^AD[34]:'"
+      ],
+      "criadoEm": "2026-12-02T04:31:06.811Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale.ts",
+      "alegacao": "O diagnostico novo do adaptador ausente tem paridade entre pt-BR e ingles, preservando caminho, reparo e causa tipada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js AD 1 '^AD5:'"
+      ],
+      "criadoEm": "2026-12-02T04:31:06.904Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm107-prefixo-id-adaptador.test.ts",
+      "alegacao": "A suite focada da RM-107 prova que todos os cenarios usam HOME, ORKASTERY_HOME e TMPDIR temporarios e nao leem o adaptador da worktree.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js HER 1 '^HER1:'"
+      ],
+      "criadoEm": "2026-12-02T05:06:32.175Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "core/src/docs.ts",
+      "alegacao": "O verificador de documentacao reconhece bundles de ids estruturalmente validos sem prefixo fixo.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js CI 1 '^CI4:'"
+      ],
+      "criadoEm": "2026-12-02T05:06:32.231Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "core/test/fixtures/locale-f2a-pt-BR.json",
+      "alegacao": "O retrato pt-BR da criacao persistida termina com thread.id=<id>.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/locale-f2a-snapshot.test.js IDS 1 '^IDS1:'"
+      ],
+      "criadoEm": "2026-12-02T05:06:32.277Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "core/test/locale-f2a-snapshot.test.ts",
+      "alegacao": "O teste do retrato pt-BR executa e confere a linha final thread.id=<id> sem caso pulado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/locale-f2a-snapshot.test.js IDS 1 '^IDS1:'"
+      ],
+      "criadoEm": "2026-12-02T05:06:32.322Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "core/test/locale-thread.test.ts",
+      "alegacao": "O teste ingles da criacao persistida confere thread.id=<id> como ultima linha.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/locale-thread.test.js IDE 1 '^IDE1:'"
+      ],
+      "criadoEm": "2026-12-02T05:06:32.364Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "core/src/phase.ts",
+      "alegacao": "O gate_blocked do adaptador ausente grava o reparo do host em vez do retry generico.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js AD 1 '^AD4:'"
+      ],
+      "criadoEm": "2026-12-02T05:06:32.408Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "O terminal de phase run bloqueado mostra caminho relativo e reparo do adaptador ausente.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js AD 1 '^AD3:'"
+      ],
+      "criadoEm": "2026-12-02T05:06:32.453Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-rm107prefixo",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-phase.ts",
+      "alegacao": "A moldura localizada do phase run bloqueado preserva caminho relativo, reparo e causa tipada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js AD 1 '^AD3:'"
+      ],
+      "criadoEm": "2026-12-02T05:06:32.503Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C31",
+      "thread": "ork-rm107prefixo",
+      "fase": "GO",
+      "arquivo": "core/scripts/conferir-casos.cjs",
+      "alegacao": "O conferidor conta os casos internos no Node suportado em vez de reduzir a suite a um caso por arquivo.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/conferir-casos.test.js"
+      ],
+      "criadoEm": "2026-12-02T05:49:05.137Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-rm107prefixo",
+      "fase": "GO",
+      "arquivo": "core/src/auditrun.ts",
+      "alegacao": "A criação por --from-finding propaga o diagnóstico de encurtamento até a saída pública.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js ID 1 '^ID3:'"
+      ],
+      "criadoEm": "2026-12-02T05:58:02.856Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-rm107prefixo",
+      "fase": "GO",
+      "arquivo": "core/src/slug.ts",
+      "alegacao": "O validador estrutural aceita ids legados com mais de 16 caracteres sem aceitar separadores, pontos, espaços, hífens de borda, hífens repetidos ou um único segmento.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm107-prefixo-id-adaptador.test.js CI 1 '^CI3:'"
+      ],
+      "criadoEm": "2026-12-02T06:44:31.527Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-rm107prefixo",
+      "fase": "GO",
+      "arquivo": "docs/comecar/quickstart.md",
+      "alegacao": "A amostra de ork thread new no quickstart termina com a linha pública thread.id=<id> emitida pela CLI do HEAD.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/ensaio-050.test.js"
+      ],
+      "criadoEm": "2026-12-02T06:44:31.577Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-rm107prefixo",
+    "head": "57826534a296e86e67af797d7f55176a64ec8524",
+    "verifyRun": "a0598598-db0c-49ae-a130-d29d81231f74",
+    "claimsSha256": "702f632e6a5ec8236207987f6a2af539d72a108c1abdd97daab46b93fce9b2ec"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "57826534a296e86e67af797d7f55176a64ec8524",
+    "sha256": "fd2bcfa27bd1e3b47aa7978fcb8cd46fe0ddaddacb12329df336bb4d80cb37a5"
+  }
+}
