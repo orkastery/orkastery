@@ -6,20 +6,19 @@ categoria: iniciativa
 pai: null
 features: [FEAT-018]
 owner: Julio
-atualizado_em: 2026-11-30T06:34:59+00:00
+atualizado_em: 2026-12-02T09:43:28+00:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
   codigo:
     commit: b5930d3
     pr: 318
-    anteriores: b5930d3
 sdlc:
   thread: ork-rm083estado
   modo: "#Auto"
@@ -35,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -91,7 +90,7 @@ sdlc:
 
 ## Estado com evidências
 
-A F1 foi mesclada na `main` pelo PR #318 e sai na 0.6.16.
+A F1 foi mesclada na `main` pelo PR #318 e publicada na 0.6.16.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -99,13 +98,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-11-30 | Julio |
-| Documentação | Em revisão | — | 2026-11-30 | Julio |
-| Código | Mesclado | commit `b5930d3` · PR #318 · anteriores: b5930d3 | 2026-11-30 | Julio |
-| Testes | Em execução | — | 2026-11-30 | Julio |
-| Deploy | Não implantado | — | 2026-11-30 | Julio |
-| Exposição | Flag desligada | — | 2026-11-30 | Julio |
-| Habilitação | Pendente | — | 2026-11-30 | Julio |
+| Ciclo do item | Em desenvolvimento | — | 2026-12-02 | Julio |
+| Documentação | Em revisão | — | 2026-12-02 | Julio |
+| Código | Mesclado | commit `b5930d3` · PR #318 | 2026-12-02 | Julio |
+| Testes | Em execução | — | 2026-12-02 | Julio |
+| Deploy | Produção | — | 2026-12-02 | Julio |
+| Exposição | Flag desligada | — | 2026-12-02 | Julio |
+| Habilitação | Pendente | — | 2026-12-02 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -113,7 +112,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: a sessão condutora da thread que pegar o item; A: Julio; C: a definir; I: a definir.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** item aberto pela condução a pedido do builder; revisor humano: Julio.
-- **Próxima ação, responsável e prazo:** CHECK independente da F1 e SHIP com merge por commit de merge, sem squash nem rebase; depois, a F2; responsável: a condução da thread.
+- **Próxima ação, responsável e prazo:** a F2; responsável: a condução da thread.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
