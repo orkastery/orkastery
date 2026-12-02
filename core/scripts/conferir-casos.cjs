@@ -15,6 +15,8 @@
 'use strict';
 
 const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 function uso(motivo) {
@@ -34,11 +36,22 @@ const minimo = Number(minimoBruto);
 
 const env = { ...process.env };
 delete env.NODE_TEST_CONTEXT;
-const args = ['--test', '--test-reporter=tap', ...(padrao ? [`--test-name-pattern=${padrao}`] : []), arquivo];
-const r = spawnSync(process.execPath, args, { env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const pastaDoTap = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-conferir-casos-'));
+const destinoDoTap = path.join(pastaDoTap, 'resultado.tap');
+const args = ['--test', '--experimental-test-isolation=none', '--test-reporter=tap',
+  `--test-reporter-destination=${destinoDoTap}`,
+  ...(padrao ? [`--test-name-pattern=${padrao}`] : []), arquivo];
+let r;
+let tap = '';
+try {
+  r = spawnSync(process.execPath, args, { env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  tap = fs.existsSync(destinoDoTap) ? fs.readFileSync(destinoDoTap, 'utf8') : '';
+} finally {
+  fs.rmSync(pastaDoTap, { recursive: true, force: true });
+}
 // No Node 20, o caso que o `--test-name-pattern` deixa de fora sai como `ok N - nome # SKIP test name does not match
 // pattern`; no 22 ele nem sai. Fora do filtro não é caso rodado: não passa nem conta como pulado.
-const linhas = (r.stdout ?? '').split('\n')
+const linhas = tap.split('\n')
   .filter((l) => !(padrao && /# SKIP test name does not match pattern\s*$/.test(l)));
 const passou = new RegExp(`^\\s*ok \\d+ - ${prefixo}\\d+:`);
 const passaram = linhas.filter((l) => passou.test(l)).length;
