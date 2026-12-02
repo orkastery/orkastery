@@ -8,11 +8,14 @@ import { criarProjecaoReplayCi, validarProjecaoReplayCi } from '../src/ci-recibo
 import { verificarDocs } from '../src/docs';
 import { novaThread } from '../src/thread';
 import { normalizarAssuntoComDiagnostico, validarIdDaThread } from '../src/slug';
-import { ativarLocale } from '../src/locale';
+import { ativarLocale, comLocale } from '../src/locale';
 import { main } from '../src/index';
 import { commitar, projetoTemporario } from './apoio';
 import { carimbarAchado } from '../src/divida';
 import { registrarAchadoDaRodada, rodarAuditoria } from '../src/auditrun';
+import { capacidadeDoRuntimeNoProjeto } from '../src/runtime-context';
+import { checarRuntimeClaude } from '../src/doctor';
+import { instalarMcp } from '../src/mcp-install';
 
 function executarMain(dir: string, args: string[], locale: 'pt-BR' | 'en' = 'pt-BR'):
   { status: number; stdout: string; stderr: string } {
@@ -136,5 +139,58 @@ test('ID3: --from-finding leva aviso de encurtamento e id efetivo a ultima linha
     assert.equal(criada.status, 0, criada.stderr);
     assert.match(criada.stderr, /Aviso: o nome da thread foi encurtado pelo limite/);
     assert.match(criada.stdout, /\nthread\.id=ork-utilitariodu\n$/);
+  } finally { p.limpar(); }
+});
+
+test('AD1: capacidade do claude-code informa codigo, destino relativo e reparo do host', () => {
+  const p = projetoTemporario('rm107-ad1');
+  try {
+    instalarMcp({ projeto: p.dir, host: 'claude-code' });
+    const capacidade = capacidadeDoRuntimeNoProjeto(p.dir, 'claude-bg');
+    assert.equal(capacidade.capaz, false);
+    assert.match(String(capacidade.motivo), /^runtime\.context\.installation:/);
+    assert.match(String(capacidade.motivo), /destino relativo \.claude\/plugins\/orkastery/);
+    assert.match(String(capacidade.motivo), /ork adapter install claude-code$/);
+    assert.equal(String(capacidade.motivo).includes(p.dir), false);
+  } finally { p.limpar(); }
+});
+
+test('AD2: doctor reprova a instalacao tipada e preserva projeto legado', () => {
+  const preparado = projetoTemporario('rm107-ad2-preparado');
+  const legado = projetoTemporario('rm107-ad2-legado');
+  try {
+    instalarMcp({ projeto: preparado.dir, host: 'claude-code' });
+    const check = checarRuntimeClaude(preparado.carregado, '/opt/bin/claude', '2.1.0');
+    assert.equal(check.nivel, 'fail');
+    assert.match(check.detalhe, /runtime\.context\.installation:/);
+    assert.match(check.detalhe, /\.claude\/plugins\/orkastery/);
+    assert.equal(check.correcao, 'ork adapter install claude-code');
+    assert.deepEqual(capacidadeDoRuntimeNoProjeto(legado.dir, 'claude-bg'),
+      { runtime: 'claude-bg', host: null, preparado: false, capaz: true, motivo: null });
+    assert.equal(checarRuntimeClaude(legado.carregado, '/opt/bin/claude', '2.1.0').nivel, 'ok');
+  } finally { preparado.limpar(); legado.limpar(); }
+});
+
+test('AD5: moldura inglesa preserva causa, caminho relativo e comando', () => {
+  const p = projetoTemporario('rm107-ad5');
+  try {
+    instalarMcp({ projeto: p.dir, host: 'claude-code' });
+    const check = comLocale('en', () => checarRuntimeClaude(p.carregado, '/opt/bin/claude', '2.1.0'));
+    assert.match(check.detalhe, /^claude-bg has no usable adapter: runtime\.context\.installation:/);
+    assert.match(check.detalhe, /\.claude\/plugins\/orkastery/);
+    assert.match(check.detalhe, /ork adapter install claude-code/);
+  } finally { p.limpar(); }
+});
+
+test('AD6: capacidade do codex aponta somente o destino e o reparo do codex', () => {
+  const p = projetoTemporario('rm107-ad6');
+  try {
+    instalarMcp({ projeto: p.dir, host: 'codex' });
+    const capacidade = capacidadeDoRuntimeNoProjeto(p.dir, 'codex');
+    assert.equal(capacidade.capaz, false);
+    assert.match(String(capacidade.motivo), /^runtime\.context\.installation:/);
+    assert.match(String(capacidade.motivo), /destino relativo \.agents\/skills\/orkastery/);
+    assert.match(String(capacidade.motivo), /ork adapter install codex$/);
+    assert.equal(String(capacidade.motivo).includes(p.dir), false);
   } finally { p.limpar(); }
 });

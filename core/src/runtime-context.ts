@@ -5,7 +5,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { parse } from 'smol-toml';
 import { exigirManifesto } from './manifest';
 import { dirThread, lerThread, blocoDaThread } from './thread';
-import { HOSTS } from './hosts';
+import { destinoPadraoDe, HOSTS } from './hosts';
 import { branchDaWorktree,worktreesDoGit } from './worktree';
 import { arquivoDoHostMcp, configuracaoServidorMcp, HOSTS_MCP, HostMcp, TransporteShipMcp, PermissoesFilhoMcp, politicasFilhoCodex } from './mcp-install';
 import { grafoLigado } from './mcp-grafo';
@@ -139,7 +139,7 @@ interface InstalacaoConferida {
 }
 
 /** Confere o recibo e todos os bytes do adaptador antes de considerar o runtime um destino. */
-function conferirInstalacaoDoHost(raiz: string, host: 'claude-code' | 'codex'): InstalacaoConferida {
+function conferirInstalacaoDoHostSemDetalhe(raiz: string, host: 'claude-code' | 'codex'): InstalacaoConferida {
   const def = HOSTS[host];
   const instalacao = path.join(raiz, def.destinoPadrao, def.subdir ?? '');
   let recibo: Record<string, unknown>;
@@ -172,6 +172,16 @@ function conferirInstalacaoDoHost(raiz: string, host: 'claude-code' | 'codex'): 
   if (!bootstrap || (host === 'claude-code' && !arquivos.has('.claude-plugin/plugin.json')))
     throw Error('runtime.context.installation: catalogo ou plugin incompleto');
   return { instalacao, arquivos, conferidos, bootstrap };
+}
+
+/** Mantem o codigo tipado e acrescenta somente dados publicos e reproduziveis do host. */
+function conferirInstalacaoDoHost(raiz: string, host: 'claude-code' | 'codex'): InstalacaoConferida {
+  try { return conferirInstalacaoDoHostSemDetalhe(raiz, host); }
+  catch (erro) {
+    const mensagem = (erro as Error).message;
+    if (!mensagem.startsWith('runtime.context.installation:')) throw erro;
+    throw Error(`${mensagem}; destino relativo ${destinoPadraoDe(host)}; repare com ork adapter install ${host}`);
+  }
 }
 
 /**
