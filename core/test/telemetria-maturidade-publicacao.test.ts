@@ -5,14 +5,24 @@ import { test } from 'node:test';
 
 const raiz = path.resolve(__dirname, '../../..');
 
-test('referências públicas descrevem o comando local nos dois idiomas', () => {
-  const pt = fs.readFileSync(path.join(raiz, 'docs/referencia/cli.md'), 'utf8');
-  const en = fs.readFileSync(path.join(raiz, 'docs/referencia/cli.en.md'), 'utf8');
-  for (const texto of [pt, en]) {
-    assert.match(texto, /ork telemetria maturidade --desde ISO --ate ISO \[--json\]/);
-    assert.match(texto, /seis indicadores|six agentic indicators/);
-    assert.match(texto, /não confirmado|unconfirmed/);
-  }
+test('RM109 C11: referências públicas descrevem o envio diário e a privacidade nos dois idiomas', async (t) => {
+  await t.test('RM11: confere os contratos públicos sem promessa de anonimato', () => {
+    const pt = fs.readFileSync(path.join(raiz, 'docs/referencia/cli.md'), 'utf8');
+    const en = fs.readFileSync(path.join(raiz, 'docs/referencia/cli.en.md'), 'utf8');
+    for (const texto of [pt, en]) {
+      assert.match(texto, /ork telemetria maturidade --desde ISO --ate ISO \[--json\]/);
+      assert.match(texto, /seis indicadores|six (?:maturity|agentic) indicators/);
+      assert.match(texto, /não confirmado|unconfirmed/);
+      assert.match(texto, /maturity/);
+      assert.match(texto, /orkVersion/);
+      assert.match(texto, /orkastery\.repository\.hash/);
+      assert.match(texto, /não é legível, mas pode ser confirmado|not readable, but .* can confirm/);
+      assert.match(texto, /ignora o cursor e mostra somente o último dia fechado|ignores the cursor and shows only the latest closed day/);
+      assert.match(texto, /rejeição permanente|permanently rejected/);
+      const linha = texto.split('\n').find((item) => item.includes('ork telemetria enviar')) ?? '';
+      assert.doesNotMatch(linha, /anônim|anonymous|irrevers/i);
+    }
+  });
 });
 
 test('changelog lê a F5 na 0.6.10 e as entregas da RM-089 na 0.6.9', () => {
