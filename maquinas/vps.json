@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.17",
-  "publicadoEm": "2026-12-02T21:42:28.589Z",
+  "publicadoEm": "2026-12-02T22:03:06.279Z",
   "threads": [
     {
       "id": "ork-rm106permiss",
@@ -26,6 +26,28 @@
         "viva": false,
         "desdeEm": "2026-12-02T12:13:52.626Z",
         "motivo": "sessão e38acc74 encerrada (done)"
+      }
+    },
+    {
+      "id": "ork-rm109maturid",
+      "nome": "rm109maturid",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-rm109maturid-full",
+      "atualizadaEm": "2026-12-02T22:03:02.104Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-02T22:03:05.603Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
       }
     },
     {
