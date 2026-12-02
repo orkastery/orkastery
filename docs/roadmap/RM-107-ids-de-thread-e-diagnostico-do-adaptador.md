@@ -103,3 +103,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-12-02 | Item criado com implementação, provas e documentação da RM-107 | Relatos #328 e #326, GOAL, PLAN e claims da thread | sessão GO da thread |
+| 2026-12-02 | Normalizadores dos testes de idioma substituem a pasta do cenário antes dos padrões hexadecimais | Ajuste de teste motivado pelo TMPDIR com UUID introduzido no verify da RM-105; o produto da RM-107 não muda | sessão GO da thread |
