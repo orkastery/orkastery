@@ -63,6 +63,10 @@ sdlc:
 
 Uma ação nova exige mudança explícita do catálogo no PLAN do item e ratificação do dono. Sem entrada no catálogo, a resposta é recusada e o motivo é registrado.
 
+### Item futuro relacionado: SHIP pelo Codex
+
+SHIP pelo Codex permanece futuro e sem implementação nesta atualização. A [RM-107](RM-107-ids-de-thread-e-diagnostico-do-adaptador.md) registra o limite técnico da entrega atual, e a [RM-063](RM-063-fabrica-que-nao-para.md) mantém a continuidade da fábrica. Uma futura entrada no catálogo deverá prender HEADs, autoridade, transporte, prova do push, idempotência e rollback à pergunta autenticada antes de habilitar a execução.
+
 ### Fatias
 
 | Ordem | Fatia | Critério de aceite verificável |

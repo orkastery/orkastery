@@ -304,6 +304,11 @@ const PT_BR = {
     emMinutos: (n: number) => `em ${n} min`,
     emHoras: (h: number, mm: string) => `em ${h}h${mm}`,
   },
+  runtimeContext: {
+    instalacaoAusente: 'runtime.context.installation: instale/verifique o adaptador do runtime neste projeto',
+    comDestino: (mensagem: string, destino: string, host: string) =>
+      `${mensagem}; destino relativo ${destino}; repare com ork adapter install ${host}`,
+  },
   doctor: {
     titulo: 'ork doctor: o que vale nesta maquina agora',
     modoUso: (modos: string) => `uso: ork doctor --modo ${modos}`,
@@ -366,6 +371,7 @@ const PT_BR = {
     claudeLoginPago: 'faca o login de assinatura (claude.ai) no `claude`, sem API key nem provider de nuvem',
     claudeLogin: 'rode `claude` uma vez, faca o login de assinatura (/login) e aceite a confianca no diretorio do projeto; ' +
       'ou crie um perfil com ork accounts add <id> --runtime claude-bg --dir <pasta>',
+    adaptadorDoRuntime: (runtime: string, detalhe: string) => `${runtime} sem adaptador utilizavel: ${detalhe}`,
     onboardingPendente: (n: number, etapas: string) => `${n} etapa(s) pendente(s): ${etapas}`,
     onboardingCompleto: '9 etapas respondidas',
     foraDaRede: 'fora da rede; ork network entrar poe esta maquina na rede da pessoa',
@@ -857,6 +863,11 @@ const EN: Mensagens = {
     emMinutos: (n) => `in ${n} min`,
     emHoras: (h, mm) => `in ${h}h${mm}`,
   },
+  runtimeContext: {
+    instalacaoAusente: 'runtime.context.installation: install/check the runtime adapter in this project',
+    comDestino: (mensagem, destino, host) =>
+      `${mensagem}; relative target ${destino}; repair with ork adapter install ${host}`,
+  },
   doctor: {
     titulo: 'ork doctor: what holds on this machine now',
     modoUso: (modes) => `usage: ork doctor --modo ${modes}`,
@@ -963,6 +974,7 @@ const EN: Mensagens = {
     claudeLoginPago: 'sign in with a subscription (claude.ai) in `claude`, without an API key or a cloud provider',
     claudeLogin: 'run `claude` once, sign in with your subscription (/login) and accept trust in the project directory; ' +
       'or create a profile with `ork accounts add <id> --runtime claude-bg --dir <folder>`',
+    adaptadorDoRuntime: (runtime, detalhe) => `${runtime} has no usable adapter: ${detalhe}`,
     onboardingPendente: (n, etapas) => `${n} step(s) pending: ${etapas}`,
     onboardingCompleto: '9 steps answered',
     foraDaRede: 'outside the network; `ork network entrar` puts this machine on your network',

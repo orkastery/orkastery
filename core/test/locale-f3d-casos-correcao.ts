@@ -11,7 +11,7 @@ import { textoDoRecall } from '../src/recall';
 import { textoDaRetomada } from '../src/retry';
 import { tabelaDaFila } from '../src/ratelimit';
 import { linhaDoHitlDeConducao, textoDasEstatisticas } from '../src/ledger-stats';
-import { Ambiente, caso, Casos, dirTemp, idDaThread, ork, projeto, SHA_64, T0, T1, T2, texto } from './locale-f3d-apoio';
+import { Ambiente, caso, Casos, dirTemp, idDaThread, normalizar, ork, projeto, SHA_64, T0, T1, T2, texto } from './locale-f3d-apoio';
 
 /** Grava linhas JSONL (o formato dos armazens append-only do nucleo). */
 function gravarJsonl(arquivo: string, itens: readonly object[]): void {
@@ -26,6 +26,13 @@ function gravarJsonl(arquivo: string, itens: readonly object[]): void {
  * da F3d nao ha o que trocar, e o resto da linha segue conferido byte a byte.
  */
 const TRAVESSAO = String.fromCharCode(0x2014);
+
+/** Preserva o marcador da pasta antes de trocar os hexadecimais variaveis do handoff. */
+export function normalizarExportDoHandoff(saida: string): string {
+  return normalizar(saida)
+    .replace(/\b[0-9a-f]{12}\b/g, '<SHA12>')
+    .replace(/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z/g, '<CARIMBO>');
+}
 function custoComParenteses(texto: string): string {
   return texto.replace(new RegExp(`^(  custo referencia .*) ${TRAVESSAO} (estimativa por tarifa publica, nao gasto/fatura)$`, 'gm'), '$1 ($2)');
 }
@@ -208,8 +215,8 @@ function casosDoHandoffCli(casos: Casos, amb: Ambiente): void {
   caso(casos, 'cli recall: sem thread', () => texto(ork(repo, amb, 'recall')));
   caso(casos, 'cli recall: sem handoff', () => texto(ork(repo, amb, 'recall', id)));
   // O sha de arquivo com instante dentro (thread.json, ledger) e o carimbo do historico mudam a cada rodada.
-  caso(casos, 'cli handoff: export', () => texto(ork(repo, amb, 'handoff', 'export', id, '--proxima-fase', 'PLAN'))
-    .replace(/\b[0-9a-f]{12}\b/g, '<SHA12>').replace(/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z/g, '<CARIMBO>'));
+  caso(casos, 'cli handoff: export', () => normalizarExportDoHandoff(
+    texto(ork(repo, amb, 'handoff', 'export', id, '--proxima-fase', 'PLAN'))));
   const ponteiro = (n: number, titulo: string, location: string, quando: string) => ({ id: `ptr-${n}`, tier: 'IMPORTANTE', titulo,
     source: location.split('#')[0], location, sha256: SHA_64, retrieve_via: `ork handoff recall ${id} "${location}"`, retrieve_when: quando });
   fs.writeFileSync(path.join(dirDaThread(repo, id), 'handoff.json'), JSON.stringify({ versao: 1, thread: id, geradoEm: T0, memory: 'files',

@@ -5,12 +5,13 @@ import { createHash, randomUUID } from 'node:crypto';
 import { parse } from 'smol-toml';
 import { exigirManifesto } from './manifest';
 import { dirThread, lerThread, blocoDaThread } from './thread';
-import { HOSTS } from './hosts';
+import { destinoPadraoDe, HOSTS } from './hosts';
 import { branchDaWorktree,worktreesDoGit } from './worktree';
 import { arquivoDoHostMcp, configuracaoServidorMcp, HOSTS_MCP, HostMcp, TransporteShipMcp, PermissoesFilhoMcp, politicasFilhoCodex } from './mcp-install';
 import { grafoLigado } from './mcp-grafo';
 import { ehTransporteShipMcp } from './mcp-transportes';
 import { ENV_HITL_VERIFIERS, publicHitlVerifiers } from './hitl-public-receipt';
+import { ErroDoCatalogo } from './locale';
 
 export interface IdentidadeDeDespacho {
   schema: 'ork.dispatch-identity/v1'; dispatchId: string; threadId: string;
@@ -139,12 +140,12 @@ interface InstalacaoConferida {
 }
 
 /** Confere o recibo e todos os bytes do adaptador antes de considerar o runtime um destino. */
-function conferirInstalacaoDoHost(raiz: string, host: 'claude-code' | 'codex'): InstalacaoConferida {
+function conferirInstalacaoDoHostSemDetalhe(raiz: string, host: 'claude-code' | 'codex'): InstalacaoConferida {
   const def = HOSTS[host];
   const instalacao = path.join(raiz, def.destinoPadrao, def.subdir ?? '');
   let recibo: Record<string, unknown>;
   try { recibo = objeto(JSON.parse(ler(raiz, path.join(instalacao, 'INSTALADO.json'), 1048576).toString('utf8'))); }
-  catch { throw Error('runtime.context.installation: instale/verifique o adaptador do runtime neste projeto'); }
+  catch { throw new ErroDoCatalogo((m) => m.runtimeContext.instalacaoAusente); }
   if (recibo.contrato !== 'ork.adapter-install/v1' || recibo.host !== host || !Array.isArray(recibo.arquivos) || recibo.arquivos.length > 512)
     throw Error('runtime.context.installation: recibo instalado invalido');
   const arquivos = new Map<string, string>();
@@ -172,6 +173,17 @@ function conferirInstalacaoDoHost(raiz: string, host: 'claude-code' | 'codex'): 
   if (!bootstrap || (host === 'claude-code' && !arquivos.has('.claude-plugin/plugin.json')))
     throw Error('runtime.context.installation: catalogo ou plugin incompleto');
   return { instalacao, arquivos, conferidos, bootstrap };
+}
+
+/** Mantem o codigo tipado e acrescenta somente dados publicos e reproduziveis do host. */
+function conferirInstalacaoDoHost(raiz: string, host: 'claude-code' | 'codex'): InstalacaoConferida {
+  try { return conferirInstalacaoDoHostSemDetalhe(raiz, host); }
+  catch (erro) {
+    const mensagem = (erro as Error).message;
+    if (!mensagem.startsWith('runtime.context.installation:')) throw erro;
+    const montar = erro instanceof ErroDoCatalogo ? erro.montar : () => mensagem;
+    throw new ErroDoCatalogo((m) => m.runtimeContext.comDestino(montar(m), destinoPadraoDe(host), host));
+  }
 }
 
 /**

@@ -8,6 +8,7 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ### Corrigido
 
+- **IDs de thread e diagnóstico do adaptador (RM-107, alvo 0.6.18; issues #328 e #326):** a criação persistida informa o id final, a resposta MCP usa `assuntoEncurtado` como equivalente do aviso, o bundle aceita o contrato estrutural com vínculo ao projeto no preparo e o adaptador ausente mostra caminho relativo e reparo do host.
 - Corrige respostas OTLP HTTP 200 sem registros rejeitados para confirmar o lote e manter o próximo envio apto, com aviso seguro em pt-BR, inglês e JSON. Fixes OTLP HTTP 200 responses without rejected records so they confirm the batch and keep the next delivery ready, with a safe warning in pt-BR, English, and JSON. RM-108.
 
 ## [0.6.17] - 2026-12-02

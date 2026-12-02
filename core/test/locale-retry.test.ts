@@ -101,8 +101,7 @@ test('locale en F2b retry: a politica tem ingles para os 26 motivos, e o --json 
     ork(a, PT, false, 'retry', 'run', 'loc-limpa');
     ork(b, EN, false, 'retry', 'run', 'loc-limpa');
     const tipos = ['retry_planned', 'retry_attempt', 'retry_escalated', 'gate_blocked', 'go_fix_opened'];
-    const dado = (c: Cenario) => JSON.stringify([...dadoDoLedger(c, 'loc-falha', tipos), ...dadoDoLedger(c, 'loc-limpa', tipos)])
-      .split(c.dir).join('<dir>');
+    const dado = (c: Cenario) => JSON.stringify([...dadoDoLedger(c, 'loc-falha', tipos), ...dadoDoLedger(c, 'loc-limpa', tipos)]);
     const dadoPt = dado(a);
     assert.ok(dadoPt.includes('nao ha o que repetir'), 'a razao gravada e pt-BR');
     assert.deepEqual(JSON.parse(dado(b)), JSON.parse(dadoPt));

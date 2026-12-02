@@ -44,6 +44,7 @@ import { msg, nomeDoCheck } from './locale';
 import { comTravaPortatil } from './trava-portatil';
 import { resolverShellDoVerify } from './shell-do-verify';
 import type { ShellDoVerify } from './types';
+import { capacidadeDoRuntimeNoProjeto } from './runtime-context';
 
 const real = (dir: string): string => { try { return fs.realpathSync(dir); } catch { return path.resolve(dir); } };
 
@@ -476,6 +477,17 @@ function temPerfilAtivo(carregado: ManifestoCarregado | null, runtime: string): 
 export function checarRuntimeClaude(carregado: ManifestoCarregado | null, claude: string | null,
   versao: string | null, auth: StatusDeAuth | null = null): Check {
   const nome = 'runtime claude-bg';
+  const blocos = carregado && carregado.erros.length === 0 ? blocosDoRuntime(carregado, 'claude-bg') : null;
+  const capacidade = carregado && carregado.erros.length === 0
+    ? capacidadeDoRuntimeNoProjeto(carregado.raiz, 'claude-bg') : null;
+  const instalacao = capacidade && !capacidade.capaz && capacidade.motivo?.startsWith('runtime.context.installation:')
+    ? capacidade.motivo : null;
+  // O adaptador quebrado so bloqueia quando algum bloco usa o runtime, como principal ou fallback.
+  if (instalacao) {
+    const usado = blocos === null || blocos.principal.length > 0 || blocos.fallback.length > 0;
+    return { nome, nivel: usado ? 'fail' : 'warn', detalhe: msg().doctor.adaptadorDoRuntime('claude-bg', instalacao),
+      correcao: 'ork adapter install claude-code' };
+  }
   if (claude) {
     const detalhe = `${claude} (${versao ?? msg().doctor.versaoDesconhecida})`;
     // Ensaio de 03/10 (R1): sem perfil de conta, o despacho usa o login do proprio `claude`; sem ele, o
@@ -486,7 +498,6 @@ export function checarRuntimeClaude(carregado: ManifestoCarregado | null, claude
     }
     return { nome, nivel: 'ok', detalhe };
   }
-  const blocos = carregado && carregado.erros.length === 0 ? blocosDoRuntime(carregado, 'claude-bg') : null;
   if (blocos && blocos.principal.length === 0) {
     // CHECK, rodada 1 (S6): as fases nao precisam dele, mas o `ork audit run` despacha sempre pelo claude-bg.
     return { nome, nivel: 'warn',

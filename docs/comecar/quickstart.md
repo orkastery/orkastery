@@ -265,6 +265,7 @@ Thread criada.
   estado: .orkastery/threads/prd-corrigirofil/thread.json
 
 Proximo passo: ork phase run prd-corrigirofil GOAL --prompt "<pedido>"
+thread.id=prd-corrigirofil
 ```
 
 A thread nasce com a worktree e a branch dela (`ork/prd-corrigirofil-goal`) porque o `ork init`

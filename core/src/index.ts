@@ -537,6 +537,7 @@ function comandoThread(args: Args): number {
           : avisoDaWorktree(pedidoAchado.origem, { thread: r.thread, gravada: gravadaDoAchado, worktreePor: r.worktreePor },
             carregado.manifesto);
         if (avisoDaWorktreeDoAchado) console.error(avisoDaWorktreeDoAchado);
+        if (gravadaDoAchado && r.assuntoEncurtado) console.error(msg().thread.assuntoEncurtado(r.thread.assunto));
       }
       if (r.motivo === 'claims.unverifiable') {
         console.log('');
@@ -564,6 +565,7 @@ function comandoThread(args: Args): number {
         console.log('');
         console.log(mf.proximoPasso);
         console.log(mf.comandoDoProximoPasso(r.thread.id));
+        console.log(`thread.id=${r.thread.id}`);
       }
       return 0;
     }
@@ -702,7 +704,9 @@ function comandoThread(args: Args): number {
       }
     }
     if (avisoDaWorktreeNova) console.error(avisoDaWorktreeNova);
+    if (gravada && criada.assuntoEncurtado) console.error(mt.assuntoEncurtado(thread.assunto));
     if (avisoSemBase) console.error(avisoSemBase);
+    if (gravada) console.log(`thread.id=${thread.id}`);
     return 0;
   }
   if (sub === 'list' || sub === undefined) {
@@ -1176,11 +1180,15 @@ function comandoPhase(args: Args): number {
     }
     if (r.bloqueado) {
       console.error(m.bloqueado(`${r.motivo}`));
+      if (r.motivo === 'runtime.unavailable' && r.erro?.includes('runtime.context.installation:')) {
+        console.error(m.detalheDoBloqueio(remontar(r.erro)));
+        if (r.correcao) console.error(m.correcao(remontar(r.correcao)));
+      }
       for (const v of r.violacoes) {
         console.error(`  [${v.severidade}] policy ${v.policy}: ${v.detalhe}`);
         console.error(m.violacaoCorrecao(v.correcao));
       }
-      console.error(m.promptNaoGravado(id));
+      if (!fs.existsSync(r.promptPath)) console.error(m.promptNaoGravado(id));
       return 1;
     }
     if (!r.sessionId) {

@@ -1,0 +1,159 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "descricao": "RM-107: os mutantes removem guardas do produto e precisam morrer nos casos focados.",
+  "mutantes": [
+    {
+      "id": "P-C1",
+      "descricao": "o bundle volta a aceitar somente ids com prefixo ork",
+      "modulo": "ci",
+      "de": "const validacao = (0, slug_1.validarIdDaThread)(threadId);",
+      "para": "const validacao = (0, slug_1.validarIdDaThread)(threadId.startsWith('ork-') ? threadId : 'invalido');",
+      "teste": "rm107-prefixo-id-adaptador",
+      "nome": "^CI1:"
+    },
+    {
+      "id": "P-C1v",
+      "descricao": "o preparo deixa de conferir o prefixo do projeto",
+      "modulo": "ci",
+      "de": "if (!threadId.startsWith(`${abbrev}-`)) {",
+      "para": "if (false) {",
+      "teste": "rm107-prefixo-id-adaptador",
+      "nome": "^CI1:"
+    },
+    {
+      "id": "P-C5",
+      "descricao": "a criacao comum deixa de imprimir o id persistido",
+      "modulo": "index",
+      "de": "if (gravada)\n            console.log(`thread.id=${thread.id}`);",
+      "para": "if (false)\n            console.log(`thread.id=${thread.id}`);",
+      "teste": "rm107-prefixo-id-adaptador",
+      "nome": "^ID2:"
+    },
+    {
+      "id": "P-C6",
+      "descricao": "o doctor deixa de reprovar quando um bloco usa o adaptador ausente",
+      "modulo": "doctor",
+      "de": "const usado = blocos === null || blocos.principal.length > 0 || blocos.fallback.length > 0;",
+      "para": "const usado = false;",
+      "teste": "rm107-prefixo-id-adaptador",
+      "nome": "^AD2:"
+    },
+    {
+      "id": "P-A40",
+      "descricao": "o doctor reprova mesmo quando nenhum bloco usa o runtime",
+      "modulo": "doctor",
+      "de": "const usado = blocos === null || blocos.principal.length > 0 || blocos.fallback.length > 0;",
+      "para": "const usado = true;",
+      "teste": "rm107-prefixo-id-adaptador",
+      "nome": "^AD7:"
+    },
+    {
+      "id": "P-C28",
+      "descricao": "o gate volta a gravar o retry generico",
+      "modulo": "phase",
+      "de": "{ ...promptNoLedger, correcao }",
+      "para": "{ ...promptNoLedger, correcao: correcaoDoRetry }",
+      "teste": "rm107-prefixo-id-adaptador",
+      "nome": "^AD3:"
+    },
+    {
+      "id": "P-C29",
+      "descricao": "o terminal deixa de mostrar o detalhe e o reparo",
+      "modulo": "index",
+      "de": "if (r.motivo === 'runtime.unavailable' && r.erro?.includes('runtime.context.installation:')) {",
+      "para": "if (false) {",
+      "teste": "rm107-prefixo-id-adaptador",
+      "nome": "^AD4:"
+    },
+    {
+      "id": "P-C30",
+      "descricao": "a moldura localizada deixa de mostrar o detalhe",
+      "modulo": "locale-phase",
+      "de": "detalheDoBloqueio: (detalhe) => `  detalhe: ${detalhe}`,",
+      "para": "detalheDoBloqueio: () => `  detalhe:`,",
+      "teste": "rm107-prefixo-id-adaptador",
+      "nome": "^AD4:"
+    },
+    {
+      "id": "P-C14",
+      "descricao": "o aviso ingles de encurtamento fica vazio",
+      "modulo": "locale-thread",
+      "de": "assuntoEncurtado: (assunto) => `Warning: the thread subject was shortened by the limit; the effective subject is \"${assunto}\".`,",
+      "para": "assuntoEncurtado: () => ``,",
+      "teste": "rm107-prefixo-id-adaptador",
+      "nome": "^ID4:"
+    },
+    {
+      "id": "P-C31",
+      "descricao": "o conferidor deixa de contar os casos internos aprovados",
+      "arquivo": "core/scripts/conferir-casos.cjs",
+      "de": "const passaram = linhas.filter((l) => passou.test(l)).length;",
+      "para": "const passaram = 0;",
+      "teste": "conferir-casos",
+      "nome": "^CC1:"
+    },
+    {
+      "id": "P-A49-SEMPRE",
+      "descricao": "a guarda de isolamento sempre passa",
+      "arquivo": "core/scripts/conferir-casos.cjs",
+      "de": "return maior > 22 || (maior === 22 && menor >= 8);",
+      "para": "return true;",
+      "teste": "conferir-casos",
+      "nome": "^CC5:"
+    },
+    {
+      "id": "P-A49-NUNCA",
+      "descricao": "a guarda de isolamento nunca passa",
+      "arquivo": "core/scripts/conferir-casos.cjs",
+      "de": "return maior > 22 || (maior === 22 && menor >= 8);",
+      "para": "return false;",
+      "teste": "conferir-casos",
+      "nome": "^CC5:"
+    },
+    {
+      "id": "P-A49-MENOR",
+      "descricao": "a guarda de isolamento ignora a versao menor",
+      "arquivo": "core/scripts/conferir-casos.cjs",
+      "de": "return maior > 22 || (maior === 22 && menor >= 8);",
+      "para": "return maior >= 22;",
+      "teste": "conferir-casos",
+      "nome": "^CC5:"
+    },
+    {
+      "id": "P-A43",
+      "descricao": "o detalhe ingles volta ao texto em portugues",
+      "modulo": "locale",
+      "de": "instalacaoAusente: 'runtime.context.installation: install/check the runtime adapter in this project',",
+      "para": "instalacaoAusente: 'runtime.context.installation: instale/verifique o adaptador do runtime neste projeto',",
+      "teste": "rm107-prefixo-id-adaptador",
+      "nome": "^AD5:"
+    },
+    {
+      "id": "P-A44",
+      "descricao": "o terminal afirma que o prompt nao foi gravado mesmo quando o arquivo existe",
+      "modulo": "index",
+      "de": "if (!fs.existsSync(r.promptPath))\n                console.error(m.promptNaoGravado(id));",
+      "para": "if (true)\n                console.error(m.promptNaoGravado(id));",
+      "teste": "rm107-prefixo-id-adaptador",
+      "nome": "^AD4:"
+    },
+    {
+      "id": "P-A45",
+      "descricao": "o aviso volta a dizer que o nome da thread foi encurtado",
+      "modulo": "locale-thread",
+      "de": "assuntoEncurtado: (assunto) => `Aviso: o assunto da thread foi encurtado pelo limite; o assunto efetivo e \"${assunto}\".`,",
+      "para": "assuntoEncurtado: (assunto) => `Aviso: o nome da thread foi encurtado pelo limite; o assunto efetivo e \"${assunto}\".`,",
+      "teste": "rm107-prefixo-id-adaptador",
+      "nome": "^ID1:"
+    },
+    {
+      "id": "P-RM105-ORDEM",
+      "descricao": "o handoff volta a trocar hexadecimais antes da pasta do cenario",
+      "arquivo": "core/dist-test/test/locale-f3d-casos-correcao.js",
+      "de": "return (0, locale_f3d_apoio_1.normalizar)(saida)\n        .replace(/\\b[0-9a-f]{12}\\b/g, '<SHA12>')\n        .replace(/\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}-\\d{3}Z/g, '<CARIMBO>');",
+      "para": "return (0, locale_f3d_apoio_1.normalizar)(saida\n        .replace(/\\b[0-9a-f]{12}\\b/g, '<SHA12>')\n        .replace(/\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}-\\d{3}Z/g, '<CARIMBO>'));",
+      "teste": "rm107-prefixo-id-adaptador",
+      "nome": "^TMP1:"
+    }
+  ]
+}

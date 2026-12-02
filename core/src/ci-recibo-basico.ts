@@ -8,6 +8,7 @@ import type { Manifesto } from './types';
 import type { Claim, CausaDoComando, DependenciaExternaDaClaim, ResultadoDeClaim, ResultadoDeComando } from './types';
 import { evidenciaDoSecurityScan, executar, identidadeDoProduto, julgarResultadoDoVerify, prazoDoComando, verificarClaim,
   type ExecutorVerify, type JulgamentoVerify } from './verify';
+import { validarIdDaThread } from './slug';
 
 export const CONTRATO_PROJECAO_REPLAY_CI = 'ork.ci-projecao-replay/v1' as const;
 export const CONTRATO_RECIBO_RUNNER_CI = 'ork.ci-recibo-runner/v1' as const;
@@ -217,19 +218,22 @@ function claimProjetadaValida(valor: unknown, thread: string): valor is ClaimPro
 
 /** Validação fechada da entrada não confiável do PR/MR. */
 export function validarProjecaoReplayCi(valor: unknown):
-  { ok: true; projecao: ProjecaoReplayCi } | { ok: false; causa: 'invalida' | 'projecao-acima-do-limite' } {
+  { ok: true; projecao: ProjecaoReplayCi } |
+  { ok: false; causa: 'invalida' | 'projecao-acima-do-limite'; detalhe?: string } {
   let bytes: number;
   try { bytes = Buffer.byteLength(JSON.stringify(valor), 'utf8'); } catch { return { ok: false, causa: 'invalida' }; }
   if (bytes > LIMITE_DA_PROJECAO_REPLAY_CI_BYTES) return { ok: false, causa: 'projecao-acima-do-limite' };
   if (!valor || typeof valor !== 'object' || Array.isArray(valor)) return { ok: false, causa: 'invalida' };
   const p = valor as Record<string, unknown>;
-  if (p.contrato !== CONTRATO_PROJECAO_REPLAY_CI || typeof p.thread !== 'string' || !/^ork-[a-z0-9-]+$/.test(p.thread) ||
+  if (p.contrato !== CONTRATO_PROJECAO_REPLAY_CI || typeof p.thread !== 'string' ||
       !Array.isArray(p.claims) || !p.claims.every((claim) => claimProjetadaValida(claim, p.thread as string)) ||
       !Array.isArray(p.commands) || !p.commands.every((command) => !!command && typeof command === 'object' &&
         !Array.isArray(command) && typeof (command as Record<string, unknown>).name === 'string' &&
         typeof (command as Record<string, unknown>).command === 'string') ||
       !p.rodada || typeof p.rodada !== 'object' || Array.isArray(p.rodada) ||
       typeof p.sha256 !== 'string' || !HEX_64.test(p.sha256)) return { ok: false, causa: 'invalida' };
+  const threadValida = validarIdDaThread(p.thread);
+  if (!threadValida.ok) return { ok: false, causa: 'invalida', detalhe: threadValida.erro };
   const rodada = p.rodada as Record<string, unknown>;
   if ((rodada.check !== 'agile' && rodada.check !== 'classic') || !HEX_64.test(String(rodada.claimsSha256)) ||
       !HEX_64.test(String(rodada.commandsSha256))) return { ok: false, causa: 'invalida' };

@@ -737,6 +737,8 @@ export interface ResultadoRun {
   /** Bloco B3: pedido criado na fila duravel quando o despacho morreu por rate limit. */
   naFila?: PedidoDeRetomada | null;
   erro?: string;
+  /** Correcao especifica de uma recusa anterior ao despacho, quando o gate a conhece. */
+  correcao?: string;
   /** I-36 (T14): mesma fase e mesmo prompt de quem ja conduz: nenhuma sessao nova foi aberta. */
   idempotente?: boolean;
   /** I-36: quem conduz, quando o pedido foi recusado ou atendido pela sessao em andamento. */
@@ -1036,17 +1038,23 @@ function rodarFaseSobLock(
         ...promptNoLedger, origem: 'phase.run', canal, ...(opcoes.correlacao ? { correlacao: opcoes.correlacao } : {}), identidade,
         ...(perfilPedido ? { perfilPedido } : {}) });
     }
-    const correcaoDoRetry = `ork retry run ${thread.id} redespacha o mesmo prompt (sha256 ${sha.slice(0, 12)})`;
+    const correcaoDoRetry = textoDoCatalogo((m) => m.phase.retryMesmoPrompt(thread.id, sha.slice(0, 12)));
     let contextoRuntime: ContextoRuntime | undefined;
     try { contextoRuntime = contextoDoProjeto(raiz, runtime, cwd, thread.id); }
     catch (e) {
-      const erro = `runtime.unavailable: ${(e as Error).message}`;
+      const detalhe = (e as Error).message;
+      const erro = e instanceof ErroDoCatalogo
+        ? textoDoCatalogo((m) => `runtime.unavailable: ${e.montar(m)}`)
+        : `runtime.unavailable: ${detalhe}`;
+      const host = runtime === 'claude-bg' ? 'claude-code' : runtime === 'codex' ? 'codex' : null;
+      const correcao = detalhe.startsWith('runtime.context.installation:') && host
+        ? textoDoCatalogo((m) => m.phase.repararAdaptador(host, thread.id, sha.slice(0, 12))) : correcaoDoRetry;
       registrarGateBloqueado(dir, thread.id, { gate: 'phase.dispatch', motivo: 'runtime.unavailable',
-        modo: thread.modo, detalhe: erro, fase, slug, ...(opcoes.dryRun ? {} : { ...promptNoLedger, correcao: correcaoDoRetry }),
+        modo: thread.modo, detalhe: erro, fase, slug, ...(opcoes.dryRun ? {} : { ...promptNoLedger, correcao }),
         ...(perfilPedido ? { perfilPedido } : {}) });
       return { thread, slug, promptPath, promptSha256: sha, comando: [], sessionId: null,
         verificada: false, pausaAoFim: pausaNaThread(thread, fase), dryRun: opcoes.dryRun === true,
-        runtime, model, effort, bloqueado: true, motivo: 'runtime.unavailable', violacoes, erro };
+        runtime, model, effort, bloqueado: true, motivo: 'runtime.unavailable', violacoes, erro, correcao };
     }
     if (contextoRuntime) contextoRuntime.identidade = identidade;
     // I-33 (D2, D4, D7): o perfil sai do store com o login conferido. Sem perfil disponivel, o
