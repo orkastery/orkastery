@@ -126,6 +126,13 @@ export function apresentacaoCurtaDoItem(pedido: PedidoHitlQualquer, desde: strin
     comando: `${pedido.codigo} ${recomendada}` };
 }
 
+function comandoDeRespostaDoPedido(pedido: PedidoHitlQualquer): string {
+  const alvo = alvoDoPedido(pedido)!;
+  if (alvo.tipo === 'session' && motivoDoPedido(pedido) === 'hitl.permissao')
+    return `ork_request_decision (threadId ${pedido.thread}, pedidoId ${pedido.id}) no servidor do dono`;
+  return `/ork ${alvo.tipo === 'session' ? 'session' : 'gate'} ${pedido.thread} ${pedido.id} <resposta>`;
+}
+
 function redigirValor<T>(valor: T): T {
   if (typeof valor === 'string') return redigirSegredos(valor) as T;
   if (Array.isArray(valor)) return valor.map(redigirValor) as T;
@@ -236,8 +243,7 @@ export function comporPulse(carregado: ManifestoCarregado, entrada: {
       pergunta: redigirSegredos(textoDoPedido(pedido)),
       opcoes: escolhasDoPedido(pedido).map(o => redigirSegredos(`${chaveDaEscolha(pedido, o.numero)}. ${o.texto}`)),
       recomendacao: redigirSegredos(recomendacaoDoPedido(pedido)),
-      comandoResposta: alvo.tipo === 'session' ? `/ork session ${pedido.thread} ${pedido.id} <resposta>`
-        : `/ork gate ${pedido.thread} ${pedido.id} <resposta>`,
+      comandoResposta: comandoDeRespostaDoPedido(pedido),
       evidencia: [redigirSegredos(`pedido ${pedido.id} no ledger${sessao?.detalhe ? `; ${sessao.detalhe}` : ''}`)],
       fontes: ['ledger', ...(sessao ? ['sessions hitl'] : [])], contextoLogs: [], pedido };
     const curta = apresentacaoCurtaDoItem(pedido, desde, quando);
@@ -393,7 +399,7 @@ export function comporPulse(carregado: ManifestoCarregado, entrada: {
         item.pedido = seguro; item.pergunta = redigirSegredos(textoDoPedido(seguro));
         item.opcoes = escolhasDoPedido(seguro).map(o => redigirSegredos(`${chaveDaEscolha(seguro, o.numero)}. ${o.texto}`));
         item.recomendacao = redigirSegredos(recomendacaoDoPedido(seguro));
-        item.comandoResposta = `/ork ${alvoDoPedido(pedido)?.tipo === 'session' ? 'session' : 'gate'} ${pedido.thread} ${pedido.id} <resposta>`;
+        item.comandoResposta = comandoDeRespostaDoPedido(pedido);
         // RM-048 (D1 e D4): a pergunta v2 de gate sai pelo contrato curto, e a linha que o dono
         // recebe e o codigo estavel ("DE6H a"), nao o identificador que muda a cada renovacao.
         const curta = apresentacaoCurtaDoItem(seguro, item.desdeEm, quando);

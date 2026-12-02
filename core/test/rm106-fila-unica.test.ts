@@ -78,6 +78,11 @@ test('RM-106 A25 e A26: dois pedidos da mesma sessão viram dois itens, sem dupl
       pedido: pedido(t.id, 'pedido-a', sessionId, 'Autorizar token=segredo-supersecreto?') });
     registrar(dir, t.id, 'hitl_requested', { ts: '2026-12-01T12:00:02.000Z', fase: 'GOAL',
       pedido: pedido(t.id, 'pedido-b', sessionId, 'Autorizar segunda chamada?') });
+    const pedidoDaPermissao = pedido(t.id, 'pedido-permissao',
+      '55555555-5555-4555-8555-555555555555', 'Permitir Bash nesta chamada?');
+    pedidoDaPermissao.motivo = 'hitl.permissao';
+    registrar(dir, t.id, 'hitl_requested', { ts: '2026-12-01T12:00:03.000Z', fase: 'GOAL',
+      pedido: pedidoDaPermissao });
     const radar = varrerSessoes({ raiz: p.dir, agora: AGORA, semLogs: true,
       consulta: { ok: true, detalhe: '', sessoes: [{ sessionId, id: sessionId.slice(0, 8), state: 'blocked',
         name: 'sessão rm106', cwd: p.dir, startedAt: Date.parse(AGORA) - 60_000 }] } });
@@ -87,5 +92,10 @@ test('RM-106 A25 e A26: dois pedidos da mesma sessão viram dois itens, sem dupl
     assert.ok(daSessao.every(i => i.pedido && i.apresentacao), 'cada pedido conserva contrato e diálogo próprios');
     assert.doesNotMatch(JSON.stringify(daSessao), /segredo-supersecreto/);
     assert.match(JSON.stringify(daSessao), /\[redigido\]/);
+    const permissao = pulse.precisaDeHumanoAgora.find(i => i.id === 'pedido:pedido-permissao');
+    assert.equal(permissao?.motivo, 'hitl.permissao');
+    assert.equal(permissao?.comandoResposta,
+      `ork_request_decision (threadId ${t.id}, pedidoId pedido-permissao) no servidor do dono`);
+    assert.doesNotMatch(permissao?.comandoResposta ?? '', /\/ork session/);
   } finally { p.limpar(); }
 });
