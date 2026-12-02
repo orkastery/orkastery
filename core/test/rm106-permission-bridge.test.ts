@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
@@ -19,6 +19,7 @@ import { ingerirEvento, ResultadoPermissionRequest } from '../src/session-events
 import { confirmarRespostaDePermissao, responderSessaoLocal } from '../src/hitl-sessions';
 import { redigirSegredos } from '../src/hitl';
 import { criarServidorMcp } from '../src/mcp-server';
+import { criarIngressoLocal } from '../src/hitl-local';
 
 const atestado = (): AtestacaoLocal => ({
   raiz: '/fixture', thread: 'rm106', pedidoId: 'pedido-1', contexto: 'contexto-1',
@@ -92,27 +93,40 @@ comLockHitl(raiz,threadId,()=>{require('node:fs').writeFileSync(1,'segurando\n')
   const fim=Date.now()+Number(posse);while(Date.now()<fim){}});`;
 const CODIGO_JANELA = String.raw`
 const [src,raiz,sessionId,threadId,dispatchId]=process.argv.slice(1);
-const fs=require('node:fs'),{lerLedger,registrar}=require(src+'/ledger.js'),{dirThread}=require(src+'/thread.js');
+const ledger=require(src+'/ledger.js'),{dirThread}=require(src+'/thread.js');
 const {hashPedidoLocal,registrarAtestadoLocal}=require(src+'/hitl-local-atestado.js');
 const {responderSessaoLocal}=require(src+'/hitl-sessions.js');
-const original=fs.statSync;let injetado=false;
-fs.statSync=function(alvo,...args){
-  if(!injetado&&String(alvo).endsWith('ledger.jsonl')&&new Error().stack.includes('esperarPermissao')){
-    injetado=true;const estado=dirThread(raiz,threadId),evento=lerLedger(estado).find(e=>e.tipo==='hitl_requested');
+const original=ledger.lerLedger;let injetado=false;
+ledger.lerLedger=function(...args){
+  const eventos=original.apply(this,args);
+  if(!injetado&&new Error().stack.includes('esperarPermissao')){
+    injetado=true;const estado=dirThread(raiz,threadId),evento=eventos.find(e=>e.tipo==='hitl_requested');
     const pedido=evento.pedido,connectionId='conexao-r5',requestId='solicitacao-r5',pedidoSha256=hashPedidoLocal(pedido);
-    registrar(estado,threadId,'hitl_channel_selected',{pedidoId:pedido.id,canal:'codex',transporte:'mcp-local',
+    ledger.registrar(estado,threadId,'hitl_channel_selected',{pedidoId:pedido.id,canal:'codex',transporte:'mcp-local',
       connectionId,requestId,contexto:evento.contexto,pedidoSha256,reserva:'ork.hitl-dialogue/v1'});
     const token=Object.freeze({});registrarAtestadoLocal(token,{raiz,thread:threadId,pedidoId:pedido.id,
       contexto:String(evento.contexto),pedidoSha256,host:'codex',connectionId,requestId,opcao:'b',
       recebidoEm:new Date().toISOString(),alvo:'session'});responderSessaoLocal(raiz,threadId,pedido.id,token);
   }
-  return original.call(this,alvo,...args);
+  return eventos;
 };
 const {ingerirEvento}=require(src+'/session-events.js'),inicio=Date.now();
 const r=ingerirEvento(raiz,sessionId,'permission_request',JSON.stringify({observedAt:new Date().toISOString(),
   eventId:'r5-janela',tool_name:'Bash',command:'true',description:'sonda',permission_mode:'default',
   sensor_timeout_ms:3700000}),Date.now(),{dispatchId,dispatchThread:threadId,receptorPid:process.pid});
 require('node:fs').writeFileSync(1,JSON.stringify({behavior:r.behavior,injetado,demoraMs:Date.now()-inicio}));`;
+const CODIGO_ATALHO_INTERNO = String.raw`
+const [src,raiz,threadId,pedidoId]=process.argv.slice(1);
+const ledger=require(src+'/ledger.js'),original=ledger.lerLedger;let primeira=true;
+ledger.lerLedger=function(...args){
+  const eventos=original.apply(this,args);
+  if(primeira&&new Error().stack.includes('confirmarRespostaDePermissao')){
+    primeira=false;return eventos.filter(e=>e.tipo!=='session_answered');
+  }
+  return eventos;
+};
+const {confirmarRespostaDePermissao}=require(src+'/hitl-sessions.js');
+require('node:fs').writeFileSync(1,JSON.stringify(confirmarRespostaDePermissao(raiz,threadId,pedidoId)));`;
 
 function saidaDoFilho(filho:ReturnType<typeof spawn>):Promise<{codigo:number|null;stdout:string;stderr:string}>{
   let stdout='',stderr='';
@@ -248,7 +262,78 @@ test('RM-106 A67 R4: evento de outra chamada não fecha o pedido pendente',()=>{
   }finally{f.limpar();}
 });
 
-test('RM-106 A68 R5: resposta entre a referência e a leitura acorda sem esperar o prazo',async()=>{
+test('RM-106 A67 R4b: fecho da chamada exige tool_use_id e agent_id correlacionados',()=>{
+  const A='agente-a',B='agente-b',X='chamada-x',Y='chamada-y';
+  const casos:[string,Record<string,string>,string,Record<string,string>,boolean][]= [
+    ['outra chamada de outro agente',{agent_id:A,tool_use_id:X},'heartbeat',{agent_id:B,tool_use_id:Y},false],
+    ['outra chamada do mesmo agente',{agent_id:A,tool_use_id:X},'heartbeat',{agent_id:A,tool_use_id:Y},false],
+    ['evento sem identidade',{agent_id:A,tool_use_id:X},'heartbeat',{},false],
+    ['mesmo tool_use_id com outro agente',{agent_id:A,tool_use_id:X},'heartbeat',{agent_id:B,tool_use_id:X},false],
+    ['pedido sem agente, evento com agente',{tool_use_id:X},'heartbeat',{agent_id:A,tool_use_id:X},false],
+    ['pedido sem identidade, evento com identidade',{},'heartbeat',{agent_id:A,tool_use_id:X},false],
+    ['pedido e evento sem identidade',{},'heartbeat',{},false],
+    ['commit de outra chamada',{agent_id:A,tool_use_id:X},'commit',{agent_id:B,tool_use_id:Y,commit:'b'.repeat(40)},false],
+    ['subagent_stop',{agent_id:A,tool_use_id:X},'subagent_stop',{},false],
+    ['mesma chamada',{agent_id:A,tool_use_id:X},'heartbeat',{agent_id:A,tool_use_id:X},true],
+    ['mesma chamada sem agente',{tool_use_id:X},'heartbeat',{tool_use_id:X},true],
+    ['commit da mesma chamada',{agent_id:A,tool_use_id:X},'commit',{agent_id:A,tool_use_id:X,commit:'a'.repeat(40)},true],
+    ['stop da sessão',{agent_id:A,tool_use_id:X},'stop',{},true],
+  ];
+  for(const [indice,[caso,doPedido,tipo,doEvento,fecha]] of casos.entries()){
+    const f=ponte(`rm106-r4b-${indice}`);
+    try{
+      let esperas=0;const responder=responderNoMeio(f,'b');
+      const r=ingerirEvento(f.dir,f.sessionId,'permission_request',JSON.stringify({observedAt:AGORA,
+        eventId:`pedido-${indice}`,...doPedido,tool_name:'Bash',command:'true',description:'sonda',
+        permission_mode:'default',sensor_timeout_ms:3_700_000}),Date.parse(AGORA),{
+        dispatchId:f.dispatchId,dispatchThread:f.t.id,receptorPid:process.pid,agora:()=>Date.parse(AGORA),
+        aguardarEvento:entrada=>{
+          esperas++;
+          if(esperas===1){
+            const depois=Date.parse(AGORA)+1;
+            ingerirEvento(f.dir,f.sessionId,tipo,JSON.stringify({observedAt:new Date(depois).toISOString(),
+              eventId:`evento-${indice}`,...doEvento}),depois);
+            return;
+          }
+          responder(entrada);
+        }}) as ResultadoPermissionRequest;
+      const fechados=lerLedger(f.estado).filter(e=>e.tipo==='session_permission_closed');
+      if(fecha){assert.equal(r.behavior,'deny',caso);assert.equal(r.motivo,'sessao-seguiu',caso);
+        assert.equal(esperas,1,caso);assert.equal(fechados.at(-1)?.motivo,'sessao-seguiu',caso);}
+      else{assert.equal(r.behavior,'allow',caso);assert.equal(esperas,2,caso);assert.equal(fechados.length,0,caso);}
+    }finally{f.limpar();}
+  }
+});
+
+test('RM-106 A75 R4c: Stop com trabalho em segundo plano preserva pedido do subagente',()=>{
+  const CONTINUA=new Error('pedido continua esperando');
+  for(const [backgroundTasks,continua] of [[1,true],[0,false]] as const){
+    const f=ponte(`rm106-r4c-${backgroundTasks}`);
+    try{
+      let esperas=0,resultado:ResultadoPermissionRequest|undefined,erro:unknown;
+      try{
+        resultado=ingerirEvento(f.dir,f.sessionId,'permission_request',JSON.stringify({observedAt:AGORA,
+          eventId:`r4c-${backgroundTasks}`,agent_id:'agente-em-segundo-plano',tool_name:'Bash',command:'true',
+          description:'sonda',permission_mode:'default',sensor_timeout_ms:3_700_000}),Date.parse(AGORA),{
+          dispatchId:f.dispatchId,dispatchThread:f.t.id,receptorPid:process.pid,agora:()=>Date.parse(AGORA),
+          aguardarEvento:()=>{
+            esperas++;
+            if(esperas>1)throw CONTINUA;
+            const depois=Date.parse(AGORA)+1;
+            ingerirEvento(f.dir,f.sessionId,'stop',JSON.stringify({observedAt:new Date(depois).toISOString(),
+              eventId:`stop-${backgroundTasks}`,backgroundTasks,sessionCrons:0}),depois);
+          }}) as ResultadoPermissionRequest;
+      }catch(e){erro=e;}
+      const fechados=lerLedger(f.estado).filter(e=>e.tipo==='session_permission_closed');
+      if(continua){assert.equal(erro,CONTINUA);assert.equal(resultado,undefined);assert.equal(esperas,2);
+        assert.equal(fechados.length,0);}
+      else{assert.equal(erro,undefined);assert.equal(resultado?.behavior,'deny');assert.equal(resultado?.motivo,'sessao-seguiu');
+        assert.equal(esperas,1);assert.equal(fechados.at(-1)?.motivo,'sessao-seguiu');}
+    }finally{f.limpar();}
+  }
+});
+
+test('RM-106 A68 R5b: resposta depois da leitura acorda sem esperar o prazo',async()=>{
   const f=ponte('rm106-r5-janela'),src=path.resolve(__dirname,'../src'),env={...process.env};
   delete env.NODE_TEST_CONTEXT;
   try{
@@ -258,6 +343,55 @@ test('RM-106 A68 R5: resposta entre a referência e a leitura acorda sem esperar
     assert.equal(r.behavior,'allow');assert.equal(r.injetado,true);
     assert.ok(Number(r.demoraMs)<5000,'a resposta gravada na janela não dorme até o prazo');
   }finally{f.limpar();}
+});
+
+test('RM-106 A71: gate e pergunta comum recusam imediatamente quando a trava está ocupada',{timeout:30000},async()=>{
+  const src=path.resolve(__dirname,'../src'),env={...process.env};delete env.NODE_TEST_CONTEXT;
+  const comTrava=async(f:ReturnType<typeof ponte>,acao:()=>void|Promise<void>)=>{
+    const trava=spawn(process.execPath,['-e',CODIGO_TRAVA,src,f.dir,f.t.id,'750'],{stdio:['ignore','pipe','pipe'],env});
+    const fim=saidaDoFilho(trava);
+    await new Promise<void>((resolve,reject)=>{
+      const limite=setTimeout(()=>reject(new Error('a trava não confirmou a posse')),3000);
+      trava.stdout!.once('data',d=>{clearTimeout(limite);assert.match(String(d),/segurando/);resolve();});
+    });
+    await acao();assert.equal((await fim).codigo,0);
+  };
+  const gate=(f:ReturnType<typeof ponte>,id:string):PedidoHitl=>({contrato:'ork.hitl/v1',id,thread:f.t.id,
+    fase:f.t.faseAtual,modo:f.t.modo,alvo:{tipo:'gate',sobre:'evidencias'},motivo:'human.pending',pergunta:'Aprovar?',
+    opcoes:[{numero:1,texto:'Negar',acao:'recusar'}],recomendacao:'Negar',criadoEm:new Date().toISOString(),
+    prazo:new Date(Date.now()+60_000).toISOString(),acaoPadraoAoExpirar:'esperar',
+    respostaAceita:{tipo:'opcao',maxCaracteres:1},profundidade:'resumo'});
+
+  const abertura=ponte('rm106-a71-abertura');
+  try{await comTrava(abertura,()=>{assert.throws(()=>registrarPedidoHitl(abertura.dir,gate(abertura,'gate-abertura')),/HITL ocupado/);});}
+  finally{abertura.limpar();}
+
+  const dialogo=ponte('rm106-a71-dialogo');
+  try{
+    const pedido=gate(dialogo,'gate-dialogo');registrarPedidoHitl(dialogo.dir,pedido);
+    const ingresso=criarIngressoLocal(dialogo.dir,{host:'codex',connectionId:'conexao-a71'},async()=>({action:'cancel'}));
+    try{await comTrava(dialogo,async()=>{await assert.rejects(ingresso.solicitar(dialogo.t.id,pedido.id),/HITL ocupado/);});}
+    finally{ingresso.fechar();}
+  }finally{dialogo.limpar();}
+
+  const sessao=ponte('rm106-a71-sessao');
+  try{
+    const pedido:PedidoHitl={contrato:'ork.hitl/v1',id:'sessao-comum',thread:sessao.t.id,fase:sessao.t.faseAtual,
+      modo:sessao.t.modo,alvo:{tipo:'session',sessionId:sessao.sessionId,runtime:'claude-bg'},motivo:'hitl.pergunta',
+      pergunta:'Responder?',opcoes:[{numero:1,texto:'Não',acao:'recusar'}],recomendacao:'Não',criadoEm:new Date().toISOString(),
+      prazo:new Date(Date.now()+60_000).toISOString(),acaoPadraoAoExpirar:'esperar',
+      respostaAceita:{tipo:'opcao',maxCaracteres:1},profundidade:'resumo'};
+    registrarPedidoHitl(sessao.dir,pedido,{sessao:{sessionId:sessao.sessionId,runtime:'claude-bg',
+      instancia:sessao.dispatchId,bloqueio:pedido.id}});
+    const evento=lerLedger(sessao.estado).find(e=>e.tipo==='hitl_requested')!,connectionId='conexao-a71-sessao';
+    const requestId='solicitacao-a71-sessao',pedidoSha256=hashPedidoLocal(pedido);
+    registrar(sessao.estado,sessao.t.id,'hitl_channel_selected',{pedidoId:pedido.id,canal:'codex',transporte:'mcp-local',
+      connectionId,requestId,contexto:evento.contexto,pedidoSha256,reserva:'ork.hitl-dialogue/v1'});
+    const token=Object.freeze({});registrarAtestadoLocal(token,{raiz:sessao.dir,thread:sessao.t.id,pedidoId:pedido.id,
+      contexto:String(evento.contexto),pedidoSha256,host:'codex',connectionId,requestId,opcao:'1',
+      recebidoEm:new Date().toISOString(),alvo:'session'});
+    await comTrava(sessao,()=>{assert.throws(()=>responderSessaoLocal(sessao.dir,sessao.t.id,pedido.id,token),/HITL ocupado/);});
+  }finally{sessao.limpar();}
 });
 
 test('RM-106 T4: dois eventos abrem pedidos próprios e modo automático nunca produz allow',()=>{
@@ -415,6 +549,11 @@ test('RM-106 A72: atalho deriva a decisão da resposta assinada',()=>{
     fs.writeFileSync(arquivo,linhas.join('\n'));
     const resposta=confirmarRespostaDePermissao(f.dir,f.t.id,String(r.pedidoId));
     assert.equal(resposta?.decisao,'deny');assert.equal(resposta?.letra,'a');
+    const interno=spawnSync(process.execPath,['-e',CODIGO_ATALHO_INTERNO,path.resolve(__dirname,'../src'),
+      f.dir,f.t.id,String(r.pedidoId)],{encoding:'utf8'});
+    assert.equal(interno.status,0,interno.stderr);
+    const respostaInterna=JSON.parse(interno.stdout) as {decisao:string;letra:string};
+    assert.equal(respostaInterna.decisao,'deny');assert.equal(respostaInterna.letra,'a');
   }finally{f.limpar();}
 });
 
@@ -499,6 +638,6 @@ test('RM-106 A57: página registra origem, futuros, modos e limite do smoke',()=
   const pagina=fs.readFileSync(path.resolve(__dirname,
     '../../../docs/roadmap/RM-106-aprovacao-sem-terminal-e-fila-unica-de-pendencias.md'),'utf8');
   for(const trecho of ['issues/329','issue #326','RM-063','RM-055','RM-064','RM-033',
-    'Somente `default` admite allow','auto mode','smoke real fica fora desta entrega'])
+    'Somente `default` admite allow','auto mode','smoke real fica fora desta entrega','reserva declarada','--mensagem'])
     assert.ok(pagina.includes(trecho),`página RM-106 sem ${trecho}`);
 });

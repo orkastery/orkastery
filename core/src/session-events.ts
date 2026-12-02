@@ -300,7 +300,8 @@ function sessaoSeguiu(eventos:ReturnType<typeof lerLedger>,sessionId:string,even
   chamada:{agentId?:string;toolUseId?:string}):boolean {
   return eventos.some(e=>{
     if(e.sessionId!==sessionId || e.sensorEventId===eventId || Date.parse(e.ts)<Date.parse(criadoEm))return false;
-    if(['runtime_stop','phase_result','sessao_morta'].includes(e.tipo))return true;
+    if(e.tipo==='runtime_stop')return !(typeof chamada.agentId==='string' && Number(e.backgroundTasks)>0);
+    if(['phase_result','sessao_morta'].includes(e.tipo))return true;
     return typeof chamada.toolUseId==='string' && e.toolUseId===chamada.toolUseId &&
       (chamada.agentId===undefined?e.agentId===undefined:e.agentId===chamada.agentId) &&
       ['sessao_destravada','runtime_event','commit'].includes(e.tipo);
