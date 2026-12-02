@@ -131,11 +131,41 @@ test('RM108 C2: contador ausente ou zero com aviso avança o cursor e também co
 });
 
 test('RM108 C3: aviso é redigido, fica em uma linha e corta somente em ponto de código', async () => {
-  const controles = `\u001b[2J\nlinha\u202e`;
-  const seguro = await exportarRegistros({ registros: [registroDerivado], contexto: ctx, env,
+  const segredo = 'sk-' + 'A'.repeat(32);
+  const entradasDaRedacao: string[] = [];
+  const contextoComRedacao = { ...ctx, redigir: (texto: string) => {
+    entradasDaRedacao.push(texto);
+    return redigirRepresentacoesDeSegredo(texto);
+  } };
+  const controles = `\u001b[2J\nlinha\u202e token ${segredo}`;
+  const seguro = await exportarRegistros({ registros: [registroDerivado], contexto: contextoComRedacao, env,
     transporte: async () => ({ status: 200,
       body: JSON.stringify({ partialSuccess: { errorMessage: controles } }) }) });
-  assert.deepEqual(seguro.aviso, { mensagem: '[2J linha' });
+  assert.deepEqual(seguro.aviso, { mensagem: '[2J linha token [segredo omitido]' });
+  assert.equal(JSON.stringify(seguro).includes(segredo), false);
+  assert.equal(entradasDaRedacao[1].includes(segredo), false);
+
+  const larguraZero = String.fromCharCode(0x200b);
+  const segredoContiguo = 'sk-' + 'B'.repeat(32);
+  const segredoPartido = 'sk-' + 'B'.repeat(16) + larguraZero + 'B'.repeat(16);
+  const avisoPartido = await exportarRegistros({ registros: [registroDerivado], contexto: contextoComRedacao, env,
+    transporte: async () => ({ status: 200,
+      body: JSON.stringify({ partialSuccess: { errorMessage: `token ${segredoPartido}` } }) }) });
+  assert.deepEqual(avisoPartido.aviso, { mensagem: 'token [segredo omitido]' });
+  assert.equal(JSON.stringify(avisoPartido).includes(segredoContiguo), false);
+  assert.equal(JSON.stringify(avisoPartido).includes(segredoPartido), false);
+
+  const terminalPartido = await exportarRegistros({ registros: [registroDerivado], contexto: contextoComRedacao, env,
+    transporte: async () => ({ status: 200, body: JSON.stringify({ partialSuccess: {
+      rejectedLogRecords: '1', errorMessage: `token ${segredoPartido}` } }) }) });
+  assert.equal(terminalPartido.rejeicao?.mensagem, 'token [segredo omitido]');
+  assert.equal(JSON.stringify(terminalPartido).includes(segredoContiguo), false);
+  assert.equal(JSON.stringify(terminalPartido).includes(segredoPartido), false);
+
+  const somenteInvisiveis = await exportarRegistros({ registros: [registroDerivado], contexto: ctx, env,
+    transporte: async () => ({ status: 200, body: JSON.stringify({ partialSuccess: {
+      errorMessage: String.fromCharCode(0x1b, 0x200b) } }) }) });
+  assert.equal(somenteInvisiveis.aviso, undefined);
 
   const longo = 'a'.repeat(511) + '🔐' + 'fim';
   const limitado = await exportarRegistros({ registros: [registroDerivado], contexto: ctx, env,
@@ -157,18 +187,27 @@ test('RM108 C3: aviso é redigido, fica em uma linha e corta somente em ponto de
 
 test('RM108 C6: rejeição real permanece terminal no ledger e nos registros derivados', async () => {
   const f = fixture([linha('thread_created', 'e1')]); let posts = 0;
+  const segredo = 'sk-' + 'C'.repeat(32);
+  const contextoComRedacao = { ...ctx,
+    redigir: (texto: string) => redigirRepresentacoesDeSegredo(texto) };
   const transporte = async () => { posts += 1; return { status: 200,
-    body: JSON.stringify({ partialSuccess: { rejectedLogRecords: '1', errorMessage: 'rejeitado' } }) }; };
+    body: JSON.stringify({ partialSuccess: { rejectedLogRecords: '1', errorMessage: `rejeitado ${segredo}` } }) }; };
   const primeiro = await exportarLedger({ arquivoLedger: f.ledger, arquivoCursor: f.cursor, arquivoLock: f.lock,
-    thread: 'ork-teste', contexto: ctx, arquivos: f.arquivos, env, transporte });
+    thread: 'ork-teste', contexto: contextoComRedacao, arquivos: f.arquivos, env, transporte });
   const segundo = await exportarLedger({ arquivoLedger: f.ledger, arquivoCursor: f.cursor, arquivoLock: f.lock,
-    thread: 'ork-teste', contexto: ctx, arquivos: f.arquivos, env, transporte });
+    thread: 'ork-teste', contexto: contextoComRedacao, arquivos: f.arquivos, env, transporte });
   assert.deepEqual([primeiro.estado, segundo.estado], ['rejeitado', 'rejeitado']);
   assert.equal(primeiro.rejeicao?.tipo, 'parcial');
+  assert.equal(primeiro.rejeicao?.mensagem, 'rejeitado [segredo omitido]');
+  assert.equal(JSON.stringify(primeiro).includes(segredo), false);
+  const cursor = JSON.parse(fs.readFileSync(f.cursor, 'utf8'));
+  assert.equal(cursor.terminal.mensagem, 'rejeitado [segredo omitido]');
+  assert.equal(JSON.stringify(cursor).includes(segredo), false);
   assert.equal(posts, 1);
-  const derivados = await exportarRegistros({ registros: [registroDerivado], contexto: ctx, env, transporte });
+  const derivados = await exportarRegistros({ registros: [registroDerivado], contexto: contextoComRedacao, env, transporte });
   assert.equal(derivados.estado, 'rejeitado');
   assert.equal(derivados.rejeicao?.tipo, 'parcial');
+  assert.equal(JSON.stringify(derivados).includes(segredo), false);
 });
 
 test('RM108 C7: protocolo inválido e status não 200 continuam terminais sem segundo POST', async () => {

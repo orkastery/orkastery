@@ -416,7 +416,11 @@ function avisoSeguro(valor: unknown, redigir: ContextoDoMapeamento['redigir']): 
   if (typeof valor !== 'string' || !valor.trim()) return undefined;
   const redigido = redigir(valor);
   if (!redigido.ok || typeof redigido.texto !== 'string') return { recusado: true };
-  return { mensagem: limitarPontosDeCodigo(emUmaLinha(redigido.texto), 512) };
+  const umaLinha = emUmaLinha(redigido.texto);
+  if (!umaLinha.trim()) return undefined;
+  const redigidoDepois = redigir(umaLinha);
+  if (!redigidoDepois.ok || typeof redigidoDepois.texto !== 'string') return { recusado: true };
+  return { mensagem: limitarPontosDeCodigo(redigidoDepois.texto, 512) };
 }
 
 export function terminalBloqueiaTelemetria(valor: unknown): boolean {

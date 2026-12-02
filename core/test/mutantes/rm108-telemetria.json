@@ -33,8 +33,8 @@
       "id": "M4-sem-saida-segura",
       "descricao": "o aviso redigido deixa de passar por emUmaLinha",
       "modulo": "telemetria-exportador",
-      "de": "return { mensagem: limitarPontosDeCodigo((0, saida_segura_1.emUmaLinha)(redigido.texto), 512) };",
-      "para": "return { mensagem: limitarPontosDeCodigo(redigido.texto, 512) };",
+      "de": "const umaLinha = (0, saida_segura_1.emUmaLinha)(redigido.texto);",
+      "para": "const umaLinha = redigido.texto;",
       "teste": "telemetria-exportador",
       "nome": "^RM108 C3:"
     },
@@ -69,8 +69,8 @@
       "id": "M8-recusa-omitida",
       "descricao": "a recusa da redação deixa de produzir aviso tipado",
       "modulo": "telemetria-exportador",
-      "de": "return { recusado: true };",
-      "para": "return undefined;",
+      "de": "if (!redigido.ok || typeof redigido.texto !== 'string')\n        return { recusado: true };",
+      "para": "if (!redigido.ok || typeof redigido.texto !== 'string')\n        return undefined;",
       "teste": "telemetria-exportador",
       "nome": "^RM108 C3:"
     },
@@ -118,6 +118,24 @@
       "para": "if (false)\n        return aviso ? { aviso } : {};",
       "teste": "telemetria-integracao",
       "nome": "^RM108 C10:"
+    },
+    {
+      "id": "X1-aviso-bruto",
+      "descricao": "o aviso normaliza o errorMessage bruto em vez do texto redigido",
+      "modulo": "telemetria-exportador",
+      "de": "const umaLinha = (0, saida_segura_1.emUmaLinha)(redigido.texto);",
+      "para": "const umaLinha = (0, saida_segura_1.emUmaLinha)(valor);",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C3:"
+    },
+    {
+      "id": "M14-sem-segunda-redacao",
+      "descricao": "o aviso deixa de repetir a redação depois de emUmaLinha",
+      "modulo": "telemetria-exportador",
+      "de": "const redigidoDepois = redigir(umaLinha);",
+      "para": "const redigidoDepois = { ok: true, texto: umaLinha };",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C3:"
     }
   ]
 }
