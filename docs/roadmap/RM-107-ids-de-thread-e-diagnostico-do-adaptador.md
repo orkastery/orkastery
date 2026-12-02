@@ -58,11 +58,13 @@ sdlc:
 
 A criação persistida por `ork thread new`, inclusive com `--from-finding`, escreve `thread.id=<id>` como última linha de stdout. Se o limite descartar caracteres válidos do assunto, o aviso localizado sai em stderr. O id dessa linha é o que os comandos seguintes aceitam.
 
+Na ferramenta MCP `ork_thread_new`, a chave booleana `assuntoEncurtado` é o equivalente do aviso da CLI. Ela vale `true` quando o limite descarta caracteres do assunto e `false` nos demais casos.
+
 O diagnóstico `runtime.context.installation` continua sendo a causa estável. O detalhe acrescenta somente o destino relativo do host e o comando `ork adapter install <host>`. O reparo do gate mantém o passo seguinte de retry com o prompt já gravado.
 
 ### Item futuro: SHIP pelo Codex
 
-SHIP pelo Codex permanece uma proposta futura, sem implementação ou habilitação nesta entrega. O item se liga à continuidade da fábrica na [RM-063](RM-063-fabrica-que-nao-para.md) e à execução de ações autorizadas na [RM-093](RM-093-acao-do-dono-executada-pela-fabrica.md). Uma fatia futura deverá definir autoridade, transporte, prova do push, idempotência e rollback antes de alterar o estado deste item.
+SHIP pelo Codex permanece uma proposta futura, sem implementação ou habilitação nesta entrega. Esse é o item 2 do relato #328. O item se liga à continuidade da fábrica na [RM-063](RM-063-fabrica-que-nao-para.md) e à execução de ações autorizadas na [RM-093](RM-093-acao-do-dono-executada-pela-fabrica.md). Uma fatia futura deverá definir autoridade, transporte, prova do push, idempotência e rollback antes de alterar o estado deste item.
 
 ## Plano e decisões
 
