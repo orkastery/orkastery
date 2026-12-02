@@ -9,6 +9,8 @@ export const TELEMETRIA_PT_BR = {
   envioDesligado: 'Telemetria desligada: nenhum ledger, cabeçalho ou transporte foi aberto.',
   resultado: (thread: string, estado: string, registros: number) =>
     `${thread}: ${estado}; ${registros} LogRecord(s).`,
+  aviso: (thread: string, mensagem: string) => `${thread}: aviso OTLP: ${mensagem}`,
+  avisoRecusado: (thread: string) => `${thread}: aviso OTLP recusado pela política de privacidade.`,
   bloqueio: (thread: string, motivo: string) => `${thread}: preparação interrompida (${motivo}).`,
   payload: (thread: string) => `Payload de ${thread}:`,
   maturidadeJanela: (desde: string, ate: string) => `SDLC Analytics local: janela [${desde}, ${ate}).`,
@@ -25,6 +27,8 @@ export const TELEMETRIA_EN: typeof TELEMETRIA_PT_BR = {
   alterada: (enabled) => `Telemetry ${enabled ? 'enabled' : 'disabled'} in the private configuration.`,
   envioDesligado: 'Telemetry is disabled: no ledger, header or transport was opened.',
   resultado: (thread, state, records) => `${thread}: ${state}; ${records} LogRecord(s).`,
+  aviso: (thread, message) => `${thread}: OTLP warning: ${message}`,
+  avisoRecusado: (thread) => `${thread}: OTLP warning refused by the privacy policy.`,
   bloqueio: (thread, reason) => `${thread}: preparation stopped (${reason}).`,
   payload: (thread) => `Payload for ${thread}:`,
   maturidadeJanela: (desde, ate) => `Local SDLC Analytics: window [${desde}, ${ate}).`,

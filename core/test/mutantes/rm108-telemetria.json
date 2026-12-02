@@ -73,6 +73,42 @@
       "para": "return undefined;",
       "teste": "telemetria-exportador",
       "nome": "^RM108 C3:"
+    },
+    {
+      "id": "M9-warning-json-omitido",
+      "descricao": "o warning do resultado de ledger some do JSON",
+      "modulo": "telemetria-cli",
+      "de": "...(result.aviso ? { warning: result.aviso } : {}),",
+      "para": "...(result.aviso ? {} : {}),",
+      "teste": "telemetria-cli",
+      "nome": "^RM108 C5:"
+    },
+    {
+      "id": "M10-warning-fluxo-omitido",
+      "descricao": "o warning do fluxo some do JSON",
+      "modulo": "telemetria-cli",
+      "de": "...(fluxo.result.aviso ? { warning: fluxo.result.aviso } : {}),",
+      "para": "...(fluxo.result.aviso ? {} : {}),",
+      "teste": "telemetria-cli",
+      "nome": "^RM108 C5:"
+    },
+    {
+      "id": "M11-status-legado-ativo",
+      "descricao": "o status volta a considerar ativo todo terminal legado",
+      "modulo": "telemetria-cli",
+      "de": "terminal = (0, telemetria_exportador_1.terminalBloqueiaTelemetria)(cursor.terminal);",
+      "para": "terminal = cursor.terminal !== null && cursor.terminal !== undefined;",
+      "teste": "telemetria-cli",
+      "nome": "^RM108 C9:"
+    },
+    {
+      "id": "M12-aviso-en-ptbr",
+      "descricao": "a linha inglesa do aviso reutiliza o texto em pt-BR",
+      "modulo": "locale-telemetria",
+      "de": "aviso: (thread, message) => `${thread}: OTLP warning: ${message}`",
+      "para": "aviso: (thread, message) => `${thread}: aviso OTLP: ${message}`",
+      "teste": "telemetria-cli",
+      "nome": "^RM108 C4:"
     }
   ]
 }

@@ -8,7 +8,7 @@ import { caminhoLedger } from './ledger';
 import { redigirSegredos } from './policies';
 import { ativacaoTelemetria, gravarAtivacaoTelemetria, ResolucaoTelemetria } from './telemetria-config';
 import { exportarLedger, exportarRegistros, resolverDestinoOtlp, ResultadoDaExportacao,
-  sanitizarEndpoint } from './telemetria-exportador';
+  sanitizarEndpoint, terminalBloqueiaTelemetria } from './telemetria-exportador';
 import { ContextoDoMapeamento, mapearResultadoDoFluxo } from './telemetria';
 import { prepararPrompt } from './telemetria-prompt';
 import { dirThread, listarIds } from './thread';
@@ -64,7 +64,7 @@ function estadoPadrao(fonte: FonteDaTelemetria): EstadoDaFonte {
     const cursor = JSON.parse(fs.readFileSync(fonte.cursor, 'utf8')) as Record<string, unknown>;
     if (Number.isSafeInteger(cursor.proximoOffset) && Number(cursor.proximoOffset) >= 0) offset = Number(cursor.proximoOffset);
     if (typeof cursor.ultimoUidConfirmado === 'string') lastConfirmedUid = cursor.ultimoUidConfirmado;
-    terminal = cursor.terminal !== null && cursor.terminal !== undefined;
+    terminal = terminalBloqueiaTelemetria(cursor.terminal);
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw new Error('telemetria.status: cursor inválido');
   }
@@ -227,6 +227,7 @@ export async function comandoTelemetria(entrada: EntradaTelemetriaCli): Promise<
   const serializados = resultados.map(({ thread, result }) => ({ thread, state: result.estado,
     records: result.registros, ...(result.bloqueio ? { block: result.bloqueio } : {}),
     ...(result.rejeicao ? { rejection: result.rejeicao } : {}),
+    ...(result.aviso ? { warning: result.aviso } : {}),
     ...(entrada.dryRun === true ? { payload: result.payload } : {}) }));
   const resposta = { schema: CONTRATO_CLI_TELEMETRIA, command: sub, enabled: true,
     source: ativacao.origem, dryRun: entrada.dryRun === true, results: serializados,
@@ -234,14 +235,21 @@ export async function comandoTelemetria(entrada: EntradaTelemetriaCli): Promise<
       ? { window: fluxo.window, items: fluxo.items, state: 'lacuna', records: 0, gap: fluxo.lacuna }
       : { window: fluxo.window, items: fluxo.items, state: fluxo.result.estado,
         records: fluxo.result.registros, ...(fluxo.result.rejeicao ? { rejection: fluxo.result.rejeicao } : {}),
+        ...(fluxo.result.aviso ? { warning: fluxo.result.aviso } : {}),
         ...(entrada.dryRun === true ? { payload: fluxo.result.payload } : {}) } } : {}) };
   const linhas = resultados.flatMap(({ thread, result }) => [msg().telemetria.resultado(thread, result.estado, result.registros),
+    ...(result.aviso ? ['mensagem' in result.aviso
+      ? msg().telemetria.aviso(thread, result.aviso.mensagem)
+      : msg().telemetria.avisoRecusado(thread)] : []),
     ...(result.bloqueio ? [msg().telemetria.bloqueio(thread, result.bloqueio.motivo)] : []),
     ...(entrada.dryRun === true && result.payload
       ? [msg().telemetria.payload(thread), JSON.stringify(result.payload, null, 2)] : [])]);
   if (fluxo) linhas.push('lacuna' in fluxo
     ? msg().telemetria.resultado('fluxo', 'lacuna', 0)
     : msg().telemetria.resultado('fluxo', fluxo.result.estado, fluxo.result.registros),
+  ...(!('lacuna' in fluxo) && fluxo.result.aviso ? ['mensagem' in fluxo.result.aviso
+    ? msg().telemetria.aviso('fluxo', fluxo.result.aviso.mensagem)
+    : msg().telemetria.avisoRecusado('fluxo')] : []),
   ...(!('lacuna' in fluxo) && entrada.dryRun === true && fluxo.result.payload
     ? [msg().telemetria.payload('fluxo'), JSON.stringify(fluxo.result.payload, null, 2)] : []));
   imprimir(resposta, entrada, linhas);
