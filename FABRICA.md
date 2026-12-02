@@ -7,6 +7,6 @@ Antes de pegar um item do roadmap: `ork roadmap reservas`.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | vps | ork-rm106permiss | #Auto | CHECK | claude-bg opus/max | — | — | 02/12 11:57 | parada desde 09:13: sessão e38acc74 encerrada (done) |
 | vps | ork-rm107prefixo | #Auto | CHECK | claude-bg opus/max | — | — | 02/12 11:57 | viva |
-| vps | ork-rm108parcial | #Auto | PLAN | codex gpt-5.6-sol/xhigh | — | — | 02/12 11:57 | parada desde 11:57: sessão 01a2373a encerrada (completed) |
+| vps | ork-rm108parcial | #Auto | CHECK | claude-bg opus/max | — | — | 02/12 11:57 | viva |
 
 Horários de Brasília.
