@@ -66,7 +66,8 @@ test('A46 e A51: marca injetada decide e a projeção nunca envia conteúdo de W
     const captura = path.join(p.dir, 'payload.json');
     const resposta = JSON.stringify({ contrato:'ork.permission-decision/v1', reconhecido:true, disponivel:true,
       sessionId:p.sessionId, pedidoId:'pedido-1', behavior:'allow', interrupt:false });
-    const r = p.run('PermissionRequest', { tool_name:'Bash', permission_mode:'default', tool_input:{
+    const r = p.run('PermissionRequest', { tool_name:'Bash', permission_mode:'default',
+      agent_id:'agente-fixture',tool_use_id:'chamada-fixture',tool_input:{
       path:'/tmp/alvo', command:'true', description:'validar artefato', content:'segredo',
       new_string:'novo segredo', old_string:'segredo anterior',
     } }, p.cliFalso(resposta), { ORK_DISPATCH_ID:'22222222-3333-4444-8555-666666666666',
@@ -76,8 +77,9 @@ test('A46 e A51: marca injetada decide e a projeção nunca envia conteúdo de W
       decision:{ behavior:'allow' } } });
     const payload = JSON.parse(fs.readFileSync(captura, 'utf8'));
     assert.deepEqual(Object.keys(payload).sort(), [
-      'command','description','eventId','observedAt','path','permission_mode','sensor_timeout_ms','tool_name',
+      'agent_id','command','description','eventId','observedAt','path','permission_mode','sensor_timeout_ms','tool_name','tool_use_id',
     ]);
+    assert.equal(payload.agent_id,'agente-fixture');assert.equal(payload.tool_use_id,'chamada-fixture');
     assert.equal(payload.content, undefined);
     assert.equal(payload.new_string, undefined);
     assert.equal(payload.old_string, undefined);

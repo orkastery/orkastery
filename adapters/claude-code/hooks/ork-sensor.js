@@ -56,6 +56,10 @@ function executar() {
     if (typeof h.permission_mode === 'string') payload.permission_mode = h.permission_mode;
     if (despachoMarcado) payload.sensor_timeout_ms = PRAZO_DA_CHAMADA_PERMISSION_REQUEST_MS;
   }
+  if (permissionRequest || h.hook_event_name === 'PostToolUse') {
+    if (typeof h.agent_id === 'string') payload.agent_id = h.agent_id;
+    if (typeof h.tool_use_id === 'string') payload.tool_use_id = h.tool_use_id;
+  }
   if (h.hook_event_name === 'Notification') payload.notificationType = h.notification_type;
   // RM-037 (CHECK 3 da ork-rm037defeit2): o Stop conta o trabalho que ainda vai acordar a sessão. Com despertar agendado
   // (CronCreate, ScheduleWakeup, /loop) ou tarefa MCP, o Claude Code mostra a sessão `idle`; só a entrada do Stop separa
@@ -95,6 +99,12 @@ function executar() {
       maxBuffer: 32768, windowsHide: true,
     });
   let r = enviar(payload);
+  // Núcleo anterior à correlação por chamada recusa os campos antes de gravar o heartbeat.
+  if (!despachoMarcado && ['heartbeat', 'commit'].includes(tipo) && r.status === 1 &&
+      /^evento recusado: campo de payload inválido: (?:agent_id|tool_use_id)$/m.test(r.stderr || '')) {
+    const { agent_id: _agente, tool_use_id: _chamada, ...semIdentidadeDaChamada } = payload;
+    r = enviar(semIdentidadeDaChamada);
+  }
   // O `ork` de antes das contagens recusa o campo novo antes de gravar qualquer coisa: o Stop vai de novo sem elas, como ia.
   if (r.status === 1 && /^evento recusado: campo de payload inválido: (?:backgroundTasks|sessionCrons)$/m.test(r.stderr || '')) {
     const { backgroundTasks: _tarefas, sessionCrons: _despertares, ...semContagens } = payload;
@@ -103,7 +113,7 @@ function executar() {
   // O núcleo anterior à ponte recusa a projeção nova antes de reconhecer o
   // PermissionRequest. Nesse caso o sensor permanece passivo, como no Stop.
   if (despachoMarcado && r.status === 1 && !r.error && !r.stdout?.trim() &&
-      /^evento recusado: campo de payload inválido: (?:tool_name|path|command|description|permission_mode|sensor_timeout_ms)$/m
+      /^evento recusado: campo de payload inválido: (?:tool_name|path|command|description|permission_mode|sensor_timeout_ms|agent_id|tool_use_id)$/m
         .test(r.stderr || '')) return;
   if (despachoMarcado) {
     const falha = () => decisaoDaPermissao('deny', false,

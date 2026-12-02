@@ -3,7 +3,7 @@
  * uma pessoa contra comprometimento do próprio cliente ou da conta local.
  */
 import { randomUUID } from 'node:crypto';
-import { PedidoHitl, validarPedidoHitl, estadoDoPedido } from './hitl-contract';
+import { motivoDoPedido, PedidoHitl, validarPedidoHitl, estadoDoPedido } from './hitl-contract';
 import { comLockHitl, contextoHitl, responderGateLocal } from './hitl-gates';
 import { impedimentoDaEntrega, MARGEM_DE_ABERTURA_DA_PERMISSAO_MS,
   responderSessaoLocal, ResultadoEntregaSessao } from './hitl-sessions';
@@ -82,8 +82,8 @@ export function criarIngressoLocal(
       const impedimento = alvo === 'session' && !emEnvio ? impedimentoDaEntrega(raiz, threadId, pedido, opcoes.controle, opcoes.caixa) : null;
       if (impedimento) throw new Error(impedimento);
       const pedidoSha256 = hashPedidoLocal(pedido), requestId = randomUUID(), controller = new AbortController();
-      const esperaDaPonte = () => Math.max(0,
-        Date.parse(pedido.prazo) + MARGEM_DE_ABERTURA_DA_PERMISSAO_MS - Date.now());
+      const esperaDaPonte = () => motivoDoPedido(pedido)==='hitl.permissao'
+        ? Math.max(0,Date.parse(pedido.prazo)+MARGEM_DE_ABERTURA_DA_PERMISSAO_MS-Date.now()) : 0;
       let liberarReserva: (() => void) | undefined;
       comLockHitl(raiz, threadId, () => {
         const current = lerLedger(dirThread(raiz, threadId));
