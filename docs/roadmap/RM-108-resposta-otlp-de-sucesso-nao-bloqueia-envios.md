@@ -60,6 +60,8 @@ O JSON inclui `warning` somente quando a resposta de sucesso traz mensagem não 
 
 ### Itens futuros
 
+Cada item futuro abaixo exige decisão e prova próprias:
+
 - Avaliar o descarte explícito do lote e o avanço do cursor quando `rejectedLogRecords` for maior que zero, com decisão própria sobre perda observável e nova prova de contrato.
 - Avaliar a aceitação de `rejectedLogRecords` como número JSON sem aspas, conforme a forma ProtoJSON, sem ampliar esta correção.
 
