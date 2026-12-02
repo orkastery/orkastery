@@ -135,7 +135,7 @@ executable; the default is `ork` in the PATH.
 Outside a recognized dispatch, the sensor remains passive: it leaves stdout empty and exits with
 code zero while only observing the block. Inside the dispatch identified by
 `ORK_DISPATCH_ID` and `ORK_DISPATCH_THREAD`, `PermissionRequest` projects only the tool, path,
-Bash command and description, and `permission_mode`; Write and Edit content is not sent.
+Bash command and description, `permission_mode`, `agent_id`, and `tool_use_id`; Write and Edit content is not sent.
 The core opens the correlated request, and the answer applies only to that call.
 `allow` returns no `updatedInput`, `updatedPermissions`, or permission suggestions.
 
