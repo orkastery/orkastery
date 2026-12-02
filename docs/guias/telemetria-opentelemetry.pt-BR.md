@@ -139,7 +139,7 @@ Texto livre passa primeiro pelo catálogo de segredos e depois pela lista local 
 
 O cursor é incremental por posição em cada ledger. Um evento histórico sem `eventId` recebe UID derivado estável. Linha corrompida ou truncada bloqueia no primeiro ponto ruim sem avançar. O cursor só é persistido depois da confirmação remota; uma queda entre POST e cursor reenvia os mesmos UIDs. A garantia é ao menos uma vez, não exatamente uma vez.
 
-O envio manual usa lock não bloqueante, lote e resposta limitados e no máximo uma repetição para falha de conexão ou status retentável. `partialSuccess` e resposta não retentável são terminais e visíveis no status, sem repetir silenciosamente. A configuração nativa é preparada somente para o despacho com opt-in. Não há métrica, trace nem política empresarial; o Collector e os painéis são somente modelos de referência. O texto do prompt sai somente no envio manual com opt-in e com as proteções descritas acima.
+O envio manual usa lock não bloqueante, lote e resposta limitados e no máximo uma repetição para falha de conexão ou status retentável. Uma resposta HTTP 200 sem registros rejeitados confirma o lote como enviado; `errorMessage` não vazio vira aviso seguro no JSON e na saída humana. `rejectedLogRecords` positivo, contador inválido, `partialSuccess` inválido e resposta não retentável continuam terminais e visíveis no status. Um terminal parcial legado sem registros rejeitados retoma do offset gravado. A configuração nativa é preparada somente para o despacho com opt-in. Não há métrica, trace nem política empresarial; o Collector e os painéis são somente modelos de referência. O texto do prompt sai somente no envio manual com opt-in e com as proteções descritas acima.
 
 ## SDLC Analytics por maestro e por time
 

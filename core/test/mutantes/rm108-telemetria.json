@@ -1,0 +1,150 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "descricao": "RM-108: cada mutante desfaz uma obrigação da matriz de sucesso, da compatibilidade do cursor ou da saída segura.",
+  "mutantes": [
+    {
+      "id": "M1-zero-terminal",
+      "descricao": "contador ausente ou zero volta a ser rejeição parcial",
+      "modulo": "telemetria-exportador",
+      "de": "if (contadorAusenteOuZero(rejeitados))\n        return aviso ? { aviso } : {};",
+      "para": "if (false)\n        return aviso ? { aviso } : {};",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C(1|2):"
+    },
+    {
+      "id": "M2-zero-textual",
+      "descricao": "a definição de zero deixa de aceitar menos zero",
+      "modulo": "telemetria-exportador",
+      "de": "return decimal !== null && BigInt(decimal) === 0n;",
+      "para": "return decimal === '0';",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C(1|8):"
+    },
+    {
+      "id": "M3-d5-sem-tipo",
+      "descricao": "a leitura da D5 neutraliza também terminais de protocolo",
+      "modulo": "telemetria-exportador",
+      "de": "const legadoSemRejeicao = terminal.tipo === 'parcial' && terminal.status === 200 &&\n        contadorAusenteOuZero(terminal.rejectedLogRecords);",
+      "para": "const legadoSemRejeicao = terminal.status === 200 &&\n        contadorAusenteOuZero(terminal.rejectedLogRecords);",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C7:"
+    },
+    {
+      "id": "M4-sem-saida-segura",
+      "descricao": "o aviso redigido deixa de passar por emUmaLinha",
+      "modulo": "telemetria-exportador",
+      "de": "const umaLinha = (0, saida_segura_1.emUmaLinha)(redigido.texto);",
+      "para": "const umaLinha = redigido.texto;",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C3:"
+    },
+    {
+      "id": "M5-corte-utf16",
+      "descricao": "o limite do aviso volta a cortar uma unidade UTF-16",
+      "modulo": "telemetria-exportador",
+      "de": "return texto.slice(0, fronteiras[Math.min(maximo, fronteiras.length - 1)]);",
+      "para": "return texto.slice(0, maximo);",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C3:"
+    },
+    {
+      "id": "M6-nao-objeto-sucesso",
+      "descricao": "partialSuccess não objeto deixa de ser protocolo inválido",
+      "modulo": "telemetria-exportador",
+      "de": "if (!p || typeof p !== 'object' || Array.isArray(p))",
+      "para": "if (!p || typeof p !== 'object' || Array.isArray(p))\n        return {};\n    if (false)",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C7:"
+    },
+    {
+      "id": "M7-negativo-parcial",
+      "descricao": "contador negativo deixa de ser protocolo inválido",
+      "modulo": "telemetria-exportador",
+      "de": "if (valido === null || BigInt(valido) < 0n)",
+      "para": "if (valido === null)",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C7:"
+    },
+    {
+      "id": "M8-recusa-omitida",
+      "descricao": "a recusa da redação deixa de produzir aviso tipado",
+      "modulo": "telemetria-exportador",
+      "de": "if (!redigido.ok || typeof redigido.texto !== 'string')\n        return { recusado: true };",
+      "para": "if (!redigido.ok || typeof redigido.texto !== 'string')\n        return undefined;",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C3:"
+    },
+    {
+      "id": "M9-warning-json-omitido",
+      "descricao": "o warning do resultado de ledger some do JSON",
+      "modulo": "telemetria-cli",
+      "de": "...(result.aviso ? { warning: result.aviso } : {}),",
+      "para": "...(result.aviso ? {} : {}),",
+      "teste": "telemetria-cli",
+      "nome": "^RM108 C5:"
+    },
+    {
+      "id": "M10-warning-fluxo-omitido",
+      "descricao": "o warning do fluxo some do JSON",
+      "modulo": "telemetria-cli",
+      "de": "...(fluxo.result.aviso ? { warning: fluxo.result.aviso } : {}),",
+      "para": "...(fluxo.result.aviso ? {} : {}),",
+      "teste": "telemetria-cli",
+      "nome": "^RM108 C5:"
+    },
+    {
+      "id": "M11-status-legado-ativo",
+      "descricao": "o status volta a considerar ativo todo terminal legado",
+      "modulo": "telemetria-cli",
+      "de": "terminal = (0, telemetria_exportador_1.terminalBloqueiaTelemetria)(cursor.terminal);",
+      "para": "terminal = cursor.terminal !== null && cursor.terminal !== undefined;",
+      "teste": "telemetria-cli",
+      "nome": "^RM108 C9:"
+    },
+    {
+      "id": "M12-aviso-en-ptbr",
+      "descricao": "a linha inglesa do aviso reutiliza o texto em pt-BR",
+      "modulo": "locale-telemetria",
+      "de": "aviso: (thread, message) => `${thread}: OTLP warning: ${message}`",
+      "para": "aviso: (thread, message) => `${thread}: aviso OTLP: ${message}`",
+      "teste": "telemetria-cli",
+      "nome": "^RM108 C4:"
+    },
+    {
+      "id": "M13-zero-bloqueia-cli",
+      "descricao": "partialSuccess vazio volta a bloquear o segundo envio da CLI",
+      "modulo": "telemetria-exportador",
+      "de": "if (contadorAusenteOuZero(rejeitados))\n        return aviso ? { aviso } : {};",
+      "para": "if (false)\n        return aviso ? { aviso } : {};",
+      "teste": "telemetria-integracao",
+      "nome": "^RM108 C10:"
+    },
+    {
+      "id": "X1-aviso-bruto",
+      "descricao": "o aviso normaliza o errorMessage bruto em vez do texto redigido",
+      "modulo": "telemetria-exportador",
+      "de": "const umaLinha = (0, saida_segura_1.emUmaLinha)(redigido.texto);",
+      "para": "const umaLinha = (0, saida_segura_1.emUmaLinha)(valor);",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C3:"
+    },
+    {
+      "id": "M14-sem-segunda-redacao",
+      "descricao": "o aviso deixa de repetir a redação depois de emUmaLinha",
+      "modulo": "telemetria-exportador",
+      "de": "const redigidoDepois = redigir(umaLinha);",
+      "para": "const redigidoDepois = { ok: true, texto: umaLinha };",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C3:"
+    },
+    {
+      "id": "X2-contador-bruto-terminal",
+      "descricao": "o terminal de protocolo guarda o contador bruto inválido",
+      "modulo": "telemetria-exportador",
+      "de": "if (valido === null || BigInt(valido) < 0n)\n            return { rejeicao: {\n                    contrato:",
+      "para": "if (valido === null || BigInt(valido) < 0n)\n            return { rejeicao: { rejectedLogRecords: String(objeto.rejectedLogRecords),\n                    contrato:",
+      "teste": "telemetria-exportador",
+      "nome": "^RM108 C7:"
+    }
+  ]
+}
