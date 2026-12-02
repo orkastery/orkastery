@@ -1901,6 +1901,500 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C76",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "core/test/rm106-permission-bridge.test.ts",
+      "alegacao": "Substituta de C2: a fila declara caminho e motivo ausentes sem fabricar contexto, e os mutantes M4 e M4b são mortos pela prova.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm106-permission-bridge.test.js && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M1 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M2 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M3 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M4 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M4b && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M5"
+      ],
+      "criadoEm": "2026-12-02T04:07:02.333Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C77",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "core/test/rm106-permission-bridge.test.ts",
+      "alegacao": "Substituta de C3: allow e deny só alcançam o PermissionRequest correlacionado; resposta de outro pedido e negar transformado em allow são recusados pelos mutantes M3 e M5.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm106-permission-bridge.test.js && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M1 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M2 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M3 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M4 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M4b && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M5"
+      ],
+      "criadoEm": "2026-12-02T04:07:02.527Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C78",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "core/test/rm106-permission-bridge.test.ts",
+      "alegacao": "Substituta de C7: expiração, sessão seguida e receptor ausente terminam em deny, gravam session_permission_closed e matam os mutantes M1 e M2.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm106-permission-bridge.test.js && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M1 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M2 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M3 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M4 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M4b && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M5"
+      ],
+      "criadoEm": "2026-12-02T04:07:02.619Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C80",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "core/src/hitl-lock.ts",
+      "alegacao": "A55: a trava HITL aceita espera limitada pelo prazo do pedido sem perder exclusão.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm106-permission-bridge.test.js"
+      ],
+      "criadoEm": "2026-12-02T04:07:02.815Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C81",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "core/src/hitl-gates.ts",
+      "alegacao": "A55: os chamadores HITL escolhem a espera limitada sem alterar a exclusão da thread.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm106-permission-bridge.test.js"
+      ],
+      "criadoEm": "2026-12-02T04:07:02.902Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C82",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "core/src/hitl-local.ts",
+      "alegacao": "A55: o diálogo do dono aguarda a trava da ponte dentro do prazo e não falha porque o receptor acordou.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm106-permission-bridge.test.js"
+      ],
+      "criadoEm": "2026-12-02T04:07:03.013Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C83",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "core/src/hitl-sessions.ts",
+      "alegacao": "A55, A63 e A64: a resposta correlacionada aguarda a trava, reconfere o recibo anterior e usa o prazo padrão em domicílio único.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm106-permission-bridge.test.js"
+      ],
+      "criadoEm": "2026-12-02T04:07:03.113Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C84",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "core/src/session-events.ts",
+      "alegacao": "A55 e A60: o receptor repete por evento dentro do prazo e todo fecho por expiração, sessão seguida ou receptor ausente grava deny tipado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm106-permission-bridge.test.js"
+      ],
+      "criadoEm": "2026-12-02T04:07:03.185Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C85",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm106-permission-bridge.json",
+      "alegacao": "A56: a especificação ork.mutantes/v1 mata M1, M2, M3, M4, M4b e M5 na prova da ponte.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm106-permission-bridge.test.js && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M1 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M2 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M3 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M4 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M4b && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M5"
+      ],
+      "criadoEm": "2026-12-02T04:07:03.274Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C86",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "adapters/claude-code/hooks/ork-sensor.js",
+      "alegacao": "A58 e A59: núcleo de contrato antigo simulado mantém o sensor passivo; falha integrada nega sem interromper e declara que não foi decisão do dono.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/claude-sensors.test.js"
+      ],
+      "criadoEm": "2026-12-02T04:07:03.372Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C87",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "core/test/claude-sensors.test.ts",
+      "alegacao": "A58 e A59: o teste simula a recusa de payload do núcleo antigo e distingue falha integrada de decisão correlacionada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/claude-sensors.test.js"
+      ],
+      "criadoEm": "2026-12-02T04:07:03.447Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C88",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "adapters/claude-code/README.md",
+      "alegacao": "A58 e A59: a documentação em português descreve passividade do núcleo antigo e negação sem interrupção em falha.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/claude-sensors.test.js"
+      ],
+      "criadoEm": "2026-12-02T04:07:03.535Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C89",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "core/assets/adapters-en/claude-code/README.md",
+      "alegacao": "A58 e A59: a variante inglesa preserva o mesmo contrato do sensor.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/claude-sensors.test.js"
+      ],
+      "criadoEm": "2026-12-02T04:07:03.613Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C90",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "core/src/pulse.ts",
+      "alegacao": "A62: pedido de permissão no pulse aponta ork_request_decision no servidor do dono e nunca o comando de sessão.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm106-fila-unica.test.js"
+      ],
+      "criadoEm": "2026-12-02T04:07:03.697Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C91",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "core/test/rm106-fila-unica.test.ts",
+      "alegacao": "A62: a prova da fila exige ork_request_decision para o pedido de permissão.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm106-fila-unica.test.js"
+      ],
+      "criadoEm": "2026-12-02T04:07:03.797Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C92",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-106-aprovacao-sem-terminal-e-fila-unica-de-pendencias.md",
+      "alegacao": "Substituta de C12: a página cita a issue de origem, os itens futuros, o limite de default e auto mode e a ausência de smoke real.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm106-permission-bridge.test.js && TZ=UTC node core/dist/index.js docs verificar --pr"
+      ],
+      "criadoEm": "2026-12-02T04:07:03.905Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C93",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/locale-f3b-pt-BR.json",
+      "alegacao": "O retrato pt-BR da instalação do adaptador registra os hashes atuais do sensor e do README sem alterar os demais casos.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/locale-f3b-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-02T04:43:57.637Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C94",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/variantes-en.json",
+      "alegacao": "A variante inglesa do README do adaptador corresponde à versão atual do original e preserva sua estrutura.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/locale-skills.test.js"
+      ],
+      "criadoEm": "2026-12-02T04:43:57.690Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C95",
+      "thread": "ork-rm106permiss",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm106-permission-bridge.json",
+      "alegacao": "Mutantes M1, M2, M3, M4, M4b e M5 morrem nas provas herméticas da ponte de permissão.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm106-permission-bridge.test.js && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M1 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M2 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M3 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M4 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M4b && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm106-permission-bridge.json M5"
+      ],
+      "criadoEm": "2026-12-02T04:43:57.744Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [
@@ -1910,6 +2404,10 @@
     },
     {
       "id": "C15",
+      "reason": "local-integration-required"
+    },
+    {
+      "id": "C79",
       "reason": "local-integration-required"
     }
   ],
@@ -1926,13 +2424,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm106permiss",
-    "head": "3e8916c9590cb22fff1d4023215478d88142af12",
-    "verifyRun": "3f5e0f15-1e18-4897-888b-6a60bb04235e",
-    "claimsSha256": "d1d739fcabbebaea476e44333aaeae9fbf75cf5d4ceda612916f4f48306c948a"
+    "head": "803aafa530bbfd71a7a9c9d126684b0cc8b7956c",
+    "verifyRun": "77d98874-df82-4181-ad73-2ee6e3a84cfb",
+    "claimsSha256": "863d4ba0ef57ef138a757d077f134afcfd39011f3a6e51e00691af1489b4c220"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "3e8916c9590cb22fff1d4023215478d88142af12",
-    "sha256": "6090733400d8bc1965d51798bb1999c39c583611ffd7424fc5c96cdaac1a9d86"
+    "head": "803aafa530bbfd71a7a9c9d126684b0cc8b7956c",
+    "sha256": "4fb055b8b89b74d85e56025b5d8c3927d2989beac739fbf08b95664deb7ff70b"
   }
 }
