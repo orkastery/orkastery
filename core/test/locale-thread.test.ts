@@ -38,7 +38,7 @@ test('locale en F2a thread: thread new e thread status saem em ingles', () => {
     assert.match(nova.stdout, /\n {2}planned blocks\n {4}full {3}GOAL-PLAN-GO-CHECK-SHIP-MASTER no planned human pause\n/);
     assert.match(nova.stdout, /\n {2}3-part slug: product "loc", subject "myslice", phases "full"\n/);
     assert.match(nova.stdout, /\n {2}worktree: created by the `worktree\.por_thread` key in orkastery\.yaml; to create without it, use `--sem-worktree`\n/);
-    assert.match(nova.stdout, /\n {2}state: \.orkastery\/threads\/loc-myslice\/thread\.json\n\nNext step: `ork phase run loc-myslice GOAL --prompt "<request>"`\n$/);
+    assert.match(nova.stdout, /\n {2}state: \.orkastery\/threads\/loc-myslice\/thread\.json\n\nNext step: `ork phase run loc-myslice GOAL --prompt "<request>"`\nthread\.id=loc-myslice\n$/);
     const status = ork(c, EN, true, 'thread', 'status', 'loc-myslice');
     assert.equal(status.status, 0, status.stderr);
     assert.match(status.stdout, /^Thread loc-myslice\n/);
@@ -48,6 +48,22 @@ test('locale en F2a thread: thread new e thread status saem em ingles', () => {
     // Controle do detector: o mesmo status em pt-BR e acusado.
     assert.ok(linhasEmPortugues(ork(c, PT, true, 'thread', 'status', 'loc-myslice').stdout, [c.dir]).length >= 5, 'o detector acha o pt-BR');
   } finally { c.limpar(); }
+});
+
+test('IDE1: locale ingles termina a criacao persistida com thread.id=<id>', () => {
+  const p = projetoTemporario('locale-thread-id-final');
+  const cwd = process.cwd(), log = console.log, error = console.error;
+  let stdout = '', stderr = '';
+  try {
+    process.chdir(p.dir);
+    ativarLocale('en');
+    console.log = (...partes: unknown[]) => { stdout += partes.map(String).join(' ') + '\n'; };
+    console.error = (...partes: unknown[]) => { stderr += partes.map(String).join(' ') + '\n'; };
+    assert.equal(main(['thread', 'new', 'Final id', '--modo', 'auto', '--sem-worktree']), 0, stderr);
+    assert.match(stdout, /\nthread\.id=ork-finalid\n$/);
+  } finally {
+    console.log = log; console.error = error; process.chdir(cwd); ativarLocale(undefined); p.limpar();
+  }
 });
 
 test('locale en F2a thread: #Classic em simulacao, criterios de pronto e os avisos da criacao', () => {

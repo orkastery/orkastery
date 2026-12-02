@@ -11,13 +11,16 @@ import { normalizarAssuntoComDiagnostico, validarIdDaThread } from '../src/slug'
 import { ativarLocale } from '../src/locale';
 import { main } from '../src/index';
 import { commitar, projetoTemporario } from './apoio';
+import { carimbarAchado } from '../src/divida';
+import { registrarAchadoDaRodada, rodarAuditoria } from '../src/auditrun';
 
-function executarMain(dir: string, args: string[]): { status: number; stdout: string; stderr: string } {
+function executarMain(dir: string, args: string[], locale: 'pt-BR' | 'en' = 'pt-BR'):
+  { status: number; stdout: string; stderr: string } {
   const cwd = process.cwd(), log = console.log, error = console.error;
   let stdout = '', stderr = '';
   try {
     process.chdir(dir);
-    ativarLocale('pt-BR');
+    ativarLocale(locale);
     console.log = (...partes: unknown[]) => { stdout += partes.map(String).join(' ') + '\n'; };
     console.error = (...partes: unknown[]) => { stderr += partes.map(String).join(' ') + '\n'; };
     return { status: main(args), stdout, stderr };
@@ -101,5 +104,37 @@ test('ID1: criacao persistida avisa somente quando o limite encurta o assunto', 
     const longa = executarMain(p.dir, ['thread', 'new', 'documentosrev', '--modo', 'auto', '--sem-worktree']);
     assert.equal(longa.status, 0, longa.stderr);
     assert.match(longa.stderr, /Aviso: o nome da thread foi encurtado pelo limite; o assunto efetivo e "documentosre"\./);
+  } finally { p.limpar(); }
+});
+
+test('ID2: criacao comum imprime o id final da colisao como ultima linha', () => {
+  const p = projetoTemporario('rm107-id2');
+  try {
+    const primeira = executarMain(p.dir, ['thread', 'new', 'loteonda1', '--modo', 'auto', '--sem-worktree']);
+    assert.equal(primeira.status, 0, primeira.stderr);
+    assert.match(primeira.stdout, /\nthread\.id=ork-loteonda1\n$/);
+    const colisao = executarMain(p.dir, ['thread', 'new', 'loteonda1', '--modo', 'auto', '--sem-worktree']);
+    assert.equal(colisao.status, 0, colisao.stderr);
+    assert.match(colisao.stdout, /\nthread\.id=ork-loteonda12\n$/);
+    const ensaio = executarMain(p.dir, ['thread', 'new', 'ensaio', '--modo', 'auto', '--dry-run']);
+    assert.equal(ensaio.status, 0, ensaio.stderr);
+    assert.doesNotMatch(ensaio.stdout, /thread\.id=/);
+  } finally { p.limpar(); }
+});
+
+test('ID3: --from-finding leva aviso de encurtamento e id efetivo a ultima linha', () => {
+  const p = projetoTemporario('rm107-id3');
+  try {
+    const rodada = rodarAuditoria(p.carregado, 'reuse', { quando: new Date(2026, 8, 3, 2, 30), dryRun: true });
+    const achado = registrarAchadoDaRodada(p.carregado, rodada.id, {
+      regra: 'RU1', severidade: 'maior', titulo: 'utilitario duplicado para processamento sintetico',
+      arquivo: 'README.md:1', alegacao: 'o arquivo sintetico existe', verificar: ['test -f README.md'],
+      impacto: 'duas fontes sinteticas', fix: 'manter uma fonte', irreversivel: 'nenhum', estimativa: '1h',
+    });
+    carimbarAchado(p.dir, achado, { claim: { ...achado.claim, estado: 'verificado' } });
+    const criada = executarMain(p.dir, ['thread', 'new', '--from-finding', achado.id, '--modo', 'auto', '--sem-worktree']);
+    assert.equal(criada.status, 0, criada.stderr);
+    assert.match(criada.stderr, /Aviso: o nome da thread foi encurtado pelo limite/);
+    assert.match(criada.stdout, /\nthread\.id=ork-utilitariodu\n$/);
   } finally { p.limpar(); }
 });

@@ -537,6 +537,7 @@ function comandoThread(args: Args): number {
           : avisoDaWorktree(pedidoAchado.origem, { thread: r.thread, gravada: gravadaDoAchado, worktreePor: r.worktreePor },
             carregado.manifesto);
         if (avisoDaWorktreeDoAchado) console.error(avisoDaWorktreeDoAchado);
+        if (gravadaDoAchado && r.assuntoEncurtado) console.error(msg().thread.assuntoEncurtado(r.thread.assunto));
       }
       if (r.motivo === 'claims.unverifiable') {
         console.log('');
@@ -564,6 +565,7 @@ function comandoThread(args: Args): number {
         console.log('');
         console.log(mf.proximoPasso);
         console.log(mf.comandoDoProximoPasso(r.thread.id));
+        console.log(`thread.id=${r.thread.id}`);
       }
       return 0;
     }
@@ -704,6 +706,7 @@ function comandoThread(args: Args): number {
     if (avisoDaWorktreeNova) console.error(avisoDaWorktreeNova);
     if (gravada && criada.assuntoEncurtado) console.error(mt.assuntoEncurtado(thread.assunto));
     if (avisoSemBase) console.error(avisoSemBase);
+    if (gravada) console.log(`thread.id=${thread.id}`);
     return 0;
   }
   if (sub === 'list' || sub === undefined) {
