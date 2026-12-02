@@ -702,6 +702,7 @@ function comandoThread(args: Args): number {
       }
     }
     if (avisoDaWorktreeNova) console.error(avisoDaWorktreeNova);
+    if (gravada && criada.assuntoEncurtado) console.error(mt.assuntoEncurtado(thread.assunto));
     if (avisoSemBase) console.error(avisoSemBase);
     return 0;
   }

@@ -7,8 +7,27 @@ import { arquivoDoBundle, prepararBundleCi } from '../src/ci';
 import { criarProjecaoReplayCi, validarProjecaoReplayCi } from '../src/ci-recibo-basico';
 import { verificarDocs } from '../src/docs';
 import { novaThread } from '../src/thread';
-import { validarIdDaThread } from '../src/slug';
+import { normalizarAssuntoComDiagnostico, validarIdDaThread } from '../src/slug';
+import { ativarLocale } from '../src/locale';
+import { main } from '../src/index';
 import { commitar, projetoTemporario } from './apoio';
+
+function executarMain(dir: string, args: string[]): { status: number; stdout: string; stderr: string } {
+  const cwd = process.cwd(), log = console.log, error = console.error;
+  let stdout = '', stderr = '';
+  try {
+    process.chdir(dir);
+    ativarLocale('pt-BR');
+    console.log = (...partes: unknown[]) => { stdout += partes.map(String).join(' ') + '\n'; };
+    console.error = (...partes: unknown[]) => { stderr += partes.map(String).join(' ') + '\n'; };
+    return { status: main(args), stdout, stderr };
+  } finally {
+    console.log = log;
+    console.error = error;
+    ativarLocale(undefined);
+    process.chdir(cwd);
+  }
+}
 
 test('CI1: bundle aceita prefixo estrutural e o preparo confere manifesto e thread persistida', () => {
   assert.equal(arquivoDoBundle('prj-fatia'), 'prj-fatia.json');
@@ -68,5 +87,19 @@ test('CI4: docs reconhece bundle versionado por id estrutural sem prefixo fixo',
     const achados = verificarDocs(p.dir, { pr: true, baseBranch: 'main' }).achados;
     assert.ok(achados.some((a) => a.id === 'RM-997' && a.regra === 'docs.paridade.prospectivo'),
       'o bundle estrutural marca a thread como entregue pela candidata');
+  } finally { p.limpar(); }
+});
+
+test('ID1: criacao persistida avisa somente quando o limite encurta o assunto', () => {
+  assert.deepEqual(normalizarAssuntoComDiagnostico('Árvore, visão!'), { assunto: 'arvorevisao', encurtado: false });
+  assert.deepEqual(normalizarAssuntoComDiagnostico('documentosrev'), { assunto: 'documentosre', encurtado: true });
+  const p = projetoTemporario('rm107-id1');
+  try {
+    const curta = executarMain(p.dir, ['thread', 'new', 'Árvore, visão!', '--modo', 'auto', '--sem-worktree']);
+    assert.equal(curta.status, 0, curta.stderr);
+    assert.doesNotMatch(curta.stderr, /foi encurtado pelo limite/);
+    const longa = executarMain(p.dir, ['thread', 'new', 'documentosrev', '--modo', 'auto', '--sem-worktree']);
+    assert.equal(longa.status, 0, longa.stderr);
+    assert.match(longa.stderr, /Aviso: o nome da thread foi encurtado pelo limite; o assunto efetivo e "documentosre"\./);
   } finally { p.limpar(); }
 });

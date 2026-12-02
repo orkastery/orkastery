@@ -38,6 +38,18 @@ export function normalizarAssunto(bruto: string): string {
   return apenasAlfanumerico(bruto).slice(0, 12);
 }
 
+export interface AssuntoNormalizado {
+  assunto: string;
+  /** `true` somente quando o limite descartou caracteres válidos, não por acento ou pontuação. */
+  encurtado: boolean;
+}
+
+/** Mantém o retorno histórico de `normalizarAssunto` e expõe o diagnóstico numa função aditiva. */
+export function normalizarAssuntoComDiagnostico(bruto: string): AssuntoNormalizado {
+  const completo = apenasAlfanumerico(bruto);
+  return { assunto: completo.slice(0, 12), encurtado: completo.length > 12 };
+}
+
 /** Regra estrutural dos ids persistidos e dos nomes de bundle, independente do projeto. */
 export const REGRA_DO_ID_DA_THREAD =
   'esperado de 2 a 16 caracteres ASCII, em dois ou mais segmentos [a-z0-9] separados por hifen simples';
