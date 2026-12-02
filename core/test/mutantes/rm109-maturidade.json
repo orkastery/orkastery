@@ -1,0 +1,105 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "descricao": "RM-109: cada mutante viola uma propriedade pública do envio diário de maturidade.",
+  "mutantes": [
+    {
+      "id": "C1",
+      "descricao": "a retomada pula o primeiro dia fechado pendente",
+      "modulo": "telemetria-maturidade-envio",
+      "de": "for (let ate = ultimo + DIA_MS; ate <= fim; ate += DIA_MS)",
+      "para": "for (let ate = ultimo + (2 * DIA_MS); ate <= fim; ate += DIA_MS)",
+      "teste": "rm109-telemetria-maturidade-envio",
+      "nome": "^RM109 C1:"
+    },
+    {
+      "id": "C2",
+      "descricao": "o envio para depois de um aceite em vez de parar na rejeição",
+      "modulo": "telemetria-maturidade-envio",
+      "de": "if (result.estado !== 'enviado')\n                break;",
+      "para": "if (result.estado === 'enviado')\n                break;",
+      "teste": "rm109-telemetria-maturidade-envio",
+      "nome": "^RM109 C2:"
+    },
+    {
+      "id": "C3",
+      "descricao": "a telemetria desligada deixa o fluxo de envio continuar",
+      "modulo": "telemetria-cli",
+      "de": "if (!habilitada(ativacao)) {",
+      "para": "if (false) {",
+      "teste": "rm109-telemetria-maturidade-envio",
+      "nome": "^RM109 C3:"
+    },
+    {
+      "id": "C4",
+      "descricao": "o dry-run deixa de retornar antes da leitura do cursor e do lock",
+      "modulo": "telemetria-maturidade-envio",
+      "de": "if (opcoes.dryRun)\n        return processar(janelasFechadasDaMaturidade(agoraMs(), null, true));",
+      "para": "if (false && opcoes.dryRun)\n        return processar(janelasFechadasDaMaturidade(agoraMs(), null, true));",
+      "teste": "rm109-telemetria-maturidade-envio",
+      "nome": "^RM109 C4:"
+    },
+    {
+      "id": "C5",
+      "descricao": "o JSON e o texto invertem a ordem dos resultados diários",
+      "modulo": "telemetria-cli",
+      "de": "const maturidadeSerializada = maturidade.map(({ window, result }) => ({ window, state: result.estado,",
+      "para": "const maturidadeSerializada = maturidade.slice().reverse().map(({ window, result }) => ({ window, state: result.estado,",
+      "teste": "rm109-telemetria-maturidade-envio",
+      "nome": "^RM109 C5:"
+    },
+    {
+      "id": "C6",
+      "descricao": "o JSON da maturidade publica uma versão diferente da instrumentação",
+      "modulo": "telemetria-maturidade-cli",
+      "de": "orkVersion: versao_1.VERSAO_DO_ORK",
+      "para": "orkVersion: 'divergente'",
+      "teste": "telemetria-maturidade-cli",
+      "nome": "^RM109 C6:"
+    },
+    {
+      "id": "C7",
+      "descricao": "a origem normalizada conserva o sufixo Git",
+      "modulo": "telemetria-cli",
+      "de": ".replace(/\\.git$/i, '')",
+      "para": ".replace(/\\.git$/i, '.git')",
+      "teste": "telemetria-maturidade-otel",
+      "nome": "^RM109 C7:"
+    },
+    {
+      "id": "C8",
+      "descricao": "o UID da maturidade deixa de incorporar o hash do repositório",
+      "modulo": "telemetria",
+      "de": "const uid = [eventName, contexto.repositoryHash, contexto.pseudonimo,\n                resultado.janela.desde, resultado.janela.ate,",
+      "para": "const uid = [eventName, 'sem-hash', contexto.pseudonimo,\n                resultado.janela.desde, resultado.janela.ate,",
+      "teste": "telemetria-maturidade-otel",
+      "nome": "^RM109 C8:"
+    },
+    {
+      "id": "C9",
+      "descricao": "o motor deixa de usar o transporte real no envio de maturidade",
+      "modulo": "telemetria-maturidade-envio",
+      "de": "const exportar = opcoes.exportar ?? telemetria_exportador_1.exportarRegistros;",
+      "para": "const exportar = opcoes.exportar ?? (async () => ({ estado: 'enviado', registros: 0, uids: [] }));",
+      "teste": "telemetria-integracao",
+      "nome": "^RM108 C10: RM109 C9:"
+    },
+    {
+      "id": "C10",
+      "descricao": "a prova de roadmap aponta para uma página pública existente sem as obrigações da RM-109",
+      "arquivo": "core/dist-test/test/telemetria-maturidade-publicacao.test.js",
+      "de": "docs/roadmap/RM-109-envio-dos-indicadores-de-maturidade.md",
+      "para": "docs/roadmap/RM-108-resposta-otlp-de-sucesso-nao-bloqueia-envios.md",
+      "teste": "telemetria-maturidade-publicacao",
+      "nome": "^RM109 C10:"
+    },
+    {
+      "id": "C11",
+      "descricao": "a prova dos guias aponta para um artefato público existente sem o contrato do envio",
+      "arquivo": "core/dist-test/test/telemetria-maturidade-publicacao.test.js",
+      "de": "path.join(raiz, 'docs/referencia/cli.md')",
+      "para": "path.join(raiz, 'docs/roadmap/README.md')",
+      "teste": "telemetria-maturidade-publicacao",
+      "nome": "^RM109 C11:"
+    }
+  ]
+}
