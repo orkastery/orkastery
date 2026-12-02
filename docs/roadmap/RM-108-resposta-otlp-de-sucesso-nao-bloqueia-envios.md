@@ -6,7 +6,7 @@ categoria: melhoria
 pai: RM-090
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-02T16:02:01-03:00
+atualizado_em: 2026-12-02T22:49:50+00:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,12 +18,12 @@ estado:
 evidencias:
   codigo:
     commit: 0aba8e0
-    pr: null
+    pr: 333
 sdlc:
   thread: ork-rm108parcial
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 ---
 
 # RM-108: Resposta OTLP de sucesso não bloqueia envios
@@ -68,14 +68,14 @@ Cada item futuro abaixo exige decisão e prova próprias:
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** correção priorizada pela condução após o CHECK independente do PLAN. Não há pontuação declarada.
-- **Horizonte / alvo / previsão / confiança / marcos:** implementação na branch da thread; marcos são matriz e cursor, superfícies da CLI, integração local, documentação e verify oficial.
+- **Horizonte / alvo / previsão / confiança / marcos:** a entrega sai na 0.6.18. Marcos concluídos: matriz e cursor, superfícies da CLI, integração local, documentação e verify oficial.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** [RM-090](RM-090-telemetria-opentelemetry-para-sdlc-analytics.md) é dona do contrato geral de telemetria. Owner desta correção: Manutenção do núcleo. Revisão no CHECK da thread.
 - **Premissas / riscos / mitigação:** a retomada pode reenviar o primeiro lote já aceito, coerente com entrega ao menos uma vez. O predicado exige tipo parcial, status 200 e contador ausente ou zero para não neutralizar terminais de protocolo ou de status.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** a matriz e o invariante do terminal compartilham a definição de contador zero; a saída segura aplica redação, `emUmaLinha`, nova redação e limite; o aviso é tipado e independente de locale. As decisões estão no ledger da thread.
 
 ## Estado com evidências
 
-O código e os testes estão na branch da thread. O verify oficial anterior e o Agile Check independente passaram. Este GO-FIX acrescenta a segunda redação do aviso, omite mensagens apenas invisíveis, restaura as provas de não persistência do contador inválido, corrige os mutantes e atualiza os guias. O HEAD corrigido segue condicionado ao verify oficial e a um novo CHECK independente antes da entrega.
+A entrega sai na 0.6.18. O código, os testes, o verify oficial e o Agile Check independente estão registrados pelo núcleo.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -85,7 +85,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Em desenvolvimento | — | 2026-12-02 | Manutenção do núcleo |
 | Documentação | Em revisão | — | 2026-12-02 | Manutenção do núcleo |
-| Código | Mesclado | commit `0aba8e0` | 2026-12-02 | Manutenção do núcleo |
+| Código | Mesclado | commit `0aba8e0` · PR #333 | 2026-12-02 | Manutenção do núcleo |
 | Testes | Em execução | — | 2026-12-02 | Manutenção do núcleo |
 | Deploy | Não implantado | — | 2026-12-02 | Manutenção do núcleo |
 | Exposição | Flag desligada | — | 2026-12-02 | Manutenção do núcleo |
@@ -97,7 +97,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO da thread; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que usam o envio manual de telemetria.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa as decisões da condução #Auto; uma sessão em runtime diferente executa o CHECK.
-- **Próxima ação, responsável e prazo:** encaminhar o HEAD deste GO-FIX ao novo CHECK independente após o verify oficial; responsável: condução da thread; sem prazo público declarado.
+- **Próxima ação, responsável e prazo:** acompanhar a candidata que sai na 0.6.18; responsável: condução do roadmap; sem prazo declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |

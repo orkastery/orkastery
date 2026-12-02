@@ -12,7 +12,7 @@ estado:
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
@@ -34,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -94,7 +94,7 @@ F3 tratará a área temporária gerenciada das sessões de revisão. O núcleo c
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** correção priorizada após a reprodução de sobras e a leitura dos pontos de aquisição. Não há pontuação declarada.
-- **Horizonte / alvo / previsão / confiança / marcos:** fatia mesclada na `main` pelo PR #327; sai na 0.6.17. Marcos cumpridos: proprietário comum, integração no verify e no scan, suíte, doctor, mutantes, documentação e verify oficial.
+- **Horizonte / alvo / previsão / confiança / marcos:** fatia publicada na 0.6.17 pelo PR #327. Marcos cumpridos: proprietário comum, integração no verify e no scan, suíte, doctor, mutantes, documentação e verify oficial.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** [RM-037](RM-037-verify-rapido-e-confiavel.md) recebe os defeitos do observador e do fechamento administrativo; [RM-080](RM-080-saida-completa-e-causa-tipada-no-verify.md) continua dona de saída integral, diagnóstico e retenção; [RM-092](RM-092-ratificacao-autenticada-de-contrato-publico-no-auto.md) recebe o defeito de autoria na retirada de claim. Owner: condução dos itens relacionados; revisão nas futuras fatias.
 - **Premissas / riscos / mitigação:** o sistema pode não informar uma métrica; o doctor declara indisponibilidade. Um caminho pode ser substituído; o fechamento reconfere sua identidade. Um consumidor pode continuar vivo; o recurso permanece e o sucesso é recusado.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** D1 mantém limpeza histórica fora da fatia; D2 mantém a área de revisão como futura; D3 faz o doctor somente avisar; D4 separa claims por propriedade e transição; D5 lê limites de `maquina.json` sem comando novo; D6 compartilha o proprietário entre verify e security scan; D7 usa fechamento local quando a identidade de processo está indisponível. D1 a D4 estão no GOAL; D5 a D7 estão no ledger da thread.
@@ -113,7 +113,7 @@ O GO-FIX 7 acrescentou o fechamento local sem identidade de processo no commit `
 
 O GO-FIX 8 corrige a pasta do guard deixada por uma rodada interrompida sem identidade no commit `69659567` e acrescenta, no commit `5713ea67`, as provas de troca do caminho local e do controle do consumidor do worker do SHIP por `spawn` e `close`. As claims C79 a C86 cobrem a correção, as provas e os mutantes A1 e A3. O verify oficial desta correção é a próxima evidência obrigatória.
 
-A fatia foi mesclada na `main` pelo PR #327 e sai na 0.6.17.
+A fatia foi publicada na 0.6.17 pelo PR #327.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -125,7 +125,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | Documentação | Em revisão | — | 2026-12-02 | Condução do roadmap |
 | Código | Mesclado | commit `ee16cdb` · PR #327 | 2026-12-02 | Condução do roadmap |
 | Testes | Em execução | — | 2026-12-02 | Condução do roadmap |
-| Deploy | Não implantado | — | 2026-12-02 | Condução do roadmap |
+| Deploy | Produção | — | 2026-12-02 | Condução do roadmap |
 | Exposição | Flag desligada | — | 2026-12-02 | Condução do roadmap |
 | Habilitação | Pendente | — | 2026-12-02 | Condução do roadmap |
 
