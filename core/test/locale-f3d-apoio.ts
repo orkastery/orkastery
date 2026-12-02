@@ -111,8 +111,6 @@ export function ambiente(nome: string, fixo = false): Ambiente {
   const casa = pasta('casa', '<CASA>');
   const bin = pasta('bin', '<BIN>');
   const stub = pasta('stub', '<STUB>');
-  fs.mkdirSync(path.join(casa, '.codex', 'sessions'), { recursive: true });
-  fs.mkdirSync(path.join(casa, '.grok'), { recursive: true });
   for (const ferramenta of ['git', 'cat', 'cut', 'date', 'rm', 'bash', 'sh', 'test', 'true', 'false']) {
     const achado = noPath(ferramenta);
     if (!achado) throw new Error(`${ferramenta} fora do PATH de quem roda os testes`);

@@ -23,7 +23,7 @@ const ENTRADA_DO_CRON = path.join(__dirname, '..', '..', 'dist', 'pulse-delivery
 function ambiente(tz: string, bin: string): NodeJS.ProcessEnv {
   const home = path.join(bin, 'home'), claudeHome = path.join(bin, 'claude-home');
   const codexHome = path.join(bin, 'codex-home'), grokHome = path.join(bin, 'grok-home');
-  for (const dir of [home, claudeHome, path.join(codexHome, 'sessions'), grokHome]) {
+  for (const dir of [home, claudeHome]) {
     fs.mkdirSync(dir, { recursive: true });
   }
   // A entrada do cron recebe somente as casas sinteticas desta fixture. Assim perfis,

@@ -219,9 +219,12 @@ export function comporPulse(carregado: ManifestoCarregado, entrada: {
   const pedidos = pedidosAbertosDaFila(carregado.raiz);
   const sessoesComPedido = new Set(pedidos.map(p => alvoDoPedido(p)).filter(a => a?.tipo === 'session')
     .map(a => a!.tipo === 'session' ? a!.sessionId : ''));
+  const gatesComPedido = new Set(pedidos.filter(p => alvoDoPedido(p)?.tipo === 'gate')
+    .map(p => `${p.thread}|${p.fase}|${motivoDoPedido(p)}`));
   // O pedido é a unidade da fila. A linha genérica da sessão só existe quando nenhum pedido aberto a representa.
   for (let i = humanos.length - 1; i >= 0; i--) {
-    if (humanos[i].sessionId && sessoesComPedido.has(humanos[i].sessionId!)) humanos.splice(i, 1);
+    const item = humanos[i];
+    if (item.sessionId && sessoesComPedido.has(item.sessionId)) humanos.splice(i, 1);
   }
   for (const pedido of pedidos) {
     const alvo = alvoDoPedido(pedido)!;
@@ -256,6 +259,8 @@ export function comporPulse(carregado: ManifestoCarregado, entrada: {
   };
   const VERIFICACAO = ['claims.failed', 'claims.unverifiable', 'verify.failed', 'verify.regression', 'verify.timeout', 'verify.sem-veredito', 'ci.failed'];
   for (const l of monitor.linhas) for (const p of l.paradas) {
+    // O pedido aberto já é a unidade canônica do gate; a observação genérica do mesmo motivo não vira outro item.
+    if (gatesComPedido.has(`${l.thread}|${p.fase}|${p.motivo}`)) continue;
     if (VERIFICACAO.includes(p.motivo) && jaMesclada(l.thread)) continue;
     if (p.motivo === 'security.scan-unscanned') {
       try { prepararPedidoGate(carregado.raiz, l.thread, p.motivo, quando); }
