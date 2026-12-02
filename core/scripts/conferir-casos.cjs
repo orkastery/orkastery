@@ -25,6 +25,11 @@ function uso(motivo) {
   process.exit(2);
 }
 
+function aceitaIsolamentoDeTeste(versaoNode) {
+  const [maior, menor] = versaoNode.split('.').map(Number);
+  return maior > 22 || (maior === 22 && menor >= 8);
+}
+
 const [arquivo, prefixo, minimoBruto, padrao] = process.argv.slice(2);
 if (!arquivo || !prefixo || !minimoBruto) uso('faltam argumentos');
 if (!/^[A-Z]{1,6}$/.test(prefixo)) uso(`prefixo invalido: ${prefixo} (de 1 a 6 letras maiusculas)`);
@@ -38,8 +43,8 @@ const env = { ...process.env };
 delete env.NODE_TEST_CONTEXT;
 const pastaDoTap = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-conferir-casos-'));
 const destinoDoTap = path.join(pastaDoTap, 'resultado.tap');
-// A opcao expoe cada caso no TAP a partir do Node 22, mas o Node 20 a recusa antes de iniciar o teste.
-const aceitaIsolamento = Number(process.versions.node.split('.')[0]) >= 22;
+// A opcao expoe cada caso no TAP a partir do Node 22.8.0; versoes anteriores a recusam antes de iniciar o teste.
+const aceitaIsolamento = aceitaIsolamentoDeTeste(process.versions.node);
 const args = ['--test', ...(aceitaIsolamento ? ['--experimental-test-isolation=none'] : []), '--test-reporter=tap',
   `--test-reporter-destination=${destinoDoTap}`,
   ...(padrao ? [`--test-name-pattern=${padrao}`] : []), arquivo];
