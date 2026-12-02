@@ -145,6 +145,15 @@
       "para": "assuntoEncurtado: (assunto) => `Aviso: o nome da thread foi encurtado pelo limite; o assunto efetivo e \"${assunto}\".`,",
       "teste": "rm107-prefixo-id-adaptador",
       "nome": "^ID1:"
+    },
+    {
+      "id": "P-RM105-ORDEM",
+      "descricao": "o handoff volta a trocar hexadecimais antes da pasta do cenario",
+      "arquivo": "core/dist-test/test/locale-f3d-casos-correcao.js",
+      "de": "return (0, locale_f3d_apoio_1.normalizar)(saida)\n        .replace(/\\b[0-9a-f]{12}\\b/g, '<SHA12>')\n        .replace(/\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}-\\d{3}Z/g, '<CARIMBO>');",
+      "para": "return (0, locale_f3d_apoio_1.normalizar)(saida\n        .replace(/\\b[0-9a-f]{12}\\b/g, '<SHA12>')\n        .replace(/\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}-\\d{3}Z/g, '<CARIMBO>'));",
+      "teste": "rm107-prefixo-id-adaptador",
+      "nome": "^TMP1:"
     }
   ]
 }

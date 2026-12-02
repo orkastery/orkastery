@@ -21,6 +21,10 @@ import { rodarFase } from '../src/phase';
 import { dirThread } from '../src/thread';
 import { lerLedger } from '../src/ledger';
 import { gravarSetup, setupPadrao } from '../src/setup';
+import { Cenario } from './locale-apoio';
+import { dadoDoLedger } from './locale-f2b-apoio';
+import { normalizarExportDoHandoff } from './locale-f3d-casos-correcao';
+import { dirTemp, limparTudo } from './locale-f3d-apoio';
 
 const AMBIENTE_ANTERIOR = Object.fromEntries(['HOME', 'ORKASTERY_HOME', 'TMPDIR'].map((chave) => [chave, process.env[chave]]));
 const RAIZ_HERMETICA = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm107-hermetico-'));
@@ -385,6 +389,28 @@ test('HER1: suite usa ambiente e projetos temporarios sem o adaptador da worktre
       'todos os cenarios passam pelo wrapper temporario');
   } finally {
     controle.limpar();
+  }
+});
+
+test('TMP1: normalizadores retiram a pasta com UUID antes de trocar hexadecimais', () => {
+  const raiz = path.join(process.env.TMPDIR!, 'ork-verify-tmp-123e4567-e89b-12d3-a456-426614174000');
+  const repo = path.join(raiz, 'cenario');
+  const thread = 'loc-uuid';
+  const ledger = path.join(repo, '.orkastery', 'threads', thread, 'ledger.jsonl');
+  fs.mkdirSync(path.dirname(ledger), { recursive: true });
+  fs.writeFileSync(ledger, JSON.stringify({ tipo: 'teste', evidencia: `${repo}/Historico` }) + '\n');
+
+  const dado = dadoDoLedger({ dir: repo } as Cenario, thread, ['teste']) as Array<{ evidencia: string }>;
+  assert.equal(dado[0]?.evidencia, '<dir>/Historico');
+
+  const tmpdirAnterior = process.env.TMPDIR;
+  process.env.TMPDIR = raiz;
+  try {
+    const pasta = dirTemp('uuid', '<REPO>');
+    assert.equal(normalizarExportDoHandoff(`Historico: ${pasta}/abcdef123456`), 'Historico: <REPO>/<SHA12>');
+  } finally {
+    process.env.TMPDIR = tmpdirAnterior;
+    limparTudo();
   }
 });
 
