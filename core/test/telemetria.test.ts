@@ -13,6 +13,7 @@ const redator = (entrada: string) => {
   return privado.ok ? { ok: true, texto: privado.texto } : { ok: false, erro: privado.erro };
 };
 const contexto = { serviceVersion: '0.6.8', instrumentacaoVersion: '1.0.0', pseudonimo: 'anonimo-estavel',
+  repositoryHash: '0123456789abcdef',
   redigir: redator, observadoEmNano: () => 1_800_000_000_000_000_123n };
 const evento = (tipo: string, dados: Record<string, unknown> = {}): EventoLedger => ({
   ts: '2026-11-10T12:34:56.789Z', thread: 'ork-exemplo', tipo, eventId: `id-${tipo}`, ...dados,

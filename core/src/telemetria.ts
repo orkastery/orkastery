@@ -56,8 +56,8 @@ export interface ContextoDoMapeamento {
   serviceVersion: string;
   instrumentacaoVersion: string;
   pseudonimo: string;
-  /** Identidade não legível do repositório. Opcional apenas durante a migração dos chamadores internos. */
-  repositoryHash?: string;
+  /** Identidade não legível do repositório, derivada antes de qualquer mapeamento. */
+  repositoryHash: string;
   /** Valor atribuído pela política; nunca é lido do payload do evento. */
   serviceNamespace?: string;
   redigir: RedatorDaTelemetria;
@@ -316,7 +316,7 @@ export function mapearResultadoDaMaturidade(resultado: ResultadoDaMaturidade,
       const lacunas = Object.values(fonte.lacunas).reduce((total, quantidade) => total + quantidade, 0);
       const chaveDoGrupo = definicao.agrupamentos.map((agrupamento) =>
         `${agrupamento}=${fonte.chaves[agrupamento] ?? ''}`).join(':') || 'total';
-      const uid = [eventName, contexto.repositoryHash ?? '', contexto.pseudonimo,
+      const uid = [eventName, contexto.repositoryHash, contexto.pseudonimo,
         resultado.janela.desde, resultado.janela.ate,
         indicador.id, indicador.versao, chaveDoGrupo, serie.id, serie.bucket ?? 'total'].join(':');
       const attributes: OtlpKeyValue[] = [];
@@ -355,7 +355,7 @@ export function mapearResultadoDoFluxo(resultado: ResultadoDoFluxo,
   const eventName = CONTRATO_SDLC_ANALYTICS.eventos.resultado;
   const timeUnixNano = nanos(resultado.janela.fim);
   if (!timeUnixNano) throw new Error('telemetria.fluxo: janela final inválida');
-  const uid = [eventName, contexto.repositoryHash ?? '', contexto.pseudonimo, resultado.item, resultado.janela.inicio,
+  const uid = [eventName, contexto.repositoryHash, contexto.pseudonimo, resultado.item, resultado.janela.inicio,
     resultado.janela.fim, String(resultado.versao)].join(':');
   const attributes: OtlpKeyValue[] = [];
   adicionar(attributes, attrString(CONTRATO_SDLC_ANALYTICS.atributos.uid, uid));
