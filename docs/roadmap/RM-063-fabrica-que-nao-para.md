@@ -87,6 +87,10 @@ sdlc:
 
 **Fusão aprovada em 23/11/2026:** a F7 continua entregue como estado atual, mas sua próxima evolução não mantém contrato próprio. A autorização durável migra para a [RM-092](RM-092-ratificacao-autenticada-de-contrato-publico-no-auto.md), com escopo, validade, canal e prova comuns aos demais consumidores.
 
+### Item futuro relacionado: SHIP pelo Codex
+
+SHIP pelo Codex permanece futuro e sem implementação nesta atualização. A [RM-107](RM-107-ids-de-thread-e-diagnostico-do-adaptador.md) registra o limite da entrega atual e liga a proposta à execução autorizada da [RM-093](RM-093-acao-do-dono-executada-pela-fabrica.md). A futura fatia precisa provar autoridade, transporte, push, idempotência e rollback antes de entrar na continuidade automática da fábrica.
+
 ### Frentes nos mods do Claude Code (família da [RM-059](RM-059-conducao-dentro-do-claude-code.md), conduzida pela VPS)
 
 Proposta para a VPS incluir na RM-059 ou conduzir aqui, o que o dono decidir:

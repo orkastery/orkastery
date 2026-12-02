@@ -2,7 +2,8 @@
 import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { test } from 'node:test';
+import { after, test } from 'node:test';
+import * as os from 'node:os';
 import { arquivoDoBundle, prepararBundleCi } from '../src/ci';
 import { criarProjecaoReplayCi, validarProjecaoReplayCi } from '../src/ci-recibo-basico';
 import { verificarDocs } from '../src/docs';
@@ -10,7 +11,7 @@ import { novaThread } from '../src/thread';
 import { normalizarAssuntoComDiagnostico, validarIdDaThread } from '../src/slug';
 import { ativarLocale, comLocale } from '../src/locale';
 import { main } from '../src/index';
-import { commitar, projetoTemporario } from './apoio';
+import { commitar, projetoTemporario as criarProjetoTemporario } from './apoio';
 import { carimbarAchado } from '../src/divida';
 import { registrarAchadoDaRodada, rodarAuditoria } from '../src/auditrun';
 import { capacidadeDoRuntimeNoProjeto } from '../src/runtime-context';
@@ -19,6 +20,26 @@ import { instalarMcp } from '../src/mcp-install';
 import { rodarFase } from '../src/phase';
 import { dirThread } from '../src/thread';
 import { lerLedger } from '../src/ledger';
+
+const AMBIENTE_ANTERIOR = Object.fromEntries(['HOME', 'ORKASTERY_HOME', 'TMPDIR'].map((chave) => [chave, process.env[chave]]));
+const RAIZ_HERMETICA = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm107-hermetico-'));
+for (const chave of ['HOME', 'ORKASTERY_HOME', 'TMPDIR'] as const) {
+  const dir = path.join(RAIZ_HERMETICA, chave.toLowerCase());
+  fs.mkdirSync(dir);
+  process.env[chave] = dir;
+}
+const PROJETOS_TEMPORARIOS: string[] = [];
+function projetoTemporario(nome: string) {
+  const projeto = criarProjetoTemporario(nome);
+  PROJETOS_TEMPORARIOS.push(fs.realpathSync(projeto.dir));
+  return projeto;
+}
+after(() => {
+  for (const [chave, valor] of Object.entries(AMBIENTE_ANTERIOR)) {
+    if (valor === undefined) delete process.env[chave]; else process.env[chave] = valor;
+  }
+  fs.rmSync(RAIZ_HERMETICA, { recursive: true, force: true });
+});
 
 function executarMain(dir: string, args: string[], locale: 'pt-BR' | 'en' = 'pt-BR'):
   { status: number; stdout: string; stderr: string } {
@@ -252,5 +273,76 @@ test('REF1: referencias publicam a linha final, o aviso e o id aceito pelo phase
     assert.ok(texto.includes(aviso), `${idioma}: aviso de encurtamento`);
     assert.match(texto, /--from-finding <ID>` \|[^\n]+thread\.id=<id>/, idioma);
     assert.match(texto, /thread\.id=<id>[^\n]+`ork phase run`/, idioma);
+  }
+});
+
+function secao(texto: string, titulo: string): string {
+  const inicio = texto.indexOf(titulo);
+  assert.notEqual(inicio, -1, titulo);
+  const fim = texto.indexOf('\n### ', inicio + titulo.length);
+  return texto.slice(inicio, fim === -1 ? texto.length : fim);
+}
+
+test('DOC1: pagina RM-107 aparece no indice com o estado do frontmatter', () => {
+  const raiz = path.resolve(__dirname, '../../..');
+  const pagina = fs.readFileSync(path.join(raiz, 'docs/roadmap/RM-107-ids-de-thread-e-diagnostico-do-adaptador.md'), 'utf8');
+  const indice = fs.readFileSync(path.join(raiz, 'docs/roadmap/README.md'), 'utf8');
+  assert.match(pagina, /^owner: Condução do roadmap$/m);
+  assert.match(pagina, /^# RM-107: IDs de thread e diagnóstico do adaptador$/m);
+  assert.match(indice, /\| \[RM-107\]\(RM-107-ids-de-thread-e-diagnostico-do-adaptador\.md\) \| IDs de thread e diagnóstico do adaptador \| Em desenvolvimento \| Mesclado \| Em execução \| Não implantado \| 2026-12-02 \|/);
+});
+
+test('DOC2: pagina RM-107 usa somente os numeros dos dois relatos', () => {
+  const pagina = fs.readFileSync(path.resolve(__dirname, '../../../docs/roadmap/RM-107-ids-de-thread-e-diagnostico-do-adaptador.md'), 'utf8');
+  assert.deepEqual([...new Set([...pagina.matchAll(/#(\d+)/g)].map((m) => m[1]).filter((id) => id !== '107'))].sort(), ['326', '328']);
+  const autoria = pagina
+    .replace(/<!-- ork-docs:relance:inicio -->[\s\S]*?<!-- ork-docs:relance:fim -->/, '')
+    .replace(/<!-- ork-docs:estado:inicio -->[\s\S]*?<!-- ork-docs:estado:fim -->/, '');
+  assert.equal(autoria.includes('—'), false);
+});
+
+test('DOC3: pagina RM-107 separa SHIP pelo Codex como futuro ligado a RM-063 e RM-093', () => {
+  const pagina = fs.readFileSync(path.resolve(__dirname, '../../../docs/roadmap/RM-107-ids-de-thread-e-diagnostico-do-adaptador.md'), 'utf8');
+  const futuro = secao(pagina, '### Item futuro: SHIP pelo Codex');
+  assert.match(futuro, /proposta futura, sem implementação ou habilitação/);
+  assert.match(futuro, /\[RM-063\]\(RM-063-fabrica-que-nao-para\.md\)/);
+  assert.match(futuro, /\[RM-093\]\(RM-093-acao-do-dono-executada-pela-fabrica\.md\)/);
+});
+
+test('DOC4: RM-063 liga o SHIP futuro a RM-107 e RM-093 sem declarar implementação', () => {
+  const pagina = fs.readFileSync(path.resolve(__dirname, '../../../docs/roadmap/RM-063-fabrica-que-nao-para.md'), 'utf8');
+  const futuro = secao(pagina, '### Item futuro relacionado: SHIP pelo Codex');
+  assert.match(futuro, /permanece futuro e sem implementação/);
+  assert.match(futuro, /\[RM-107\]\(RM-107-ids-de-thread-e-diagnostico-do-adaptador\.md\)/);
+  assert.match(futuro, /\[RM-093\]\(RM-093-acao-do-dono-executada-pela-fabrica\.md\)/);
+  assert.equal(futuro.includes('—'), false);
+});
+
+test('DOC5: RM-093 liga o SHIP futuro a RM-107 e RM-063 sem declarar implementação', () => {
+  const pagina = fs.readFileSync(path.resolve(__dirname, '../../../docs/roadmap/RM-093-acao-do-dono-executada-pela-fabrica.md'), 'utf8');
+  const futuro = secao(pagina, '### Item futuro relacionado: SHIP pelo Codex');
+  assert.match(futuro, /permanece futuro e sem implementação/);
+  assert.match(futuro, /\[RM-107\]\(RM-107-ids-de-thread-e-diagnostico-do-adaptador\.md\)/);
+  assert.match(futuro, /\[RM-063\]\(RM-063-fabrica-que-nao-para\.md\)/);
+  assert.equal(futuro.includes('—'), false);
+});
+
+test('HER1: suite usa ambiente e projetos temporarios sem o adaptador da worktree', () => {
+  const raizReal = fs.realpathSync(path.resolve(__dirname, '../../..'));
+  const controle = projetoTemporario('rm107-her1');
+  try {
+    for (const chave of ['HOME', 'ORKASTERY_HOME', 'TMPDIR'] as const) {
+      assert.ok(fs.realpathSync(process.env[chave]!).startsWith(RAIZ_HERMETICA + path.sep), chave);
+    }
+    assert.ok(PROJETOS_TEMPORARIOS.length >= 1, 'o controle criou projeto isolado');
+    assert.ok(PROJETOS_TEMPORARIOS.every((dir) => dir.startsWith(fs.realpathSync(process.env.TMPDIR!) + path.sep)));
+    assert.ok(PROJETOS_TEMPORARIOS.every((dir) => dir !== raizReal));
+    assert.equal(PROJETOS_TEMPORARIOS.some((dir) => dir.startsWith(path.join(raizReal, '.claude')) ||
+      dir.startsWith(path.join(raizReal, '.agents'))), false);
+    const fonte = fs.readFileSync(path.resolve(__dirname, '../../../core/test/rm107-prefixo-id-adaptador.test.ts'), 'utf8');
+    assert.equal((fonte.match(/criarProjetoTemporario\(/g) ?? []).length, 1,
+      'todos os cenarios passam pelo wrapper temporario');
+  } finally {
+    controle.limpar();
   }
 });
