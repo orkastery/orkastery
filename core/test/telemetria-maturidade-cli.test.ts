@@ -4,6 +4,7 @@ import { comandoMaturidade, CONTRATO_CLI_MATURIDADE } from '../src/telemetria-ma
 import { comandoTelemetria, contextoPadrao } from '../src/telemetria-cli';
 import { comLocale } from '../src/locale';
 import { projetoTemporario } from './apoio';
+import { VERSAO_DO_ORK } from '../src/versao';
 
 const desde = '2026-11-01T00:00:00.000Z', ate = '2026-12-01T00:00:00.000Z';
 const eventos = [{ tipo: 'thread_created', ts: '2026-11-10T12:00:00.000Z', eventId: 'e1',
@@ -67,4 +68,16 @@ test('service.namespace vem da política de ambiente e continua ausente sem ela'
   const semTime = contextoPadrao(projeto.dir, 'hash', {});
   assert.equal(comTime.serviceNamespace, 'time-a');
   assert.equal(semTime.serviceNamespace, undefined);
+});
+
+test('RM109 C6: orkVersion no JSON é a mesma versão do recurso OTLP', async (t) => {
+  await t.test('RM6: confere a fonte única da versão', () => {
+    const projeto = projetoTemporario('rm109-versao');
+    t.after(() => projeto.limpar());
+    const resultado = comandoMaturidade({ raiz: projeto.dir, desde, ate, json: true, escrever: () => {},
+      dependencias: { eventos: () => [] } });
+    const contexto = contextoPadrao(projeto.dir, 'hash', {});
+    assert.equal(resultado.resposta.orkVersion, VERSAO_DO_ORK);
+    assert.equal(resultado.resposta.orkVersion, contexto.serviceVersion);
+  });
 });

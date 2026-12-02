@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import type { ContextoDoMapeamento } from '../src/telemetria';
 import { ArquivosTelemetria, MAXIMO_DA_REQUISICAO, ResultadoDaExportacao } from '../src/telemetria-exportador';
 import { CONTRATO_CURSOR_MATURIDADE, enviarMaturidadeDiaria } from '../src/telemetria-maturidade-envio';
+import { comandoTelemetria, DependenciasTelemetriaCli } from '../src/telemetria-cli';
+import { ativarLocale } from '../src/locale';
 
 const AGORA = Date.parse('2026-12-03T15:30:00.000Z');
 const contexto: ContextoDoMapeamento = {
@@ -76,5 +78,53 @@ test('RM109 C4: dry-run ignora cursor e não usa rede, lock ou escrita', async (
     assert.equal(resultados[0].result.payload !== undefined, true);
     assert.deepEqual({ chamadas, leituras: a.estado.leituras, locks: a.estado.locks,
       escritas: a.estado.escritas.length }, { chamadas: 1, leituras: 0, locks: 0, escritas: 0 });
+  });
+});
+
+function dependenciasCli(parcial: Partial<DependenciasTelemetriaCli> = {}): Partial<DependenciasTelemetriaCli> {
+  return {
+    resolverAtivacao: () => ({ ligada: true, origem: 'builder', motivo: 'teste', pseudonimo: 'hash-pessoa' }),
+    fontes: () => [], contexto: () => contexto, exportarMaturidade: async () => [],
+    ...parcial,
+  };
+}
+
+test('RM109 C3: telemetria desligada não consulta nem envia maturidade', async (t) => {
+  await t.test('RM3: interrompe antes das dependências de maturidade', async () => {
+    let chamadas = 0;
+    const resultado = await comandoTelemetria({ raiz: '/estado', subcomando: 'enviar', json: true,
+      escrever: () => {}, dependencias: dependenciasCli({
+        resolverAtivacao: () => ({ ligada: false, origem: 'ausente', motivo: 'ausente', pseudonimo: null }),
+        exportarMaturidade: async () => { chamadas += 1; throw new Error('não deve executar'); },
+      }) });
+    assert.equal(chamadas, 0);
+    assert.deepEqual(resultado.resposta.maturity, []);
+  });
+});
+
+test('RM109 C5: JSON e texto expõem os resultados diários em ordem nos dois locales', async (t) => {
+  await t.test('RM5: preserva a lista e apresenta cada janela', async () => {
+    const dias = [
+      { window: { desde: '2026-12-01T00:00:00.000Z', ate: '2026-12-02T00:00:00.000Z' },
+        result: { estado: 'enviado' as const, registros: 10, uids: [] } },
+      { window: { desde: '2026-12-02T00:00:00.000Z', ate: '2026-12-03T00:00:00.000Z' },
+        result: { estado: 'pendente' as const, registros: 10, uids: [] } },
+    ];
+    const json = await comandoTelemetria({ raiz: '/estado', subcomando: 'enviar', json: true,
+      escrever: () => {}, dependencias: dependenciasCli({ exportarMaturidade: async () => dias }) });
+    assert.equal(json.codigo, 1);
+    assert.deepEqual((json.resposta.maturity as Array<{ window: { desde: string } }>).map((d) => d.window.desde),
+      dias.map((d) => d.window.desde));
+    for (const locale of ['pt-BR', 'en'] as const) {
+      ativarLocale(locale);
+      try {
+        const linhas: string[] = [];
+        await comandoTelemetria({ raiz: '/estado', subcomando: 'enviar', escrever: (linha) => linhas.push(linha),
+          dependencias: dependenciasCli({ exportarMaturidade: async () => dias }) });
+        const texto = linhas.join('\n');
+        assert.match(texto, locale === 'pt-BR' ? /Maturidade \[/ : /Maturity \[/);
+        assert.equal(dias.every((dia) => texto.includes(dia.window.desde)), true);
+      } finally { ativarLocale(undefined); }
+    }
   });
 });

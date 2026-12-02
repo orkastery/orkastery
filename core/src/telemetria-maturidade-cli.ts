@@ -6,6 +6,7 @@ import { raizDoEstado } from './estado-thread';
 import { calcularMaturidade, EventoAnalitico, JanelaAnalitica } from './telemetria-maturidade';
 import { calcularDora } from './telemetria-maturidade-dora';
 import { dirThread, listarIds } from './thread';
+import { VERSAO_DO_ORK } from './versao';
 
 export const CONTRATO_CLI_MATURIDADE = 'ork.telemetria-maturidade-cli/v1' as const;
 
@@ -57,7 +58,7 @@ export function comandoMaturidade(entrada: EntradaMaturidadeCli): { codigo: numb
   const d = { ...DEPENDENCIAS, ...entrada.dependencias } as DependenciasMaturidadeCli;
   const analytics = calcularMaturidadeLocal(entrada.raiz, intervalo, d.eventos);
   const dora = calcularDora([], []);
-  const resposta = { schema: CONTRATO_CLI_MATURIDADE, command: 'maturidade', window: intervalo,
+  const resposta = { schema: CONTRATO_CLI_MATURIDADE, command: 'maturidade', orkVersion: VERSAO_DO_ORK, window: intervalo,
     analytics, dora, doraSource: 'fatos externos não disponíveis na leitura local' };
   const escrever = entrada.escrever ?? ((texto: string) => console.log(texto));
   if (entrada.json) escrever(JSON.stringify(resposta, null, 2));
