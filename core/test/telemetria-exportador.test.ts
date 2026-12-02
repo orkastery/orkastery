@@ -7,7 +7,7 @@ import { dirTemporario } from './apoio';
 import { arquivosDoNode, ArquivosTelemetria, exportarLedger, exportarRegistros, lerLoteIncremental, resolverDestinoOtlp,
   analisarHeadersOtlp, MAXIMO_DA_REQUISICAO, MAXIMO_DA_RESPOSTA, sanitizarEndpoint,
   transporteHttp } from '../src/telemetria-exportador';
-import { redigirRepresentacoesDeSegredo } from '../src/policies';
+import { redigirRepresentacoesDeSegredo, redigirSegredos } from '../src/policies';
 import { prepararPrompt } from '../src/telemetria-prompt';
 
 const dirs = new Set<string>();
@@ -143,7 +143,6 @@ test('RM108 C3: aviso é redigido, fica em uma linha e corta somente em ponto de
       body: JSON.stringify({ partialSuccess: { errorMessage: controles } }) }) });
   assert.deepEqual(seguro.aviso, { mensagem: '[2J linha token [segredo omitido]' });
   assert.equal(JSON.stringify(seguro).includes(segredo), false);
-  assert.equal(entradasDaRedacao[1].includes(segredo), false);
 
   const larguraZero = String.fromCharCode(0x200b);
   const segredoContiguo = 'sk-' + 'B'.repeat(32);
@@ -162,6 +161,24 @@ test('RM108 C3: aviso é redigido, fica em uma linha e corta somente em ponto de
   assert.equal(JSON.stringify(terminalPartido).includes(segredoContiguo), false);
   assert.equal(JSON.stringify(terminalPartido).includes(segredoPartido), false);
 
+  const segredoComFronteiraPartida = 'sk-' + 'C'.repeat(32);
+  const mensagemComFronteiraPartida =
+    'token palavra' + String.fromCharCode(0x200b) + segredoComFronteiraPartida;
+  const contextoComCatalogoDaCli = { ...ctx, redigir: (texto: string) =>
+    ({ ok: true, texto: redigirSegredos(texto).texto }) };
+  const avisoComFronteiraPartida = await exportarRegistros({ registros: [registroDerivado],
+    contexto: contextoComCatalogoDaCli, env,
+    transporte: async () => ({ status: 200, body: JSON.stringify({ partialSuccess: {
+      errorMessage: mensagemComFronteiraPartida } }) }) });
+  assert.deepEqual(avisoComFronteiraPartida.aviso, { mensagem: 'token palavra[segredo omitido]' });
+  assert.equal(JSON.stringify(avisoComFronteiraPartida).includes(segredoComFronteiraPartida), false);
+  const terminalComFronteiraPartida = await exportarRegistros({ registros: [registroDerivado],
+    contexto: contextoComCatalogoDaCli, env,
+    transporte: async () => ({ status: 200, body: JSON.stringify({ partialSuccess: {
+      rejectedLogRecords: '1', errorMessage: mensagemComFronteiraPartida } }) }) });
+  assert.equal(terminalComFronteiraPartida.rejeicao?.mensagem, 'token palavra[segredo omitido]');
+  assert.equal(JSON.stringify(terminalComFronteiraPartida).includes(segredoComFronteiraPartida), false);
+
   const somenteInvisiveis = await exportarRegistros({ registros: [registroDerivado], contexto: ctx, env,
     transporte: async () => ({ status: 200, body: JSON.stringify({ partialSuccess: {
       errorMessage: String.fromCharCode(0x1b, 0x200b) } }) }) });
@@ -177,12 +194,34 @@ test('RM108 C3: aviso é redigido, fica em uma linha e corta somente em ponto de
   assert.equal(mensagem.endsWith('🔐'), true);
   assert.equal(mensagem.includes('�'), false);
 
+  const contextoQueRecusaSegundaRedacao = () => {
+    let chamadas = 0;
+    return { ...ctx, redigir: (texto: string) => {
+      chamadas += 1;
+      return chamadas === 1 ? { ok: true, texto } : { ok: false, erro: 'privado' };
+    } };
+  };
+  const avisoRecusadoNaSegunda = await exportarRegistros({ registros: [registroDerivado],
+    contexto: contextoQueRecusaSegundaRedacao(), env,
+    transporte: async () => ({ status: 200,
+      body: JSON.stringify({ partialSuccess: { errorMessage: 'texto externo' } }) }) });
+  assert.equal(avisoRecusadoNaSegunda.estado, 'enviado');
+  assert.deepEqual(avisoRecusadoNaSegunda.aviso, { recusado: true });
+  assert.equal(JSON.stringify(avisoRecusadoNaSegunda).includes('texto externo'), false);
+  const terminalRecusadoNaSegunda = await exportarRegistros({ registros: [registroDerivado],
+    contexto: contextoQueRecusaSegundaRedacao(), env,
+    transporte: async () => ({ status: 200, body: JSON.stringify({ partialSuccess: {
+      rejectedLogRecords: '1', errorMessage: 'texto externo' } }) }) });
+  assert.equal(terminalRecusadoNaSegunda.rejeicao?.mensagem, 'mensagem recusada pela privacidade');
+  assert.equal(JSON.stringify(terminalRecusadoNaSegunda).includes('texto externo'), false);
+
   const recusado = await exportarRegistros({ registros: [registroDerivado],
     contexto: { ...ctx, redigir: () => ({ ok: false, erro: 'privado' }) }, env,
     transporte: async () => ({ status: 200,
       body: JSON.stringify({ partialSuccess: { errorMessage: 'texto externo' } }) }) });
   assert.deepEqual(recusado.aviso, { recusado: true });
   assert.equal(JSON.stringify(recusado).includes('texto externo'), false);
+  assert.equal(entradasDaRedacao[1].includes(segredo), false);
 });
 
 test('RM108 C6: rejeição real permanece terminal no ledger e nos registros derivados', async () => {
