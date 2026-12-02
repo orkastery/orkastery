@@ -239,3 +239,18 @@ test('AD4: terminal localizado mostra causa, caminho e reparo sem mudar o inicio
     assert.match(saidaEn.stderr, new RegExp(`  fix: ork adapter install claude-code; depois, ork retry run ${en.id} `));
   } finally { p.limpar(); }
 });
+
+test('REF1: referencias publicam a linha final, o aviso e o id aceito pelo phase run', () => {
+  const raiz = path.resolve(__dirname, '../../..');
+  const pt = fs.readFileSync(path.join(raiz, 'docs/referencia/cli.md'), 'utf8');
+  const en = fs.readFileSync(path.join(raiz, 'docs/referencia/cli.en.md'), 'utf8');
+  for (const [idioma, texto, aviso] of [
+    ['pt-BR', pt, 'avisa em stderr'],
+    ['en', en, 'warns on stderr'],
+  ] as const) {
+    assert.match(texto, /thread\.id=<id>/, idioma);
+    assert.ok(texto.includes(aviso), `${idioma}: aviso de encurtamento`);
+    assert.match(texto, /--from-finding <ID>` \|[^\n]+thread\.id=<id>/, idioma);
+    assert.match(texto, /thread\.id=<id>[^\n]+`ork phase run`/, idioma);
+  }
+});
