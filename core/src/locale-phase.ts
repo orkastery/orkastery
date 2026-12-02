@@ -64,6 +64,9 @@ export const PHASE_PT_BR = {
   bloqueado: (motivo: string) => `Despacho BLOQUEADO pelo gate tipado: ${motivo}`,
   detalheDoBloqueio: (detalhe: string) => `  detalhe: ${detalhe}`,
   violacaoCorrecao: (correcao: string) => `           correcao: ${correcao}`,
+  retryMesmoPrompt: (id: string, sha: string) => `ork retry run ${id} redespacha o mesmo prompt (sha256 ${sha})`,
+  repararAdaptador: (host: string, id: string, sha: string) =>
+    `ork adapter install ${host}; depois, ork retry run ${id} redespacha o mesmo prompt (sha256 ${sha})`,
   promptNaoGravado: (id: string) => `  o prompt nao foi gravado em disco; evento gate_blocked no ledger de ${id}`,
   falhou: (erro: string) => `Despacho falhou: ${erro}`,
   falhouLedger: (id: string) => `  evento registrado no ledger de ${id}`,
@@ -138,6 +141,9 @@ export const PHASE_EN: typeof PHASE_PT_BR = {
   bloqueado: (motivo) => `Dispatch BLOCKED by the typed gate: ${motivo}`,
   detalheDoBloqueio: (detalhe) => `  detail: ${detalhe}`,
   violacaoCorrecao: (correcao) => `           fix: ${correcao}`,
+  retryMesmoPrompt: (id, sha) => `ork retry run ${id} redispatches the same prompt (sha256 ${sha})`,
+  repararAdaptador: (host, id, sha) =>
+    `ork adapter install ${host}; then, ork retry run ${id} redispatches the same prompt (sha256 ${sha})`,
   promptNaoGravado: (id) => `  the prompt was not written to disk; gate_blocked event in the ${id} ledger`,
   falhou: (erro) => `Dispatch failed: ${erro}`,
   falhouLedger: (id) => `  event recorded in the ${id} ledger`,

@@ -1038,15 +1038,17 @@ function rodarFaseSobLock(
         ...promptNoLedger, origem: 'phase.run', canal, ...(opcoes.correlacao ? { correlacao: opcoes.correlacao } : {}), identidade,
         ...(perfilPedido ? { perfilPedido } : {}) });
     }
-    const correcaoDoRetry = `ork retry run ${thread.id} redespacha o mesmo prompt (sha256 ${sha.slice(0, 12)})`;
+    const correcaoDoRetry = textoDoCatalogo((m) => m.phase.retryMesmoPrompt(thread.id, sha.slice(0, 12)));
     let contextoRuntime: ContextoRuntime | undefined;
     try { contextoRuntime = contextoDoProjeto(raiz, runtime, cwd, thread.id); }
     catch (e) {
       const detalhe = (e as Error).message;
-      const erro = `runtime.unavailable: ${detalhe}`;
+      const erro = e instanceof ErroDoCatalogo
+        ? textoDoCatalogo((m) => `runtime.unavailable: ${e.montar(m)}`)
+        : `runtime.unavailable: ${detalhe}`;
       const host = runtime === 'claude-bg' ? 'claude-code' : runtime === 'codex' ? 'codex' : null;
       const correcao = detalhe.startsWith('runtime.context.installation:') && host
-        ? `ork adapter install ${host}; depois, ${correcaoDoRetry}` : correcaoDoRetry;
+        ? textoDoCatalogo((m) => m.phase.repararAdaptador(host, thread.id, sha.slice(0, 12))) : correcaoDoRetry;
       registrarGateBloqueado(dir, thread.id, { gate: 'phase.dispatch', motivo: 'runtime.unavailable',
         modo: thread.modo, detalhe: erro, fase, slug, ...(opcoes.dryRun ? {} : { ...promptNoLedger, correcao }),
         ...(perfilPedido ? { perfilPedido } : {}) });

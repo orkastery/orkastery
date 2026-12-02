@@ -11,6 +11,7 @@ import { arquivoDoHostMcp, configuracaoServidorMcp, HOSTS_MCP, HostMcp, Transpor
 import { grafoLigado } from './mcp-grafo';
 import { ehTransporteShipMcp } from './mcp-transportes';
 import { ENV_HITL_VERIFIERS, publicHitlVerifiers } from './hitl-public-receipt';
+import { ErroDoCatalogo } from './locale';
 
 export interface IdentidadeDeDespacho {
   schema: 'ork.dispatch-identity/v1'; dispatchId: string; threadId: string;
@@ -144,7 +145,7 @@ function conferirInstalacaoDoHostSemDetalhe(raiz: string, host: 'claude-code' | 
   const instalacao = path.join(raiz, def.destinoPadrao, def.subdir ?? '');
   let recibo: Record<string, unknown>;
   try { recibo = objeto(JSON.parse(ler(raiz, path.join(instalacao, 'INSTALADO.json'), 1048576).toString('utf8'))); }
-  catch { throw Error('runtime.context.installation: instale/verifique o adaptador do runtime neste projeto'); }
+  catch { throw new ErroDoCatalogo((m) => m.runtimeContext.instalacaoAusente); }
   if (recibo.contrato !== 'ork.adapter-install/v1' || recibo.host !== host || !Array.isArray(recibo.arquivos) || recibo.arquivos.length > 512)
     throw Error('runtime.context.installation: recibo instalado invalido');
   const arquivos = new Map<string, string>();
@@ -180,7 +181,8 @@ function conferirInstalacaoDoHost(raiz: string, host: 'claude-code' | 'codex'): 
   catch (erro) {
     const mensagem = (erro as Error).message;
     if (!mensagem.startsWith('runtime.context.installation:')) throw erro;
-    throw Error(`${mensagem}; destino relativo ${destinoPadraoDe(host)}; repare com ork adapter install ${host}`);
+    const montar = erro instanceof ErroDoCatalogo ? erro.montar : () => mensagem;
+    throw new ErroDoCatalogo((m) => m.runtimeContext.comDestino(montar(m), destinoPadraoDe(host), host));
   }
 }
 

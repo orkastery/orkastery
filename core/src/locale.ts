@@ -304,6 +304,11 @@ const PT_BR = {
     emMinutos: (n: number) => `em ${n} min`,
     emHoras: (h: number, mm: string) => `em ${h}h${mm}`,
   },
+  runtimeContext: {
+    instalacaoAusente: 'runtime.context.installation: instale/verifique o adaptador do runtime neste projeto',
+    comDestino: (mensagem: string, destino: string, host: string) =>
+      `${mensagem}; destino relativo ${destino}; repare com ork adapter install ${host}`,
+  },
   doctor: {
     titulo: 'ork doctor: o que vale nesta maquina agora',
     modoUso: (modos: string) => `uso: ork doctor --modo ${modos}`,
@@ -857,6 +862,11 @@ const EN: Mensagens = {
     jaLiberou: 'already released',
     emMinutos: (n) => `in ${n} min`,
     emHoras: (h, mm) => `in ${h}h${mm}`,
+  },
+  runtimeContext: {
+    instalacaoAusente: 'runtime.context.installation: install/check the runtime adapter in this project',
+    comDestino: (mensagem, destino, host) =>
+      `${mensagem}; relative target ${destino}; repair with ork adapter install ${host}`,
   },
   doctor: {
     titulo: 'ork doctor: what holds on this machine now',
