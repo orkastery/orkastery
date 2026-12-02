@@ -38,7 +38,9 @@ const env = { ...process.env };
 delete env.NODE_TEST_CONTEXT;
 const pastaDoTap = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-conferir-casos-'));
 const destinoDoTap = path.join(pastaDoTap, 'resultado.tap');
-const args = ['--test', '--experimental-test-isolation=none', '--test-reporter=tap',
+// A opcao expoe cada caso no TAP a partir do Node 22, mas o Node 20 a recusa antes de iniciar o teste.
+const aceitaIsolamento = Number(process.versions.node.split('.')[0]) >= 22;
+const args = ['--test', ...(aceitaIsolamento ? ['--experimental-test-isolation=none'] : []), '--test-reporter=tap',
   `--test-reporter-destination=${destinoDoTap}`,
   ...(padrao ? [`--test-name-pattern=${padrao}`] : []), arquivo];
 let r;
