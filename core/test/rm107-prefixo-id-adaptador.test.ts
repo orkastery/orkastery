@@ -83,7 +83,7 @@ test('CI3: ids invalidos informam a regra estrutural sem mudar o inicio da recus
   const casos = new Map([
     ['../fora', 'caractere fora'], ['prj.fatia', 'caractere fora'], ['prj fatia', 'caractere fora'],
     ['-prj', 'hifen na borda'], ['prj-', 'hifen na borda'], ['prj--fatia', 'hifens consecutivos'],
-    ['sozinho', 'falta o segundo segmento'], ['prj-assuntomuitol', 'tamanho fora'],
+    ['sozinho', 'falta o segundo segmento'],
   ]);
   for (const [id, regra] of casos) {
     const validacao = validarIdDaThread(id);
@@ -92,6 +92,7 @@ test('CI3: ids invalidos informam a regra estrutural sem mudar o inicio da recus
   }
   assert.throws(() => arquivoDoBundle('../fora'),
     /ci\.bundle: "\.\.\/fora" nao e id de thread: caractere fora/);
+  assert.equal(arquivoDoBundle('ork-rm089f6fixture'), 'ork-rm089f6fixture.json');
   const invalida = criarProjecaoReplayCi({ thread: 'prj-fatia', claims: [], check: 'agile', baseline: null, commands: [] });
   const adulterada = { ...invalida, thread: 'sozinho' };
   const detalhe = validarIdDaThread('sozinho');

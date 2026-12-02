@@ -52,7 +52,7 @@ export function normalizarAssuntoComDiagnostico(bruto: string): AssuntoNormaliza
 
 /** Regra estrutural dos ids persistidos e dos nomes de bundle, independente do projeto. */
 export const REGRA_DO_ID_DA_THREAD =
-  'esperado de 2 a 16 caracteres ASCII, em dois ou mais segmentos [a-z0-9] separados por hifen simples';
+  'esperados dois ou mais segmentos [a-z0-9] separados por hifen simples';
 
 export type ValidacaoDoIdDaThread = { ok: true } | { ok: false; erro: string };
 
@@ -61,8 +61,8 @@ export type ValidacaoDoIdDaThread = { ok: true } | { ok: false; erro: string };
  * pertence a fronteira que tem o manifesto, nao a desserializacao isolada do bundle ou do replay.
  */
 export function validarIdDaThread(id: string): ValidacaoDoIdDaThread {
-  if (id.length < 3 || id.length > 16) {
-    return { ok: false, erro: `tamanho fora de 3 a 16 caracteres; ${REGRA_DO_ID_DA_THREAD}` };
+  if (id.length < 3) {
+    return { ok: false, erro: `tamanho abaixo de 3 caracteres; ${REGRA_DO_ID_DA_THREAD}` };
   }
   if (!/^[a-z0-9-]+$/.test(id)) {
     return { ok: false, erro: `caractere fora de [a-z0-9-]; ${REGRA_DO_ID_DA_THREAD}` };
