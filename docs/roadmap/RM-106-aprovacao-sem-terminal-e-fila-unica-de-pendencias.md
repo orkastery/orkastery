@@ -56,7 +56,7 @@ sdlc:
 
 ### Contratos públicos desta fatia
 
-`ork sessions event` continua observacional para os demais eventos. No PermissionRequest com despacho reconhecido, ele projeta somente ferramenta, caminho, comando, descrição e `permission_mode`, abre o pedido, espera pelo desfecho correlacionado e devolve a decisão tipada. Conteúdo de arquivo e sugestões de permissão não são transportados.
+`ork sessions event` continua observacional para os demais eventos. No PermissionRequest com despacho reconhecido, ele projeta somente ferramenta, caminho, comando, descrição, `permission_mode`, `agent_id` e `tool_use_id`, abre o pedido, espera pelo desfecho correlacionado e devolve a decisão tipada. Conteúdo de arquivo e sugestões de permissão não são transportados.
 
 O prazo vem do pedido canônico e precisa caber, com margem de abertura, dentro da chamada do sensor e do gancho. A documentação não fixa uma duração. Se esse encaixe não puder ser provado, a integração fica indisponível; depois de um despacho reconhecido, falha e expiração fecham em deny.
 

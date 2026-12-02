@@ -135,7 +135,7 @@ do ork instalado; o padrão é `ork` no PATH.
 Fora de um despacho reconhecido, o sensor continua passivo: deixa stdout vazio, sai com
 código zero e apenas observa o bloqueio. Dentro do despacho identificado por
 `ORK_DISPATCH_ID` e `ORK_DISPATCH_THREAD`, `PermissionRequest` projeta somente ferramenta,
-caminho, comando e descrição de Bash e `permission_mode`; conteúdo de Write e Edit não é
+caminho, comando e descrição de Bash, `permission_mode`, `agent_id` e `tool_use_id`; conteúdo de Write e Edit não é
 enviado. O núcleo abre o pedido correlacionado e a resposta vale somente para aquela chamada.
 `allow` não devolve `updatedInput`, `updatedPermissions` nem sugestões de permissão.
 

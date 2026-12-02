@@ -271,7 +271,7 @@ session and, only for the stopped ones, reads the screen dump to learn what the 
 That is why it sees the `claude --bg` session that got stuck without having any thread in ork.
 
 For a dispatched PermissionRequest, `sessions event` projects only the tool, path, command,
-description, and `permission_mode`. Write or Edit content and permission suggestions do not enter
+description, `permission_mode`, `agent_id`, and `tool_use_id`. Write or Edit content and permission suggestions do not enter
 the request. Only `default` admits allow. The dispatched session inherits the account mode because
 dispatch does not change that mode. In the other modes, the queue offers only compatible alternatives.
 The canonical deadline must fit, with an opening margin, in the sensor call and the hook; without

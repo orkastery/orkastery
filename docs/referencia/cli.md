@@ -270,7 +270,7 @@ sessão e, só nas que estão paradas, lê o dump de tela para saber o que a ses
 Por isso ele enxerga a sessão `claude --bg` que travou sem ter thread nenhuma no ork.
 
 No PermissionRequest despachado, `sessions event` projeta somente ferramenta, caminho,
-comando, descrição e `permission_mode`. Conteúdo de Write ou Edit e sugestões de permissão
+comando, descrição, `permission_mode`, `agent_id` e `tool_use_id`. Conteúdo de Write ou Edit e sugestões de permissão
 não entram no pedido. Somente `default` admite allow. A sessão despachada herda o modo da conta
 porque o despacho não troca esse modo. Nos demais modos, a fila oferece apenas as alternativas
 compatíveis. O prazo canônico precisa caber, com margem de abertura, na chamada do sensor e
