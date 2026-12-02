@@ -1,14 +1,18 @@
 import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
-import { mapearEventoDoLedger, mapearResultadoDaMaturidade,
+import { mapearEventoDoLedger, mapearResultadoDaMaturidade, mapearResultadoDoFluxo,
   montarExportLogsServiceRequest, OtlpAnyValue } from '../src/telemetria';
 import { calcularMaturidade, EventoAnalitico } from '../src/telemetria-maturidade';
 import { CONTRATO_SDLC_ANALYTICS as C } from '../src/telemetria-maturidade-registro';
+import { derivarFluxoDoItem } from '../src/fluxo-do-item';
+import { hashDoRepositorio, normalizarOrigemDoRepositorio } from '../src/telemetria-cli';
 import type { EventoLedger } from '../src/types';
 
 const contexto = { serviceVersion: 'teste', instrumentacaoVersion: 'teste', pseudonimo: 'hash-estavel',
+  repositoryHash: '0123456789abcdef',
   serviceNamespace: 'time-da-politica', redigir: (texto: string) => ({ ok: true, texto }),
   observadoEmNano: () => 1n };
 
@@ -41,6 +45,46 @@ function allowlistDeRecursoDoModelo(arquivo: string): Set<string> {
   const abre = comando.indexOf('['), fecha = comando.lastIndexOf(']');
   return new Set(JSON.parse(comando.slice(abre, fecha + 1)) as string[]);
 }
+
+test('RM109 C7: normaliza origins reservados e usa a raiz de estado numa worktree ligada', async (t) => {
+  await t.test('RM7: confere a identidade estável do repositório', () => {
+    const origens = [
+      'https://conta:credencial@EXAMPLE.com:443/grupo/repositorio.git/',
+      'ssh://git@example.com:22/grupo/repositorio.git',
+      'git@example.com:grupo/repositorio.git',
+    ];
+    assert.deepEqual(origens.map(normalizarOrigemDoRepositorio), [
+      'example.com/grupo/repositorio', 'example.com/grupo/repositorio', 'example.com/grupo/repositorio',
+    ]);
+    assert.equal(new Set(origens.map((origem) => hashDoRepositorio('/nao-consultada', () => origem))).size, 1);
+
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm109-worktree-'));
+    t.after(() => fs.rmSync(base, { recursive: true, force: true }));
+    const principal = path.join(base, 'principal'), worktree = path.join(base, 'worktree');
+    const registro = path.join(principal, '.git', 'worktrees', 'thread');
+    fs.mkdirSync(registro, { recursive: true });
+    fs.mkdirSync(worktree, { recursive: true });
+    fs.writeFileSync(path.join(registro, 'commondir'), '../..\n');
+    fs.writeFileSync(path.join(worktree, '.git'), `gitdir: ${registro}\n`);
+    assert.equal(hashDoRepositorio(principal, () => null), hashDoRepositorio(worktree, () => null));
+    assert.match(hashDoRepositorio(principal, () => null), /^[0-9a-f]{16}$/);
+  });
+});
+
+test('RM109 C8: maturidade e fluxo levam o hash ao atributo e ao UID', async (t) => {
+  await t.test('RM8: confere atributo e UID dos dois registros', () => {
+    const janela = { desde: '2026-11-01T00:00:00.000Z', ate: '2026-11-02T00:00:00.000Z' };
+    const maturidade = mapearResultadoDaMaturidade(calcularMaturidade([], janela), contexto);
+    const fluxo = mapearResultadoDoFluxo(derivarFluxoDoItem({ item: 'RM-109',
+      janela: { inicio: janela.desde, fim: janela.ate }, fontes: [] }), contexto);
+    for (const registro of [...maturidade, fluxo]) {
+      const atributos = attrs(registro);
+      assert.deepEqual(atributos[C.atributos.repositoryHash], { stringValue: contexto.repositoryHash });
+      assert.equal(textoOtlp(atributos[C.atributos.uid])?.includes(contexto.repositoryHash), true);
+    }
+    assert.equal(JSON.stringify([...maturidade, fluxo]).includes('example.com'), false);
+  });
+});
 
 test('fato analítico preserva UID e pseudônimo com atributos oficiais de CI e VCS', () => {
   const registro = mapearEventoDoLedger(evento('verify_run', { commit: 'abc', veredito: 'verdade sustentada', parcial: false,
@@ -94,7 +138,8 @@ test('A2 projeta o resultado calculado de cada indicador e janela no schema OTLP
   const resultado = calcularMaturidade(fatos, janela);
   const registros = mapearResultadoDaMaturidade(resultado, contexto);
   const chavesEmitidas = new Set(registros.flatMap((registro) => registro.attributes.map((atributo) => atributo.key)));
-  assert.deepEqual(chavesEmitidas, new Set([C.atributos.uid, C.atributos.userHash, C.atributos.threadId,
+  assert.deepEqual(chavesEmitidas, new Set([C.atributos.uid, C.atributos.userHash,
+    C.atributos.repositoryHash, C.atributos.threadId,
     'orkastery.phase.name',
     ...Object.values(C.atributosResultado)]));
   assert.equal(new Set(registros.map((registro) => textoOtlp(attrs(registro)[C.atributosResultado.indicadorId])))

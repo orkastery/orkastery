@@ -1,6 +1,7 @@
 /** RM-090 F1: comandos manuais de adesão, inspeção e envio da telemetria. */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { createHash } from 'node:crypto';
 import { lerListaLocal, redigirDadoPrivado } from './dado-privado';
 import { raizDoEstado } from './estado-thread';
 import { msg } from './locale';
@@ -16,6 +17,7 @@ import { VERSAO_DO_ORK } from './versao';
 import { comandoMaturidade } from './telemetria-maturidade-cli';
 import { ConsultaDoFluxo, consultarFluxoDosItens, JanelaDoFluxo, janelaDaSemanaCorrente } from './fluxo-do-item';
 import { fusoDoDono, instanteNoFuso, partesLocais } from './horario';
+import { exec } from './util';
 
 export const CONTRATO_CLI_TELEMETRIA = 'ork.telemetria-cli/v1' as const;
 export type SubcomandoTelemetria = 'status' | 'ligar' | 'desligar' | 'enviar' | 'maturidade';
@@ -71,12 +73,44 @@ function estadoPadrao(fonte: FonteDaTelemetria): EstadoDaFonte {
   return { thread: fonte.thread, pendingBytes: Math.max(0, tamanho - offset), lastConfirmedUid, terminal };
 }
 
+/** Forma canônica sem esquema, credenciais, porta, sufixo Git ou barra final. */
+export function normalizarOrigemDoRepositorio(origem: string): string | null {
+  const entrada = origem.trim();
+  if (!entrada || /[\0\r\n]/.test(entrada)) return null;
+  const temEsquema = /^[a-z][a-z0-9+.-]*:\/\//i.test(entrada);
+  const formaScp = temEsquema ? null : /^([^/@:]+@)?([^/:]+):(.+)$/.exec(entrada);
+  const candidata = formaScp
+    ? `ssh://${formaScp[1] ?? ''}${formaScp[2]}/${formaScp[3]}`
+    : temEsquema ? entrada : `https://${entrada}`;
+  try {
+    const url = new URL(candidata);
+    const host = url.hostname.toLowerCase();
+    const repositorio = decodeURIComponent(url.pathname).replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '');
+    return host && repositorio ? `${host}/${repositorio}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Hash estável entre linked worktrees; a origem e erros do Git nunca entram na saída. */
+export function hashDoRepositorio(raiz: string,
+  lerOrigem: (raizDoRepositorio: string) => string | null = (diretorio) => {
+    const resultado = exec('git', ['remote', 'get-url', '--', 'origin'], diretorio, 10_000);
+    return resultado.ok ? resultado.stdout.trim() : null;
+  }): string {
+  const origem = lerOrigem(raiz);
+  const normalizada = origem === null ? null : normalizarOrigemDoRepositorio(origem);
+  const identidade = normalizada ?? fs.realpathSync(raizDoEstado(raiz));
+  return createHash('sha256').update(identidade).digest('hex').slice(0, 16);
+}
+
 export function contextoPadrao(raiz: string, pseudonimo: string, env: NodeJS.ProcessEnv): ContextoDoMapeamento {
   const estado = raizDoEstado(raiz), lista = lerListaLocal(estado, raiz, env);
   return {
     serviceVersion: VERSAO_DO_ORK,
     instrumentacaoVersion: VERSAO_DO_ORK,
     pseudonimo,
+    repositoryHash: hashDoRepositorio(raiz),
     ...(typeof env.OTEL_SERVICE_NAMESPACE === 'string' && env.OTEL_SERVICE_NAMESPACE.trim()
       ? { serviceNamespace: env.OTEL_SERVICE_NAMESPACE.trim() } : {}),
     redigir(entrada) {

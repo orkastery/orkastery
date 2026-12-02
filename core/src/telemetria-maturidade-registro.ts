@@ -15,6 +15,7 @@ export const CONTRATO_SDLC_ANALYTICS = {
   atributos: {
     uid: 'log.record.uid',
     userHash: 'user.hash',
+    repositoryHash: 'orkastery.repository.hash',
     serviceName: 'service.name',
     serviceNamespace: 'service.namespace',
     environment: 'deployment.environment.name',
