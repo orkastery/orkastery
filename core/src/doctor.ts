@@ -482,9 +482,10 @@ export function checarRuntimeClaude(carregado: ManifestoCarregado | null, claude
     ? capacidadeDoRuntimeNoProjeto(carregado.raiz, 'claude-bg') : null;
   const instalacao = capacidade && !capacidade.capaz && capacidade.motivo?.startsWith('runtime.context.installation:')
     ? capacidade.motivo : null;
-  // Um projeto Codex sem `claude` continua no ramo opcional; nos demais casos, o adaptador quebrado bloquearia o despacho.
-  if (instalacao && (claude !== null || blocos === null || blocos.principal.length > 0)) {
-    return { nome, nivel: 'fail', detalhe: msg().doctor.adaptadorDoRuntime('claude-bg', instalacao),
+  // O adaptador quebrado so bloqueia quando algum bloco usa o runtime, como principal ou fallback.
+  if (instalacao) {
+    const usado = blocos === null || blocos.principal.length > 0 || blocos.fallback.length > 0;
+    return { nome, nivel: usado ? 'fail' : 'warn', detalhe: msg().doctor.adaptadorDoRuntime('claude-bg', instalacao),
       correcao: 'ork adapter install claude-code' };
   }
   if (claude) {

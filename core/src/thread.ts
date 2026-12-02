@@ -710,7 +710,7 @@ function criarThreadSerializada(carregado: ManifestoCarregado, opcoes: OpcoesNov
       thread.worktree = prevista.dir;
       thread.base = { branch: prevista.branch, commit: prevista.commit };
     }
-      return { thread, gravada: false, assuntoEncurtado: diagnosticoDoAssunto.encurtado, worktreePor };
+    return { thread, gravada: false, assuntoEncurtado: diagnosticoDoAssunto.encurtado, worktreePor };
   }
 
   // P4 (CHECK): a worktree pedida so pela chave, com a pasta ou a branch ja ocupadas, recusa dizendo de onde veio o

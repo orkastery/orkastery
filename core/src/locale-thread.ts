@@ -68,7 +68,7 @@ export const THREAD_PT_BR = {
   criada: 'Thread criada.',
   simulacao: 'Simulacao (--dry-run), nada foi gravado.',
   assuntoEncurtado: (assunto: string) =>
-    `Aviso: o nome da thread foi encurtado pelo limite; o assunto efetivo e "${assunto}".`,
+    `Aviso: o assunto da thread foi encurtado pelo limite; o assunto efetivo e "${assunto}".`,
   roadmapReservado: (item: string, maquina: string | undefined) => `  roadmap: ${item} reservado para esta maquina (${maquina})`,
   slugEm3Partes: (descrito: string) => `  slug em 3 partes: ${descrito}`,
   estado: (id: string) => `  estado: .orkastery/threads/${id}/thread.json`,
@@ -282,7 +282,7 @@ export const THREAD_EN: typeof THREAD_PT_BR = {
   criada: 'Thread created.',
   simulacao: 'Dry run (--dry-run): nothing was written.',
   assuntoEncurtado: (assunto) =>
-    `Warning: the thread name was shortened by the limit; the effective subject is "${assunto}".`,
+    `Warning: the thread subject was shortened by the limit; the effective subject is "${assunto}".`,
   roadmapReservado: (item, maquina) => `  roadmap: ${item} reserved for this machine (${maquina})`,
   slugEm3Partes: (descrito) => `  3-part slug: ${descrito}`,
   estado: (id) => `  state: .orkastery/threads/${id}/thread.json`,
