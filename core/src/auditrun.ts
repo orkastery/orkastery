@@ -1052,6 +1052,8 @@ export interface ResultadoDoFromFinding {
   worktreePor?: OrigemDaWorktree | null;
   /** P4 (CHECK): no `--dry-run`, a worktree pedida que a criacao de verdade recusaria, e por que. */
   worktreeFalharia?: ResultadoNovaThread['worktreeFalharia'];
+  /** O nome/titulo do achado perdeu caracteres alfanumericos pelo limite do assunto. */
+  assuntoEncurtado?: boolean;
   motivo: MotivoDeAuditoria | null;
   detalhe: string;
   correcao: string;
@@ -1124,7 +1126,7 @@ export function abrirThreadDoAchado(
   }
 
   const modo = opcoes.modo ?? manifesto.conduction.default_mode;
-  const { thread, gravada, worktreePor, worktreeFalharia } = novaThread(carregado, {
+  const { thread, gravada, worktreePor, worktreeFalharia, assuntoEncurtado } = novaThread(carregado, {
     nome: opcoes.nome ?? achado.titulo,
     modo,
     slug: opcoes.slug,
@@ -1144,6 +1146,7 @@ export function abrirThreadDoAchado(
       pedido,
       worktreePor,
       worktreeFalharia,
+      assuntoEncurtado,
       motivo: null,
       detalhe: m.simulacaoDetalhe,
       correcao: '',
@@ -1209,6 +1212,7 @@ export function abrirThreadDoAchado(
     thread,
     pedido,
     worktreePor,
+    assuntoEncurtado,
     motivo: achado.claim.estado === 'nao-verificavel' ? 'claims.unverifiable' : null,
     detalhe:
       achado.claim.estado === 'nao-verificavel'

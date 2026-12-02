@@ -9,10 +9,17 @@ import { test } from 'node:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { runInNewContext } from 'node:vm';
 import { dirTemporario } from './apoio';
 
 const RAIZ = path.resolve(__dirname, '../../..');
 const CONFERIDOR = path.join(RAIZ, 'core/scripts/conferir-casos.cjs');
+const fonteDoConferidor = fs.readFileSync(CONFERIDOR, 'utf8');
+const declaracaoDaGuarda = fonteDoConferidor.match(
+  /function aceitaIsolamentoDeTeste\(versaoNode\) \{\n(?:  .*\n)+?\}/,
+)?.[0];
+assert.ok(declaracaoDaGuarda, 'funcao pura aceitaIsolamentoDeTeste ausente');
+const aceitaIsolamentoDeTeste = runInNewContext(`(${declaracaoDaGuarda})`) as (versaoNode: string) => boolean;
 
 function arquivoDeTeste(nome: string, corpo: string): { arquivo: string; limpar: () => void } {
   const dir = dirTemporario(`conferir-${nome}`);
@@ -74,4 +81,11 @@ test('CC4: o padrao do nome filtra os casos, e o filtro que nao casa nada sai 1'
     assert.equal(nenhum.codigo, 1, nenhum.saida);
     assert.match(nenhum.saida, /0 caso\(s\) XX passaram/);
   } finally { f.limpar(); }
+});
+
+test('CC5: a opcao de isolamento entra somente a partir do Node 22.8.0', () => {
+  assert.equal(aceitaIsolamentoDeTeste('20.20.2'), false);
+  assert.equal(aceitaIsolamentoDeTeste('22.7.0'), false);
+  assert.equal(aceitaIsolamentoDeTeste('22.8.0'), true);
+  assert.equal(aceitaIsolamentoDeTeste('23.0.0'), true);
 });

@@ -9,6 +9,7 @@ import { ativarLocale, chaveDoLocale, cobreLocale, msg } from '../src/locale';
 import { AJUDA_EN, AJUDA_PT_BR, DadosDaAjuda } from '../src/locale-ajuda';
 import { comandoTelemetria, contextoPadrao, CONTRATO_CLI_TELEMETRIA, DependenciasTelemetriaCli,
   FonteDaTelemetria } from '../src/telemetria-cli';
+import { exportarLedger } from '../src/telemetria-exportador';
 import { CONTRATO_CLI_MATURIDADE } from '../src/telemetria-maturidade-cli';
 import { envPtBr, projetoTemporario } from './apoio';
 
@@ -246,4 +247,84 @@ test('falha de envio produz código diferente de zero sem cabeçalhos na respost
   assert.equal(r.codigo, 1);
   assert.equal(JSON.stringify(r.resposta).includes('authorization'), false);
   assert.equal(JSON.stringify(r.resposta).includes('segredo'), false);
+});
+
+test('RM108 C4: aviso humano tem texto próprio nos dois locales e distingue a recusa', async () => {
+  const casos = [
+    { aviso: { mensagem: 'texto seguro' }, pt: 'ork-teste: aviso OTLP: texto seguro',
+      en: 'ork-teste: OTLP warning: texto seguro' },
+    { aviso: { recusado: true as const }, pt: 'ork-teste: aviso OTLP recusado pela política de privacidade.',
+      en: 'ork-teste: OTLP warning refused by the privacy policy.' },
+  ];
+  for (const caso of casos) {
+    for (const locale of ['pt-BR', 'en'] as const) {
+      ativarLocale(locale);
+      try {
+        const linhas: string[] = [];
+        const r = await comandoTelemetria({ raiz: '/projeto', subcomando: 'enviar',
+          escrever: (linha) => linhas.push(linha), dependencias: deps({ exportar: async () => ({
+            estado: 'enviado', registros: 1, uids: ['uid'], aviso: caso.aviso,
+          }) }) });
+        assert.equal(r.codigo, 0);
+        assert.equal(linhas.at(-1), locale === 'pt-BR' ? caso.pt : caso.en);
+        if (locale === 'en') assert.equal(linhas.join('\n').includes('recusado pela'), false);
+      } finally { ativarLocale(undefined); }
+    }
+  }
+});
+
+test('RM108 C5: JSON expõe warning tipado em ledger e fluxo, conserva enviado e omite quando ausente', async () => {
+  const aviso = { mensagem: 'texto seguro' };
+  const r = await comandoTelemetria({ raiz: '/projeto', subcomando: 'enviar', json: true,
+    escrever: () => {}, dependencias: deps({
+      exportar: async () => ({ estado: 'enviado', registros: 1, uids: ['uid'], aviso }),
+      consultarFluxo: (_raiz, opcoes) => ({ contrato: 'ork.consulta-fluxo/v1', versao: 1,
+        janela: opcoes!.janela!, itens: [], lacunasGlobais: [] }),
+      exportarFluxo: async () => ({ estado: 'enviado', registros: 1, uids: [], aviso: { recusado: true } }),
+    }) });
+  assert.equal(r.codigo, 0);
+  assert.deepEqual((r.resposta.results as Array<Record<string, unknown>>)[0], {
+    thread: 'ork-teste', state: 'enviado', records: 1, warning: aviso,
+  });
+  assert.equal((r.resposta.flow as Record<string, unknown>).state, 'enviado');
+  assert.deepEqual((r.resposta.flow as Record<string, unknown>).warning, { recusado: true });
+
+  const semAviso = await comandoTelemetria({ raiz: '/projeto', subcomando: 'enviar', json: true,
+    escrever: () => {}, dependencias: deps() });
+  assert.equal('warning' in (semAviso.resposta.results as Array<Record<string, unknown>>)[0], false);
+});
+
+test('RM108 C9: status neutraliza só cursor legado parcial e a CLI não reintroduz controles', async (t) => {
+  const projeto = projetoTemporario('telemetria-rm108-status');
+  t.after(() => projeto.limpar());
+  const thread = path.join(projeto.dir, '.orkastery', 'threads', 'ork-legado');
+  const privados = path.join(projeto.dir, '.orkastery', 'private', 'telemetria');
+  fs.mkdirSync(thread, { recursive: true });
+  fs.mkdirSync(privados, { recursive: true });
+  fs.writeFileSync(path.join(thread, 'thread.json'), '{}\n');
+  fs.writeFileSync(path.join(thread, 'ledger.jsonl'), '{}\n');
+  const cursor = path.join(privados, 'ork-legado.cursor.json');
+  const status = async (terminal: Record<string, unknown>) => {
+    fs.writeFileSync(cursor, JSON.stringify({ proximoOffset: 0, ultimoUidConfirmado: null, terminal }));
+    return comandoTelemetria({ raiz: projeto.dir, subcomando: 'status', json: true, escrever: () => {},
+      dependencias: { resolverAtivacao: () => ligada, destino: () => 'http://collector.test/v1/logs' } });
+  };
+  const legado = await status({ tipo: 'parcial', status: 200, rejectedLogRecords: '-0' });
+  assert.equal((legado.resposta.threads as Array<Record<string, unknown>>)[0].terminal, false);
+  const protocolo = await status({ tipo: 'protocolo', status: 200 });
+  assert.equal((protocolo.resposta.threads as Array<Record<string, unknown>>)[0].terminal, true);
+
+  const fonteReal: FonteDaTelemetria = { thread: 'ork-seguro', ledger: path.join(projeto.dir, 'ledger.jsonl'),
+    cursor: path.join(projeto.dir, 'cursor.json'), lock: path.join(projeto.dir, 'lock') };
+  fs.writeFileSync(fonteReal.ledger, JSON.stringify({ ts: '2026-11-10T12:00:00.000Z', thread: 'ork-seguro',
+    tipo: 'thread_created', eventId: 'e1' }) + '\n');
+  const linhas: string[] = [];
+  const resultado = await comandoTelemetria({ raiz: projeto.dir, subcomando: 'enviar',
+    env: { OTEL_EXPORTER_OTLP_ENDPOINT: 'http://collector.test' }, escrever: (linha) => linhas.push(linha),
+    dependencias: deps({ fontes: () => [fonteReal], exportar: (opcoes) => exportarLedger({ ...opcoes,
+      transporte: async () => ({ status: 200,
+        body: JSON.stringify({ partialSuccess: { errorMessage: '\u001b[2J\nlinha\u202e' } }) }) }) }) });
+  assert.equal(resultado.codigo, 0);
+  assert.match(linhas.join('\n'), /ork-seguro: aviso OTLP: \[2J linha/);
+  assert.equal(/[\u001b\u202e]/u.test(linhas.join('\n')), false);
 });

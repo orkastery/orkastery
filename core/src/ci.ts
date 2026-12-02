@@ -42,6 +42,7 @@ import { CONTRATO_PROVA_NOTIFICACAO_EXCECAO, registrarNotificacaoAuditavel, vali
 import { resolverExcecaoDeRecibo, type FonteProtegidaDaExcecao } from './excecao-recibo';
 import { createHash } from 'node:crypto';
 import { rodadaVigente, type DerivacaoDoBundleCi, type ResultadoDaRodadaVigente } from './ci-bundle-derivacao';
+import { idDaThreadValido, validarIdDaThread } from './slug';
 
 export type EstadoCi = 'disabled' | 'success' | 'pending' | 'failure' | 'missing' | 'unavailable';
 
@@ -491,11 +492,10 @@ export function executarCi(carregado: ManifestoCarregado, threadId: string, env:
 export const DIR_DO_BUNDLE = '.ork-ci';
 /** O caminho unico de antes: so vale quando o `thread` dele bate com a branch (PR aberta antes da mudanca). */
 export const BUNDLE_LEGADO = 'bundle.json';
-const THREAD_DO_BUNDLE = /^ork-[a-z0-9-]+$/;
-
 /** O nome do arquivo do bundle da thread, dentro de `.ork-ci/`. */
 export function arquivoDoBundle(threadId: string): string {
-  if (!THREAD_DO_BUNDLE.test(threadId)) throw new Error(`ci.bundle: "${threadId}" nao e id de thread`);
+  const validacao = validarIdDaThread(threadId);
+  if (!validacao.ok) throw new Error(`ci.bundle: "${threadId}" nao e id de thread: ${validacao.erro}`);
   return `${threadId}.json`;
 }
 
@@ -669,13 +669,21 @@ export function prepararBundleDaThread(carregado: ManifestoCarregado, threadId: 
   opcoes: OpcoesDoPreparoDoBundle = {}): ResultadoDoPreparoDoBundle {
   const commands = comandosDoBundle(carregado);
   const nomeDoArquivo = arquivoDoBundle(threadId);
-  const branch = branchDaWorktree(lerThread(carregado.raiz, threadId));
+  const threadPersistida = lerThread(carregado.raiz, threadId);
+  const abbrev = carregado.manifesto.project.abbrev;
+  if (!threadId.startsWith(`${abbrev}-`)) {
+    throw new Error(`ci.bundle: "${threadId}" nao pertence ao projeto: esperado prefixo project.abbrev=${abbrev}`);
+  }
+  if (threadPersistida.id !== threadId || threadPersistida.projeto.abbrev !== abbrev) {
+    throw new Error(`ci.bundle: "${threadId}" diverge da thread persistida e de project.abbrev=${abbrev}`);
+  }
+  const branch = branchDaWorktree(threadPersistida);
   const claims = lerClaims(carregado.raiz, threadId);
   const activeClaims = claims.filter(
     (claim) => claim.estado !== 'retirada'
   );
   const destino = destinoDoBundle(carregado, threadId);
-  const registrada = lerThread(carregado.raiz, threadId).worktree;
+  const registrada = threadPersistida.worktree;
   if (opcoes.mcp && (!registrada || destino !== registrada)) throw Error('ci.bundle.worktree-ausente');
   const head = commitReal(destino);
   if (opcoes.mcp && head !== opcoes.mcp.expectedHead) throw Error('ci.bundle.head-divergente');
@@ -794,7 +802,7 @@ function lerBundle(raiz: string, file: string): BundleCi {
   const stat = fs.statSync(absolute);
   if (!stat.isFile() || stat.size > 1024 * 1024) throw new Error('bundle de CI ausente ou acima de 1 MiB');
   const bundle = JSON.parse(fs.readFileSync(absolute, 'utf8')) as BundleCi;
-  if (bundle.schema !== 'ork.ci-bundle/v1' || !THREAD_DO_BUNDLE.test(bundle.thread) || !Array.isArray(bundle.claims)
+  if (bundle.schema !== 'ork.ci-bundle/v1' || !idDaThreadValido(bundle.thread) || !Array.isArray(bundle.claims)
       || !Array.isArray(bundle.commands) || 'exception' in bundle) throw new Error('bundle de CI inválido');
   return bundle;
 }

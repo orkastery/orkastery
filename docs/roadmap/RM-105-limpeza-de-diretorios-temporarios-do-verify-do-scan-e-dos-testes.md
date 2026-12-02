@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Condução do roadmap
-atualizado_em: 2026-11-30T15:30:44+00:00
+atualizado_em: 2026-12-02T09:44:18+00:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,12 +18,12 @@ estado:
 evidencias:
   codigo:
     commit: ee16cdb
-    pr: null
+    pr: 327
 sdlc:
   thread: ork-rm105tempora
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 ---
 
 # RM-105: Limpeza de diretórios temporários do verify, do scan e dos testes
@@ -94,7 +94,7 @@ F3 tratará a área temporária gerenciada das sessões de revisão. O núcleo c
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** correção priorizada após a reprodução de sobras e a leitura dos pontos de aquisição. Não há pontuação declarada.
-- **Horizonte / alvo / previsão / confiança / marcos:** fatia atual em implementação. Marcos: proprietário comum, integração no verify e no scan, suíte, doctor, mutantes, documentação e verify oficial.
+- **Horizonte / alvo / previsão / confiança / marcos:** fatia mesclada na `main` pelo PR #327; sai na 0.6.17. Marcos cumpridos: proprietário comum, integração no verify e no scan, suíte, doctor, mutantes, documentação e verify oficial.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** [RM-037](RM-037-verify-rapido-e-confiavel.md) recebe os defeitos do observador e do fechamento administrativo; [RM-080](RM-080-saida-completa-e-causa-tipada-no-verify.md) continua dona de saída integral, diagnóstico e retenção; [RM-092](RM-092-ratificacao-autenticada-de-contrato-publico-no-auto.md) recebe o defeito de autoria na retirada de claim. Owner: condução dos itens relacionados; revisão nas futuras fatias.
 - **Premissas / riscos / mitigação:** o sistema pode não informar uma métrica; o doctor declara indisponibilidade. Um caminho pode ser substituído; o fechamento reconfere sua identidade. Um consumidor pode continuar vivo; o recurso permanece e o sucesso é recusado.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** D1 mantém limpeza histórica fora da fatia; D2 mantém a área de revisão como futura; D3 faz o doctor somente avisar; D4 separa claims por propriedade e transição; D5 lê limites de `maquina.json` sem comando novo; D6 compartilha o proprietário entre verify e security scan; D7 usa fechamento local quando a identidade de processo está indisponível. D1 a D4 estão no GOAL; D5 a D7 estão no ledger da thread.
@@ -113,19 +113,21 @@ O GO-FIX 7 acrescentou o fechamento local sem identidade de processo no commit `
 
 O GO-FIX 8 corrige a pasta do guard deixada por uma rodada interrompida sem identidade no commit `69659567` e acrescenta, no commit `5713ea67`, as provas de troca do caminho local e do controle do consumidor do worker do SHIP por `spawn` e `close`. As claims C79 a C86 cobrem a correção, as provas e os mutantes A1 e A3. O verify oficial desta correção é a próxima evidência obrigatória.
 
+A fatia foi mesclada na `main` pelo PR #327 e sai na 0.6.17.
+
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
 <!-- ork-docs:estado:inicio -->
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-11-30 | Condução do roadmap |
-| Documentação | Em revisão | — | 2026-11-30 | Condução do roadmap |
-| Código | Mesclado | commit `ee16cdb` | 2026-11-30 | Condução do roadmap |
-| Testes | Em execução | — | 2026-11-30 | Condução do roadmap |
-| Deploy | Não implantado | — | 2026-11-30 | Condução do roadmap |
-| Exposição | Flag desligada | — | 2026-11-30 | Condução do roadmap |
-| Habilitação | Pendente | — | 2026-11-30 | Condução do roadmap |
+| Ciclo do item | Em desenvolvimento | — | 2026-12-02 | Condução do roadmap |
+| Documentação | Em revisão | — | 2026-12-02 | Condução do roadmap |
+| Código | Mesclado | commit `ee16cdb` · PR #327 | 2026-12-02 | Condução do roadmap |
+| Testes | Em execução | — | 2026-12-02 | Condução do roadmap |
+| Deploy | Não implantado | — | 2026-12-02 | Condução do roadmap |
+| Exposição | Flag desligada | — | 2026-12-02 | Condução do roadmap |
+| Habilitação | Pendente | — | 2026-12-02 | Condução do roadmap |
 
 <!-- ork-docs:estado:fim -->
 
@@ -133,7 +135,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão da thread; A: condução do roadmap; C: CHECK independente e manutenção do núcleo; I: builders que executam verify e security scan.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa dentro do PLAN e registra decisões autônomas no ledger. CHECK e gates do núcleo mantêm revisão e entrega separadas.
-- **Próxima ação, responsável e prazo:** concluir o GO-FIX 8 com verify oficial no HEAD final e bundle derivado, então submeter o resultado a novo CHECK independente antes do SHIP; responsável: condução da thread; sem prazo declarado.
+- **Próxima ação, responsável e prazo:** priorizar a F2, limpeza segura de sobras antigas; responsável: condução do roadmap; sem prazo declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |

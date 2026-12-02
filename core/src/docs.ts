@@ -26,6 +26,7 @@ import { branchValida, shaValido } from './branch-de-estado';
 import { Locale, LOCALE_PADRAO, Mensagens, msg, remontar, textoDoCatalogo } from './locale';
 import { branchRegistradaDaEntrega, mergesDasEntregasNaBase } from './merge-da-entrega';
 import { CHANGELOG, checarChangelog, resolverBaseAtual } from './changelog-check';
+import { idDaThreadValido } from './slug';
 
 export type TipoDoc = 'plataforma' | 'sistema' | 'modulo' | 'feature' | 'roadmap';
 
@@ -210,7 +211,7 @@ interface ContextoDaCandidata {
 }
 
 /** RM-083 (F1, D8): o bundle de uma thread em `.ork-ci/`, com o padrao de id de `arquivoDoBundle` (`core/src/ci.ts`). */
-const BUNDLE_DE_THREAD = /^\.ork-ci\/(ork-[a-z0-9-]+)\.json$/;
+const BUNDLE_DE_THREAD = /^\.ork-ci\/([^/]+)\.json$/;
 
 /**
  * RM-083 (F1, D8): as threads que o PR entrega: as dos bundles `.ork-ci/<thread>.json` acrescentados ou mudados em
@@ -224,7 +225,7 @@ function threadsEntregues(raiz: string, base: string, daWorktree: string | null)
   if (r.ok) {
     for (const linha of r.saida.split('\n')) {
       const m = BUNDLE_DE_THREAD.exec(linha.trim());
-      if (m) entregues.add(m[1]);
+      if (m && idDaThreadValido(m[1])) entregues.add(m[1]);
     }
   }
   if (daWorktree) entregues.add(daWorktree);
