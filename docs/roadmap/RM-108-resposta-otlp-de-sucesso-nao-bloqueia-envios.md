@@ -71,11 +71,11 @@ Cada item futuro abaixo exige decisão e prova próprias:
 - **Horizonte / alvo / previsão / confiança / marcos:** implementação na branch da thread; marcos são matriz e cursor, superfícies da CLI, integração local, documentação e verify oficial.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** [RM-090](RM-090-telemetria-opentelemetry-para-sdlc-analytics.md) é dona do contrato geral de telemetria. Owner desta correção: Manutenção do núcleo. Revisão no CHECK da thread.
 - **Premissas / riscos / mitigação:** a retomada pode reenviar o primeiro lote já aceito, coerente com entrega ao menos uma vez. O predicado exige tipo parcial, status 200 e contador ausente ou zero para não neutralizar terminais de protocolo ou de status.
-- **Decisões, alternativas e ADRs (ID, decisor, data, link):** A1 fecha a matriz e o invariante do terminal; A2 aplica `emUmaLinha` depois da redação e antes do limite; A7 torna o aviso tipado e independente de locale. As decisões estão no ledger da thread.
+- **Decisões, alternativas e ADRs (ID, decisor, data, link):** a matriz e o invariante do terminal compartilham a definição de contador zero; a saída segura aplica redação, `emUmaLinha`, nova redação e limite; o aviso é tipado e independente de locale. As decisões estão no ledger da thread.
 
 ## Estado com evidências
 
-O código e os testes estão na branch da thread. Os commits atômicos cobrem classificação e cursor, superfícies da CLI e integração local. O verify oficial e o CHECK independente ainda são evidências obrigatórias antes da entrega.
+O código e os testes estão na branch da thread. O verify oficial anterior e o Agile Check independente passaram. Este GO-FIX acrescenta a segunda redação do aviso, omite mensagens apenas invisíveis, restaura as provas de não persistência do contador inválido, corrige os mutantes e atualiza os guias. O HEAD corrigido segue condicionado ao verify oficial e a um novo CHECK independente antes da entrega.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -97,7 +97,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO da thread; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que usam o envio manual de telemetria.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa as decisões da condução #Auto; uma sessão em runtime diferente executa o CHECK.
-- **Próxima ação, responsável e prazo:** concluir o verify oficial e encaminhar ao CHECK; responsável: condução da thread; sem prazo público declarado.
+- **Próxima ação, responsável e prazo:** encaminhar o HEAD deste GO-FIX ao novo CHECK independente após o verify oficial; responsável: condução da thread; sem prazo público declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
