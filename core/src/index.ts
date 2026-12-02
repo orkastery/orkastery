@@ -1180,6 +1180,10 @@ function comandoPhase(args: Args): number {
     }
     if (r.bloqueado) {
       console.error(m.bloqueado(`${r.motivo}`));
+      if (r.motivo === 'runtime.unavailable' && r.erro?.includes('runtime.context.installation:')) {
+        console.error(m.detalheDoBloqueio(r.erro));
+        if (r.correcao) console.error(m.correcao(r.correcao));
+      }
       for (const v of r.violacoes) {
         console.error(`  [${v.severidade}] policy ${v.policy}: ${v.detalhe}`);
         console.error(m.violacaoCorrecao(v.correcao));

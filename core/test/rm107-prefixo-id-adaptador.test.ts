@@ -16,6 +16,9 @@ import { registrarAchadoDaRodada, rodarAuditoria } from '../src/auditrun';
 import { capacidadeDoRuntimeNoProjeto } from '../src/runtime-context';
 import { checarRuntimeClaude } from '../src/doctor';
 import { instalarMcp } from '../src/mcp-install';
+import { rodarFase } from '../src/phase';
+import { dirThread } from '../src/thread';
+import { lerLedger } from '../src/ledger';
 
 function executarMain(dir: string, args: string[], locale: 'pt-BR' | 'en' = 'pt-BR'):
   { status: number; stdout: string; stderr: string } {
@@ -192,5 +195,47 @@ test('AD6: capacidade do codex aponta somente o destino e o reparo do codex', ()
     assert.match(String(capacidade.motivo), /destino relativo \.agents\/skills\/orkastery/);
     assert.match(String(capacidade.motivo), /ork adapter install codex$/);
     assert.equal(String(capacidade.motivo).includes(p.dir), false);
+  } finally { p.limpar(); }
+});
+
+test('AD3: phase run preserva o detalhe e grava no gate o reparo antes do retry', () => {
+  const p = projetoTemporario('rm107-ad3');
+  try {
+    instalarMcp({ projeto: p.dir, host: 'claude-code' });
+    const thread = novaThread(p.carregado, { nome: 'ad3', modo: 'auto' }).thread;
+    const resultado = rodarFase(p.carregado, thread.id, { fase: 'GOAL', prompt: 'objetivo sintetico' });
+    assert.equal(resultado.bloqueado, true);
+    assert.match(String(resultado.erro), /^runtime\.unavailable: runtime\.context\.installation:/);
+    assert.match(String(resultado.erro), /\.claude\/plugins\/orkastery/);
+    assert.match(String(resultado.correcao), new RegExp(`^ork adapter install claude-code; depois, ork retry run ${thread.id} `));
+    const gate = lerLedger(dirThread(p.dir, thread.id)).filter((e) => e.tipo === 'gate_blocked').at(-1);
+    assert.equal(gate?.correcao, resultado.correcao);
+    assert.equal(gate?.promptSha256, resultado.promptSha256);
+  } finally { p.limpar(); }
+});
+
+test('AD4: terminal localizado mostra causa, caminho e reparo sem mudar o inicio da recusa', () => {
+  const p = projetoTemporario('rm107-ad4');
+  try {
+    instalarMcp({ projeto: p.dir, host: 'claude-code' });
+    const pt = novaThread(p.carregado, { nome: 'ad4pt', modo: 'auto' }).thread;
+    const saidaPt = executarMain(p.dir, ['phase', 'run', pt.id, 'GOAL', '--prompt', 'objetivo sintetico']);
+    assert.equal(saidaPt.status, 1);
+    assert.match(saidaPt.stderr, /^Despacho BLOQUEADO pelo gate tipado: runtime\.unavailable\n/);
+    assert.match(saidaPt.stderr, /  detalhe: runtime\.unavailable: runtime\.context\.installation:.*\.claude\/plugins\/orkastery/);
+    assert.match(saidaPt.stderr, new RegExp(`  correcao: ork adapter install claude-code; depois, ork retry run ${pt.id} `));
+
+    const en = novaThread(p.carregado, { nome: 'ad4en', modo: 'auto' }).thread;
+    const localeAnterior = process.env.LC_ALL;
+    process.env.LC_ALL = 'en';
+    let saidaEn: ReturnType<typeof executarMain>;
+    try { saidaEn = executarMain(p.dir, ['phase', 'run', en.id, 'GOAL', '--prompt', 'synthetic objective'], 'en'); }
+    finally {
+      if (localeAnterior === undefined) delete process.env.LC_ALL; else process.env.LC_ALL = localeAnterior;
+    }
+    assert.equal(saidaEn.status, 1);
+    assert.match(saidaEn.stderr, /^Dispatch BLOCKED by the typed gate: runtime\.unavailable\n/);
+    assert.match(saidaEn.stderr, /  detail: runtime\.unavailable: runtime\.context\.installation:/);
+    assert.match(saidaEn.stderr, new RegExp(`  fix: ork adapter install claude-code; depois, ork retry run ${en.id} `));
   } finally { p.limpar(); }
 });

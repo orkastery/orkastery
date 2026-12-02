@@ -737,6 +737,8 @@ export interface ResultadoRun {
   /** Bloco B3: pedido criado na fila duravel quando o despacho morreu por rate limit. */
   naFila?: PedidoDeRetomada | null;
   erro?: string;
+  /** Correcao especifica de uma recusa anterior ao despacho, quando o gate a conhece. */
+  correcao?: string;
   /** I-36 (T14): mesma fase e mesmo prompt de quem ja conduz: nenhuma sessao nova foi aberta. */
   idempotente?: boolean;
   /** I-36: quem conduz, quando o pedido foi recusado ou atendido pela sessao em andamento. */
@@ -1040,13 +1042,17 @@ function rodarFaseSobLock(
     let contextoRuntime: ContextoRuntime | undefined;
     try { contextoRuntime = contextoDoProjeto(raiz, runtime, cwd, thread.id); }
     catch (e) {
-      const erro = `runtime.unavailable: ${(e as Error).message}`;
+      const detalhe = (e as Error).message;
+      const erro = `runtime.unavailable: ${detalhe}`;
+      const host = runtime === 'claude-bg' ? 'claude-code' : runtime === 'codex' ? 'codex' : null;
+      const correcao = detalhe.startsWith('runtime.context.installation:') && host
+        ? `ork adapter install ${host}; depois, ${correcaoDoRetry}` : correcaoDoRetry;
       registrarGateBloqueado(dir, thread.id, { gate: 'phase.dispatch', motivo: 'runtime.unavailable',
-        modo: thread.modo, detalhe: erro, fase, slug, ...(opcoes.dryRun ? {} : { ...promptNoLedger, correcao: correcaoDoRetry }),
+        modo: thread.modo, detalhe: erro, fase, slug, ...(opcoes.dryRun ? {} : { ...promptNoLedger, correcao }),
         ...(perfilPedido ? { perfilPedido } : {}) });
       return { thread, slug, promptPath, promptSha256: sha, comando: [], sessionId: null,
         verificada: false, pausaAoFim: pausaNaThread(thread, fase), dryRun: opcoes.dryRun === true,
-        runtime, model, effort, bloqueado: true, motivo: 'runtime.unavailable', violacoes, erro };
+        runtime, model, effort, bloqueado: true, motivo: 'runtime.unavailable', violacoes, erro, correcao };
     }
     if (contextoRuntime) contextoRuntime.identidade = identidade;
     // I-33 (D2, D4, D7): o perfil sai do store com o login conferido. Sem perfil disponivel, o
