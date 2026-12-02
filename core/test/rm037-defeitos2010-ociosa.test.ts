@@ -239,10 +239,16 @@ test('defeito 4 (CHECK 3): o hook do Stop conta background_tasks e session_crons
   const f = fixture();
   const pasta = dirTemporario('rm037d2010-ociosa-hook');
   try {
-    const hook = (entrada: Record<string, unknown>, cli: string) => executarProcessoPorEvento(process.execPath, [HOOK], {
-      cwd: f.dir, input: JSON.stringify({ session_id: sid, cwd: f.dir, hook_event_name: 'Stop', stop_hook_active: false, ...entrada }),
-      env: { ...process.env, ORK_SENSOR_CLI: cli }, descricao: 'hook Stop termina',
-    });
+    const hook = (entrada: Record<string, unknown>, cli: string) => {
+      const env: NodeJS.ProcessEnv = { ...process.env, ORK_SENSOR_CLI: cli };
+      delete env.ORK_PROJETO;
+      delete env.ORK_PROJETO_EXPLICITO;
+      delete env.NODE_TEST_CONTEXT;
+      return executarProcessoPorEvento(process.execPath, [HOOK], {
+        cwd: f.dir, input: JSON.stringify({ session_id: sid, cwd: f.dir, hook_event_name: 'Stop', stop_hook_active: false, ...entrada }),
+        env, descricao: 'hook Stop termina',
+      });
+    };
     const tarefa = { id: 'b1', type: 'monitor', status: 'running', description: 'tarefa SIMULADA' };
     const despertar = { id: 'c1', schedule: '30 10 20 10 *', recurring: false, prompt: 'despertar SIMULADO' };
     for (const [entrada, esperado] of [

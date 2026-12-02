@@ -74,3 +74,16 @@ test('locale pt-BR F2a: doctor, onboarding, experiencia, thread, phase e ajuda i
     assert.equal(semFamiliasNovas, esperado[nome], nome);
   }
 });
+
+test('IDS1: retratos pt-BR de criacao persistida terminam com thread.id=<id>', () => {
+  const fixture = JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as Record<string, string>;
+  const persistidos = Object.entries(fixture).filter(([nome]) => nome.startsWith('thread cli: new ') &&
+    !nome.includes('simulacao') && !nome.includes('sem nome') && !nome.includes('invalido') &&
+    !nome.includes('sem comando') && !nome.includes('incompleto') && !nome.includes('exige worktree') &&
+    !nome.includes('worktree e sem-worktree'));
+  assert.ok(persistidos.length > 0);
+  for (const [nome, texto] of persistidos) {
+    const stdout = texto.split('[stderr]')[0];
+    assert.match(stdout, /thread\.id=[a-z0-9-]+\n$/, nome);
+  }
+});

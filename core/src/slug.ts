@@ -38,6 +38,51 @@ export function normalizarAssunto(bruto: string): string {
   return apenasAlfanumerico(bruto).slice(0, 12);
 }
 
+export interface AssuntoNormalizado {
+  assunto: string;
+  /** `true` somente quando o limite descartou caracteres válidos, não por acento ou pontuação. */
+  encurtado: boolean;
+}
+
+/** Mantém o retorno histórico de `normalizarAssunto` e expõe o diagnóstico numa função aditiva. */
+export function normalizarAssuntoComDiagnostico(bruto: string): AssuntoNormalizado {
+  const completo = apenasAlfanumerico(bruto);
+  return { assunto: completo.slice(0, 12), encurtado: completo.length > 12 };
+}
+
+/** Regra estrutural dos ids persistidos e dos nomes de bundle, independente do projeto. */
+export const REGRA_DO_ID_DA_THREAD =
+  'esperados dois ou mais segmentos [a-z0-9] separados por hifen simples';
+
+export type ValidacaoDoIdDaThread = { ok: true } | { ok: false; erro: string };
+
+/**
+ * Valida somente a forma segura do id. O vinculo a `project.abbrev` e a uma thread persistida
+ * pertence a fronteira que tem o manifesto, nao a desserializacao isolada do bundle ou do replay.
+ */
+export function validarIdDaThread(id: string): ValidacaoDoIdDaThread {
+  if (id.length < 3) {
+    return { ok: false, erro: `tamanho abaixo de 3 caracteres; ${REGRA_DO_ID_DA_THREAD}` };
+  }
+  if (!/^[a-z0-9-]+$/.test(id)) {
+    return { ok: false, erro: `caractere fora de [a-z0-9-]; ${REGRA_DO_ID_DA_THREAD}` };
+  }
+  if (id.startsWith('-') || id.endsWith('-')) {
+    return { ok: false, erro: `hifen na borda; ${REGRA_DO_ID_DA_THREAD}` };
+  }
+  if (id.includes('--')) {
+    return { ok: false, erro: `hifens consecutivos; ${REGRA_DO_ID_DA_THREAD}` };
+  }
+  if (!id.includes('-')) {
+    return { ok: false, erro: `falta o segundo segmento; ${REGRA_DO_ID_DA_THREAD}` };
+  }
+  return { ok: true };
+}
+
+export function idDaThreadValido(id: string): boolean {
+  return validarIdDaThread(id).ok;
+}
+
 /** Valida a abreviacao do projeto, com mensagem de erro acionavel. */
 export function validarAbbrev(abbrev: string): { ok: boolean; erro?: string } {
   if (!abbrev) {

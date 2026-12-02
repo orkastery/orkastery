@@ -11,7 +11,7 @@ import * as path from 'node:path';
 import { aplicarVariante, definicaoDaVariante } from './ciclos';
 import { definicaoDoModo, MODOS, ORDEM_DOS_MODOS, tagDoModo } from './modos';
 import { dirEstado, ManifestoCarregado } from './manifest';
-import { montarSlug, normalizarAssunto, REGEX_SLUG, slugValido } from './slug';
+import { montarSlug, normalizarAssuntoComDiagnostico, REGEX_SLUG, slugValido } from './slug';
 import { createHash } from 'node:crypto';
 import {
   BlocoDeLoop, CanalDeConducao, ConducaoAtual, CriterioDePronto, DefinicaoDeModo, EventoLedger, Fase, FASES, Manifesto, Modo, PedidoDaThread,
@@ -482,6 +482,8 @@ function gravarPedido(dir: string, texto: string): void {
 export interface ResultadoNovaThread {
   thread: Thread;
   gravada: boolean;
+  /** A entrada perdeu caracteres alfanumericos pelo limite do assunto; colisao nao cria outro aviso. */
+  assuntoEncurtado?: boolean;
   /** P4 do ensaio da 0.5.0: por que a thread ganhou a worktree (ou ganharia, no `--dry-run`); `null` sem ela. */
   worktreePor?: OrigemDaWorktree | null;
   /** P4 (CHECK): no `--dry-run`, a worktree pedida que a criacao de verdade recusaria, e por que. */
@@ -579,7 +581,8 @@ function criarThreadSerializada(carregado: ManifestoCarregado, opcoes: OpcoesNov
     throw new ErroDoCatalogo((m) => m.thread.modoNaoPermitido(tag, lista));
   }
 
-  const assuntoBruto = normalizarAssunto(opcoes.assunto ?? opcoes.nome);
+  const diagnosticoDoAssunto = normalizarAssuntoComDiagnostico(opcoes.assunto ?? opcoes.nome);
+  const assuntoBruto = diagnosticoDoAssunto.assunto;
   if (!assuntoBruto) {
     const nome = opcoes.nome;
     throw new ErroDoCatalogo((m) => m.thread.nomeSemAssunto(nome));
@@ -700,14 +703,14 @@ function criarThreadSerializada(carregado: ManifestoCarregado, opcoes: OpcoesNov
   if (opcoes.dryRun) {
     // P4 (D8): o ensaio mostra a worktree que a criacao usaria; quando ela recusaria, diz por que, em vez de preve-la.
     if (worktreePor && prevista?.falha) {
-      return { thread, gravada: false, worktreePor: null,
+      return { thread, gravada: false, assuntoEncurtado: diagnosticoDoAssunto.encurtado, worktreePor: null,
         worktreeFalharia: { motivo: prevista.falha, dir: prevista.dir, branch: prevista.branch, por: worktreePor } };
     }
     if (worktreePor && prevista?.commit) {
       thread.worktree = prevista.dir;
       thread.base = { branch: prevista.branch, commit: prevista.commit };
     }
-    return { thread, gravada: false, worktreePor };
+    return { thread, gravada: false, assuntoEncurtado: diagnosticoDoAssunto.encurtado, worktreePor };
   }
 
   // P4 (CHECK): a worktree pedida so pela chave, com a pasta ou a branch ja ocupadas, recusa dizendo de onde veio o
@@ -772,7 +775,7 @@ function criarThreadSerializada(carregado: ManifestoCarregado, opcoes: OpcoesNov
       fonte: 'git worktree list --porcelain',
     });
   }
-  return { thread, gravada: true, worktreePor };
+  return { thread, gravada: true, assuntoEncurtado: diagnosticoDoAssunto.encurtado, worktreePor };
 }
 
 /**
