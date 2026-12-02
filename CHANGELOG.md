@@ -6,6 +6,12 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+## [0.6.18] - 2026-12-02
+
+A 0.6.18 com aprovação sem terminal e fila única de pendências (RM-106) corrige ids de thread e diagnóstico do adaptador (RM-107) e respostas OTLP (RM-108).
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
 ### Adicionado
 
 - **Aprovação sem terminal e fila única de pendências (RM-106):** um PermissionRequest de despacho reconhecido abre o pedido correlacionado, espera a decisão do dono pelo diálogo nativo e devolve allow ou deny somente ao receptor vivo. O sensor projeta campos permitidos, redige segredos e fecha falha ou expiração em deny. Pulse, sessions hitl e roadmap status compartilham a fila multiperfil, preservam sessão viva de perfil desativado e declaram pergunta ausente ou fonte parcial sem fabricar conteúdo.
