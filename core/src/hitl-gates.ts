@@ -195,6 +195,8 @@ export function registrarPedidoHitl(raiz: string, pedido: PedidoHitlQualquer,
     const { resolve, detalhe } = resolverCriterio(raiz, pedido);
     if (!resolve) throw new ErroDoCatalogo((m) => m.decisao.criterioNaoResolve(detalhe));
   }
+  const esperarMs=motivoDoPedido(pedido)==='hitl.permissao' && 'prazo' in pedido
+    ? Math.max(0,Date.parse(pedido.prazo)-Date.now()) : 0;
   return comLockHitl(raiz, pedido.thread, () => {
     const t = lerThread(raiz, pedido.thread), dir = dirThread(raiz, t.id);
     if (t.status === 'fechada' || t.faseAtual !== pedido.fase || t.modo !== pedido.modo) throw new Error('pedido não corresponde à thread corrente');
@@ -210,7 +212,7 @@ export function registrarPedidoHitl(raiz: string, pedido: PedidoHitlQualquer,
     registrar(dir, t.id, 'hitl_requested', { fase: pedido.fase, pedido, contexto: contextoHitl(raiz, t.id),
       ...(vinculo ? { sessao: vinculo.sessao, ...(vinculo.evidencia ? { evidencia: vinculo.evidencia } : {}) } : {}) });
     return pedido;
-  });
+  },esperarMs);
 }
 
 /**

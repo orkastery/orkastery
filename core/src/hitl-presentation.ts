@@ -128,7 +128,8 @@ export function pedidoHitlAberto(raiz: string, id: string, fase: string | null, 
       const alvo = alvoDoPedido(p);
       if (!alvo) continue;
       if (p.fase !== fase || (sessionId ? alvo.tipo !== 'session' || alvo.sessionId !== sessionId : alvo.tipo !== 'gate')) continue;
-      if (!eventos.some(r => ['human_gate', 'session_answered'].includes(r.tipo) && r.pedidoId === p.id)) return p;
+      if (!eventos.some(r => ['human_gate', 'session_answered', 'session_permission_closed'].includes(r.tipo) &&
+          r.pedidoId === p.id)) return p;
     } catch { /* pedido inválido não é oferecido como resposta */ }
   }
   return undefined;

@@ -54,7 +54,8 @@ function ponte(nome:string){
 
 function responderNoMeio(f:ReturnType<typeof ponte>,opcao:string){
   let vezes=0;
-  return (_:{arquivo:string;pedidoId:string;sessionId:string;ateMs:number})=>{
+  return (_:{arquivo:string;pedidoId:string;sessionId:string;ateMs:number;
+    referencia:{size:number;mtimeMs:number}})=>{
     if(vezes++)throw new Error('espera repetida sem necessidade');
     const evento=lerLedger(f.estado).find(e=>e.tipo==='hitl_requested' && (e.pedido as PedidoHitlQualquer).id===_.pedidoId)!;
     const pedido=evento.pedido as PedidoHitlQualquer,connectionId='conexao-rm106';
@@ -84,6 +85,34 @@ const ingresso=criarIngressoLocal(raiz,{host:'codex',connectionId:conexao},async
   ({action:'accept',content:{opcao}}));
 ingresso.solicitar(threadId,pedidoId).then(r=>require('node:fs').writeFileSync(1,JSON.stringify(r)),
   e=>{require('node:fs').writeFileSync(2,String(e.message));process.exitCode=1;});`;
+const CODIGO_TRAVA = String.raw`
+const [src,raiz,threadId,posse]=process.argv.slice(1);
+const {comLockHitl}=require(src+'/hitl-gates.js');
+comLockHitl(raiz,threadId,()=>{require('node:fs').writeFileSync(1,'segurando\n');
+  const fim=Date.now()+Number(posse);while(Date.now()<fim){}});`;
+const CODIGO_JANELA = String.raw`
+const [src,raiz,sessionId,threadId,dispatchId]=process.argv.slice(1);
+const fs=require('node:fs'),{lerLedger,registrar}=require(src+'/ledger.js'),{dirThread}=require(src+'/thread.js');
+const {hashPedidoLocal,registrarAtestadoLocal}=require(src+'/hitl-local-atestado.js');
+const {responderSessaoLocal}=require(src+'/hitl-sessions.js');
+const original=fs.statSync;let injetado=false;
+fs.statSync=function(alvo,...args){
+  if(!injetado&&String(alvo).endsWith('ledger.jsonl')&&new Error().stack.includes('esperarPermissao')){
+    injetado=true;const estado=dirThread(raiz,threadId),evento=lerLedger(estado).find(e=>e.tipo==='hitl_requested');
+    const pedido=evento.pedido,connectionId='conexao-r5',requestId='solicitacao-r5',pedidoSha256=hashPedidoLocal(pedido);
+    registrar(estado,threadId,'hitl_channel_selected',{pedidoId:pedido.id,canal:'codex',transporte:'mcp-local',
+      connectionId,requestId,contexto:evento.contexto,pedidoSha256,reserva:'ork.hitl-dialogue/v1'});
+    const token=Object.freeze({});registrarAtestadoLocal(token,{raiz,thread:threadId,pedidoId:pedido.id,
+      contexto:String(evento.contexto),pedidoSha256,host:'codex',connectionId,requestId,opcao:'b',
+      recebidoEm:new Date().toISOString(),alvo:'session'});responderSessaoLocal(raiz,threadId,pedido.id,token);
+  }
+  return original.call(this,alvo,...args);
+};
+const {ingerirEvento}=require(src+'/session-events.js'),inicio=Date.now();
+const r=ingerirEvento(raiz,sessionId,'permission_request',JSON.stringify({observedAt:new Date().toISOString(),
+  eventId:'r5-janela',tool_name:'Bash',command:'true',description:'sonda',permission_mode:'default',
+  sensor_timeout_ms:3700000}),Date.now(),{dispatchId,dispatchThread:threadId,receptorPid:process.pid});
+require('node:fs').writeFileSync(1,JSON.stringify({behavior:r.behavior,injetado,demoraMs:Date.now()-inicio}));`;
 
 function saidaDoFilho(filho:ReturnType<typeof spawn>):Promise<{codigo:number|null;stdout:string;stderr:string}>{
   let stdout='',stderr='';
@@ -143,6 +172,37 @@ test('RM-106 A55 R1: diálogo e receptor disputam a trava sem perder allow ou de
   }finally{for(const filho of filhos)if(filho.exitCode===null)filho.kill('SIGKILL');f.limpar();}
 });
 
+test('RM-106 A66 R7: abertura espera a trava HITL e preserva o pedido em rodadas concorrentes',
+  {timeout:30000},async()=>{
+  const f=ponte('rm106-r7-abertura'),filhos:Array<ReturnType<typeof spawn>>=[];
+  try{
+    const src=path.resolve(__dirname,'../src'),env={...process.env};delete env.NODE_TEST_CONTEXT;
+    for(let i=0;i<3;i++){
+      const anteriores=new Set(lerLedger(f.estado).filter(e=>e.tipo==='hitl_requested')
+        .map(e=>(e.pedido as PedidoHitlQualquer).id));
+      const trava=spawn(process.execPath,['-e',CODIGO_TRAVA,src,f.dir,f.t.id,'750'],
+        {stdio:['ignore','pipe','pipe'],env});
+      filhos.push(trava);const fimDaTrava=saidaDoFilho(trava);
+      await new Promise<void>((resolve,reject)=>{
+        const limite=setTimeout(()=>reject(new Error('a trava não confirmou a posse')),3000);
+        trava.stdout!.once('data',d=>{clearTimeout(limite);assert.match(String(d),/segurando/);resolve();});
+      });
+      const receptor=spawn(process.execPath,['-e',CODIGO_RECEPTOR,src,f.dir,f.sessionId,f.t.id,f.dispatchId,`r7-${i}`],
+        {stdio:['ignore','pipe','pipe'],env});
+      filhos.push(receptor);const respostaDoReceptor=saidaDoFilho(receptor);
+      const pedido=await Promise.race([aguardarPedido(f.estado,anteriores),respostaDoReceptor.then(saida=>{
+        throw new Error(`receptor encerrou antes do pedido: ${saida.stderr||saida.stdout}`);
+      })]);
+      const dialogo=spawn(process.execPath,['-e',CODIGO_DIALOGO,src,f.dir,f.t.id,pedido.id,'b',`conexao-r7-${i}`],
+        {stdio:['ignore','pipe','pipe'],env});
+      filhos.push(dialogo);
+      assert.equal(jsonDoFilho(await saidaDoFilho(dialogo),'diálogo').estado,'aguardando-receptor');
+      assert.equal(jsonDoFilho(await respostaDoReceptor,'receptor').behavior,'allow');
+      assert.equal((await fimDaTrava).codigo,0);
+    }
+  }finally{for(const filho of filhos)if(filho.exitCode===null)filho.kill('SIGKILL');f.limpar();}
+});
+
 test('RM-106 T4: resposta no meio da espera confirma ingresso e libera somente a chamada correlacionada',()=>{
   const f=ponte('rm106-permission-wait');
   try{
@@ -161,6 +221,42 @@ test('RM-106 T4: resposta no meio da espera confirma ingresso e libera somente a
     const envio=eventos.findIndex(e=>e.tipo==='session_answer_sending'),resposta=eventos.findIndex(e=>e.tipo==='session_answered');
     assert.ok(envio>=0 && resposta>envio,'o recibo de entrega nasce depois do ingresso autenticado');
     assert.equal(validarEvidenciaLocalSessao(f.dir,f.t.id,eventos[resposta]),true);
+  }finally{f.limpar();}
+});
+
+test('RM-106 A67 R4: evento de outra chamada não fecha o pedido pendente',()=>{
+  const f=ponte('rm106-r4-outra-chamada');
+  try{
+    let esperas=0;const responder=responderNoMeio(f,'b');
+    const r=ingerirEvento(f.dir,f.sessionId,'permission_request',JSON.stringify({observedAt:AGORA,
+      eventId:'r4-pedido',agent_id:'agente-pai',tool_use_id:'chamada-pendente',tool_name:'Bash',command:'true',
+      description:'sonda',permission_mode:'default',sensor_timeout_ms:3_700_000}),Date.parse(AGORA),{
+      dispatchId:f.dispatchId,dispatchThread:f.t.id,receptorPid:process.pid,agora:()=>Date.parse(AGORA),
+      aguardarEvento:entrada=>{
+        esperas++;
+        if(esperas===1){
+          const depois=Date.parse(AGORA)+1;
+          ingerirEvento(f.dir,f.sessionId,'heartbeat',JSON.stringify({observedAt:new Date(depois).toISOString(),
+            eventId:'r4-outra',agent_id:'agente-filho',tool_use_id:'outra-chamada'}),depois);
+          assert.equal(lerLedger(f.estado).some(e=>e.tipo==='session_permission_closed'),false);
+          return;
+        }
+        responder(entrada);
+      }}) as ResultadoPermissionRequest;
+    assert.equal(r.behavior,'allow');assert.equal(esperas,2);
+    assert.equal(lerLedger(f.estado).some(e=>e.tipo==='session_permission_closed'),false);
+  }finally{f.limpar();}
+});
+
+test('RM-106 A68 R5: resposta entre a referência e a leitura acorda sem esperar o prazo',async()=>{
+  const f=ponte('rm106-r5-janela'),src=path.resolve(__dirname,'../src'),env={...process.env};
+  delete env.NODE_TEST_CONTEXT;
+  try{
+    const filho=spawn(process.execPath,['-e',CODIGO_JANELA,src,f.dir,f.sessionId,f.t.id,f.dispatchId],
+      {stdio:['ignore','pipe','pipe'],env});
+    const r=jsonDoFilho(await saidaDoFilho(filho),'receptor da janela');
+    assert.equal(r.behavior,'allow');assert.equal(r.injetado,true);
+    assert.ok(Number(r.demoraMs)<5000,'a resposta gravada na janela não dorme até o prazo');
   }finally{f.limpar();}
 });
 
@@ -219,6 +315,21 @@ test('RM-106 A56: expiração durante a espera, sessão seguida e receptor ausen
       assert.equal(fechado?.motivo,motivoEsperado);assert.equal(fechado?.estado,'negado');
     }finally{f.limpar();}
   }
+});
+
+test('RM-106 A69 R6: pedido fechado não aparece em ork_hitl_pending',async()=>{
+  const f=ponte('rm106-r6-fechado'),server=criarServidorMcp({projeto:f.dir,host:'codex'});
+  const client=new Client({name:'rm106-r6',version:'1'},{capabilities:{}}),[ct,st]=InMemoryTransport.createLinkedPair();
+  try{
+    const r=ingerirEvento(f.dir,f.sessionId,'permission_request',JSON.stringify({observedAt:AGORA,eventId:'r6-fechado',
+      tool_name:'Bash',command:'true',description:'sonda',permission_mode:'default',sensor_timeout_ms:3_700_000}),
+      Date.parse(AGORA),{dispatchId:f.dispatchId,dispatchThread:f.t.id,receptorPid:2_147_483_647}) as ResultadoPermissionRequest;
+    assert.equal(r.motivo,'receptor-ausente');await server.connect(st);await client.connect(ct);
+    const resposta=await client.callTool({name:'ork_hitl_pending',arguments:{threadId:f.t.id}});
+    const texto=(resposta.content as Array<{type:string;text?:string}>).filter(x=>x.type==='text').map(x=>x.text??'').join('');
+    const pendencias=(JSON.parse(texto) as {pendencias?:Array<{pedido:{id:string}}>}).pendencias??[];
+    assert.equal(pendencias.some(x=>x.pedido.id===r.pedidoId),false);
+  }finally{await client.close();await server.close();f.limpar();}
 });
 
 test('RM-106 A56: resposta de outro pedido não decide o pedido seguinte sem resposta',()=>{
@@ -290,6 +401,23 @@ test('RM-106 A63: atalho de resposta anterior reconfere o recibo local',()=>{
   }finally{f.limpar();}
 });
 
+test('RM-106 A72: atalho deriva a decisão da resposta assinada',()=>{
+  const f=ponte('rm106-permission-signed-decision');
+  try{
+    const r=ingerirEvento(f.dir,f.sessionId,'permission_request',JSON.stringify({observedAt:AGORA,eventId:'signed',
+      tool_name:'Bash',command:'true',description:'sonda',permission_mode:'default',sensor_timeout_ms:3_700_000}),Date.parse(AGORA),{
+      dispatchId:f.dispatchId,dispatchThread:f.t.id,receptorPid:process.pid,agora:()=>Date.parse(AGORA),
+      aguardarEvento:responderNoMeio(f,'a')}) as ResultadoPermissionRequest;
+    assert.equal(r.behavior,'deny');
+    const arquivo=path.join(f.estado,'ledger.jsonl'),linhas=fs.readFileSync(arquivo,'utf8').split('\n');
+    const indice=linhas.findIndex(l=>l.includes('"session_answered"'));
+    linhas[indice]=linhas[indice].replace('"decisao":"deny"','"decisao":"allow"');
+    fs.writeFileSync(arquivo,linhas.join('\n'));
+    const resposta=confirmarRespostaDePermissao(f.dir,f.t.id,String(r.pedidoId));
+    assert.equal(resposta?.decisao,'deny');assert.equal(resposta?.letra,'a');
+  }finally{f.limpar();}
+});
+
 test('RM-106 T5: prazo insuficiente devolve lacuna tipada sem abrir pedido',()=>{
   const f=ponte('rm106-permission-timeout');
   try{
@@ -347,22 +475,23 @@ test('RM-106 C6 M7: servidor MCP despachado não apresenta o diálogo do dono', 
   const p=projetoTemporario('rm106-mcp-despachado');
   const t=novaThread(p.carregado,{nome:'mcp despachado',modo:'auto'}).thread;
   const pedido:PedidoHitl={contrato:'ork.hitl/v1',id:'pedido-mcp-rm106',thread:t.id,fase:t.faseAtual,modo:t.modo,
-    alvo:{tipo:'session',sessionId:'sessao-mcp',runtime:'claude-bg'},motivo:'hitl.pergunta',pergunta:'Permitir?',
+    alvo:{tipo:'session',sessionId:'sessao-mcp',runtime:'codex'},motivo:'hitl.pergunta',pergunta:'Permitir?',
     opcoes:[{numero:1,texto:'Negar',acao:'recusar'}],recomendacao:'Negar',criadoEm:new Date().toISOString(),
     prazo:new Date(Date.now()+60_000).toISOString(),acaoPadraoAoExpirar:'esperar',
     respostaAceita:{tipo:'opcao',maxCaracteres:8},profundidade:'resumo'};
-  registrarPedidoHitl(p.dir,pedido,{sessao:{sessionId:'sessao-mcp',runtime:'claude-bg',
+  registrarPedidoHitl(p.dir,pedido,{sessao:{sessionId:'sessao-mcp',runtime:'codex',
     instancia:'despacho-mcp',bloqueio:pedido.id}});
   const server=criarServidorMcp({projeto:p.dir,host:'codex',marcasDespacho:{dispatchId:'despacho-mcp'}});
   const client=new Client({name:'rm106-m7',version:'1'},{capabilities:{elicitation:{form:{}}}});
   const [ct,st]=InMemoryTransport.createLinkedPair();
+  let elicitou=false;
   try{
     await server.connect(st);await client.connect(ct);
-    client.setRequestHandler(ElicitRequestSchema,async()=>({action:'cancel' as const}));
+    client.setRequestHandler(ElicitRequestSchema,async()=>{elicitou=true;return {action:'cancel' as const};});
     const result=await client.callTool({name:'ork_request_decision',arguments:{threadId:t.id,pedidoId:pedido.id}});
     const content=result.content as Array<{type:string;text?:string}>;
     const texto=content.filter(x=>x.type==='text').map(x=>x.text??'').join('');
-    assert.equal(result.isError,true);assert.match(texto,/mcp\.hitl\.dispatched-server/);
+    assert.equal(result.isError,true);assert.match(texto,/mcp\.hitl\.dispatched-server/);assert.equal(elicitou,false);
   }finally{await client.close();await server.close();p.limpar();}
 });
 

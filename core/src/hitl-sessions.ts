@@ -9,7 +9,7 @@ import { lerLedger, registrar } from './ledger';
 import { EventoLedger, Fase } from './types';
 import { exec } from './util';
 import { comLockHitl, conferirResposta, contextoHitl, dadosDaResposta, receberResposta, RespostaHumana } from './hitl-gates';
-import { chavesAceitas, ehV2, escolhasDoPedido, PedidoHitl, PedidoHitlQualquer,
+import { chavesAceitas, ehV2, escolhasDoPedido, motivoDoPedido, PedidoHitl, PedidoHitlQualquer,
   profundidadeDoModo, validarPedidoHitl, validarRespostaHitl } from './hitl-contract';
 import { consumirAtestadoLocal, hashPedidoLocal, reciboDoAtestado } from './hitl-local-atestado';
 import { confirmarIngressoLocalSessao, gravarConfirmacaoLocalSessao,
@@ -337,7 +337,7 @@ export function responderSessaoLocal(raiz: string, id: string, pedidoId: string,
   const solicitadoAntes=lerLedger(dirThread(raiz,id)).find(e=>e.tipo==='hitl_requested' &&
     (e.pedido as PedidoHitlQualquer|undefined)?.id===pedidoId);
   const pedidoAntes=solicitadoAntes?.pedido as PedidoHitlQualquer|undefined;
-  const esperarMs=pedidoAntes && 'prazo' in pedidoAntes
+  const esperarMs=pedidoAntes && motivoDoPedido(pedidoAntes)==='hitl.permissao' && 'prazo' in pedidoAntes
     ? Math.max(0,Date.parse(pedidoAntes.prazo)+MARGEM_DE_ABERTURA_DA_PERMISSAO_MS-Date.now()) : 0;
   return comLockHitl(raiz, id, () => {
     const eventos = lerLedger(dirThread(raiz, id));
@@ -396,6 +396,21 @@ export interface ResultadoDaPermissaoCorrelacionada {
   pedidoId: string; sessionId: string; decisao: 'allow'|'deny'; interrupt: boolean; letra: string;
 }
 
+function resultadoDaPermissaoAssinada(pedido:PedidoHitlQualquer,ponte:VinculoPermissionRequest,
+  respostaSha256:string):Omit<ResultadoDaPermissaoCorrelacionada,'pedidoId'|'sessionId'> {
+  validarPedidoHitl(pedido);
+  if(!ehV2(pedido) || pedido.classe!=='pergunta' || pedido.alvo.tipo!=='session' ||
+      pedido.alvo.sessionId!==ponte.sessionId || pedido.alvo.runtime!==ponte.runtime)
+    throw new Error('hitl.permission.pedido-divergente');
+  const escolha=escolhasDoPedido(pedido).find(o=>chavesAceitas(pedido,o.numero).some(chave=>
+    createHash('sha256').update(chave).digest('hex')===respostaSha256));
+  if(!escolha)throw new Error('hitl.permission.resposta-divergente');
+  const letra=pedido.alternativas[escolha.numero-1]?.letra;
+  if(!letra)throw new Error('hitl.permission.alternativa-divergente');
+  return {decisao:escolha.acao==='aprovar' && ponte.permissionMode==='default'?'allow':'deny',
+    interrupt:letra==='c',letra};
+}
+
 /** O processo iniciado pelo gancho confirma o ingresso assinado e só então grava a entrega. */
 export function confirmarRespostaDePermissao(raiz: string, id: string,
   pedidoId: string): ResultadoDaPermissaoCorrelacionada | null {
@@ -407,8 +422,10 @@ export function confirmarRespostaDePermissao(raiz: string, id: string,
   const anteriorAntes=antes.find(e=>e.tipo==='session_answered' && e.pedidoId===pedidoId);
   if(anteriorAntes){
     if(!validarEvidenciaLocalSessao(raiz,id,anteriorAntes))throw new Error('hitl.permission.evidencia-invalida');
-    return {pedidoId,sessionId:ponteAntes.sessionId,decisao:anteriorAntes.decisao==='allow'?'allow':'deny',
-      interrupt:anteriorAntes.interrupt===true,letra:String(anteriorAntes.letra??'')};
+    const ingresso=confirmarIngressoLocalSessao(raiz,id,anteriorAntes);
+    if(!ingresso)throw new Error('hitl.permission.evidencia-invalida');
+    return {pedidoId,sessionId:ponteAntes.sessionId,
+      ...resultadoDaPermissaoAssinada(solicitadoAntes!.pedido as PedidoHitlQualquer,ponteAntes,ingresso.respostaSha256)};
   }
   if(!antes.some(e=>e.tipo==='session_answer_sending' && e.pedidoId===pedidoId))return null;
   const pedidoAntes=solicitadoAntes!.pedido as PedidoHitlQualquer;
@@ -423,9 +440,10 @@ export function confirmarRespostaDePermissao(raiz: string, id: string,
     const anterior=eventos.find(e=>e.tipo==='session_answered' && e.pedidoId===pedidoId);
     if (anterior) {
       if(!validarEvidenciaLocalSessao(raiz,id,anterior))throw new Error('hitl.permission.evidencia-invalida');
-      return { pedidoId, sessionId:ponte.sessionId,
-        decisao:anterior.decisao==='allow'?'allow':'deny', interrupt:anterior.interrupt===true,
-        letra:String(anterior.letra??'') };
+      const ingresso=confirmarIngressoLocalSessao(raiz,id,anterior);
+      if(!ingresso)throw new Error('hitl.permission.evidencia-invalida');
+      return {pedidoId,sessionId:ponte.sessionId,
+        ...resultadoDaPermissaoAssinada(solicitado!.pedido as PedidoHitlQualquer,ponte,ingresso.respostaSha256)};
     }
     const envios=eventos.filter(e=>e.tipo==='session_answer_sending' && e.pedidoId===pedidoId);
     if (envios.length===0) return null;
@@ -433,18 +451,8 @@ export function confirmarRespostaDePermissao(raiz: string, id: string,
     const envio=envios[0], ingresso=confirmarIngressoLocalSessao(raiz,id,envio);
     if (!ingresso) throw new Error('hitl.permission.ingresso-invalido');
     const pedido=solicitado!.pedido as PedidoHitlQualquer;
-    validarPedidoHitl(pedido);
-    if (!ehV2(pedido) || pedido.classe!=='pergunta' || pedido.alvo.tipo!=='session' ||
-        pedido.alvo.sessionId!==ponte.sessionId || pedido.alvo.runtime!==ponte.runtime ||
-        hashPedidoLocal(pedido)!==ingresso.pedidoSha256) throw new Error('hitl.permission.pedido-divergente');
-    const escolha=escolhasDoPedido(pedido).find(o=>chavesAceitas(pedido,o.numero).some(chave=>
-      createHash('sha256').update(chave).digest('hex')===ingresso.respostaSha256));
-    if (!escolha) throw new Error('hitl.permission.resposta-divergente');
-    const permiteAllow=ponte.permissionMode==='default';
-    const decisao: 'allow'|'deny'=escolha.acao==='aprovar' && permiteAllow ? 'allow' : 'deny';
-    const letra=pedido.alternativas[escolha.numero-1]?.letra;
-    if(!letra)throw new Error('hitl.permission.alternativa-divergente');
-    const interrupt=letra==='c';
+    if(hashPedidoLocal(pedido)!==ingresso.pedidoSha256)throw new Error('hitl.permission.pedido-divergente');
+    const {decisao,interrupt,letra}=resultadoDaPermissaoAssinada(pedido,ponte,ingresso.respostaSha256);
     const evidencia=gravarConfirmacaoLocalSessao(raiz,id,pedidoId,String(solicitado!.contexto),ingresso,{
       fase:String(pedido.fase),sessionId:ponte.sessionId,runtime:ponte.runtime,
       instancia:ponte.instancia,bloqueio:ponte.bloqueio,envioId:String(envio.envioId) });

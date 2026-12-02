@@ -44,6 +44,9 @@ export interface PayloadSensor {
   description?: string;
   permission_mode?: string;
   sensor_timeout_ms?: number;
+  /** Identidade da chamada, projetada somente no PermissionRequest e no PostToolUse correspondente. */
+  agent_id?: string;
+  tool_use_id?: string;
 }
 
 /** As contagens de trabalho pendente que o Stop aceita, cada uma um inteiro de 0 a `LIMITE_CONTAGEM_DO_STOP`. */
@@ -94,11 +97,13 @@ function validarPayload(bruto: string, tipo: TipoSensor, agoraMs: number): Paylo
   if (!p || typeof p !== 'object' || Array.isArray(p)) throw new Error('payload deve ser objeto JSON');
   const campos = ['observedAt', 'eventId', 'notificationType', 'commit', 'accountFailure'];
   const camposDaPermissao=['tool_name','path','command','description','permission_mode'];
+  const camposDaChamada=['agent_id','tool_use_id'];
   for (const [k, v] of Object.entries(p)) {
     const valido = CONTAGENS_DO_STOP.includes(k)
       ? Number.isSafeInteger(v) && (v as number) >= 0 && (v as number) <= LIMITE_CONTAGEM_DO_STOP
       : k==='sensor_timeout_ms' ? tipo==='permission_request' && Number.isSafeInteger(v) && Number(v)>0
       : camposDaPermissao.includes(k) ? tipo==='permission_request' && typeof v==='string'
+      : camposDaChamada.includes(k) ? ['permission_request','heartbeat','commit'].includes(tipo) && typeof v==='string'
       : campos.includes(k) && typeof v === 'string';
     if (!valido) throw new Error(`campo de payload inválido: ${k}`);
   }
@@ -108,6 +113,11 @@ function validarPayload(bruto: string, tipo: TipoSensor, agoraMs: number): Paylo
       !Number.isFinite(Date.parse(payload.observedAt)) || new Date(payload.observedAt).toISOString() !== payload.observedAt ||
       Date.parse(payload.observedAt) > agoraMs)) throw new Error('observedAt inválido ou futuro');
   if (payload.eventId !== undefined && !/^[a-zA-Z0-9._:-]{1,160}$/.test(payload.eventId)) throw new Error('eventId inválido');
+  for(const campo of camposDaChamada){
+    const valor=payload[campo as 'agent_id'|'tool_use_id'];
+    if(valor!==undefined && (valor.length===0 || valor.length>256 || /[\r\n]/.test(valor)))
+      throw new Error(`${campo} inválido`);
+  }
   if (payload.notificationType !== undefined && !['permission_prompt', 'idle_prompt', 'auth_success', 'elicitation_dialog'].includes(payload.notificationType)) {
     throw new Error('notificationType inválido');
   }
@@ -176,7 +186,8 @@ export interface DependenciasPermissionRequest {
   dispatchThread?: string;
   receptorPid?: number;
   agora?: () => number;
-  aguardarEvento?: (entrada: { arquivo: string; pedidoId: string; sessionId: string; ateMs: number }) => void;
+  aguardarEvento?: (entrada: { arquivo: string; pedidoId: string; sessionId: string; ateMs: number;
+    referencia: { size: number; mtimeMs: number } }) => void;
 }
 
 export interface ResultadoPermissionRequest {
@@ -227,7 +238,8 @@ function registrarBloqueioDaPermissao(dir:string, thread:Thread, sessao:SessaoDe
     registrar(dir,thread.id,'sessao_bloqueada',{ ts:observedAt,fase:sessao.fase,sessionId:sessao.sessionId,
       runtime:sessao.runtime,despachoEm:sessao.despachadaEm,fonte:'ork sessions event',sensor:'permission_request',
       sensorEventId:eventId,recebidoEm:new Date(agoraMs).toISOString(),tipoDeHitl:'permissao',pergunta:null,
-      estadoRuntime:'blocked',permissionMode:payload.permission_mode });
+      estadoRuntime:'blocked',permissionMode:payload.permission_mode,
+      ...(payload.agent_id?{agentId:payload.agent_id}:{}),...(payload.tool_use_id?{toolUseId:payload.tool_use_id}:{}) });
   },ateMs);
 }
 
@@ -260,19 +272,22 @@ function abrirPedidoDePermissao(raiz:string,thread:Thread,sessao:SessaoDespachad
     respostaAceita:{tipo:'opcao',maxCaracteres:1} };
   return registrarPedidoHitl(raiz,pedido,{sessao:{sessionId:sessao.sessionId,runtime:sessao.runtime,
     instancia:dispatchId,bloqueio:pedido.id,ponte:'permission_request',sensorEventId:eventId,
-    receptorPid,permissionMode:payload.permission_mode}}) as PerguntaAoDono;
+    receptorPid,permissionMode:payload.permission_mode,
+    ...(payload.agent_id?{agentId:payload.agent_id}:{}),...(payload.tool_use_id?{toolUseId:payload.tool_use_id}:{})}}) as PerguntaAoDono;
 }
 
 /** Espera por notificação do arquivo. Não sonda em intervalo fixo. */
-function aguardarMudancaDoLedger(entrada:{arquivo:string;pedidoId:string;sessionId:string;ateMs:number}):void {
+function aguardarMudancaDoLedger(entrada:{arquivo:string;pedidoId:string;sessionId:string;ateMs:number;
+  referencia:{size:number;mtimeMs:number}}):void {
   const restante=entrada.ateMs-Date.now();
   if(restante<=0)return;
-  const st=fs.statSync(entrada.arquivo), area=new Int32Array(new SharedArrayBuffer(4));
+  const area=new Int32Array(new SharedArrayBuffer(4));
   const codigo=`const {workerData}=require('node:worker_threads');const fs=require('node:fs');
 const a=new Int32Array(workerData.area);let w;const avisar=()=>{Atomics.store(a,0,2);Atomics.notify(a,0);try{w.close()}catch{}};
 try{w=fs.watch(workerData.arquivo,avisar);const s=fs.statSync(workerData.arquivo);
 Atomics.store(a,0,s.size!==workerData.size||s.mtimeMs!==workerData.mtime?2:1);Atomics.notify(a,0);}catch{avisar();}`;
-  const worker=new Worker(codigo,{eval:true,workerData:{arquivo:entrada.arquivo,size:st.size,mtime:st.mtimeMs,area:area.buffer}});
+  const worker=new Worker(codigo,{eval:true,workerData:{arquivo:entrada.arquivo,
+    size:entrada.referencia.size,mtime:entrada.referencia.mtimeMs,area:area.buffer}});
   worker.unref();
   try {
     if(Atomics.load(area,0)===0)Atomics.wait(area,0,0,Math.min(restante,5000));
@@ -281,9 +296,15 @@ Atomics.store(a,0,s.size!==workerData.size||s.mtimeMs!==workerData.mtime?2:1);At
   } finally { void worker.terminate(); }
 }
 
-function sessaoSeguiu(eventos:ReturnType<typeof lerLedger>,sessionId:string,eventId:string,criadoEm:string):boolean {
-  return eventos.some(e=>e.sessionId===sessionId && e.sensorEventId!==eventId && Date.parse(e.ts)>=Date.parse(criadoEm) &&
-    ['sessao_destravada','runtime_stop','phase_result','sessao_morta'].includes(e.tipo));
+function sessaoSeguiu(eventos:ReturnType<typeof lerLedger>,sessionId:string,eventId:string,criadoEm:string,
+  chamada:{agentId?:string;toolUseId?:string}):boolean {
+  return eventos.some(e=>{
+    if(e.sessionId!==sessionId || e.sensorEventId===eventId || Date.parse(e.ts)<Date.parse(criadoEm))return false;
+    if(['runtime_stop','phase_result','sessao_morta'].includes(e.tipo))return true;
+    return typeof chamada.toolUseId==='string' && e.toolUseId===chamada.toolUseId &&
+      (chamada.agentId===undefined?e.agentId===undefined:e.agentId===chamada.agentId) &&
+      ['sessao_destravada','runtime_event','commit'].includes(e.tipo);
+  });
 }
 
 function fecharPedidoDePermissao(raiz:string,dir:string,threadId:string,pedidoId:string,sessionId:string,
@@ -299,15 +320,16 @@ function fecharPedidoDePermissao(raiz:string,dir:string,threadId:string,pedidoId
 }
 
 function esperarPermissao(raiz:string,thread:Thread,sessao:SessaoDespachada,pedido:PerguntaAoDono,
-  eventId:string,deps:DependenciasPermissionRequest):ResultadoPermissionRequest {
+  eventId:string,chamada:{agentId?:string;toolUseId?:string},deps:DependenciasPermissionRequest):ResultadoPermissionRequest {
   const dir=dirThread(raiz,thread.id),arquivo=path.join(dir,'ledger.jsonl'),agora=deps.agora??Date.now;
   const aguardar=deps.aguardarEvento??aguardarMudancaDoLedger;
   for(;;){
+    const stat=fs.statSync(arquivo),referencia={size:stat.size,mtimeMs:stat.mtimeMs};
     const resposta=confirmarRespostaDePermissao(raiz,thread.id,pedido.id);
     if(resposta)return {contrato:'ork.permission-decision/v1',reconhecido:true,disponivel:true,
       sessionId:sessao.sessionId,pedidoId:pedido.id,behavior:resposta.decisao,interrupt:resposta.interrupt};
     const eventos=lerLedger(dir),atual=agora();
-    const seguiu=sessaoSeguiu(eventos,sessao.sessionId,eventId,pedido.criadoEm);
+    const seguiu=sessaoSeguiu(eventos,sessao.sessionId,eventId,pedido.criadoEm,chamada);
     const receptor=deps.receptorPid??process.pid;
     const motivo=atual>=Date.parse(pedido.prazo)?'prazo-expirado':seguiu?'sessao-seguiu':
       (()=>{try{process.kill(receptor,0);return null;}catch{return 'receptor-ausente' as const;}})();
@@ -315,7 +337,7 @@ function esperarPermissao(raiz:string,thread:Thread,sessao:SessaoDespachada,pedi
     if(motivo && fecharPedidoDePermissao(raiz,dir,thread.id,pedido.id,sessao.sessionId,motivo,esperarMs))
       return {contrato:'ork.permission-decision/v1',reconhecido:true,disponivel:true,
         sessionId:sessao.sessionId,pedidoId:pedido.id,behavior:'deny',interrupt:false,motivo};
-    aguardar({arquivo,pedidoId:pedido.id,sessionId:sessao.sessionId,ateMs:Date.parse(pedido.prazo)});
+    aguardar({arquivo,pedidoId:pedido.id,sessionId:sessao.sessionId,ateMs:Date.parse(pedido.prazo),referencia});
   }
 }
 
@@ -382,7 +404,8 @@ export function ingerirEvento(raiz: string, sessionId: string, tipoBruto: string
         fim+MARGEM_DE_ABERTURA_DA_PERMISSAO_MS);
       const pedido=abrirPedidoDePermissao(raiz,thread,sessao,payload,eventId,dispatchId,
         deps.receptorPid??process.pid,agoraMs);
-      return esperarPermissao(raiz,thread,sessao,pedido,eventId,deps);
+      return esperarPermissao(raiz,thread,sessao,pedido,eventId,
+        {agentId:payload.agent_id,toolUseId:payload.tool_use_id},deps);
     }
   }
   return comLockDeSessao(dir, () => {
@@ -396,6 +419,7 @@ export function ingerirEvento(raiz: string, sessionId: string, tipoBruto: string
     const dados = { ts: observedAt, fase: sessao.fase, sessionId, runtime: sessao.runtime,
       despachoEm: sessao.despachadaEm, fonte: 'ork sessions event', sensor: tipo, sensorEventId: eventId,
       recebidoEm: new Date(agoraMs).toISOString(), ...(payload.commit ? { commit: payload.commit } : {}),
+      ...(payload.agent_id?{agentId:payload.agent_id}:{}),...(payload.tool_use_id?{toolUseId:payload.tool_use_id}:{}),
       // I-34: a notificação de ociosidade depois do Stop não é atividade; sem o tipo gravado,
       // o observador claude-bg não teria como distingui-la e trataria o Stop como superado.
       ...(tipo === 'notification' && payload.notificationType ? { notificationType: payload.notificationType } : {}),
