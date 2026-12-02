@@ -85,10 +85,10 @@
     },
     {
       "id": "P-C31",
-      "descricao": "o conferidor deixa de desativar o isolamento no Node que aceita a opcao",
+      "descricao": "o conferidor deixa de contar os casos internos aprovados",
       "arquivo": "core/scripts/conferir-casos.cjs",
-      "de": "...(aceitaIsolamento ? ['--experimental-test-isolation=none'] : [])",
-      "para": "...[]",
+      "de": "const passaram = linhas.filter((l) => passou.test(l)).length;",
+      "para": "const passaram = 0;",
       "teste": "conferir-casos",
       "nome": "^CC1:"
     },
