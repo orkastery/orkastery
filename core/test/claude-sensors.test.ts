@@ -11,6 +11,8 @@ import { MARGEM_DE_ABERTURA_DA_PERMISSAO_MS, PRAZO_PADRAO_DO_PEDIDO_DE_SESSAO_MS
 
 const hook = path.resolve(__dirname, '../../../adapters/claude-code/hooks/ork-sensor.js');
 const cli = path.resolve(__dirname, '../../dist/index.js');
+const cliFalsoDoRepositorio = path.resolve(__dirname, '../../test/fixtures/ork-sensor-cli-falso.cjs');
+interface CliFalso { arquivo:string; env:NodeJS.ProcessEnv }
 function fixture() {
   const p = projetoTemporario('claude-sensor');
   const t = novaThread(p.carregado, { nome: 'hooks', modo: 'auto' }).thread;
@@ -24,29 +26,28 @@ function fixture() {
     delete env.ORK_DISPATCH_THREAD;
     return { ...env, ...extra };
   };
-  const run = (name: string, extra: Record<string, unknown> = {}, cliPath = cli, env: NodeJS.ProcessEnv = {}) =>
+  const run = (name: string, extra: Record<string, unknown> = {}, cliPath: string|CliFalso = cli,
+    env: NodeJS.ProcessEnv = {}) =>
     spawnSync(process.execPath, [hook], {
     cwd: p.dir, input: JSON.stringify({ session_id: sessionId, cwd: p.dir, hook_event_name: name, ...extra }),
     // O prazo do spawn NAO e o orcamento de desempenho: quando ele mata o filho, o teste
     // para de medir e devolve resultado vazio, derrubando as outras assercoes do arquivo em
     // cascata. Aqui ele serve so para nao pendurar; o orcamento e afirmado abaixo.
-    env: ambiente({ ORK_SENSOR_CLI: cliPath, ...env }), encoding: 'utf8', timeout: 60000,
+    env: ambiente({ ORK_SENSOR_CLI: typeof cliPath==='string'?cliPath:cliPath.arquivo,
+      ...(typeof cliPath==='string'?{}:cliPath.env), ...env }), encoding: 'utf8', timeout: 60000,
   });
-  const runEvento = (name: string, extra = {}, cliPath = cli) => executarProcessoPorEvento(process.execPath, [hook], {
+  const runEvento = (name: string, extra: Record<string, unknown> = {}, cliPath: string|CliFalso = cli,
+    env: NodeJS.ProcessEnv = {}) => executarProcessoPorEvento(process.execPath, [hook], {
     cwd: p.dir, input: JSON.stringify({ session_id: sessionId, cwd: p.dir, hook_event_name: name, ...extra }),
-    env: ambiente({ ORK_SENSOR_CLI: cliPath }), descricao: `hook ${name} termina`,
+    env: ambiente({ ORK_SENSOR_CLI: typeof cliPath==='string'?cliPath:cliPath.arquivo,
+      ...(typeof cliPath==='string'?{}:cliPath.env), ...env }), descricao: `hook ${name} termina`,
   });
-  let falsos = 0;
-  const cliFalso = (saida: string, codigo = 0, erro = '') => {
-    const arquivo = path.join(p.dir, `cli-falso-${falsos++}.js`);
-    fs.writeFileSync(arquivo, `#!/usr/bin/env node\n'use strict';\nconst fs=require('node:fs');\n` +
-      `const entrada=fs.readFileSync(0,'utf8');\nif(process.env.ORK_SENSOR_CAPTURE)fs.writeFileSync(process.env.ORK_SENSOR_CAPTURE,entrada);\n` +
-      `process.stdout.write(${JSON.stringify(saida)});\nprocess.exitCode=${codigo};\n`);
-    if (erro) fs.appendFileSync(arquivo, `process.stderr.write(${JSON.stringify(erro)});\n`);
-    fs.chmodSync(arquivo, 0o755);
-    return arquivo;
-  };
-  return { ...p, t, sessionId, run, runEvento, cliFalso, eventos: () => lerLedger(dirThread(p.dir, t.id)) };
+  fs.chmodSync(cliFalsoDoRepositorio,0o755);
+  const cliFalso = (saida: string, codigo = 0, erro = ''):CliFalso => ({arquivo:cliFalsoDoRepositorio,env:{
+    ORK_SENSOR_FAKE_STDOUT:saida,ORK_SENSOR_FAKE_STATUS:String(codigo),ORK_SENSOR_FAKE_STDERR:erro,
+  }});
+  return { ...p, t, sessionId, run, runEvento, cliFalso,
+    eventos: () => lerLedger(dirThread(p.dir, t.id)) };
 }
 
 test('A49 e A50: prazos efetivos vêm das fontes reais e mantêm as margens', () => {
@@ -160,6 +161,43 @@ test('PostToolUse só emite commit confirmado no Git após sucesso e nunca execu
     p.run('PostToolUse', { ...entrada, tool_use_id: 'tool-3', tool_response: { stdout: '[main 0000000] forjado' } });
     assert.equal(p.eventos().filter(e => e.tipo === 'commit').length, 1);
     assert.equal(fs.existsSync(path.join(p.dir, 'nunca-executar')), false);
+  } finally { p.limpar(); }
+});
+
+test('A76: fallback de núcleo anterior casa o campo interno em pt-BR e inglês', async () => {
+  const p = fixture();
+  try {
+    for (const [indice, locale] of ['C.UTF-8', 'en_US.UTF-8'].entries()) {
+      const prefixo = locale.startsWith('en_') ? 'event rejected' : 'evento recusado';
+      const executar = async (nome: string, extra: Record<string, unknown>, campo: string, despacho = false) => {
+        const captura = path.join(p.dir, `captura-${indice}-${nome}.jsonl`);
+        const env = { LC_ALL: locale, ORK_SENSOR_CAPTURE: captura,
+          ...(despacho ? { ORK_DISPATCH_ID:'22222222-3333-4444-8555-666666666666', ORK_DISPATCH_THREAD:p.t.id } : {}) };
+        const r = await p.runEvento(nome, extra, p.cliFalso('',1,`${prefixo}: campo de payload inválido: ${campo}\n`), env);
+        return { r, payload:JSON.parse(fs.readFileSync(captura,'utf8')) };
+      };
+      const entradaComum={tool_name:'Read',agent_id:'agente-a',tool_use_id:'chamada-comum',
+        tool_input:{file_path:'x'},tool_response:{}};
+      const projecao=path.join(p.dir,`projecao-${indice}.json`);
+      assert.equal((await p.runEvento('PostToolUse',entradaComum,p.cliFalso(''),
+        {LC_ALL:locale,ORK_SENSOR_CAPTURE:projecao})).status,0);
+      const projetado=JSON.parse(fs.readFileSync(projecao,'utf8'));
+      assert.equal(projetado.agent_id,'agente-a');assert.equal(projetado.tool_use_id,'chamada-comum');
+      const comum=await executar('PostToolUse',entradaComum,'agent_id');
+      assert.equal(comum.r.status,0);assert.equal(comum.payload.agent_id,undefined);assert.equal(comum.payload.tool_use_id,undefined);
+
+      const sha=commitar(p.dir,`arquivo-a76-${indice}`,'fixture',`sensor a76 ${indice}`);
+      const commit=await executar('PostToolUse',{tool_name:'Bash',agent_id:'agente-a',tool_use_id:'chamada-commit',
+        tool_input:{command:'git commit -m a76'},tool_response:{stdout:`[main ${sha.slice(0,7)}] sensor a76`,exit_code:0}},'tool_use_id');
+      assert.equal(commit.payload.commit,sha);assert.equal(commit.payload.agent_id,undefined);assert.equal(commit.payload.tool_use_id,undefined);
+
+      const stop=await executar('Stop',{background_tasks:[{id:'tarefa'}],session_crons:[]},'backgroundTasks');
+      assert.equal(stop.payload.backgroundTasks,undefined);assert.equal(stop.payload.sessionCrons,undefined);
+
+      const permissao=await executar('PermissionRequest',{tool_name:'Bash',agent_id:'agente-a',
+        tool_input:{command:'true',description:'sonda'},permission_mode:'default'},'tool_name',true);
+      assert.equal(permissao.r.stdout,'',locale);assert.equal(permissao.payload.tool_name,'Bash');
+    }
   } finally { p.limpar(); }
 });
 

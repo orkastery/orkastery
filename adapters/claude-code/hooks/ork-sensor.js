@@ -99,26 +99,29 @@ function executar() {
       maxBuffer: 32768, windowsHide: true,
     });
   let r = enviar(payload);
+  // Um processo que chegou a um status terminal concluiu a chamada. Alguns hosts
+  // ainda anexam um erro de supervisão ao resultado, sem invalidar status e saída.
+  const erroTerminal = () => r.status === null ? r.error : undefined;
   // Núcleo anterior à correlação por chamada recusa os campos antes de gravar o heartbeat.
   if (!despachoMarcado && ['heartbeat', 'commit'].includes(tipo) && r.status === 1 &&
-      /^evento recusado: campo de payload inválido: (?:agent_id|tool_use_id)$/m.test(r.stderr || '')) {
+      /campo de payload inválido: (?:agent_id|tool_use_id)$/m.test(r.stderr || '')) {
     const { agent_id: _agente, tool_use_id: _chamada, ...semIdentidadeDaChamada } = payload;
     r = enviar(semIdentidadeDaChamada);
   }
   // O `ork` de antes das contagens recusa o campo novo antes de gravar qualquer coisa: o Stop vai de novo sem elas, como ia.
-  if (r.status === 1 && /^evento recusado: campo de payload inválido: (?:backgroundTasks|sessionCrons)$/m.test(r.stderr || '')) {
+  if (r.status === 1 && /campo de payload inválido: (?:backgroundTasks|sessionCrons)$/m.test(r.stderr || '')) {
     const { backgroundTasks: _tarefas, sessionCrons: _despertares, ...semContagens } = payload;
     r = enviar(semContagens);
   }
   // O núcleo anterior à ponte recusa a projeção nova antes de reconhecer o
   // PermissionRequest. Nesse caso o sensor permanece passivo, como no Stop.
-  if (despachoMarcado && r.status === 1 && !r.error && !r.stdout?.trim() &&
-      /^evento recusado: campo de payload inválido: (?:tool_name|path|command|description|permission_mode|sensor_timeout_ms|agent_id|tool_use_id)$/m
+  if (despachoMarcado && r.status === 1 && !erroTerminal() && !r.stdout?.trim() &&
+      /campo de payload inválido: (?:tool_name|path|command|description|permission_mode|sensor_timeout_ms|agent_id|tool_use_id)$/m
         .test(r.stderr || '')) return;
   if (despachoMarcado) {
     const falha = () => decisaoDaPermissao('deny', false,
       'Permissão negada porque a integração do Orkastery falhou; nenhuma decisão do dono foi aplicada.');
-    if (r.status !== 0 || r.error || !r.stdout?.trim()) return falha();
+    if (r.status !== 0 || erroTerminal() || !r.stdout?.trim()) return falha();
     let resposta;
     try { resposta = JSON.parse(r.stdout); }
     catch { return falha(); }
@@ -134,7 +137,7 @@ function executar() {
   }
   if (r.status !== 0) {
     // Recusa conhecida não identifica o papel da sessão nem comprova ingestão.
-    const semVinculo = r.status === 1 && !r.error && !r.stdout?.trim() &&
+    const semVinculo = r.status === 1 && !erroTerminal() && !r.stdout?.trim() &&
       r.stderr?.trim() === 'evento recusado: sessão desconhecida; confira ork thread status';
     process.stderr.write(semVinculo
       ? 'ork sensor: sessão sem fase vinculada; evento não ingerido. Se foi despachada pelo Ork, confira o vínculo com ork thread status.\n'
