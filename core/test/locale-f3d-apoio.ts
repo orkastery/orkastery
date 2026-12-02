@@ -111,6 +111,8 @@ export function ambiente(nome: string, fixo = false): Ambiente {
   const casa = pasta('casa', '<CASA>');
   const bin = pasta('bin', '<BIN>');
   const stub = pasta('stub', '<STUB>');
+  fs.mkdirSync(path.join(casa, '.codex', 'sessions'), { recursive: true });
+  fs.mkdirSync(path.join(casa, '.grok'), { recursive: true });
   for (const ferramenta of ['git', 'cat', 'cut', 'date', 'rm', 'bash', 'sh', 'test', 'true', 'false']) {
     const achado = noPath(ferramenta);
     if (!achado) throw new Error(`${ferramenta} fora do PATH de quem roda os testes`);
@@ -135,6 +137,7 @@ export function orkComEnv(dir: string, amb: Ambiente, extra: Record<string, stri
 /** Como `orkComEnv`, com `entrada` no stdin (os comandos que leem envelope ou payload por `--stdin`). */
 export function orkComEntrada(dir: string, amb: Ambiente, entrada: string | undefined, extra: Record<string, string>, ...args: string[]): Saida {
   const env = { HOME: amb.casa, LANG: 'C.UTF-8', TZ: SP, PATH: `${amb.stub}:${amb.bin}`, ORK_USUARIO_DIR: path.join(amb.casa, '.orkastery'),
+    CODEX_HOME: path.join(amb.casa, '.codex'), GROK_HOME: path.join(amb.casa, '.grok'),
     ORK_MAQUINA: 'pc-loc', ORK_REDE_PUBLICAR: '0', ORK_FABRICA_PUBLICAR: '0', ORK_BINARIOS_EXTRA: '', ...extra };
   // PATH explicito e accounts exercitam runtimes externos; `mcp install` conclui depois do retorno
   // sincrono de `main`. A fronteira de processo faz parte do contrato desses casos.

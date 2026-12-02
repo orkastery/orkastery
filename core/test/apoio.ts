@@ -411,9 +411,13 @@ export function runtimeFalso(nome: string): RuntimeFalso {
   const stubAnterior = process.env.ORK_STUB_DIR;
   const codexHomeAnterior = process.env.CODEX_HOME;
   const grokHomeAnterior = process.env.GROK_HOME;
-  const codexHome = path.join(dir, 'codex-home');
+  // Um controller Codex falso montado antes deste runtime ja e uma casa sintetica e
+  // precisa continuar recebendo o despacho Codex do mesmo teste. Casas reais nunca
+  // trazem o marcador da fixture e continuam substituidas pelo diretorio vazio daqui.
+  const codexHome = codexHomeAnterior && fs.existsSync(path.join(codexHomeAnterior, 'cenario.json'))
+    ? codexHomeAnterior : path.join(dir, 'codex-home');
   const grokHome = path.join(dir, 'grok-home');
-  fs.mkdirSync(codexHome);
+  if (codexHome !== codexHomeAnterior) fs.mkdirSync(codexHome);
   fs.mkdirSync(grokHome);
   process.env.PATH = `${dir}:${pathAnterior}`;
   process.env.ORK_STUB_DIR = dir;

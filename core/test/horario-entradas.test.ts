@@ -21,10 +21,15 @@ const REPO = path.resolve(__dirname, '..', '..', '..');
 const ENTRADA_DO_CRON = path.join(__dirname, '..', '..', 'dist', 'pulse-delivery.js');
 
 function ambiente(tz: string, bin: string): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = { ...process.env, TZ: tz, PATH: `${bin}:${process.env.PATH ?? ''}`,
-    CODEX_HOME: path.join(bin, 'codex-home'), GROK_HOME: path.join(bin, 'grok-home') };
-  for (const nome of Object.keys(env)) if (nome.startsWith('ORK_HITL_') || nome === 'ORK_PULSE_WRITE_SCOPE') delete env[nome];
-  return env;
+  const home = path.join(bin, 'home'), claudeHome = path.join(bin, 'claude-home');
+  const codexHome = path.join(bin, 'codex-home'), grokHome = path.join(bin, 'grok-home');
+  for (const dir of [home, claudeHome, path.join(codexHome, 'sessions'), grokHome]) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  // A entrada do cron recebe somente as casas sinteticas desta fixture. Assim perfis,
+  // sessoes e marcas do despacho que executa a suite nao entram na batida simulada.
+  return { HOME: home, LANG: 'C.UTF-8', TZ: tz, PATH: `${bin}:${process.env.PATH ?? ''}`,
+    CLAUDE_CONFIG_DIR: claudeHome, CODEX_HOME: codexHome, GROK_HOME: grokHome };
 }
 
 test('entrada do cron (dist/pulse-delivery.js) com TZ=UTC entrega no fuso do dono do manifesto', () => {

@@ -28,6 +28,8 @@ export interface Cenario {
 export function cenario(nome: string, comInit = true): Cenario {
   const temp = (sufixo: string) => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), `ork-locale-${nome}-${sufixo}-`)));
   const dir = temp('repo'), casa = temp('casa'), bin = temp('bin'), stub = temp('stub');
+  fs.mkdirSync(path.join(casa, '.codex', 'sessions'), { recursive: true });
+  fs.mkdirSync(path.join(casa, '.grok'), { recursive: true });
   exec('git', ['init', '-q', '-b', 'main'], dir);
   exec('git', ['config', 'user.email', 'teste@orkastery.local'], dir);
   exec('git', ['config', 'user.name', 'Teste Orkastery'], dir);
@@ -69,6 +71,7 @@ export function orkEm(c: Cenario, dir: string, locale: Record<string, string>, c
     cwd: dir, encoding: 'utf8', timeout: 120000,
     env: {
       HOME: c.casa, TZ: 'America/New_York', ...locale,
+      CODEX_HOME: path.join(c.casa, '.codex'), GROK_HOME: path.join(c.casa, '.grok'),
       PATH: comRuntime ? `${c.stub}:${c.bin}` : c.bin,
       ...(comRuntime ? { ORK_STUB_DIR: c.stub } : {}),
     },
