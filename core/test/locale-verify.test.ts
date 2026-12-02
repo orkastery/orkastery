@@ -141,7 +141,7 @@ test('locale en F2b verify: o ledger e a baseline gravados nao mudam com a lingu
     };
     const dadoPt = gravado(pt, PT), dadoEn = gravado(en, EN);
     assert.ok(JSON.stringify(dadoPt).includes('comando \\"false\\" saiu com codigo 1'), 'o detalhe gravado e pt-BR');
-    assert.deepEqual(JSON.parse(JSON.stringify(dadoEn).split(en.dir).join('<dir>')), JSON.parse(JSON.stringify(dadoPt).split(pt.dir).join('<dir>')));
+    assert.deepEqual(dadoEn, dadoPt);
   } finally { pt.limpar(); en.limpar(); }
 });
 

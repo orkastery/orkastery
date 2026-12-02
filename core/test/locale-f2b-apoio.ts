@@ -50,10 +50,11 @@ export function dadoDoLedger(c: Cenario, thread: string, tipos: readonly string[
   const ledger = path.join(c.dir, '.orkastery', 'threads', thread, 'ledger.jsonl');
   const volateis = new Set(['ts', 'eventId', 'id', 'pedidoId', 'duracaoMs', 'esperouMs', 'stealPct', 'steal', 'pid', 'gravadaEm', 'conducao',
     'identidade', 'despacho', 'expiraEm', 'adquiridoEm', 'liberaEm', 'desde', 'sessionId', 'commit', 'prazoMs']);
-  const limpar = (v: unknown): unknown => Array.isArray(v) ? v.map(limpar)
+  const limpar = (v: unknown, pasta: string): unknown => Array.isArray(v) ? v.map((x) => limpar(x, pasta))
     : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v as Record<string, unknown>)
-      .filter(([k]) => !volateis.has(k)).map(([k, x]) => [k, limpar(x)]))
-      : typeof v === 'string' ? v.replace(/\b[0-9a-f]{40}\b/g, '<sha>').replace(/\b[0-9a-f]{8}\b/g, '<sha8>') : v;
+      .filter(([k]) => !volateis.has(k)).map(([k, x]) => [k, limpar(x, pasta)]))
+      : typeof v === 'string' ? v.split(pasta).join('<dir>')
+        .replace(/\b[0-9a-f]{40}\b/g, '<sha>').replace(/\b[0-9a-f]{8}\b/g, '<sha8>') : v;
   return fs.readFileSync(ledger, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as Record<string, unknown>)
-    .filter((e) => tipos.includes(String(e.tipo))).map(limpar);
+    .filter((e) => tipos.includes(String(e.tipo))).map((e) => limpar(e, c.dir));
 }
