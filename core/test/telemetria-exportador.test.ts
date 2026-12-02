@@ -211,8 +211,9 @@ test('RM108 C6: rejeição real permanece terminal no ledger e nos registros der
 });
 
 test('RM108 C7: protocolo inválido e status não 200 continuam terminais sem segundo POST', async () => {
+  const contadorBruto = 'authorization=Bearer ' + 'segredo';
   const invalidos: unknown[] = [
-    { rejectedLogRecords: 'authorization=Bearer segredo', errorMessage: 'externo' },
+    { rejectedLogRecords: contadorBruto, errorMessage: 'externo' },
     { rejectedLogRecords: '9223372036854775808' }, { rejectedLogRecords: '-1' },
     { rejectedLogRecords: 0 }, 'texto', [], 1, true,
   ];
@@ -226,8 +227,15 @@ test('RM108 C7: protocolo inválido e status não 200 continuam terminais sem se
       thread: 'ork-teste', contexto: ctx, arquivos: f.arquivos, env, transporte });
     assert.equal(primeiro.rejeicao?.tipo, 'protocolo');
     assert.equal(segundo.rejeicao?.tipo, 'protocolo');
+    assert.equal('rejectedLogRecords' in primeiro.rejeicao!, false);
+    const cursor = JSON.parse(fs.readFileSync(f.cursor, 'utf8'));
+    assert.equal('rejectedLogRecords' in cursor.terminal, false);
     assert.equal(posts, 1, JSON.stringify(partialSuccess));
     assert.equal(JSON.stringify(primeiro).includes('externo'), false);
+    if (typeof partialSuccess === 'object' && partialSuccess !== null && !Array.isArray(partialSuccess) &&
+        (partialSuccess as { rejectedLogRecords?: unknown }).rejectedLogRecords === contadorBruto) {
+      assert.equal(JSON.stringify(primeiro).includes(contadorBruto), false);
+    }
   }
   const derivados = await exportarRegistros({ registros: [registroDerivado], contexto: ctx, env,
     transporte: async () => ({ status: 200,
