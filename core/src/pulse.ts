@@ -21,7 +21,7 @@ import type { RodarCli } from './forja/api';
 import type { SondasDaForja } from './forja/resolver';
 import { lerLedger } from './ledger';
 import { FASES, MonitorDeOrquestracao, RadarDeSessoes, Thread, EventoLedger } from './types';
-import { agora } from './util';
+import { agora, noPath } from './util';
 import { formatarDataHoraRotulada, localizarTexto } from './horario';
 import { msg, remontar, textoDoCatalogo } from './locale';
 import { apresentarHitl, ApresentacaoHitl, ofertaDoPedido, pedidoHitlAberto } from './hitl-presentation';
@@ -558,7 +558,7 @@ export function filaDoDono(carregado: ManifestoCarregado, opcoes: { quando?: str
   try {
     const p = montarPulse(carregado, { quando: opcoes.quando, semForja: true });
     // Sem o `claude` nesta maquina nao ha sessao dele a perder: a fila do monitor e do ledger esta inteira.
-    const lida = p.runtime.ok;
+    const lida = p.runtime.ok || !noPath('claude');
     return { lida, detalhe: lida ? null : linha(p.runtime.detalhe, 160),
       itens: p.precisaDeHumanoAgora.map(i => ({ id: i.id, thread: i.thread, sessionId: i.sessionId, fase: i.fase, classe: i.classe,
         motivo: i.motivo, pergunta: linha(i.pergunta || i.motivo, 200), comando: linha(i.comandoResposta, 160), paradaHaMin: i.paradaHaMin })) };
