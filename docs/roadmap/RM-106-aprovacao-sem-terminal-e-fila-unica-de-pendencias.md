@@ -41,7 +41,7 @@ sdlc:
 ## Problema e resultado
 
 - **Público e problema/oportunidade:** quem conduz trabalho por sessão precisava voltar ao terminal solicitante para decidir um PermissionRequest, enquanto pulse e sessions hitl podiam apresentar partes diferentes da fila ou converter falha de consulta em ausência de pendência.
-- **Evidências e fonte:** GOAL, PLAN, decisões e parecer independente da thread `ork-rm106permiss`; as provas focadas reproduzem correlação incorreta, fonte parcial e perfil desativado com sessão viva.
+- **Evidências e fonte:** [issue #329](https://github.com/orkastery/orkastery/issues/329), GOAL, PLAN, decisões e parecer independente da thread `ork-rm106permiss`; as provas focadas reproduzem correlação incorreta, fonte parcial e perfil desativado com sessão viva.
 - **Objetivo/OKR:** permitir a resposta correlacionada do dono sem depender do terminal solicitante e fazer os consumidores públicos lerem a mesma fila multiperfil com lacunas tipadas.
 - **Hipótese:** se o pedido ficar preso à sessão, ao receptor vivo e a recibos de uso único, e se todas as fontes entrarem por um scanner com orçamento total, então a decisão chega ao pedido certo e a fila deixa de afirmar completude sem prova.
 - **Métrica principal / linha de base / meta / janela / fonte:** pedidos correlacionados e fontes parciais que terminam com resultado tipado nas provas focadas e no verify oficial; a linha de base são as reproduções registradas na thread.
@@ -50,9 +50,9 @@ sdlc:
 ## Escopo e validação
 
 - **Incluído:** PermissionRequest do despacho reconhecido; diálogo nativo do servidor do dono; recibos locais correlacionados; prazo canônico com margem de abertura; sensor condicional do Claude Code; scanner multiperfil; pulse, sessions hitl e roadmap status; localização em português e inglês.
-- **Fora de escopo:** aprovação bloqueante em Codex ou Grok; evento nativo assinado como ingresso; comando, flag ou ferramenta MCP nova; mudança da lista de canais; resposta automática a pedido apenas exibido na fila.
+- **Fora de escopo:** aprovação bloqueante em Codex ou Grok; evento nativo assinado como ingresso; comando, flag ou ferramenta MCP nova; mudança da lista de canais; resposta automática a pedido apenas exibido na fila. Permanecem nos itens de origem: aviso de executor parado e sessão morta esperando na [RM-063](RM-063-fabrica-que-nao-para.md); confiança no projeto e na pasta da thread, com pasta de trabalho fora da área protegida, na [RM-055](RM-055-impedimento-do-dono-vira-hitl.md) e na [issue #326](https://github.com/orkastery/orkastery/issues/326); `ork phase resume` na mesma sessão na [RM-064](RM-064-conta-esgotada-nao-para-a-fase.md) e na issue #326; contas ordenadas por projeto e redespacho quando a cota volta na [RM-033](RM-033-rotacao-de-contas.md), na RM-064 e na issue #326.
 - **Entregáveis e critérios de aceite:** `sessions event` abre, espera e devolve a decisão somente para PermissionRequest de despacho reconhecido; allow ou deny alcança apenas o pedido vivo correlacionado; expiração segue a recomendação de negar; pulse e sessions hitl mostram pedidos por fonte e declaram lacunas; build, provas focadas e verify oficial ficam verdes.
-- **Piloto, medição e critérios de expansão/interrupção:** o roteiro isolado do smoke sonda Bash nos modos suportados e relata apenas ferramentas realmente observadas. Sem recibo do smoke real, disponibilidade externa permanece não confirmada. A expansão para outra ferramenta ou runtime exige nova observação e contrato próprio.
+- **Piloto, medição e critérios de expansão/interrupção:** o roteiro isolado do smoke sonda Bash nos modos suportados e relata apenas ferramentas realmente observadas. O smoke real fica fora desta entrega. O efeito numa conta configurada em auto mode não foi observado. Sem recibo do smoke real, disponibilidade externa permanece não confirmada. A expansão para outra ferramenta ou runtime exige nova observação e contrato próprio.
 
 ### Contratos públicos desta fatia
 
@@ -60,13 +60,13 @@ sdlc:
 
 O prazo vem do pedido canônico e precisa caber, com margem de abertura, dentro da chamada do sensor e do gancho. A documentação não fixa uma duração. Se esse encaixe não puder ser provado, a integração fica indisponível; depois de um despacho reconhecido, falha e expiração fecham em deny.
 
-O modo `permission_mode` limita as alternativas. Quando allow não é permitido, a fila mantém deny e seguir a recomendação, sem inventar uma aprovação. Um allow aceito vale somente para a chamada corrente e não reaplica sugestões permanentes.
+O modo `permission_mode` limita as alternativas. Somente `default` admite allow. A sessão despachada herda o modo da conta porque o despacho não troca esse modo; numa conta configurada em auto mode, a ponte só nega. Quando allow não é permitido, a fila mantém deny e seguir a recomendação, sem inventar uma aprovação. Um allow aceito vale somente para a chamada corrente e não reaplica sugestões permanentes.
 
 A separação da claim C6 é uma prova de protocolo dentro da fronteira de confiança da conta local. Ela não promete isolamento contra outro processo executado pela mesma conta do sistema operacional.
 
 Pulse e sessions hitl consultam as fontes cadastradas com um orçamento total. Sessão viva de perfil desativado continua visível com rótulo; fonte que não fornece pergunta declara a indisponibilidade; falha ou orçamento esgotado produz lacuna tipada. A batida entrega os itens encontrados junto da lacuna parcial. Falha total continua sendo falha.
 
-O smoke isolado tem Bash como sonda explícita. A documentação não promete aprovação para ferramenta que a saída do smoke não tenha observado. Outros ganchos de runtime e um evento nativo assinado permanecem trabalho futuro. A futura relação com a [RM-092](RM-092-ratificacao-autenticada-de-contrato-publico-no-auto.md) deve unificar autorização pública com escopo, validade, canal e prova.
+O smoke isolado tem Bash como sonda explícita. O smoke real e a observação do efeito em auto mode não fazem parte desta entrega. A documentação não promete aprovação para ferramenta que a saída do smoke não tenha observado. Outros ganchos de runtime e um evento nativo assinado permanecem trabalho futuro. A futura relação com a [RM-092](RM-092-ratificacao-autenticada-de-contrato-publico-no-auto.md) deve unificar autorização pública com escopo, validade, canal e prova.
 
 ## Plano e decisões
 
