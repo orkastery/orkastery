@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.18",
-  "publicadoEm": "2026-12-03T01:30:03.705Z",
+  "publicadoEm": "2026-12-03T01:37:50.496Z",
   "threads": [
     {
       "id": "ork-rm109maturid",
@@ -14,7 +14,29 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-rm109maturid-full",
-      "atualizadaEm": "2026-12-03T01:29:57.821Z",
+      "atualizadaEm": "2026-12-03T01:33:14.068Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": "codex",
+      "modelo": "gpt-5.6-sol",
+      "esforco": "xhigh",
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-03T01:36:03.207Z",
+        "motivo": "sessão 01a2397e encerrada (completed)"
+      }
+    },
+    {
+      "id": "ork-versao0619",
+      "nome": "versao0619",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-versao0619-full",
+      "atualizadaEm": "2026-12-03T01:37:49.961Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -26,28 +48,6 @@
         "viva": true,
         "desdeEm": null,
         "motivo": null
-      }
-    },
-    {
-      "id": "ork-versao0619",
-      "nome": "versao0619",
-      "modo": "#Auto",
-      "fase": "GOAL",
-      "status": "aberta",
-      "roadmap": null,
-      "branch": "ork/ork-versao0619-full",
-      "atualizadaEm": "2026-12-03T01:22:00.956Z",
-      "entregue": null,
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
-      "runtime": null,
-      "modelo": null,
-      "esforco": null,
-      "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-03T01:22:05.217Z",
-        "motivo": "nenhuma sessão despachada na fase GOAL"
       }
     }
   ]
