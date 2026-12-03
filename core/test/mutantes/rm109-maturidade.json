@@ -40,7 +40,7 @@
     },
     {
       "id": "C5",
-      "descricao": "o JSON e o texto invertem a ordem dos resultados diários",
+      "descricao": "o JSON inverte a ordem dos resultados diários",
       "modulo": "telemetria-cli",
       "de": "const maturidadeSerializada = maturidade.map(({ window, result }) => ({ window, state: result.estado,",
       "para": "const maturidadeSerializada = maturidade.slice().reverse().map(({ window, result }) => ({ window, state: result.estado,",
@@ -100,6 +100,51 @@
       "para": "path.join(raiz, 'docs/roadmap/README.md')",
       "teste": "telemetria-maturidade-publicacao",
       "nome": "^RM109 C11:"
+    },
+    {
+      "id": "G1",
+      "descricao": "o estado pendente confirma o cursor e deixa os dias seguintes avançarem",
+      "modulo": "telemetria-maturidade-envio",
+      "de": "if (result.estado !== 'enviado')\n                break;",
+      "para": "if (result.estado === 'rejeitado')\n                break;",
+      "teste": "rm109-telemetria-maturidade-envio",
+      "nome": "^RM109 C2:"
+    },
+    {
+      "id": "G2",
+      "descricao": "o envio ignora a perda do lock",
+      "modulo": "telemetria-maturidade-envio",
+      "de": "if (!io.adquirirLock(caminhos.lock, dono, agoraMs())) {",
+      "para": "if (false && !io.adquirirLock(caminhos.lock, dono, agoraMs())) {",
+      "teste": "rm109-telemetria-maturidade-envio",
+      "nome": "^RM109 C2:"
+    },
+    {
+      "id": "G3",
+      "descricao": "o texto inverte a ordem dos resultados diários",
+      "modulo": "telemetria-cli",
+      "de": "for (const { window, result } of maturidade)",
+      "para": "for (const { window, result } of maturidade.slice().reverse())",
+      "teste": "rm109-telemetria-maturidade-envio",
+      "nome": "^RM109 C5:"
+    },
+    {
+      "id": "G4",
+      "descricao": "o hash deixa de incorporar a identidade do repositório",
+      "modulo": "telemetria-cli",
+      "de": ".update(identidade)",
+      "para": ".update('identidade-constante')",
+      "teste": "telemetria-maturidade-otel",
+      "nome": "^RM109 C(7|8):"
+    },
+    {
+      "id": "A5-porta",
+      "descricao": "a normalização descarta a porta não padrão",
+      "modulo": "telemetria-cli",
+      "de": "const porta = url.port && url.port !== portaPadrao ? `:${url.port}` : '';",
+      "para": "const porta = '';",
+      "teste": "telemetria-maturidade-otel",
+      "nome": "^RM109 C7:"
     }
   ]
 }
