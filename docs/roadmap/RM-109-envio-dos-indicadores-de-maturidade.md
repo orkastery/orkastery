@@ -6,7 +6,7 @@ categoria: melhoria
 pai: RM-090
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-02T23:29:10+00:00
+atualizado_em: 2026-12-02T22:32:50-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -84,7 +84,9 @@ Migrar painéis externos que deduplicam por `log.record.uid` anterior. A migraç
 
 ## Estado com evidências
 
-O código está na branch da thread. Esta página não declara merge, publicação, tag, deploy ou SHIP. O estado final depende do verify oficial e do CHECK independente.
+O código e o GO-FIX estão na branch da thread. A correção cobre origens e UIDs distintos, porta não padrão, origem local privada, falha pendente, lock ocupado, leitura única dos ledgers, ordem no texto, recorte de Não publicado e asserções públicas próprias da RM-109. Os casos C1, C2, C4, C5, C7, C8 e C11 e os mutantes afetados são as provas focadas; o fechamento canônico depende do verify oficial no mesmo HEAD e do CHECK independente.
+
+Esta página não declara merge na `main`, publicação, tag, deploy ou SHIP. A integração continua com relógio fixo, sem dependência externa de tempo.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -106,7 +108,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO da thread; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que habilitam a telemetria.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa as decisões registradas; o CHECK independente revisa o HEAD; nenhum resultado humano é presumido.
-- **Próxima ação, responsável e prazo:** concluir o GO com verify oficial e encaminhar o mesmo HEAD ao CHECK independente; responsável: condução da thread.
+- **Próxima ação, responsável e prazo:** encaminhar o HEAD com verify oficial verde ao CHECK independente; responsável: condução da thread. Bundle, push, PR e SHIP ficam fora desta sessão.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
