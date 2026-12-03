@@ -261,6 +261,10 @@ function vinculoDoAlvo(pedido: PedidoHitlQualquer, e: EventoLedger, eventos: Eve
     envios[0].recibo === e.recibo && envios[0].autorizadoPor === e.autorizadoPor;
 }
 
+// O ingresso `mcp-local` da RM-106 usa o mesmo contrato `ork.hitl-ingress/v1`, mas a chave
+// privada local e conferida em `hitl-local-receipt.ts`. Telegram e native continuam aqui,
+// sem mudar os bytes legados nem aceitar `mcp-local` por esta porta.
+
 /** O chamador autentica assinatura, janela e pedido antes de chamar; revalida sob lock depois. */
 export function gravarIngresso(raiz: string, id: string, pedido: string, r: RespostaHumana, observadoEm: string): void {
   const file = arquivo(raiz, id, r), dir = path.dirname(file);

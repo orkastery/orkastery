@@ -1,0 +1,212 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M1",
+      "descricao": "expiracao durante a espera devolve allow",
+      "modulo": "session-events",
+      "de": "behavior: 'deny', interrupt: false, motivo }",
+      "para": "behavior: 'allow', interrupt: false, motivo }",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106"
+    },
+    {
+      "id": "M2",
+      "descricao": "fecho do pedido sem registro no ledger",
+      "modulo": "session-events",
+      "de": "(0, ledger_1.registrar)(dir, threadId, 'session_permission_closed', { pedidoId, sessionId, estado: 'negado', motivo });",
+      "para": "void 0;",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106"
+    },
+    {
+      "id": "M3",
+      "descricao": "session_answered de outro pedido decide este pedido",
+      "modulo": "hitl-sessions",
+      "de": "const anteriorAntes = antes.find(e => e.tipo === 'session_answered' && e.pedidoId === pedidoId);\n    if (anteriorAntes) {",
+      "para": "const anteriorAntes = antes.find(e => e.tipo === 'session_answered');\n    if (anteriorAntes) {",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106"
+    },
+    {
+      "id": "M4",
+      "descricao": "motivo fabricado fora do Bash",
+      "modulo": "session-events",
+      "de": "payload.tool_name === 'Bash' ? (payload.description ?? 'ausente') : 'ausente'",
+      "para": "payload.description ?? payload.tool_name ?? 'ausente'",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106"
+    },
+    {
+      "id": "M4b",
+      "descricao": "caminho ausente vira caminho fabricado",
+      "modulo": "session-events",
+      "de": "payload.path ?? 'ausente'",
+      "para": "payload.path ?? '/'",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106"
+    },
+    {
+      "id": "M5",
+      "descricao": "resposta negar do dono vira allow no modo default",
+      "modulo": "hitl-sessions",
+      "de": "const escolha = (0, hitl_contract_1.escolhasDoPedido)(pedido).find(",
+      "para": "const escolha = (0, hitl_contract_1.escolhasDoPedido)(pedido).find(o => o.acao === 'aprovar') ?? (0, hitl_contract_1.escolhasDoPedido)(pedido).find(",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106"
+    },
+    {
+      "id": "M6",
+      "descricao": "session_answered sem origem nem canal",
+      "modulo": "hitl-sessions",
+      "de": "origem: 'mcp-local', source: 'human', proveniencia: 'ork.mcp-elicitation/v1', canal: ingresso.host,",
+      "para": "source: 'human', proveniencia: 'ork.mcp-elicitation/v1',",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106"
+    },
+    {
+      "id": "M7",
+      "descricao": "servidor despachado apresenta o dialogo do dono",
+      "modulo": "mcp-server",
+      "de": "if (servidorDespachado)",
+      "para": "if (servidorDespachado && process.env.ORK_MUTANTE_NUNCA === 'x')",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106"
+    },
+    {
+      "id": "M7b",
+      "descricao": "servidor despachado apresenta o dialogo do dono",
+      "modulo": "mcp-server",
+      "de": "if (servidorDespachado)",
+      "para": "if (servidorDespachado && process.env.ORK_MUTANTE_NUNCA === 'x')",
+      "teste": "mcp-server",
+      "nome": "^RM-106 A46"
+    },
+    {
+      "id": "X1",
+      "descricao": "A66: abertura sem espera da trava",
+      "modulo": "hitl-gates",
+      "de": "? Math.max(0, Date.parse(pedido.prazo) - Date.now()) : 0;",
+      "para": "? 0 : 0;",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106 A66 R7"
+    },
+    {
+      "id": "X2",
+      "descricao": "A67: qualquer evento da sessao fecha o pedido",
+      "modulo": "session-events",
+      "de": "typeof chamada.toolUseId === 'string' && e.toolUseId === chamada.toolUseId &&\n            (chamada.agentId === undefined ? e.agentId === undefined : e.agentId === chamada.agentId) &&\n            ['sessao_destravada'",
+      "para": "['sessao_destravada'",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106 A67 R4"
+    },
+    {
+      "id": "X2b",
+      "descricao": "A67: fecho so pelo agent_id, sem tool_use_id",
+      "modulo": "session-events",
+      "de": "typeof chamada.toolUseId === 'string' && e.toolUseId === chamada.toolUseId &&",
+      "para": "true &&",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106 A67 R4b"
+    },
+    {
+      "id": "X2c",
+      "descricao": "A67: evento da mesma chamada nunca fecha",
+      "modulo": "session-events",
+      "de": "return typeof chamada.toolUseId === 'string' &&",
+      "para": "return false &&",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106 A67 R4b"
+    },
+    {
+      "id": "X2d",
+      "descricao": "A67: fecho so pelo tool_use_id, sem agent_id",
+      "modulo": "session-events",
+      "de": "(chamada.agentId === undefined ? e.agentId === undefined : e.agentId === chamada.agentId) &&",
+      "para": "true &&",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106 A67 R4b"
+    },
+    {
+      "id": "X3",
+      "descricao": "A68: referencia tirada de novo logo antes da espera",
+      "modulo": "session-events",
+      "de": "ateMs: Date.parse(pedido.prazo), referencia });",
+      "para": "ateMs: Date.parse(pedido.prazo), referencia: (() => { const s = fs.statSync(arquivo); return { size: s.size, mtimeMs: s.mtimeMs }; })() });",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106 A68 R5b"
+    },
+    {
+      "id": "X4",
+      "descricao": "A69: pedido fechado segue aberto para pedidoHitlAberto",
+      "modulo": "hitl-presentation",
+      "de": "['human_gate', 'session_answered', 'session_permission_closed'].includes(r.tipo)",
+      "para": "['human_gate', 'session_answered'].includes(r.tipo)",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106 A69 R6"
+    },
+    {
+      "id": "X5",
+      "descricao": "A71: dialogo local espera a trava para todo pedido",
+      "modulo": "hitl-local",
+      "de": "const esperaDaPonte = () => (0, hitl_contract_1.motivoDoPedido)(pedido) === 'hitl.permissao'",
+      "para": "const esperaDaPonte = () => true",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106 A71"
+    },
+    {
+      "id": "X5b",
+      "descricao": "A71: responderSessaoLocal espera a trava para todo pedido",
+      "modulo": "hitl-sessions",
+      "de": "const esperarMs = pedidoAntes && (0, hitl_contract_1.motivoDoPedido)(pedidoAntes) === 'hitl.permissao' && 'prazo' in pedidoAntes",
+      "para": "const esperarMs = pedidoAntes && 'prazo' in pedidoAntes",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106 A71"
+    },
+    {
+      "id": "X5c",
+      "descricao": "A66/A71: registrarPedidoHitl espera a trava para todo pedido",
+      "modulo": "hitl-gates",
+      "de": "const esperarMs = (0, hitl_contract_1.motivoDoPedido)(pedido) === 'hitl.permissao' && 'prazo' in pedido",
+      "para": "const esperarMs = 'prazo' in pedido",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106 A71"
+    },
+    {
+      "id": "X6",
+      "descricao": "A72: atalho de fora devolve a decisao gravada",
+      "modulo": "hitl-sessions",
+      "de": "...resultadoDaPermissaoAssinada(solicitadoAntes.pedido, ponteAntes, ingresso.respostaSha256) };",
+      "para": "decisao: anteriorAntes.decisao === 'allow' ? 'allow' : 'deny', interrupt: anteriorAntes.interrupt === true, letra: String(anteriorAntes.letra ?? '') };",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106 A72"
+    },
+    {
+      "id": "X6b",
+      "descricao": "A72: atalho dentro da trava devolve a decisao gravada",
+      "modulo": "hitl-sessions",
+      "de": "...resultadoDaPermissaoAssinada(solicitado.pedido, ponte, ingresso.respostaSha256) };",
+      "para": "decisao: anterior.decisao === 'allow' ? 'allow' : 'deny', interrupt: anterior.interrupt === true, letra: String(anterior.letra ?? '') };",
+      "teste": "rm106-permission-bridge",
+      "nome": "^RM-106 A72"
+    },
+    {
+      "id": "X8",
+      "descricao": "C99: sensor sem o fallback do heartbeat para nucleo anterior",
+      "arquivo": "adapters/claude-code/hooks/ork-sensor.js",
+      "de": "if (!despachoMarcado && ['heartbeat', 'commit'].includes(tipo) && r.status === 1 &&",
+      "para": "if (false && !despachoMarcado && ['heartbeat', 'commit'].includes(tipo) && r.status === 1 &&",
+      "teste": "claude-sensors",
+      "nome": "^A76"
+    },
+    {
+      "id": "X9",
+      "descricao": "C99: PostToolUse sem identidade da chamada",
+      "arquivo": "adapters/claude-code/hooks/ork-sensor.js",
+      "de": "if (permissionRequest || h.hook_event_name === 'PostToolUse') {",
+      "para": "if (permissionRequest) {",
+      "teste": "claude-sensors",
+      "nome": "^A76"
+    }
+  ]
+}

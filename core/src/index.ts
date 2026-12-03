@@ -38,7 +38,7 @@ import { inspectPortfolio } from './portfolio-context';
  */
 
 import { fecharAdministrativamente, registrarArtefato } from './thread-close';
-import { ingerirEvento, lerPayloadSensor } from './session-events';
+import { ingerirEvento, lerPayloadSensor, LIMITE_PERMISSION_REQUEST_BYTES } from './session-events';
 import { iniciarWatcher, observarSessao } from './session-watcher';
 import { migrarMaster } from './master-migracao';
 import { listarBatch, ratificarBatch, SelecaoMaster } from './master-batch';
@@ -84,8 +84,8 @@ import {
   varrerSuperficie,
 } from './superficie';
 import { devolverVagas, textoDoBoard, textoDoPlano, textoDoReap, planejar, threadsDeTodosOsPerfis } from './board';
-import { redigirSegredos, textoDoRadar, varrerSessoes } from './hitl';
-import { filaDoDono, montarPulse, textoDoPulse } from './pulse';
+import { radarParcial, redigirSegredos, textoDoRadar, varrerSessoes } from './hitl';
+import { filaDoDono, montarPulse, Pulse, textoDoPulse } from './pulse';
 import { codigosEmUso, interpretarRespostaDoPulse, responderPeloPulse } from './pulse-resposta';
 import { referenciaDoReplyValida } from './pulse-consentimento';
 import { CADENCIAS, gravarCadencia, inicioDaProximaJanela, lerCadencia, textoDaCadencia } from './pulse-cadencia';
@@ -1283,7 +1283,7 @@ function comandoSessionsHitl(args: Args, raiz: string): number {
   });
   console.log(args.opcoes.json === true ? JSON.stringify(radar, null, 2) : textoDoRadar(radar));
   if (!radar.runtimeConsultado) return 1;
-  if (args.opcoes['exigir-limpo'] === true) return radar.resumo.precisamDeHumano > 0 ? 1 : 0;
+  if (args.opcoes['exigir-limpo'] === true) return radar.resumo.precisamDeHumano > 0 || radarParcial(radar) ? 1 : 0;
   return 0;
 }
 
@@ -1307,7 +1307,10 @@ function comandoSessions(args: Args): number {
       console.error(ms.usoEvent);
       return 2;
     }
-    try { console.log(JSON.stringify(ingerirEvento(raiz, sessao, tipo, lerPayloadSensor()))); return 0; }
+    try {
+      const limite = tipo === 'permission_request' ? LIMITE_PERMISSION_REQUEST_BYTES : undefined;
+      console.log(JSON.stringify(ingerirEvento(raiz, sessao, tipo, lerPayloadSensor(0, limite)))); return 0;
+    }
     catch (e) { console.error(ms.eventoRecusado((e as Error).message)); return 1; }
   }
   if (sub === undefined || sub === 'list') {
@@ -4563,6 +4566,12 @@ function fixarAlvoDoProcesso(projeto: string | undefined, declarar = true): Proj
  * fora do diretorio dele) escreve no fim a linha `Projeto consultado: ...` no stderr, salvo se ja montou
  * o proprio cabecalho. Quando ele falha, a linha sai antes da mensagem de erro, que a entrada imprime.
  */
+/** 0 completa, 3 parcial com itens preservados, 1 falha total; 2 continua reservado a uso inválido. */
+export function codigoDeSaidaDoPulse(pulse: Pulse, semRuntime = false): number {
+  if (semRuntime || pulse.runtime.ok) return 0;
+  return pulse.runtime.parcial === true ? 3 : 1;
+}
+
 export function main(argvBruto: string[]): number {
   // I-35: todo horário para pessoa sai no fuso do dono deste projeto (lido só se for preciso, e já
   // depois de o projeto-alvo abaixo estar fixado: a fonte é preguiçosa).
@@ -4907,7 +4916,7 @@ function executarComando(argvBruto: string[]): number {
         semRuntime: args.opcoes['sem-runtime'] === true,
         linhasLogs: texto(args.opcoes.linhas) === undefined ? undefined : Number(texto(args.opcoes.linhas)) }));
       console.log(args.opcoes.json === true ? JSON.stringify(p, null, 2) : textoDoPulse(p));
-      return p.runtime.ok || args.opcoes['sem-runtime'] === true ? 0 : 1;
+      return codigoDeSaidaDoPulse(p, args.opcoes['sem-runtime'] === true);
     }
     case 'claims':
       return comandoClaims(args);

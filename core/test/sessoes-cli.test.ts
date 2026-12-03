@@ -12,6 +12,8 @@ test('CLI conta, adota, prova limpeza e denuncia indisponibilidade no doctor', (
   try {
     // RM-061 (D13): o teste le o texto do doctor, que segue o locale: fixa o pt-BR.
     const env = envPtBr({ ...process.env, PATH: `${p.dir}:${process.env.PATH}`, CODEX_HOME: p.dir });
+    delete env.ORK_PROJETO;
+    delete env.ORK_PROJETO_EXPLICITO;
     fs.mkdirSync(path.join(p.dir, 'sessions'));
     fs.writeFileSync(path.join(p.dir, 'claude'), `#!${process.execPath}
 if(process.argv.includes('agents'))console.log(JSON.stringify([{sessionId:'${id}',cwd:${JSON.stringify(p.dir)}}]));
@@ -58,9 +60,18 @@ test('defeitosdeco D-2: sessions stop, logs e attach acham a sessao no perfil qu
       env: { ...process.env, CLAUDE_CONFIG_DIR: contaA }, encoding: 'utf8' });
     assert.equal(bg.status, 0, bg.stderr);
     const sessao = /Background agent started: (\S+)/.exec(bg.stdout)![1];
-    const run = (...args: string[]) => spawnSync(process.execPath, [cli, ...args], { cwd: p.dir, env: process.env, encoding: 'utf8' });
-    // O processo `ork` roda noutra conta (a do processo), onde a sessao nao aparece.
+    const foraDoProjeto = claude.dir;
+    const envForaDoCadastro = { ...process.env };
+    delete envForaDoCadastro.ORK_PROJETO;
+    delete envForaDoCadastro.ORK_PROJETO_EXPLICITO;
+    const run = (...args: string[]) => spawnSync(process.execPath, [cli, '--projeto', p.dir, ...args], {
+      cwd: foraDoProjeto, env: envForaDoCadastro, encoding: 'utf8',
+    });
+    // O processo `ork` roda fora do projeto e noutra conta, ausente do cadastro. Nessa conta,
+    // logs e stop reproduzem control.sock ENOENT; o perfil resolvido continua funcionando.
     assert.notEqual(process.env.CLAUDE_CONFIG_DIR, contaA);
+    assert.equal(path.relative(p.dir, foraDoProjeto).startsWith('..'), true);
+    assert.equal(process.env.CLAUDE_CONFIG_DIR?.startsWith(p.dir), false);
 
     const parada = run('sessions', 'stop', sessao.slice(0, 8));
     assert.equal(parada.status, 0, parada.stdout + parada.stderr);

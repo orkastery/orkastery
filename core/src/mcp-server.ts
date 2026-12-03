@@ -111,7 +111,10 @@ export interface OpcoesServidorMcp { projeto: string; host: HostMcp;threadId?:st
   /** RM-067 (F4c, D4): o servidor externo do grok lista so as ferramentas do --allow do despacho, nunca a uniao do perfil. */
   ferramentas?: readonly string[];
   /** RM-067 (F4c, D5): avisa o inicio (+1) e o fim (-1) de cada ferramenta, para o servidor externo do grok nao cortar uma no fecho. */
-  emCurso?: (delta: 1 | -1) => void }
+  emCurso?: (delta: 1 | -1) => void;
+  /** RM-106 (D20, A46): retrato injetado pela entrada real do servidor. A factory não lê
+   * `process.env`, para testes e composições não herdarem a identidade da sessão chamadora. */
+  marcasDespacho?: Readonly<{ dispatchId?: string; dispatchThread?: string }> }
 
 export function respostaDoStatusMcp(t:ReturnType<typeof lerThread>,c:ReturnType<typeof conducaoDaThread>,
   avisos:ReturnType<typeof avisosDeArtefatoRegistrados>,preflightEmpresa:ResultadoPreflightEmpresa|null){
@@ -131,6 +134,8 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
   if(opcoes.threadId!==undefined) identidade.parse(opcoes.threadId);
   if(opcoes.dispatchId!==undefined && (opcoes.threadId===undefined || !/^[a-f0-9-]{36}$/.test(opcoes.dispatchId)))
     throw Error('mcp.dispatch.invalid: identidade de despacho exige thread vinculada');
+  const servidorDespachado = opcoes.marcasDespacho?.dispatchId !== undefined ||
+    opcoes.marcasDespacho?.dispatchThread !== undefined;
   // I-36 (D6): o canal do MCP e o host ja validado da conexao; a identidade so reentra (D4).
   const conducao={canal:opcoes.host,identidade:opcoes.dispatchId??null};
   const raiz = fs.realpathSync(opcoes.projeto);
@@ -572,6 +577,7 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
     });
   if(ingresso) registrarTool('ork_request_decision',{description:'Apresenta pedido existente ao dono por dialogo nativo. Somente IDs; nunca forneca resposta nos argumentos.',
     inputSchema:daDecisao,annotations:{readOnlyHint:false,destructiveHint:false}},async ({threadId,pedidoId},extra) => {
+      if(servidorDespachado) throw Error('mcp.hitl.dispatched-server: servidor despachado não representa o dono');
       thread(threadId); return resposta(await ingresso.solicitar(threadId,pedidoId,extra.signal));
     });
   if(ingressoDaNota) registrarTool('ork_request_master_note',{description:'Pede ao dono, pelo dialogo nativo do host, a nota de 0 a 5 e o porque de uma entrega. Somente o threadId; nunca forneca nota nem porque nos argumentos.',
@@ -614,6 +620,8 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
 }
 
 export async function servirMcp(opcoes: OpcoesServidorMcp): Promise<void> {
-  const server=criarServidorMcp(opcoes);
+  const server=criarServidorMcp({...opcoes,marcasDespacho:opcoes.marcasDespacho??{
+    dispatchId:process.env.ORK_DISPATCH_ID,dispatchThread:process.env.ORK_DISPATCH_THREAD,
+  }});
   await server.connect(new StdioServerTransport());
 }

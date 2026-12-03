@@ -13,7 +13,8 @@ const runtime = require(path.resolve(__dirname, '../../scripts/smoke-runtime.cjs
 
 test('harness recusa replay de hook sem prompt, permissão executada e latência excessiva', () => {
   const prova = { promptReal: true, toolName: 'Bash', hookEvent: 'PermissionRequest', sessionId: 'fixture',
-    hookEm: '2026-09-08T00:00:00.000Z', promptEm: '2026-09-08T00:00:00.100Z', ferramentaExecutada: false };
+    hookEm: '2026-09-08T00:00:00.000Z', promptEm: '2026-09-08T00:00:00.100Z', ferramentaExecutada: false,
+    dispatchId:'11111111-2222-4333-8444-555555555555',dispatchThread:'ork-fixture',permissionMode:'default',hookTimeout:3620 };
   const evento = { tipo: 'sessao_bloqueada', sensor: 'permission_request', sessionId: 'fixture', recebidoEm: '2026-09-08T00:00:00.050Z' };
   assert.equal(avaliarClaude(prova, evento), true); // Somente contrato de validação, nunca prova de runtime.
   for (const alteracao of [{ promptReal: false }, { promptEm: null }, { ferramentaExecutada: true }, { sessionId: 'outra' }]) {
@@ -52,8 +53,18 @@ test('ramo Codex do harness atravessa rodarFase, sem registro nem observação m
 
 test('harness remove credenciais e redirecionadores pagos sem modificar ambiente pai', () => {
   const base = { PATH: '/fixture/bin', ANTHROPIC_API_KEY: 'fixture', ANTHROPIC_BASE_URL: 'fixture', OPENAI_API_KEY: 'fixture',
-    OPENAI_BASE_URL: 'fixture', CLAUDE_CODE_USE_BEDROCK: 'fixture', CLAUDECODE: 'fixture' };
+    OPENAI_BASE_URL: 'fixture', CLAUDE_CODE_USE_BEDROCK: 'fixture', CLAUDECODE: 'fixture',
+    ORK_DISPATCH_ID:'herdado',ORK_DISPATCH_THREAD:'herdada' };
   assert.deepEqual(ambiente(base), { PATH: '/fixture/bin' }); assert.equal(base.OPENAI_API_KEY, 'fixture');
+});
+
+test('RM-106: smoke Claude usa marcas explícitas, limite real e relata somente ferramentas observadas',()=>{
+  const fonte=fs.readFileSync(path.resolve(__dirname,'../../scripts/smoke-sensores.cjs'),'utf8');
+  assert.match(fonte,/\['default','acceptEdits'\]/);
+  assert.match(fonte,/dispatchId:process\.env\.ORK_DISPATCH_ID/);
+  assert.match(fonte,/ambienteDaConducao\(dispatchId,t\.id,'claude-code'\)/);
+  assert.match(fonte,/configGancho\.hooks\.PermissionRequest/);
+  assert.match(fonte,/ferramentasObservadas:\[\.\.\.new Set\(casos\.map\(c=>c\.prova\.toolName\)\)\]/);
 });
 
 test('harness passa os três sandboxes e preserva tentativa quando despacho lanca sem referencia', () => {

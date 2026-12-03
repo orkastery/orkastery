@@ -10,6 +10,16 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 - **Envio diário dos indicadores de maturidade (RM-109, alvo 0.6.19):** `ork telemetria enviar` inclui `maturity` por dia UTC fechado, cursor e lock privados por repositório, dry-run sem efeitos, `orkVersion` na leitura local e `orkastery.repository.hash` nos resultados de maturidade e fluxo. O hash não é legível, mas pode ser confirmado por quem conhece a origem; os UIDs desses resultados mudam.
 
+## [0.6.18] - 2026-12-02
+
+A 0.6.18 com aprovação sem terminal e fila única de pendências (RM-106) corrige ids de thread e diagnóstico do adaptador (RM-107) e respostas OTLP (RM-108).
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
+### Adicionado
+
+- **Aprovação sem terminal e fila única de pendências (RM-106):** um PermissionRequest de despacho reconhecido abre o pedido correlacionado, espera a decisão do dono pelo diálogo nativo e devolve allow ou deny somente ao receptor vivo. O sensor projeta campos permitidos, redige segredos e fecha falha ou expiração em deny. Pulse, sessions hitl e roadmap status compartilham a fila multiperfil, preservam sessão viva de perfil desativado e declaram pergunta ausente ou fonte parcial sem fabricar conteúdo.
+
 ### Corrigido
 
 - **IDs de thread e diagnóstico do adaptador (RM-107, alvo 0.6.18; issues #328 e #326):** a criação persistida informa o id final, a resposta MCP usa `assuntoEncurtado` como equivalente do aviso, o bundle aceita o contrato estrutural com vínculo ao projeto no preparo e o adaptador ausente mostra caminho relativo e reparo do host.

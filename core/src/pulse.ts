@@ -1,7 +1,7 @@
 import { exigirEscopoDeEscrita } from './escopo-escrita';
 /** D4: uma fila para quem precisa de humano, com fontes e espera observada. */
-import { consultarSessoes, ConsultaDeSessoes } from './adapters/claude-bg';
-import { estadoBruto, redigirSegredos, varrerSessoes } from './hitl';
+import { ConsultaDeSessoes } from './adapters/claude-bg';
+import { estadoBruto, radarParcial, redigirSegredos, varrerSessoes } from './hitl';
 import type { FilaDoDono } from './roadmap-status';
 import { detectarFasesOrfas, FaseOrfa, FontesDeVida } from './liveness';
 import { ManifestoCarregado } from './manifest';
@@ -15,7 +15,7 @@ import { AcaoPendente, acoesFeitasDesde, acoesPendentes } from './varredura-acoe
 import { pendentesDaUltimaBatida } from './conducao-batida';
 import type { FantasmaTratado } from './sessoes';
 import { maquinaOciosa, MaquinaOciosa } from './maquina-ociosa';
-import { dirThread, lerThread } from './thread';
+import { dirThread, lerThread, listarIds } from './thread';
 import { ehRegistroDeAdocao } from './sessoes-adopt';
 import type { RodarCli } from './forja/api';
 import type { SondasDaForja } from './forja/resolver';
@@ -26,7 +26,7 @@ import { formatarDataHoraRotulada, localizarTexto } from './horario';
 import { msg, remontar, textoDoCatalogo } from './locale';
 import { apresentarHitl, ApresentacaoHitl, ofertaDoPedido, pedidoHitlAberto } from './hitl-presentation';
 import { alvoDoPedido, chaveDaEscolha, ehV2, escolhasDoPedido, PedidoHitlQualquer,
-  recomendacaoDoPedido, textoDoPedido } from './hitl-contract';
+  motivoDoPedido, recomendacaoDoPedido, textoDoPedido, validarPedidoHitl } from './hitl-contract';
 import { entradaDoPedido, montarPedidoCurto, textoDoPedidoCurto } from './hitl-curto';
 import { CanalOferecido } from './hitl-canais';
 import { DecisaoParaODono, decisoesParaODono, FaseAcimaDoLimiar } from './decisao-autonoma';
@@ -59,7 +59,7 @@ export interface ItemPulse {
 }
 export interface Pulse {
   contrato: typeof CONTRATO_PULSE; consultadoEm: string;
-  runtime: { ok: boolean; detalhe: string };
+  runtime: { ok: boolean; detalhe: string; parcial?: boolean };
   precisaDeHumanoAgora: ItemPulse[]; acoesAutomaticas: ItemPulse[];
   resumo: { humanos: number; automaticas: number; scores: number; fasesOrfas: number };
   /**
@@ -126,6 +126,43 @@ export function apresentacaoCurtaDoItem(pedido: PedidoHitlQualquer, desde: strin
     comando: `${pedido.codigo} ${recomendada}` };
 }
 
+function comandoDeRespostaDoPedido(pedido: PedidoHitlQualquer): string {
+  const alvo = alvoDoPedido(pedido)!;
+  if (alvo.tipo === 'session' && motivoDoPedido(pedido) === 'hitl.permissao')
+    return `ork_request_decision (threadId ${pedido.thread}, pedidoId ${pedido.id}) no servidor do dono`;
+  return `/ork ${alvo.tipo === 'session' ? 'session' : 'gate'} ${pedido.thread} ${pedido.id} <resposta>`;
+}
+
+function redigirValor<T>(valor: T): T {
+  if (typeof valor === 'string') return redigirSegredos(valor) as T;
+  if (Array.isArray(valor)) return valor.map(redigirValor) as T;
+  if (valor && typeof valor === 'object') return Object.fromEntries(
+    Object.entries(valor as Record<string, unknown>).map(([k, v]) => [k, redigirValor(v)])) as T;
+  return valor;
+}
+
+/** Todos os pedidos abertos do despacho corrente, um por id, sem colapsar dois pedidos da mesma sessão. */
+function pedidosAbertosDaFila(raiz: string): PedidoHitlQualquer[] {
+  const pedidos = new Map<string, PedidoHitlQualquer>();
+  for (const id of listarIds(raiz)) {
+    try {
+      if (lerThread(raiz, id).status === 'fechada') continue;
+      const eventos = lerLedger(dirThread(raiz, id));
+      const ultimoDespacho = eventos.filter(e => e.tipo === 'phase_dispatch').at(-1)?.ts ?? '';
+      const encerrados = new Set(eventos.filter(e => ['human_gate', 'session_answered', 'session_permission_closed'].includes(e.tipo) &&
+        typeof e.pedidoId === 'string').map(e => String(e.pedidoId)));
+      for (const e of eventos) {
+        if (e.tipo !== 'hitl_requested' || e.ts < ultimoDespacho) continue;
+        validarPedidoHitl(e.pedido);
+        const pedido = e.pedido;
+        if (!alvoDoPedido(pedido) || encerrados.has(pedido.id)) continue;
+        pedidos.set(pedido.id, redigirValor(pedido));
+      }
+    } catch { /* thread ou pedido inválido não vira uma pergunta fabricada */ }
+  }
+  return [...pedidos.values()];
+}
+
 export function comporPulse(carregado: ManifestoCarregado, entrada: {
   radar: RadarDeSessoes; monitor: MonitorDeOrquestracao; batch: PendenteDeScore[]; orfas: FaseOrfa[];
   /** RM-037 (fatia 4): o estado das entregas ja lido (com a forja); sem ele, so o git local e o ledger. */
@@ -186,6 +223,34 @@ export function comporPulse(carregado: ManifestoCarregado, entrada: {
       comandoResposta:s.classe==='abandonada'?s.comandos.logs:s.comandos.attach,
       evidencia:[`claude agents: state=${s.estadoBruto}`,s.comandos.logs],fontes:['sessions hitl'],contextoLogs:s.contextoLogs??[]});
   }
+  const pedidos = pedidosAbertosDaFila(carregado.raiz);
+  const sessoesComPedido = new Set(pedidos.map(p => alvoDoPedido(p)).filter(a => a?.tipo === 'session')
+    .map(a => a!.tipo === 'session' ? a!.sessionId : ''));
+  const gatesComPedido = new Set(pedidos.filter(p => alvoDoPedido(p)?.tipo === 'gate')
+    .map(p => `${p.thread}|${p.fase}|${motivoDoPedido(p)}`));
+  // O pedido é a unidade da fila. A linha genérica da sessão só existe quando nenhum pedido aberto a representa.
+  for (let i = humanos.length - 1; i >= 0; i--) {
+    const item = humanos[i];
+    if (item.sessionId && sessoesComPedido.has(item.sessionId)) humanos.splice(i, 1);
+  }
+  for (const pedido of pedidos) {
+    const alvo = alvoDoPedido(pedido)!;
+    const sessao = alvo.tipo === 'session' ? radar.sessoes.find(s => s.sessionId === alvo.sessionId) : undefined;
+    const desde = pedido.criadoEm;
+    const item: ItemPulse = { id: `pedido:${pedido.id}`, classe: 'pedido', motivo: motivoDoPedido(pedido),
+      thread: pedido.thread, fase: pedido.fase, sessionId: alvo.tipo === 'session' ? alvo.sessionId : null,
+      desdeEm: desde, paradaHaMin: minutos(desde, quando), impacto: impacto(pedido.fase),
+      pergunta: redigirSegredos(textoDoPedido(pedido)),
+      opcoes: escolhasDoPedido(pedido).map(o => redigirSegredos(`${chaveDaEscolha(pedido, o.numero)}. ${o.texto}`)),
+      recomendacao: redigirSegredos(recomendacaoDoPedido(pedido)),
+      comandoResposta: comandoDeRespostaDoPedido(pedido),
+      evidencia: [redigirSegredos(`pedido ${pedido.id} no ledger${sessao?.detalhe ? `; ${sessao.detalhe}` : ''}`)],
+      fontes: ['ledger', ...(sessao ? ['sessions hitl'] : [])], contextoLogs: [], pedido };
+    const curta = apresentacaoCurtaDoItem(pedido, desde, quando);
+    if (curta) { item.apresentacaoCurta = redigirValor(curta.textos); item.comandoResposta = curta.comando; }
+    item.canais = ofertaDoPedido(pedido);
+    humanos.push(item);
+  }
   // I-45: verificacao reprovada de uma candidata cujo codigo ja esta na base nao e pendencia do
   // dono: o CHECK independente decidiu e o merge aconteceu. Vale o primeiro merge (regra do `ork docs`).
   const base = resolverBase(carregado.raiz, carregado.manifesto.worktree?.base_branch ?? 'main');
@@ -200,6 +265,8 @@ export function comporPulse(carregado: ManifestoCarregado, entrada: {
   };
   const VERIFICACAO = ['claims.failed', 'claims.unverifiable', 'verify.failed', 'verify.regression', 'verify.timeout', 'verify.sem-veredito', 'ci.failed'];
   for (const l of monitor.linhas) for (const p of l.paradas) {
+    // O pedido aberto já é a unidade canônica do gate; a observação genérica do mesmo motivo não vira outro item.
+    if (gatesComPedido.has(`${l.thread}|${p.fase}|${p.motivo}`)) continue;
     if (VERIFICACAO.includes(p.motivo) && jaMesclada(l.thread)) continue;
     if (p.motivo === 'security.scan-unscanned') {
       try { prepararPedidoGate(carregado.raiz, l.thread, p.motivo, quando); }
@@ -322,26 +389,29 @@ export function comporPulse(carregado: ManifestoCarregado, entrada: {
     try {
       // T6: o pedido vem primeiro, porque e ele quem diz quanta evidencia esta pergunta merece.
       // Sem pedido aberto, `apresentarHitl` cai no default do modo, como sempre fez.
-      const pedido = pedidoHitlAberto(carregado.raiz, item.thread, item.fase, item.sessionId);
-      item.apresentacao = apresentarHitl(carregado.raiz, item.thread, pedido?.profundidade);
+      const pedido = item.pedido ?? pedidoHitlAberto(carregado.raiz, item.thread, item.fase, item.sessionId);
+      item.apresentacao = redigirValor(apresentarHitl(carregado.raiz, item.thread, pedido?.profundidade));
       if (pedido) {
         // I-41 (T4b): o pulse le o pedido pelos leitores uniformes, e o que muda para o dono e a
         // CHAVE que ele digita: numero no v1, letra no v2. `pedidoHitlAberto` ja descartou
         // `decidido`, que nao tem alvo; e por isso que existe alvo para ler aqui.
-        item.pedido = pedido; item.pergunta = textoDoPedido(pedido);
-        item.opcoes = escolhasDoPedido(pedido).map(o => `${chaveDaEscolha(pedido, o.numero)}. ${o.texto}`);
-        item.recomendacao = recomendacaoDoPedido(pedido);
-        item.comandoResposta = `/ork ${alvoDoPedido(pedido)?.tipo === 'session' ? 'session' : 'gate'} ${pedido.thread} ${pedido.id} <resposta>`;
+        const seguro = redigirValor(pedido);
+        item.pedido = seguro; item.pergunta = redigirSegredos(textoDoPedido(seguro));
+        item.opcoes = escolhasDoPedido(seguro).map(o => redigirSegredos(`${chaveDaEscolha(seguro, o.numero)}. ${o.texto}`));
+        item.recomendacao = redigirSegredos(recomendacaoDoPedido(seguro));
+        item.comandoResposta = comandoDeRespostaDoPedido(pedido);
         // RM-048 (D1 e D4): a pergunta v2 de gate sai pelo contrato curto, e a linha que o dono
         // recebe e o codigo estavel ("DE6H a"), nao o identificador que muda a cada renovacao.
-        const curta = apresentacaoCurtaDoItem(pedido, item.desdeEm, quando);
+        const curta = apresentacaoCurtaDoItem(seguro, item.desdeEm, quando);
         if (curta) { item.apresentacaoCurta = curta.textos; item.comandoResposta = curta.comando; }
         // O Pulse nao e uma conexao MCP: nenhum canal mcp-local sai `disponivel` daqui.
-        item.canais = ofertaDoPedido(pedido);
+        item.canais = ofertaDoPedido(seguro);
       }
     } catch { item.evidencia.push('Apresentação indisponível; conferir estado canônico da thread.'); }
   }
-  return {contrato:CONTRATO_PULSE,consultadoEm:quando,runtime:{ok:radar.runtimeConsultado,detalhe:radar.runtimeDetalhe},
+  return {contrato:CONTRATO_PULSE,consultadoEm:quando,
+    runtime:{ok:radar.runtimeConsultado && !radarParcial(radar),detalhe:radar.runtimeDetalhe,
+      ...(radarParcial(radar)?{parcial:true}:{})},
     precisaDeHumanoAgora:h,acoesAutomaticas:a,resumo:{humanos:h.length,automaticas:a.length,scores:batch.length,fasesOrfas:orfas.length},
     ...(entregas?.parados.length ? { paradoNoCondutor: entregas.parados } : {}),
     ...(v && (v.pendentes.length || v.feitas.length || v.autorizacao.estado !== 'ausente') ? { varredura: v } : {})};
@@ -397,10 +467,13 @@ export function montarPulse(carregado: ManifestoCarregado, opcoes: {
   if (opcoes.registrar) exigirEscopoDeEscrita(opcoes.escopo);
   const diagnosticos: string[] = [];
   const quando=opcoes.quando??agora();
-  const consulta=opcoes.consulta??(opcoes.semRuntime
-    ? {ok:false,sessoes:[],detalhe:textoDoCatalogo((m) => m.pulse.semRuntime)} : consultarSessoes(undefined,true));
+  const consultaInjetada=opcoes.consulta??(opcoes.semRuntime
+    ? {ok:false,sessoes:[],detalhe:textoDoCatalogo((m) => m.pulse.semRuntime)} : undefined);
+  const radar=varrerSessoes({raiz:carregado.raiz,...(consultaInjetada?{consulta:consultaInjetada}:{}),agora:quando,
+    registrar:opcoes.registrar,escopo:opcoes.escopo,linhasLogs:opcoes.linhasLogs});
+  const consulta: ConsultaDeSessoes = consultaInjetada ?? { ok: radar.runtimeConsultado,
+    detalhe: radar.runtimeDetalhe, sessoes: radar.sessoes.map(s => ({ sessionId: s.sessionId, state: s.estadoBruto, cwd: s.cwd })) };
   const estados=consulta.ok?new Map(consulta.sessoes.map(s=>[s.sessionId??'',estadoBruto(s)])):null;
-  const radar=varrerSessoes({raiz:carregado.raiz,consulta,agora:quando,registrar:opcoes.registrar,escopo:opcoes.escopo,linhasLogs:opcoes.linhasLogs});
   const telasAdiadas = radar.telasAdiadas;
   if (telasAdiadas) diagnosticos.push(textoDoCatalogo((m) => m.pulse.telasAdiadas(telasAdiadas)));
   // Falha de observação não prova silêncio: Claude indisponível preserva sua guarda de HITL e Codex mantém sua coleta independente.

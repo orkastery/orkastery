@@ -12,7 +12,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Cenario, cenario, EN, linhasEmPortugues, ork, PT, relogioFixo } from './locale-apoio';
 import { ativarLocale, ligarRemontagem, remontar, textoDoCatalogo } from '../src/locale';
-import { recomendarPara } from '../src/hitl';
+import { recomendarPara, textoDoRadar, varrerSessoes } from '../src/hitl';
 import { planejar } from '../src/board';
 import { definirFusoDoDono } from '../src/horario';
 import { ItemPulse, Pulse, textoDoPulse } from '../src/pulse';
@@ -113,6 +113,37 @@ test('locale en F2b pulse: todas as secoes do texto em ingles, com a pergunta do
     // O proximo passo do condutor e dado da familia de entregas (G5): segue como o modulo escreve.
     assert.deepEqual(linhasEmPortugues(texto, ['mergear o PR']), []);
   } finally { ligarRemontagem(false); ativarLocale(undefined); definirFusoDoDono(undefined); }
+});
+
+test('RM-106 T10: parcialidade, perfil desativado e pergunta ausente são remontados sem traduzir o código', () => {
+  ligarRemontagem(true);
+  try {
+    ativarLocale('pt-BR');
+    const ausente = textoDoCatalogo((m) => m.pulse.scanner.perguntaAusenteGrok);
+    const desativado = textoDoCatalogo((m) => m.pulse.scanner.perfilDesativado('conta-a', ausente));
+    const parcial = textoDoCatalogo((m) => m.pulse.scanner.fonteParcial(
+      'sessions.orcamento-esgotado', 'grok sessions (perfil conta-a)', m.pulse.scanner.orcamentoEsgotado));
+    ativarLocale('en');
+    assert.equal(remontar(ausente), 'question unavailable: the Grok source does not expose native content');
+    assert.match(remontar(desativado), /^disabled profile conta-a with a live session;/);
+    assert.match(remontar(parcial), /^sessions\.orcamento-esgotado: grok sessions \(perfil conta-a\):/);
+    assert.doesNotMatch(remontar(parcial), /orçamento/);
+    ativarLocale('pt-BR');
+    const radar = varrerSessoes({ raiz: '', agora: '2026-12-01T12:00:00.000Z', semLogs: true, consultaContas: {
+      sessoes: [{ sessionId: '33333333-3333-4333-8333-333333333333', id: '33333333', runtime: 'grok',
+        perfil: 'conta-a', perfilEstado: 'desativado', fantasma: false, viva: true, state: 'blocked',
+        name: 'grok-a', cwd: '/fixture', startedAt: Date.parse('2026-12-01T11:59:00.000Z') }],
+      fontes: [{ origem: 'grok sessions (perfil conta-a)', ok: false,
+        detalhe: 'sessions.orcamento-esgotado: sem saldo' }], contas: [] } });
+    ativarLocale('en');
+    const radarEn = textoDoRadar(radar);
+    assert.match(radarEn, /partial|total scanner budget|disabled profile conta-a|question unavailable/i);
+    assert.doesNotMatch(radarEn, /pergunta ausente|perfil conta-a desativado|orçamento total/);
+    const pulseEn = textoDoPulse({ contrato: 'ork.pulse/v1', consultadoEm: '2026-12-01T12:00:00.000Z',
+      runtime: { ok: false, detalhe: radar.runtimeDetalhe, parcial: true }, precisaDeHumanoAgora: [],
+      acoesAutomaticas: [], resumo: { humanos: 0, automaticas: 0, scores: 0, fasesOrfas: 0 } });
+    assert.match(pulseEn, /\[incomplete query\].*sessions\.orcamento-esgotado.*total scanner budget/);
+  } finally { ligarRemontagem(false); ativarLocale(undefined); }
 });
 
 test('locale en F2b pulse: a pausa #Classic, a thread pausada, a fila, o gate sem detalhe e o claude fora do PATH saem em ingles', () => {

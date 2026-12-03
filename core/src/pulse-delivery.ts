@@ -209,10 +209,12 @@ export function varrerPulse(opcoes: {
       const r=spawnSync(process.execPath,[path.join(__dirname,'index.js'),'pulse','--json',
         ...(opcoes.escopo ? ['--registrar', '--escopo', opcoes.escopo.join(',')] : [])],
         {cwd:raiz,encoding:'utf8',timeout:240000,maxBuffer:8*1024*1024});
-      if(r.status!==0) throw new Error(`pulse falhou (código ${r.status??'timeout'})`);
+      if(r.status!==0&&r.status!==3) throw new Error(`pulse falhou (código ${r.status??'timeout'})`);
       pulse=JSON.parse(r.stdout) as Pulse;
+      if(r.status===3&&pulse.runtime?.parcial!==true) throw new Error('pulse saiu parcial sem lacuna tipada');
     }
-    if(pulse.contrato!==CONTRATO_PULSE||!pulse.runtime?.ok||!Array.isArray(pulse.precisaDeHumanoAgora)) {
+    const parcial=pulse.runtime?.parcial===true;
+    if(pulse.contrato!==CONTRATO_PULSE||(!pulse.runtime?.ok&&!parcial)||!Array.isArray(pulse.precisaDeHumanoAgora)) {
       throw new Error('consulta incompleta ou contrato inválido; cache preservado');
     }
     let vistas:Record<string,string>={};
@@ -222,10 +224,13 @@ export function varrerPulse(opcoes: {
       vistas=salvo.vistas;
     }
     const itens=pulse.precisaDeHumanoAgora;
+    const lacuna=parcial?redigirSegredos(pulse.runtime.detalhe).replace(/[\p{Cc}\s]+/gu,' ').trim().slice(0,700):'';
+    const chaveDaLacuna=lacuna?`parcial:${createHash('sha256').update(lacuna).digest('hex')}`:null;
     // I-41 (GO-FIX 1, B4): as decisoes tomadas sem perguntar tambem sao noticia, uma vez cada.
     const decisoes=pulse.decisoes??[];
     const chaveDaDecisao=(id:string)=>`decisao:${id}`;
     const presentes=new Set([...itens.map(i=>i.id),...decisoes.map(d=>chaveDaDecisao(d.id))]);
+    if(chaveDaLacuna) presentes.add(chaveDaLacuna);
     // I-51: quem espera o dono em outra maquina tambem e noticia, uma vez por thread e fase.
     let outras:readonly ResumoDeMaquina[]=[];
     try { outras=opcoes.outrasMaquinas?.()??[]; } catch { outras=[]; }
@@ -254,6 +259,7 @@ export function varrerPulse(opcoes: {
     const decisoesNovas=decisoes.filter(d=>vistas[chaveDaDecisao(d.id)]===undefined);
     const feitasNovas=feitas.filter(f=>vistas[chaveDaFeita(f.eventId)]===undefined);
     const paradosNovos=parados.filter(p=>vistas[chaveDoParado(p)]===undefined);
+    const lacunaNova=!!chaveDaLacuna&&vistas[chaveDaLacuna]===undefined;
     // A marca guarda o instante em milissegundos: e dado de maquina, nao texto para o dono.
     for(const p of parados) if(vistas[chaveDoParado(p)]!==undefined) vistas[chaveDoParado(p)]=`informada|${Date.parse(quando)}`;
     const ociosaNova=!!chaveDaOciosa&&vistas[chaveDaOciosa]===undefined;
@@ -297,11 +303,11 @@ export function varrerPulse(opcoes: {
     // I-50: pergunta nova sai na hora; o resto (status, decisoes informadas) espera a janela da
     // cadencia do dono, e a novidade que esperou continua nao vista ate sair.
     const noPrazo=!opcoes.comCadencia||janelaAberta(cadencia,lerUltimoResumo(opcoes.raiz,dir),quando);
-    const informacaoNova=novas>0||decisoesNovas.length>0||paradosNovos.length>0||feitasNovas.length>0;
+    const informacaoNova=novas>0||decisoesNovas.length>0||paradosNovos.length>0||feitasNovas.length>0||lacunaNova;
     // RM-063 (F6): a maquina ociosa sai na hora, como a pergunta nova: esperar a janela da cadencia (ate 8 h no
     // #OrkPulseOff) e exatamente a maquina parada sem o dono saber.
     const adiada=!conjuntoNovo&&!esperaNovaFora&&!impedimentoNovo&&!ociosaNova&&informacaoNova&&!noPrazo;
-    if(conjuntoNovo||esperaNovaFora||impedimentoNovo||ociosaNova||(noPrazo&&informacaoNova)) {
+    if(conjuntoNovo||esperaNovaFora||impedimentoNovo||ociosaNova||lacunaNova||(noPrazo&&informacaoNova)) {
       const guardadas=anterior?fila.candidatos.filter(c=>anterior.candidatos.some(a=>a.thread===c.thread)).length:0;
       const resumo=resumirHitl(itens,{quando,janelaMin,prontas:fila.candidatos.length,acumuladas:guardadas,
         consertos:fila.consertos,atoDoItem:i=>fila.atos.get(`${i.thread}|${i.fase}`),
@@ -319,7 +325,9 @@ export function varrerPulse(opcoes: {
       // I-50: cadencia curta nao encurta o prazo do dono para responder ao resumo (minimo de 60 min).
       const consentimento=fila.candidatos.length?comLockDaConversa(dir,()=>abrirConsentimento(raiz,{quando,
         resumoSha256:assinaturaDoResumo(resumo),candidatos:fila.candidatos,prazoMin:Math.max(janelaMin,PRAZO_PADRAO_MIN),estadoDir:dir})):undefined;
-      entregar(textoDoResumo(resumo,{canal,codigo:consentimento?.codigo}),'o resumo');
+      const mensagem=textoDoResumo(resumo,{canal,codigo:consentimento?.codigo})+
+        (lacuna?`\n\n⚠️ Consulta parcial: ${lacuna}`:'');
+      entregar(mensagem,'o resumo');
       // RM-048 (D3): o resumo acabou de sair; a palavra solta ("sim") vale na janela curta dele.
       try { atualizarEscuta(raiz,quando,dir); } catch { /* dica de rota; a prova nao depende dela */ }
       // Marcado so depois do recibo do transporte: envio que falhou preserva a novidade.
@@ -328,6 +336,7 @@ export function varrerPulse(opcoes: {
       for(const k of esperasFora) vistas[k]='informada';
       for(const p of parados) vistas[chaveDoParado(p)]=`informada|${Date.parse(quando)}`;
       for(const f of feitas) vistas[chaveDaFeita(f.eventId)]='informada';
+      if(chaveDaLacuna) vistas[chaveDaLacuna]='informada';
       if(chaveDaOciosa) vistas[chaveDaOciosa]=`informada|${Date.parse(quando)}`;
       // RM-063 (F6): o aviso de maquina ociosa vai ao ledger do projeto, uma linha por episodio: e a metrica do item.
       if(ociosa&&ociosaNova) {
@@ -340,7 +349,8 @@ export function varrerPulse(opcoes: {
     gravarCache(cache,vistas);
     return log({code:0,novas,enviadas,
       detalhe:enviadas?`${enviadas} mensagem(ns) confirmada(s) pelo transporte para ${novas} novidade(s)`
-        :adiada?`novidade guardada para a janela seguinte da cadencia ${cadencia.tag}`:'sem novidade'});
+        :adiada?`novidade guardada para a janela seguinte da cadencia ${cadencia.tag}`
+          :parcial?'consulta parcial já entregue; sem novidade':'sem novidade'});
   } catch(e) {return log({code:1,novas,enviadas,detalhe:(e as Error).message});}
   finally { trava.liberar(); }
 }

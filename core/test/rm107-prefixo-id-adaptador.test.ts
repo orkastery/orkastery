@@ -336,9 +336,9 @@ test('DOC1: pagina RM-107 aparece no indice com o estado do frontmatter', () => 
   assert.match(indice, /\| \[RM-107\]\(RM-107-ids-de-thread-e-diagnostico-do-adaptador\.md\) \| IDs de thread e diagnóstico do adaptador \| Em desenvolvimento \| Mesclado \| Em execução \| Não implantado \| 2026-12-02 \|/);
 });
 
-test('DOC2: pagina RM-107 usa somente os numeros dos dois relatos', () => {
+test('DOC2: pagina RM-107 usa somente os numeros dos dois relatos e do PR de entrega', () => {
   const pagina = fs.readFileSync(path.resolve(__dirname, '../../../docs/roadmap/RM-107-ids-de-thread-e-diagnostico-do-adaptador.md'), 'utf8');
-  assert.deepEqual([...new Set([...pagina.matchAll(/#(\d+)/g)].map((m) => m[1]).filter((id) => id !== '107'))].sort(), ['326', '328']);
+  assert.deepEqual([...new Set([...pagina.matchAll(/#(\d+)/g)].map((m) => m[1]).filter((id) => id !== '107'))].sort(), ['326', '328', '332']);
   const autoria = pagina
     .replace(/<!-- ork-docs:relance:inicio -->[\s\S]*?<!-- ork-docs:relance:fim -->/, '')
     .replace(/<!-- ork-docs:estado:inicio -->[\s\S]*?<!-- ork-docs:estado:fim -->/, '');
@@ -414,10 +414,11 @@ test('TMP1: normalizadores retiram a pasta com UUID antes de trocar hexadecimais
   }
 });
 
-test('CHG1: Nao publicado registra a RM-107 como alvo da 0.6.18 sem declarar entrega', () => {
+test('CHG1: a secao da 0.6.18 registra a RM-107 sem declarar entrega no texto do item', () => {
   const changelog = fs.readFileSync(path.resolve(__dirname, '../../../CHANGELOG.md'), 'utf8');
-  const naoPublicado = changelog.slice(changelog.indexOf('## Não publicado'), changelog.indexOf('\n## [', changelog.indexOf('## Não publicado')));
-  const linha = naoPublicado.split('\n').find((l) => l.includes('RM-107')) ?? '';
+  const inicio = changelog.indexOf('## [0.6.18]');
+  const secao = inicio < 0 ? '' : changelog.slice(inicio, changelog.indexOf('\n## [', inicio + 1));
+  const linha = secao.split('\n').find((l) => l.startsWith('- ') && l.includes('RM-107')) ?? '';
   assert.match(linha, /^\- \*\*IDs de thread e diagnóstico do adaptador \(RM-107, alvo 0\.6\.18; issues #328 e #326\):\*\*/);
   assert.equal(/publicad|mesclad|deploy|tag criada/i.test(linha), false);
   assert.equal(linha.includes('—'), false);

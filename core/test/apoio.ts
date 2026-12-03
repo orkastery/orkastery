@@ -409,8 +409,22 @@ export function runtimeFalso(nome: string): RuntimeFalso {
   fs.writeFileSync(bin, SCRIPT_DO_RUNTIME, { encoding: 'utf8', mode: 0o755 });
   const pathAnterior = process.env.PATH ?? '';
   const stubAnterior = process.env.ORK_STUB_DIR;
+  const codexHomeAnterior = process.env.CODEX_HOME;
+  const grokHomeAnterior = process.env.GROK_HOME;
+  // Um controller Codex falso montado antes deste runtime ja e uma casa sintetica e
+  // precisa continuar recebendo o despacho Codex do mesmo teste. Casas reais nunca
+  // trazem o marcador da fixture e continuam substituidas pelo diretorio vazio daqui.
+  const codexHome = codexHomeAnterior && fs.existsSync(path.join(codexHomeAnterior, 'cenario.json'))
+    ? codexHomeAnterior : path.join(dir, 'codex-home');
+  const grokHome = path.join(dir, 'grok-home');
+  if (codexHome !== codexHomeAnterior) fs.mkdirSync(codexHome);
+  fs.mkdirSync(grokHome);
   process.env.PATH = `${dir}:${pathAnterior}`;
   process.env.ORK_STUB_DIR = dir;
+  // RM-106: o scanner consulta todas as fontes cadastradas. O runtime falso precisa isolar
+  // também as casas implícitas, para a suíte não herdar sessões reais do processo que a roda.
+  process.env.CODEX_HOME = codexHome;
+  process.env.GROK_HOME = grokHome;
   // I-34: sessão viva tem `pid` no `claude agents`; o do processo de teste é uma prova de vida real.
   fs.writeFileSync(path.join(dir, 'pid'), String(process.pid), 'utf8');
   return {
@@ -458,6 +472,10 @@ export function runtimeFalso(nome: string): RuntimeFalso {
       process.env.PATH = pathAnterior;
       if (stubAnterior === undefined) delete process.env.ORK_STUB_DIR;
       else process.env.ORK_STUB_DIR = stubAnterior;
+      if (codexHomeAnterior === undefined) delete process.env.CODEX_HOME;
+      else process.env.CODEX_HOME = codexHomeAnterior;
+      if (grokHomeAnterior === undefined) delete process.env.GROK_HOME;
+      else process.env.GROK_HOME = grokHomeAnterior;
       fs.rmSync(dir, { recursive: true, force: true });
     },
   };
@@ -560,7 +578,13 @@ if [ "$1" = "agents" ]; then
   else echo '[]'; fi
   exit 0
 fi
-if [ "$1" = "logs" ] || [ "$1" = "stop" ]; then exit 0; fi
+if [ "$1" = "logs" ] || [ "$1" = "stop" ]; then
+  if [ ! -f "$DIR/conta" ] || [ "$(cat "$DIR/conta")" != "$CLAUDE_CONFIG_DIR" ]; then
+    echo "control.sock ENOENT no perfil errado" >&2
+    exit 1
+  fi
+  exit 0
+fi
 if [ -f "$CLAUDE_CONFIG_DIR/.stub-falha" ]; then cat "$CLAUDE_CONFIG_DIR/.stub-falha" >&2; exit 1; fi
 N=$(cat "$DIR/n" 2>/dev/null || echo 0); N=$((N+1)); echo "$N" > "$DIR/n"
 SESSAO=$(printf '99999999-0000-4000-8000-%012d' "$N")

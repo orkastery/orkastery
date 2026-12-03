@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { projetoTemporario } from './apoio';
 import { varrerPulse, mensagemPulse } from '../src/pulse-delivery';
 import { Pulse, ItemPulse } from '../src/pulse';
+import { codigoDeSaidaDoPulse } from '../src/index';
 
 const item=():ItemPulse=>({id:'sessao:fake',classe:'hitl',motivo:'hitl.pergunta',thread:null,fase:null,
   sessionId:'fake',desdeEm:'2026-09-07T10:01:00Z',paradaHaMin:4,impacto:0,pergunta:'Qual opção?',opcoes:['1. Continuar'],
@@ -62,6 +63,28 @@ test('falhas de envio e consulta não consomem novidade nem apagam cache válido
     assert.equal(varrerPulse({raiz:p.dir,consultar,enviar:()=>false}).code,1);
     assert.equal(fs.readFileSync(file,'utf8'),before);
     assert.equal(varrerPulse({raiz:p.dir,consultar,enviar:()=>true}).enviadas,1);
+  } finally {p.limpar();}
+});
+
+test('RM-106 A47: parcial entrega itens e lacuna uma vez; CLI distingue parcial de falha total',()=>{
+  const p=projetoTemporario('pulse-partial');
+  try {
+    const parcial=radar([item()]);
+    parcial.runtime={ok:false,parcial:true,
+      detalhe:'sessions.orcamento-esgotado: grok sessions (perfil conta-a): token=segredo-da-fonte'};
+    const mensagens:string[]=[];
+    const primeira=varrerPulse({raiz:p.dir,consultar:()=>parcial,
+      enviar:m=>{mensagens.push(m);return true;},quando:parcial.consultadoEm});
+    assert.equal(primeira.code,0);assert.equal(primeira.enviadas,1);
+    assert.match(mensagens[0],/Consulta parcial: sessions\.orcamento-esgotado/);
+    assert.match(mensagens[0],/Esperando você: 1/);
+    assert.doesNotMatch(mensagens[0],/segredo-da-fonte/);
+    assert.equal(varrerPulse({raiz:p.dir,consultar:()=>parcial,
+      enviar:()=>{throw Error('lacuna repetida não é novidade');},quando:parcial.consultadoEm}).enviadas,0);
+    assert.equal(codigoDeSaidaDoPulse(parcial),3);
+    const falha=radar([]);falha.runtime={ok:false,detalhe:'runtime indisponível'};
+    assert.equal(codigoDeSaidaDoPulse(falha),1);
+    assert.equal(codigoDeSaidaDoPulse(radar([])),0);
   } finally {p.limpar();}
 });
 

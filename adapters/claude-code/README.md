@@ -130,14 +130,26 @@ ou sandbox. O aviso só aparece depois de reinstalar o plugin (`ork adapter inst
 `PermissionRequest`, `Notification`, `Stop`, `SubagentStop` e `PostToolUse` chamam
 `ork sessions event` com a sessão e o diretório fornecidos pelo Claude. A sessão deve
 estar registrada em uma thread do projeto. `ORK_SENSOR_CLI` pode apontar para o executável
-do ork instalado; o padrão é `ork` no PATH. Cada chamada tem timeout de três segundos.
+do ork instalado; o padrão é `ork` no PATH.
 
-O sensor deixa stdout vazio e sai com código zero, inclusive em falha. Ele observa o
-bloqueio, sem decidir a permissão. `PermissionRequest` captura a solicitação imediata;
-`Notification` com `permission_prompt` só ocorre após cerca de seis segundos, conforme a
-[referência de hooks](https://code.claude.com/docs/en/hooks#permissionrequest).
+Fora de um despacho reconhecido, o sensor continua passivo: deixa stdout vazio, sai com
+código zero e apenas observa o bloqueio. Dentro do despacho identificado por
+`ORK_DISPATCH_ID` e `ORK_DISPATCH_THREAD`, `PermissionRequest` projeta somente ferramenta,
+caminho, comando e descrição de Bash, `permission_mode`, `agent_id` e `tool_use_id`; conteúdo de Write e Edit não é
+enviado. O núcleo abre o pedido correlacionado e a resposta vale somente para aquela chamada.
+`allow` não devolve `updatedInput`, `updatedPermissions` nem sugestões de permissão.
 
-O ledger recebe carimbos e identificadores, sem prompts, comandos ou transcrições.
+Núcleo antigo que recusa a projeção nova, integração tipada como indisponível e sessão de colega
+fora da thread mantêm o sensor passivo. Depois que o despacho foi reconhecido, recusa e expiração
+terminam em `deny`; saída vazia ou inválida e falha da chamada também negam, sem interromper a
+sessão e com mensagem que as distingue de uma decisão do dono. A interrupção só acompanha a
+alternativa explícita do dono. O modo que não comporta aprovação também só produz negação. O
+prazo efetivo do pedido mais a margem de abertura cabe na chamada do sensor, e a
+chamada cabe no limite do gancho. Esses valores vêm das fontes reais e não são duplicados aqui.
+
+O ledger recebe carimbos e identificadores sem prompts nem transcrições. Na fila de permissão,
+o resumo é redigido antes do corte e o hash cobre o comando redigido inteiro; o conteúdo bruto
+de Write e Edit não é persistido.
 `PostToolUse` registra progresso; para Bash, um recibo de commit só é emitido quando o
 resultado contém o SHA do HEAD confirmado no Git. O comando recebido nunca é executado.
 `Stop` e `SubagentStop` são observações distintas e não aprovam uma fase.
@@ -156,9 +168,12 @@ node core/scripts/smoke-sensores.cjs --runtime codex
 ```
 
 O harness exige usuário comum; Claude exige Python 3 com `pexpect`. Ele cria um projeto
-temporário e aceita a confiança somente nesse projeto que acabou de criar. Claude roda
-em PTY com permissão de Bash obrigatória: o teste observa o diálogo real, o instante do
-hook e a ingestão no ledger, e encerra a sessão sem aprovar a ferramenta. A saída inclui
+temporário e aceita a confiança somente nesse projeto que acabou de criar. Claude roda em
+PTY nos modos `default` e `acceptEdits`, com permissão de Bash obrigatória: o teste observa
+as marcas do despacho, o limite instalado do gancho, o diálogo real, o instante do hook e a
+ingestão no ledger, e encerra a sessão sem aprovar a ferramenta. A saída lista somente as
+ferramentas que chegaram de fato ao `PermissionRequest`; Bash é a sonda explícita e o contrato
+não promete outra. A saída também inclui
 o código/sinal desse encerramento controlado, sem alegar resposta ou aprovação humana.
 Codex executa um comando curto e o harness confere o arquivo produzido, tokens, rollout
 e recibo supervisionado. A descoberta do rollout é refeita no término porque sua criação

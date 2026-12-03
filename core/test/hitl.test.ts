@@ -26,7 +26,7 @@ import {
 } from '../src/hitl';
 import { rodarFase } from '../src/phase';
 import { novaThread } from '../src/thread';
-import { projetoTemporario, runtimeFalso } from './apoio';
+import { projetoTemporario, runtimeFalso, runtimeVazio } from './apoio';
 
 test('redação remove Bearer completo, tokens de provedores e conteúdo PEM antes das últimas linhas', () => {
   const amostras = [
@@ -282,14 +282,24 @@ test('--so-paradas entrega so a fila do humano, e a ordem poe o HITL vivo na fre
 
 test('sem runtime na maquina o radar diz que NAO SABE, em vez de dizer que esta tudo bem', () => {
   const pathAnterior = process.env.PATH;
+  const codexHomeAnterior = process.env.CODEX_HOME;
+  const grokHomeAnterior = process.env.GROK_HOME;
+  const vazio = runtimeVazio('hitl-sem-runtime');
   process.env.PATH = '/nao-existe';
+  process.env.CODEX_HOME = vazio.env.CODEX_HOME;
+  process.env.GROK_HOME = path.join(vazio.dir, 'grok-home');
   try {
     const r = varrerSessoes();
     assert.equal(r.runtimeConsultado, false);
     assert.equal(r.resumo.total, 0);
-    assert.match(r.runtimeDetalhe, /indisponivel/);
+    assert.match(r.runtimeDetalhe, /fora do PATH|indisponivel/);
   } finally {
     process.env.PATH = pathAnterior;
+    if (codexHomeAnterior === undefined) delete process.env.CODEX_HOME;
+    else process.env.CODEX_HOME = codexHomeAnterior;
+    if (grokHomeAnterior === undefined) delete process.env.GROK_HOME;
+    else process.env.GROK_HOME = grokHomeAnterior;
+    vazio.limpar();
   }
 });
 

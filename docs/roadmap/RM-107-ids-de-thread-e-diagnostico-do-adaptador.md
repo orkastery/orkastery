@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Condução do roadmap
-atualizado_em: 2026-12-02T03:09:37-03:00
+atualizado_em: 2026-12-02T22:49:50+00:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,12 +18,12 @@ estado:
 evidencias:
   codigo:
     commit: 5d370ae
-    pr: null
+    pr: 332
 sdlc:
   thread: ork-rm107prefixo
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 ---
 
 # RM-107: IDs de thread e diagnóstico do adaptador
@@ -69,14 +69,14 @@ SHIP pelo Codex permanece uma proposta futura, sem implementação ou habilitaç
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** correção priorizada para a 0.6.18 a partir dos relatos #328 e #326; sem pontuação declarada.
-- **Horizonte / alvo / previsão / confiança / marcos:** alvo 0.6.18. Marcos: contrato estrutural, saída efetiva, diagnóstico do adaptador, documentação e verify oficial.
+- **Horizonte / alvo / previsão / confiança / marcos:** a entrega sai na 0.6.18. Marcos concluídos: contrato estrutural, saída efetiva, diagnóstico do adaptador, documentação e verify oficial.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** [RM-063](RM-063-fabrica-que-nao-para.md) e [RM-093](RM-093-acao-do-dono-executada-pela-fabrica.md) recebem a ligação do item futuro de SHIP pelo Codex. Owner: Condução do roadmap; revisão quando a proposta futura ganhar PLAN próprio.
 - **Premissas / riscos / mitigação:** um id estrutural pode pertencer a outro projeto; o preparo confere o manifesto e a thread persistida. Um diagnóstico pode expor dado da máquina; somente o caminho relativo definido pelo host entra no texto. Uma mudança de saída pode quebrar retratos; as referências e os testes bilíngues fixam a última linha.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** D1 separa validação estrutural e vínculo ao projeto; D2 preserva a criação e acrescenta aviso e id final; D3 usa a capacidade do runtime como fonte comum. As decisões complementares estão no ledger da thread.
 
 ## Estado com evidências
 
-A implementação está na branch da thread. Os testes focados são executados antes de cada commit. Esta página não declara SHIP, publicação, tag, merge nem deploy.
+A entrega sai na 0.6.18. A implementação, os testes focados, o verify oficial, o CHECK independente e o SHIP estão registrados pelo núcleo.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -86,7 +86,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Em desenvolvimento | — | 2026-12-02 | Condução do roadmap |
 | Documentação | Em revisão | — | 2026-12-02 | Condução do roadmap |
-| Código | Mesclado | commit `5d370ae` | 2026-12-02 | Condução do roadmap |
+| Código | Mesclado | commit `5d370ae` · PR #332 | 2026-12-02 | Condução do roadmap |
 | Testes | Em execução | — | 2026-12-02 | Condução do roadmap |
 | Deploy | Não implantado | — | 2026-12-02 | Condução do roadmap |
 | Exposição | Flag desligada | — | 2026-12-02 | Condução do roadmap |
@@ -98,7 +98,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO da thread; A: Condução do roadmap; C: CHECK independente e manutenção do núcleo; I: builders que criam threads e operam os runtimes.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa as tarefas do PLAN e registra decisões autônomas; o CHECK independente e os gates do núcleo permanecem responsáveis pela revisão e pela autorização de entrega.
-- **Próxima ação, responsável e prazo:** concluir o GO com verify oficial e bundle derivado, então encaminhar o mesmo HEAD ao CHECK independente; responsável: condução da thread; alvo 0.6.18.
+- **Próxima ação, responsável e prazo:** acompanhar a candidata que sai na 0.6.18; responsável: condução do roadmap; sem prazo declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |

@@ -21,12 +21,17 @@ import { ambienteDoPerfil, consultarSessoes } from './adapters/claude-bg';
 import { consultarRollouts } from './adapters/codex';
 import { consultarSessoesGrok } from './adapters/grok';
 import {
-  diretorioDoPerfil, diretorioImplicito, lerPerfis, perfilDeDespacho, PerfilDeDespacho, RUNTIMES_COM_INVENTARIO, RuntimeComPerfil,
+  diretorioDoPerfil, diretorioImplicito, EstadoDePerfil, lerPerfis, perfilDeDespacho, PerfilDeDespacho,
+  RUNTIMES_COM_INVENTARIO, RuntimeComPerfil,
 } from './runtime-profiles';
 import { SessaoRuntime } from './types';
 
 /** Uma conta consultada: a do processo (`perfil: null`) ou a de um perfil do store. */
-export interface ContaDeSessoes { runtime: RuntimeComPerfil; perfil: PerfilDeDespacho | null; dir: string }
+export interface ContaDeSessoes {
+  runtime: RuntimeComPerfil; perfil: PerfilDeDespacho | null; dir: string;
+  /** Estado do perfil no cadastro; null para a conta implícita do processo. */
+  estadoPerfil?: EstadoDePerfil | null;
+}
 
 /**
  * Uma fonte consultada. `ausente`: o runtime nem existe nesta máquina (fatia 2 do ensaio da 0.5.0,
@@ -38,6 +43,8 @@ export interface SessaoDaConta extends SessaoRuntime {
   runtime: RuntimeComPerfil;
   /** Id do perfil que enxerga a sessao; `null` e a conta do processo. */
   perfil: string | null;
+  /** Mantém visível uma espera viva mesmo quando o perfil foi desativado depois do despacho. */
+  perfilEstado?: EstadoDePerfil | null;
   /** D5: registro sem processo que trabalhe por ele. */
   fantasma: boolean;
   /** D3: trabalha agora nesta maquina (claude-bg com processo; codex com atividade recente). */
@@ -79,17 +86,18 @@ export function contasDeSessoes(raiz: string | null, env: NodeJS.ProcessEnv = pr
   { contas: ContaDeSessoes[]; fontes: FonteDeSessoes[] } {
   const contas: ContaDeSessoes[] = [], fontes: FonteDeSessoes[] = [];
   const vistos = new Set<string>();
-  const incluir = (runtime: RuntimeComPerfil, perfil: PerfilDeDespacho | null, dir: string) => {
+  const incluir = (runtime: RuntimeComPerfil, perfil: PerfilDeDespacho | null, dir: string,
+    estadoPerfil: EstadoDePerfil | null = null) => {
     const chave = `${runtime}:${real(dir)}`;
     if (vistos.has(chave)) return;
     vistos.add(chave);
-    contas.push({ runtime, perfil, dir });
+    contas.push({ runtime, perfil, dir, estadoPerfil });
   };
   if (raiz) {
     try {
       for (const p of lerPerfis(raiz).perfis) {
         const d = perfilDeDespacho(p);
-        if (RUNTIMES_DAS_SESSOES.includes(d.runtime)) incluir(d.runtime, d, diretorioDoPerfil(d));
+        if (RUNTIMES_DAS_SESSOES.includes(d.runtime)) incluir(d.runtime, d, diretorioDoPerfil(d), p.estado);
       }
     } catch (e) { fontes.push({ origem: 'perfis de conta (ork accounts)', ok: false, detalhe: (e as Error).message }); }
   }
@@ -112,7 +120,7 @@ const rotulo = (c: ContaDeSessoes): string => c.perfil ? `perfil ${c.perfil.id}`
  * sessoes". `staleMin` e a janela de atividade que torna viva uma sessao codex (D3).
  */
 export function consultarContas(raiz: string | null, opcoes: { todas?: boolean; agoraMs?: number; staleMin?: number;
-  /** RM-063 (F2): prazo do `claude agents` por conta; o padrao e o de sempre (60 s). */
+  /** Prazo TOTAL do inventário multiperfil; cada conta recebe somente o saldo restante. */
   prazoMs?: number;
   contas?: ContaDeSessoes[] } = {}): { sessoes: SessaoDaConta[]; fontes: FonteDeSessoes[]; contas: ContaDeSessoes[] } {
   const base = opcoes.contas ? { contas: opcoes.contas, fontes: [] as FonteDeSessoes[] } : contasDeSessoes(raiz);
@@ -120,13 +128,22 @@ export function consultarContas(raiz: string | null, opcoes: { todas?: boolean; 
   const sessoes: SessaoDaConta[] = [];
   const agoraMs = opcoes.agoraMs ?? Date.now();
   const janelaMs = (opcoes.staleMin ?? 30) * 60_000;
+  const fim = opcoes.prazoMs === undefined ? Number.POSITIVE_INFINITY
+    : performance.now() + Math.max(0, opcoes.prazoMs);
   for (const conta of base.contas) {
     const perfil = conta.perfil?.id ?? null;
+    const perfilEstado = conta.estadoPerfil ?? null;
+    const restante = Number.isFinite(fim) ? Math.max(0, Math.floor(fim - performance.now())) : undefined;
+    if (restante !== undefined && restante <= 0) {
+      fontes.push({ origem: `${conta.runtime} (${rotulo(conta)})`, ok: false,
+        detalhe: 'sessions.orcamento-esgotado: orçamento total do scanner terminou antes desta fonte' });
+      continue;
+    }
     if (conta.runtime === 'claude-bg') {
       let ambiente: NodeJS.ProcessEnv;
       try { ambiente = ambienteDoPerfil(conta.perfil); }
       catch (e) { fontes.push({ origem: `claude agents (${rotulo(conta)})`, ok: false, detalhe: (e as Error).message }); continue; }
-      const r = consultarSessoes(undefined, opcoes.todas, ambiente, opcoes.prazoMs);
+      const r = consultarSessoes(undefined, opcoes.todas, ambiente, restante);
       const origem = `claude agents --json${opcoes.todas ? ' --all' : ''} (${rotulo(conta)})`;
       // Fatia 2 do ensaio da 0.5.0 (P1): só o ENOENT antes da consulta prova a fonte ausente; qualquer
       // outra falha do `claude` continua deixando o inventário incompleto.
@@ -136,7 +153,8 @@ export function consultarContas(raiz: string | null, opcoes: { todas?: boolean; 
         : { origem, ok: r.ok, detalhe: r.detalhe });
       for (const s of r.sessoes) {
         const fantasma = ehFantasma('claude-bg', s);
-        sessoes.push({ ...s, runtime: 'claude-bg', perfil, fantasma, viva: !fantasma && !TERMINAIS.includes(estadoDe(s)) });
+        sessoes.push({ ...s, runtime: 'claude-bg', perfil, perfilEstado, fantasma,
+          viva: !fantasma && !TERMINAIS.includes(estadoDe(s)) });
       }
     } else if (conta.runtime === 'codex') {
       const r = consultarRollouts(opcoes.todas, conta.dir);
@@ -145,7 +163,8 @@ export function consultarContas(raiz: string | null, opcoes: { todas?: boolean; 
         origem: `codex (${rotulo(conta)}): ${path.relative(conta.dir, f.origem)}` })) : r.resultadosFontes));
       for (const s of r.sessoes) {
         const recente = typeof s.atividadeEm === 'number' && agoraMs - s.atividadeEm <= janelaMs;
-        sessoes.push({ ...s, runtime: 'codex', perfil, fantasma: false, viva: estadoDe(s) !== 'completed' && recente });
+        sessoes.push({ ...s, runtime: 'codex', perfil, perfilEstado, fantasma: false,
+          viva: estadoDe(s) !== 'completed' && recente });
       }
     } else if (conta.runtime === 'grok') {
       // RM-067 (F4): a pasta da sessao que o runtime grava; viva e a escrita recente no updates.jsonl, como no codex.
@@ -155,7 +174,7 @@ export function consultarContas(raiz: string | null, opcoes: { todas?: boolean; 
         : { origem, ok: r.ok, detalhe: r.detalhe });
       for (const s of r.sessoes) {
         const recente = typeof s.atividadeEm === 'number' && agoraMs - s.atividadeEm <= janelaMs;
-        sessoes.push({ ...s, runtime: 'grok', perfil, fantasma: false, viva: recente });
+        sessoes.push({ ...s, runtime: 'grok', perfil, perfilEstado, fantasma: false, viva: recente });
       }
     }
   }
