@@ -16,7 +16,8 @@ test('modelos declaram receiver, filtro OTTL, allowlist, limite e lote na ordem 
     assert.match(yaml, /^  filter\/required:\n    error_mode: propagate\n    log_conditions:/m, arquivo);
     assert.doesNotMatch(yaml, /^    logs:\n      log_record:/m, arquivo);
     for (const trecho of ['service.name', 'orkastery.telemetria', 'log.record.uid', 'orkastery.thread.id',
-      'orkastery.phase.name', 'orkastery.prompt.gap.reason', 'gen_ai.input.messages']) {
+      'orkastery.phase.name', 'orkastery.prompt.gap.reason', 'gen_ai.input.messages',
+      'orkastery.repository.hash']) {
       assert.ok(yaml.includes(trecho), `${arquivo}: condição ou allowlist ausente para ${trecho}`);
     }
     assert.match(yaml, /log\.event_name == "gen_ai\.client\.inference\.operation\.details"[^\n]+gen_ai\.input\.messages[^\n]+orkastery\.prompt\.content\.state/);
@@ -56,5 +57,6 @@ test('README limita a compatibilidade, separa descarte de privacidade e recomend
     'filtro OTTL de descarte, não um validador de schema', 'erro ao avaliar', 'acontece antes, na F2',
     'memory_limiter`, `filter/required`, `transform/sanitize`, `batch',
     'otelcol validate --config=<arquivo>', 'fora do gate hermético', 'bind local ou uma rede confiável',
-    'overlay privado com TLS e autenticação']) assert.ok(readme.includes(trecho), trecho);
+    'overlay privado com TLS e autenticação', 'orkastery.repository.hash',
+    'não é legível, mas pode ser confirmado', 'deduplicam pelo UID anterior']) assert.ok(readme.includes(trecho), trecho);
 });

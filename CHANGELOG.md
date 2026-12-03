@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Adicionado
+
+- **Envio diário dos indicadores de maturidade (RM-109, alvo 0.6.19):** `ork telemetria enviar` inclui `maturity` por dia UTC fechado, cursor e lock privados por repositório, dry-run sem efeitos, `orkVersion` na leitura local e `orkastery.repository.hash` nos resultados de maturidade e fluxo. O hash não é legível, mas pode ser confirmado por quem conhece a origem; os UIDs desses resultados mudam.
+
 ## [0.6.18] - 2026-12-02
 
 A 0.6.18 com aprovação sem terminal e fila única de pendências (RM-106) corrige ids de thread e diagnóstico do adaptador (RM-107) e respostas OTLP (RM-108).

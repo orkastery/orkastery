@@ -1,0 +1,1094 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm109maturid",
+  "branch": "ork/ork-rm109maturid-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-rm109maturid",
+      "fase": "GOAL",
+      "arquivo": "core/src/telemetria-cli.ts",
+      "alegacao": "O envio automático de maturidade seleciona somente dias UTC fechados na ordem definida pelo cursor.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern=\"RM109 C1\" core/dist-test/test/rm109-telemetria-maturidade-envio.test.js"
+      ],
+      "criadoEm": "2026-12-02T22:27:11.961Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-rm109maturid",
+      "fase": "GOAL",
+      "arquivo": "core/src/telemetria-cli.ts",
+      "alegacao": "O cursor diário de maturidade avança apenas quando o collector aceita a janela.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern=\"RM109 C2\" core/dist-test/test/rm109-telemetria-maturidade-envio.test.js"
+      ],
+      "criadoEm": "2026-12-02T22:27:12.042Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-rm109maturid",
+      "fase": "GOAL",
+      "arquivo": "core/src/telemetria-cli.ts",
+      "alegacao": "A telemetria desligada impede toda consulta e todo envio de maturidade.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern=\"RM109 C3\" core/dist-test/test/rm109-telemetria-maturidade-envio.test.js"
+      ],
+      "criadoEm": "2026-12-02T22:27:12.108Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-rm109maturid",
+      "fase": "GOAL",
+      "arquivo": "core/src/telemetria-cli.ts",
+      "alegacao": "O dry-run de maturidade mostra os payloads diários sem usar rede nem alterar cursor.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern=\"RM109 C4\" core/dist-test/test/rm109-telemetria-maturidade-envio.test.js"
+      ],
+      "criadoEm": "2026-12-02T22:27:12.188Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-rm109maturid",
+      "fase": "GOAL",
+      "arquivo": "core/src/telemetria-cli.ts",
+      "alegacao": "As saídas JSON e humana expõem os resultados diários de maturidade em pt-BR e inglês.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern=\"RM109 C5\" core/dist-test/test/rm109-telemetria-maturidade-envio.test.js"
+      ],
+      "criadoEm": "2026-12-02T22:27:12.257Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-rm109maturid",
+      "fase": "GOAL",
+      "arquivo": "core/src/telemetria-maturidade-cli.ts",
+      "alegacao": "A leitura JSON da maturidade informa a mesma versão do ork usada no recurso OTLP.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern=\"RM109 C6\" core/dist-test/test/telemetria-maturidade-cli.test.js"
+      ],
+      "criadoEm": "2026-12-02T22:27:12.314Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-rm109maturid",
+      "fase": "GOAL",
+      "arquivo": "core/src/telemetria.ts",
+      "alegacao": "A identidade do repositório usa somente um hash estável do origin normalizado ou da raiz real.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern=\"RM109 C7\" core/dist-test/test/telemetria-maturidade-otel.test.js"
+      ],
+      "criadoEm": "2026-12-02T22:27:12.378Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-rm109maturid",
+      "fase": "GOAL",
+      "arquivo": "core/src/telemetria-maturidade-registro.ts",
+      "alegacao": "Maturidade e fluxo incluem orkastery.repository.hash e UIDs distintos entre repositórios.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern=\"RM109 C8\" core/dist-test/test/telemetria-maturidade-otel.test.js"
+      ],
+      "criadoEm": "2026-12-02T22:27:12.443Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-rm109maturid",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O roadmap registra o relato, as decisões, os critérios e a migração futura de painéis da RM-109.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern=\"RM109 C10\" core/dist-test/test/telemetria-maturidade-publicacao.test.js"
+      ],
+      "criadoEm": "2026-12-02T22:27:12.562Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-rm109maturid",
+      "fase": "GOAL",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "Os guias e o CHANGELOG descrevem o envio diário, a privacidade e a mudança dos UIDs.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern=\"RM109 C11\" core/dist-test/test/telemetria-maturidade-publicacao.test.js"
+      ],
+      "criadoEm": "2026-12-02T22:27:12.625Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/src/telemetria-cli.ts",
+      "alegacao": "O contexto de telemetria da CLI deriva um hash estável do repositório sem expor a origem legível.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/telemetria-maturidade-otel.test.js RM 1 '^RM109 C7:'"
+      ],
+      "criadoEm": "2026-12-02T23:08:14.623Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/test/telemetria-maturidade-otel.test.ts",
+      "alegacao": "Os testes C7 e C8 rejeitam normalização instável, vazamento da origem e ausência do hash nos UIDs.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/telemetria-maturidade-otel.test.js RM 2 '^RM109 C(7|8):'"
+      ],
+      "criadoEm": "2026-12-02T23:08:14.709Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/test/rm071-f1-telemetria-privacidade.test.ts",
+      "alegacao": "O contrato de privacidade do fluxo inclui apenas o hash do repositório além dos atributos já autorizados.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm071-f1-telemetria-privacidade.test.js"
+      ],
+      "criadoEm": "2026-12-02T23:13:59.044Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/test/telemetria-cli.test.ts",
+      "alegacao": "Os testes da CLI fornecem um hash sintético ao contexto de mapeamento.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/telemetria-cli.test.js"
+      ],
+      "criadoEm": "2026-12-02T23:13:59.112Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/test/telemetria-despacho.test.ts",
+      "alegacao": "Os testes de despacho fornecem um hash sintético ao contexto de mapeamento.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/telemetria-despacho.test.js"
+      ],
+      "criadoEm": "2026-12-02T23:13:59.194Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/test/telemetria-exportador.test.ts",
+      "alegacao": "Os testes do exportador fornecem um hash sintético ao contexto de mapeamento.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/telemetria-exportador.test.js"
+      ],
+      "criadoEm": "2026-12-02T23:13:59.265Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/test/telemetria-maturidade-dashboard.test.ts",
+      "alegacao": "Os testes do dashboard fornecem um hash sintético ao contexto de mapeamento.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/telemetria-maturidade-dashboard.test.js"
+      ],
+      "criadoEm": "2026-12-02T23:13:59.320Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/test/telemetria.test.ts",
+      "alegacao": "A suíte base da telemetria fornece o hash obrigatório do repositório ao mapeamento.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/telemetria.test.js"
+      ],
+      "criadoEm": "2026-12-02T23:15:34.560Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/src/telemetria-maturidade-envio.ts",
+      "alegacao": "O motor diário seleciona dias UTC fechados, persiste cursor após aceitação e serializa o lock por repositório.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm109-telemetria-maturidade-envio.test.js RM 3 '^RM109 C(1|2|4):'"
+      ],
+      "criadoEm": "2026-12-02T23:17:30.982Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/src/telemetria-maturidade-cli.ts",
+      "alegacao": "A leitura de maturidade pode calcular uma janela diária explícita sem duplicar a fórmula.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm109-telemetria-maturidade-envio.test.js RM 1 '^RM109 C1:'"
+      ],
+      "criadoEm": "2026-12-02T23:17:31.067Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/test/rm109-telemetria-maturidade-envio.test.ts",
+      "alegacao": "Os casos C1, C2 e C4 casam e rejeitam ordem incorreta, avanço indevido do cursor e efeitos no dry-run.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm109-telemetria-maturidade-envio.test.js RM 3 '^RM109 C(1|2|4):'"
+      ],
+      "criadoEm": "2026-12-02T23:17:31.142Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/src/locale-telemetria.ts",
+      "alegacao": "A saída humana apresenta cada resultado diário de maturidade em pt-BR e inglês.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm109-telemetria-maturidade-envio.test.js RM 1 '^RM109 C5:'"
+      ],
+      "criadoEm": "2026-12-02T23:20:14.650Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/test/rm109-telemetria-maturidade-envio.test.ts",
+      "alegacao": "Os casos C3 e C5 provam opt-in, JSON ordenado e texto diário nos dois locales.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm109-telemetria-maturidade-envio.test.js RM 2 '^RM109 C(3|5):'"
+      ],
+      "criadoEm": "2026-12-02T23:20:14.743Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/test/telemetria-maturidade-cli.test.ts",
+      "alegacao": "O caso C6 prova que orkVersion é a mesma versão usada por service.version.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/telemetria-maturidade-cli.test.js RM 1 '^RM109 C6:'"
+      ],
+      "criadoEm": "2026-12-02T23:20:14.831Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "templates/telemetria/collector-otlp.yaml",
+      "alegacao": "O collector OTLP preserva orkastery.repository.hash após a sanitização.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/telemetria-collector-modelos.test.js"
+      ],
+      "criadoEm": "2026-12-02T23:24:43.083Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "templates/telemetria/collector-loki.yaml",
+      "alegacao": "O collector Loki preserva orkastery.repository.hash após a sanitização.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/telemetria-collector-modelos.test.js"
+      ],
+      "criadoEm": "2026-12-02T23:24:43.163Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "templates/telemetria/README.md",
+      "alegacao": "O guia dos collectors explica o hash confirmável e a mudança dos UIDs.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/telemetria-collector-modelos.test.js"
+      ],
+      "criadoEm": "2026-12-02T23:24:43.247Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/test/telemetria-collector-modelos.test.ts",
+      "alegacao": "Os testes provam paridade das allowlists e preservação do hash nos dois modelos.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/telemetria-collector-modelos.test.js"
+      ],
+      "criadoEm": "2026-12-02T23:24:43.335Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C31",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "docs/referencia/cli.en.md",
+      "alegacao": "A referência em inglês descreve envio diário, dry-run sem cursor, recuperação de rejeição, hash confirmável e orkVersion.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/telemetria-maturidade-publicacao.test.js RM 1 '^RM109 C11:'"
+      ],
+      "criadoEm": "2026-12-02T23:26:13.075Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/test/telemetria-maturidade-publicacao.test.ts",
+      "alegacao": "O caso C11 confere a narrativa pública equivalente nos dois idiomas sem prometer anonimato.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/telemetria-maturidade-publicacao.test.js RM 1 '^RM109 C11:'"
+      ],
+      "criadoEm": "2026-12-02T23:26:13.132Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-109-envio-dos-indicadores-de-maturidade.md",
+      "alegacao": "A página da RM-109 registra relato, decisões, critérios, recuperação e migração futura sem dados da condução.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/telemetria-maturidade-publicacao.test.js RM 1 '^RM109 C10:'"
+      ],
+      "criadoEm": "2026-12-02T23:27:32.524Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "O CHANGELOG Não publicado registra o envio diário de maturidade para o alvo 0.6.19 sem alegar publicação.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/telemetria-maturidade-publicacao.test.js RM 1 '^RM109 C11:'"
+      ],
+      "criadoEm": "2026-12-02T23:27:32.575Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C36",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/src/telemetria-cli.ts",
+      "alegacao": "A identidade normalizada preserva portas não padrão e trata origins sem host pelo fallback privado da raiz de estado, produzindo hashes distintos para origins distintas.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test --test-name-pattern=\"RM109 C7\" core/dist-test/test/telemetria-maturidade-otel.test.js",
+        "TZ=UTC node --test --test-name-pattern=\"RM109 C7\" core/dist-test/test/telemetria-maturidade-otel.test.js",
+        "TZ=Asia/Tokyo node --test --test-name-pattern=\"RM109 C7\" core/dist-test/test/telemetria-maturidade-otel.test.js"
+      ],
+      "criadoEm": "2026-12-03T01:28:41.537Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C37",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/test/telemetria-maturidade-otel.test.ts",
+      "alegacao": "Os casos C7 e C8 provam hashes e UIDs distintos entre repositórios, portas não padrão, fallback de origins locais e ausência da origin legível nos registros.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test --test-name-pattern=\"RM109 C(7|8):\" core/dist-test/test/telemetria-maturidade-otel.test.js",
+        "TZ=UTC node --test --test-name-pattern=\"RM109 C(7|8):\" core/dist-test/test/telemetria-maturidade-otel.test.js",
+        "TZ=Asia/Tokyo node --test --test-name-pattern=\"RM109 C(7|8):\" core/dist-test/test/telemetria-maturidade-otel.test.js"
+      ],
+      "criadoEm": "2026-12-03T01:28:41.642Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C38",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/src/telemetria-maturidade-envio.ts",
+      "alegacao": "O envio diário lê os eventos uma vez, interrompe no estado pendente e, sem adquirir o lock, não lê cursor, não escreve estado e não abre transporte.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm109-telemetria-maturidade-envio.test.js RM 3 '^RM109 C(1|2|4):'",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm109-telemetria-maturidade-envio.test.js RM 3 '^RM109 C(1|2|4):'",
+        "TZ=Asia/Tokyo node core/scripts/conferir-casos.cjs core/dist-test/test/rm109-telemetria-maturidade-envio.test.js RM 3 '^RM109 C(1|2|4):'"
+      ],
+      "criadoEm": "2026-12-03T01:29:57.722Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C39",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/test/rm109-telemetria-maturidade-envio.test.ts",
+      "alegacao": "Os casos do motor provam cursor intacto e ausência de dias seguintes em pendente, ausência de efeitos em ocupado e uma única leitura de eventos por execução.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm109-telemetria-maturidade-envio.test.js RM 3 '^RM109 C(1|2|4):'",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm109-telemetria-maturidade-envio.test.js RM 3 '^RM109 C(1|2|4):'",
+        "TZ=Asia/Tokyo node core/scripts/conferir-casos.cjs core/dist-test/test/rm109-telemetria-maturidade-envio.test.js RM 3 '^RM109 C(1|2|4):'"
+      ],
+      "criadoEm": "2026-12-03T01:29:57.821Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C40",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/test/rm109-telemetria-maturidade-envio.test.ts",
+      "alegacao": "O caso C5 prova que JSON e texto apresentam os resultados diários na mesma ordem nos dois idiomas.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test --test-name-pattern=\"RM109 C5\" core/dist-test/test/rm109-telemetria-maturidade-envio.test.js",
+        "TZ=UTC node --test --test-name-pattern=\"RM109 C5\" core/dist-test/test/rm109-telemetria-maturidade-envio.test.js",
+        "TZ=Asia/Tokyo node --test --test-name-pattern=\"RM109 C5\" core/dist-test/test/rm109-telemetria-maturidade-envio.test.js"
+      ],
+      "criadoEm": "2026-12-03T01:31:03.193Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C41",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/test/telemetria-maturidade-publicacao.test.ts",
+      "alegacao": "O caso C11 falha primeiro nas obrigações da RM-109 e limita Não publicado à primeira seção de versão seguinte.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test --test-name-pattern=\"RM109 C11\" core/dist-test/test/telemetria-maturidade-publicacao.test.js",
+        "TZ=UTC node --test --test-name-pattern=\"RM109 C11\" core/dist-test/test/telemetria-maturidade-publicacao.test.js",
+        "TZ=Asia/Tokyo node --test --test-name-pattern=\"RM109 C11\" core/dist-test/test/telemetria-maturidade-publicacao.test.js"
+      ],
+      "criadoEm": "2026-12-03T01:31:03.287Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C42",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm109-maturidade.json",
+      "alegacao": "Os onze mutantes originais e os mutantes G1, G2, G3, G4 e A5-porta casam testes focados e morrem; a falha de qualquer volta encerra o comando com erro.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && TZ=UTC node -e 'const {spawnSync}=require(\"node:child_process\");const ids=[\"C1\",\"C2\",\"C3\",\"C4\",\"C5\",\"C6\",\"C7\",\"C8\",\"C9\",\"C10\",\"C11\",\"G1\",\"G2\",\"G3\",\"G4\",\"A5-porta\"];for(const id of ids){const r=spawnSync(process.execPath,[\"core/scripts/mutante.cjs\",\"core/test/mutantes/rm109-maturidade.json\",id],{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??2)}'"
+      ],
+      "criadoEm": "2026-12-03T01:32:27.430Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C44",
+      "thread": "ork-rm109maturid",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-109-envio-dos-indicadores-de-maturidade.md",
+      "alegacao": "A página da RM-109 registra o estado do GO-FIX, suas provas focadas e a próxima ação de CHECK sem declarar entrega ou publicação.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test --test-name-pattern=\"RM109 C10\" core/dist-test/test/telemetria-maturidade-publicacao.test.js",
+        "TZ=UTC node --test --test-name-pattern=\"RM109 C10\" core/dist-test/test/telemetria-maturidade-publicacao.test.js",
+        "TZ=Asia/Tokyo node --test --test-name-pattern=\"RM109 C10\" core/dist-test/test/telemetria-maturidade-publicacao.test.js"
+      ],
+      "criadoEm": "2026-12-03T01:33:14.068Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [
+    {
+      "id": "C9",
+      "reason": "local-integration-required"
+    },
+    {
+      "id": "C43",
+      "reason": "local-integration-required"
+    }
+  ],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-rm109maturid",
+    "head": "10bd30622179dfcf152dc882daae77efe5f0bb2d",
+    "verifyRun": "b35f36b2-c2ef-4b07-b68c-786d6a887667",
+    "claimsSha256": "68254a1aa61247fceecf0200879c6f874310e8cfefcc4416217d6b73099159a9"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "10bd30622179dfcf152dc882daae77efe5f0bb2d",
+    "sha256": "ff935fa0e94110bc40e17134ab48d4ac364755bdd59572f78d795f8463c50326"
+  }
+}

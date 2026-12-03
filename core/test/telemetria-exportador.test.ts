@@ -26,6 +26,7 @@ function fixture(linhas: string[]) {
   return { dir, ledger, cursor, lock, arquivos, contagem };
 }
 const ctx = { serviceVersion: 'teste', instrumentacaoVersion: 'teste', pseudonimo: 'anonimo',
+  repositoryHash: '0123456789abcdef',
   redigir: (texto: string) => ({ ok: true, texto }), observadoEmNano: () => 99n };
 const linha = (tipo: string, id?: string, extra: Record<string, unknown> = {}) => JSON.stringify({
   ts: '2026-11-10T12:00:00.000Z', thread: 'ork-teste', tipo, ...(id ? { eventId: id } : {}), ...extra,

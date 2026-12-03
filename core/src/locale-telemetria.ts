@@ -13,6 +13,8 @@ export const TELEMETRIA_PT_BR = {
   avisoRecusado: (thread: string) => `${thread}: aviso OTLP recusado pela política de privacidade.`,
   bloqueio: (thread: string, motivo: string) => `${thread}: preparação interrompida (${motivo}).`,
   payload: (thread: string) => `Payload de ${thread}:`,
+  maturidadeEnvio: (desde: string, ate: string, estado: string, registros: number) =>
+    `Maturidade [${desde}, ${ate}): ${estado}; ${registros} LogRecord(s).`,
   maturidadeJanela: (desde: string, ate: string) => `SDLC Analytics local: janela [${desde}, ${ate}).`,
   maturidadeIndicador: (id: string, series: string, confirmados: number, total: number) =>
     `${id}: ${series}; cobertura ${confirmados}/${total}.`,
@@ -31,6 +33,8 @@ export const TELEMETRIA_EN: typeof TELEMETRIA_PT_BR = {
   avisoRecusado: (thread) => `${thread}: OTLP warning refused by the privacy policy.`,
   bloqueio: (thread, reason) => `${thread}: preparation stopped (${reason}).`,
   payload: (thread) => `Payload for ${thread}:`,
+  maturidadeEnvio: (desde, ate, state, records) =>
+    `Maturity [${desde}, ${ate}): ${state}; ${records} LogRecord(s).`,
   maturidadeJanela: (desde, ate) => `Local SDLC Analytics: window [${desde}, ${ate}).`,
   maturidadeIndicador: (id, series, confirmed, total) => `${id}: ${series}; coverage ${confirmed}/${total}.`,
   maturidadeDora: 'DORA: unconfirmed without correlatable external facts.',

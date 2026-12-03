@@ -5,14 +5,46 @@ import { test } from 'node:test';
 
 const raiz = path.resolve(__dirname, '../../..');
 
-test('referências públicas descrevem o comando local nos dois idiomas', () => {
-  const pt = fs.readFileSync(path.join(raiz, 'docs/referencia/cli.md'), 'utf8');
-  const en = fs.readFileSync(path.join(raiz, 'docs/referencia/cli.en.md'), 'utf8');
-  for (const texto of [pt, en]) {
-    assert.match(texto, /ork telemetria maturidade --desde ISO --ate ISO \[--json\]/);
-    assert.match(texto, /seis indicadores|six agentic indicators/);
-    assert.match(texto, /não confirmado|unconfirmed/);
-  }
+test('RM109 C11: referências públicas descrevem o envio diário e a privacidade nos dois idiomas', async (t) => {
+  await t.test('RM11: confere os contratos públicos sem promessa de anonimato', () => {
+    const pt = fs.readFileSync(path.join(raiz, 'docs/referencia/cli.md'), 'utf8');
+    const en = fs.readFileSync(path.join(raiz, 'docs/referencia/cli.en.md'), 'utf8');
+    for (const texto of [pt, en]) {
+      assert.match(texto, /ignora o cursor e mostra somente o último dia fechado|ignores the cursor and shows only the latest closed day/);
+      assert.match(texto, /rejeição permanente|permanently rejected/);
+      assert.match(texto, /orkastery\.repository\.hash/);
+      assert.match(texto, /não é legível, mas pode ser confirmado|not readable, but .* can confirm/);
+      assert.match(texto, /orkVersion/);
+      assert.match(texto, /maturity/);
+      assert.match(texto, /não confirmado|unconfirmed/);
+      assert.match(texto, /seis indicadores|six (?:maturity|agentic) indicators/);
+      assert.match(texto, /ork telemetria maturidade --desde ISO --ate ISO \[--json\]/);
+      const linha = texto.split('\n').find((item) => item.includes('ork telemetria enviar')) ?? '';
+      assert.doesNotMatch(linha, /anônim|anonymous|irrevers/i);
+    }
+    const changelog = fs.readFileSync(path.join(raiz, 'CHANGELOG.md'), 'utf8');
+    const inicioNaoPublicado = changelog.indexOf('## Não publicado');
+    const fimNaoPublicado = changelog.indexOf('\n## [', inicioNaoPublicado + '## Não publicado'.length);
+    assert.ok(inicioNaoPublicado >= 0 && fimNaoPublicado > inicioNaoPublicado);
+    const naoPublicado = changelog.slice(inicioNaoPublicado, fimNaoPublicado);
+    assert.match(naoPublicado, /RM-109, alvo 0\.6\.19/);
+    assert.match(naoPublicado, /orkastery\.repository\.hash/);
+    assert.match(naoPublicado, /não é legível, mas pode ser confirmado/);
+    assert.doesNotMatch(naoPublicado, /já publicad|foi publicad|publicação concluída|anônim|irrevers/i);
+  });
+});
+
+test('RM109 C10: roadmap registra decisões, critérios, recuperação e migração futura', async (t) => {
+  await t.test('RM10: confere a página pública e o índice', () => {
+    const pagina = fs.readFileSync(path.join(raiz,
+      'docs/roadmap/RM-109-envio-dos-indicadores-de-maturidade.md'), 'utf8');
+    const indice = fs.readFileSync(path.join(raiz, 'docs/roadmap/README.md'), 'utf8');
+    for (const trecho of ['C1 a C11', 'D1 fixa o hash', 'maturidade/<hash>.json',
+      'rejeição permanente', 'Item futuro', 'Migrar painéis externos',
+      'não é legível, mas pode ser confirmado']) assert.ok(pagina.includes(trecho), trecho);
+    assert.match(indice, /\[RM-109\]\(RM-109-envio-dos-indicadores-de-maturidade\.md\)/);
+    assert.doesNotMatch(pagina, /publicação concluída|merge concluído|anônim|irrevers/i);
+  });
 });
 
 test('changelog lê a F5 na 0.6.10 e as entregas da RM-089 na 0.6.9', () => {
