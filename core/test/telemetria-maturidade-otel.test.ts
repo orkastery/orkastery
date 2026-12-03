@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 import { mapearEventoDoLedger, mapearResultadoDaMaturidade, mapearResultadoDoFluxo,
   montarExportLogsServiceRequest, OtlpAnyValue } from '../src/telemetria';
@@ -66,6 +67,18 @@ test('RM109 C7: normaliza origins reservados e usa a raiz de estado numa worktre
       'example.com/grupo/repositorio', 'example.com/grupo/repositorio', 'example.com/grupo/repositorio',
     ]);
     assert.equal(new Set(origens.map((origem) => hashDoRepositorio('/nao-consultada', () => origem))).size, 1);
+    const origensDistintas = [
+      'https://example.com:8443/grupo/repositorio.git',
+      'https://example.com:9443/grupo/repositorio.git',
+      'ssh://git@example.com:2222/grupo/repositorio.git',
+    ];
+    assert.deepEqual(origensDistintas.map(normalizarOrigemDoRepositorio), [
+      'example.com:8443/grupo/repositorio',
+      'example.com:9443/grupo/repositorio',
+      'example.com:2222/grupo/repositorio',
+    ]);
+    assert.equal(new Set(origensDistintas.map((origem) =>
+      hashDoRepositorio('/nao-consultada', () => origem))).size, origensDistintas.length);
 
     const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm109-worktree-'));
     t.after(() => fs.rmSync(base, { recursive: true, force: true }));
@@ -75,26 +88,45 @@ test('RM109 C7: normaliza origins reservados e usa a raiz de estado numa worktre
     fs.mkdirSync(worktree, { recursive: true });
     fs.writeFileSync(path.join(registro, 'commondir'), '../..\n');
     fs.writeFileSync(path.join(worktree, '.git'), `gitdir: ${registro}\n`);
-    assert.equal(hashDoRepositorio(principal, () => null), hashDoRepositorio(worktree, () => null));
-    assert.match(hashDoRepositorio(principal, () => null), /^[0-9a-f]{16}$/);
+    const fallback = hashDoRepositorio(principal, () => null);
+    assert.equal(fallback, hashDoRepositorio(worktree, () => null));
+    assert.match(fallback, /^[0-9a-f]{16}$/);
+    const origensLocais = [path.join(base, 'repositorio.git'),
+      pathToFileURL(path.join(base, 'repositorio.git')).href, '../repositorio.git'];
+    assert.deepEqual(origensLocais.map(normalizarOrigemDoRepositorio), [null, null, null]);
+    assert.equal(origensLocais.every((origem) => hashDoRepositorio(principal, () => origem) === fallback), true);
   });
 });
 
 test('RM109 C8: maturidade e fluxo levam o hash ao atributo e ao UID', async (t) => {
   await t.test('RM8: confere atributo e UID dos dois registros', () => {
     const janela = { desde: '2026-11-01T00:00:00.000Z', ate: '2026-11-02T00:00:00.000Z' };
-    const maturidade = mapearResultadoDaMaturidade(calcularMaturidade([], janela), contexto);
+    const origens = ['https://example.com/grupo/repositorio-a.git',
+      'https://example.com/grupo/repositorio-b.git'];
+    const contextos = origens.map((origem) => ({ ...contexto,
+      repositoryHash: hashDoRepositorio('/nao-consultada', () => origem) }));
+    assert.notEqual(contextos[0].repositoryHash, contextos[1].repositoryHash);
+    const maturidade = mapearResultadoDaMaturidade(calcularMaturidade([], janela), contextos[0]);
     const fluxo = mapearResultadoDoFluxo(derivarFluxoDoItem({ item: 'RM-109',
-      janela: { inicio: janela.desde, fim: janela.ate }, fontes: [] }), contexto);
+      janela: { inicio: janela.desde, fim: janela.ate }, fontes: [] }), contextos[0]);
     for (const registro of [...maturidade, fluxo]) {
       const atributos = attrs(registro);
-      assert.deepEqual(atributos[C.atributos.repositoryHash], { stringValue: contexto.repositoryHash });
-      assert.equal(textoOtlp(atributos[C.atributos.uid])?.includes(contexto.repositoryHash), true);
+      assert.deepEqual(atributos[C.atributos.repositoryHash], { stringValue: contextos[0].repositoryHash });
+      assert.equal(textoOtlp(atributos[C.atributos.uid])?.includes(contextos[0].repositoryHash), true);
     }
+    const outraMaturidade = mapearResultadoDaMaturidade(calcularMaturidade([], janela), contextos[1]);
+    const outroFluxo = mapearResultadoDoFluxo(derivarFluxoDoItem({ item: 'RM-109',
+      janela: { inicio: janela.desde, fim: janela.ate }, fontes: [] }), contextos[1]);
+    const uids = (registros: Array<typeof fluxo>) => registros.map((registro) =>
+      textoOtlp(attrs(registro)[C.atributos.uid]));
+    assert.notDeepEqual(uids(maturidade), uids(outraMaturidade));
+    assert.notDeepEqual(uids([fluxo]), uids([outroFluxo]));
     for (const arquivo of ['collector-loki.yaml', 'collector-otlp.yaml']) {
       assert.equal(allowlistDeLogDoModelo(arquivo).has(C.atributos.repositoryHash), true, arquivo);
     }
-    assert.equal(JSON.stringify([...maturidade, fluxo]).includes('example.com'), false);
+    assert.equal(origens.every((origem) => origem.includes('example.com')), true);
+    assert.equal(JSON.stringify([...maturidade, fluxo, ...outraMaturidade, outroFluxo])
+      .includes('example.com'), false);
   });
 });
 

@@ -75,20 +75,24 @@ function estadoPadrao(fonte: FonteDaTelemetria): EstadoDaFonte {
   return { thread: fonte.thread, pendingBytes: Math.max(0, tamanho - offset), lastConfirmedUid, terminal };
 }
 
-/** Forma canônica sem esquema, credenciais, porta, sufixo Git ou barra final. */
+/** Forma canônica sem esquema, credenciais, porta padrão, sufixo Git ou barra final. */
 export function normalizarOrigemDoRepositorio(origem: string): string | null {
   const entrada = origem.trim();
   if (!entrada || /[\0\r\n]/.test(entrada)) return null;
   const temEsquema = /^[a-z][a-z0-9+.-]*:\/\//i.test(entrada);
   const formaScp = temEsquema ? null : /^([^/@:]+@)?([^/:]+):(.+)$/.exec(entrada);
+  if (!temEsquema && !formaScp) return null;
   const candidata = formaScp
     ? `ssh://${formaScp[1] ?? ''}${formaScp[2]}/${formaScp[3]}`
-    : temEsquema ? entrada : `https://${entrada}`;
+    : entrada;
   try {
     const url = new URL(candidata);
     const host = url.hostname.toLowerCase();
+    const protocolo = url.protocol.toLowerCase();
+    const portaPadrao = protocolo === 'https:' ? '443' : protocolo === 'http:' ? '80' : protocolo === 'ssh:' ? '22' : '';
+    const porta = url.port && url.port !== portaPadrao ? `:${url.port}` : '';
     const repositorio = decodeURIComponent(url.pathname).replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '');
-    return host && repositorio ? `${host}/${repositorio}` : null;
+    return host && repositorio ? `${host}${porta}/${repositorio}` : null;
   } catch {
     return null;
   }
