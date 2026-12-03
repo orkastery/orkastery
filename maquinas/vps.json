@@ -4,28 +4,28 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.18",
-  "publicadoEm": "2026-12-03T02:16:43.590Z",
+  "publicadoEm": "2026-12-03T02:20:02.906Z",
   "threads": [
     {
       "id": "ork-rm109maturid",
       "nome": "rm109maturid",
       "modo": "#Auto",
-      "fase": "GO",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-rm109maturid-full",
-      "atualizadaEm": "2026-12-03T02:02:36.659Z",
+      "atualizadaEm": "2026-12-03T02:20:00.912Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "xhigh",
+      "runtime": "claude-bg",
+      "modelo": "opus",
+      "esforco": "max",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-03T01:36:03.207Z",
-        "motivo": "sessão 01a2397e encerrada (completed)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
