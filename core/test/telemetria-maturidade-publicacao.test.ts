@@ -10,20 +10,23 @@ test('RM109 C11: referências públicas descrevem o envio diário e a privacidad
     const pt = fs.readFileSync(path.join(raiz, 'docs/referencia/cli.md'), 'utf8');
     const en = fs.readFileSync(path.join(raiz, 'docs/referencia/cli.en.md'), 'utf8');
     for (const texto of [pt, en]) {
-      assert.match(texto, /ork telemetria maturidade --desde ISO --ate ISO \[--json\]/);
-      assert.match(texto, /seis indicadores|six (?:maturity|agentic) indicators/);
-      assert.match(texto, /não confirmado|unconfirmed/);
-      assert.match(texto, /maturity/);
-      assert.match(texto, /orkVersion/);
-      assert.match(texto, /orkastery\.repository\.hash/);
-      assert.match(texto, /não é legível, mas pode ser confirmado|not readable, but .* can confirm/);
       assert.match(texto, /ignora o cursor e mostra somente o último dia fechado|ignores the cursor and shows only the latest closed day/);
       assert.match(texto, /rejeição permanente|permanently rejected/);
+      assert.match(texto, /orkastery\.repository\.hash/);
+      assert.match(texto, /não é legível, mas pode ser confirmado|not readable, but .* can confirm/);
+      assert.match(texto, /orkVersion/);
+      assert.match(texto, /maturity/);
+      assert.match(texto, /não confirmado|unconfirmed/);
+      assert.match(texto, /seis indicadores|six (?:maturity|agentic) indicators/);
+      assert.match(texto, /ork telemetria maturidade --desde ISO --ate ISO \[--json\]/);
       const linha = texto.split('\n').find((item) => item.includes('ork telemetria enviar')) ?? '';
       assert.doesNotMatch(linha, /anônim|anonymous|irrevers/i);
     }
     const changelog = fs.readFileSync(path.join(raiz, 'CHANGELOG.md'), 'utf8');
-    const naoPublicado = changelog.slice(changelog.indexOf('## Não publicado'), changelog.indexOf('## [0.6.17]'));
+    const inicioNaoPublicado = changelog.indexOf('## Não publicado');
+    const fimNaoPublicado = changelog.indexOf('\n## [', inicioNaoPublicado + '## Não publicado'.length);
+    assert.ok(inicioNaoPublicado >= 0 && fimNaoPublicado > inicioNaoPublicado);
+    const naoPublicado = changelog.slice(inicioNaoPublicado, fimNaoPublicado);
     assert.match(naoPublicado, /RM-109, alvo 0\.6\.19/);
     assert.match(naoPublicado, /orkastery\.repository\.hash/);
     assert.match(naoPublicado, /não é legível, mas pode ser confirmado/);

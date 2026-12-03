@@ -151,6 +151,9 @@ test('RM109 C5: JSON e texto expõem os resultados diários em ordem nos dois lo
         const texto = linhas.join('\n');
         assert.match(texto, locale === 'pt-BR' ? /Maturidade \[/ : /Maturity \[/);
         assert.equal(dias.every((dia) => texto.includes(dia.window.desde)), true);
+        const ordemNoTexto = linhas.filter((linha) => dias.some((dia) => linha.includes(dia.window.desde)))
+          .map((linha) => dias.findIndex((dia) => linha.includes(dia.window.desde)));
+        assert.deepEqual(ordemNoTexto, [0, 1]);
       } finally { ativarLocale(undefined); }
     }
   });
