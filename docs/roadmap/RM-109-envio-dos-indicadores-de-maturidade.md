@@ -66,7 +66,7 @@ Para abandonar uma rejeição permanente, a pessoa desliga a telemetria, garante
 
 ### Identidade e privacidade
 
-Maturidade e fluxo incluem `orkastery.repository.hash` e incorporam o mesmo valor em `log.record.uid`. O hash usa a origem normalizada ou, sem origin, o caminho real da raiz de estado. Linked worktrees do mesmo repositório compartilham o valor, o cursor e o lock.
+Maturidade e fluxo incluem `orkastery.repository.hash` e incorporam o mesmo valor em `log.record.uid`. O hash usa a origem normalizada quando ela tem host. Sem origin, ou com uma origem sem host (caminho absoluto, `file:///` ou caminho relativo), usa o caminho real da raiz de estado, e quem conhece só essa origem não confirma o hash. Linked worktrees do mesmo repositório compartilham o valor, o cursor e o lock.
 
 O hash não é legível, mas pode ser confirmado por quem conhece a origem. O payload não leva URL ou caminho legível. O novo UID exige migração dos painéis externos que deduplicam pelo valor anterior.
 
