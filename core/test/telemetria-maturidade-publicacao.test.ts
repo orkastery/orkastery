@@ -27,10 +27,30 @@ test('RM109 C11: referências públicas descrevem o envio diário e a privacidad
     const fimNaoPublicado = changelog.indexOf('\n## [', inicioNaoPublicado + '## Não publicado'.length);
     assert.ok(inicioNaoPublicado >= 0 && fimNaoPublicado > inicioNaoPublicado);
     const naoPublicado = changelog.slice(inicioNaoPublicado, fimNaoPublicado);
-    assert.match(naoPublicado, /RM-109, alvo 0\.6\.19/);
-    assert.match(naoPublicado, /orkastery\.repository\.hash/);
-    assert.match(naoPublicado, /não é legível, mas pode ser confirmado/);
-    assert.doesNotMatch(naoPublicado, /já publicad|foi publicad|publicação concluída|anônim|irrevers/i);
+    const inicioVersao = changelog.indexOf('## [0.6.19] - 2026-12-03');
+    const fimVersao = changelog.indexOf('\n## [', inicioVersao + '## [0.6.19]'.length);
+    const versaoAtual = inicioVersao >= 0
+      ? changelog.slice(inicioVersao, fimVersao === -1 ? changelog.length : fimVersao)
+      : '';
+    const itensRm109 = [naoPublicado, versaoAtual].flatMap((secao) => {
+      const itens: string[] = [];
+      let atual = '';
+      for (const linha of secao.split('\n')) {
+        if (linha.startsWith('- ')) {
+          if (atual) itens.push(atual);
+          atual = linha;
+        } else if (atual && linha.trim() && !linha.startsWith('### ')) {
+          atual += ` ${linha.trim()}`;
+        }
+      }
+      if (atual) itens.push(atual);
+      return itens;
+    }).filter((item) => item.includes('RM-109'));
+    assert.equal(itensRm109.length, 1);
+    assert.match(itensRm109[0], /RM-109, alvo 0\.6\.19/);
+    assert.match(itensRm109[0], /orkastery\.repository\.hash/);
+    assert.match(itensRm109[0], /não é legível, mas pode ser confirmado/);
+    assert.doesNotMatch(itensRm109[0], /já publicad|foi publicad|publicação concluída|anônim|irrevers/i);
   });
 });
 

@@ -6,6 +6,12 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+## [0.6.19] - 2026-12-03
+
+A 0.6.19 inclui o envio diário dos indicadores de maturidade (RM-109).
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
 ### Adicionado
 
 - **Envio diário dos indicadores de maturidade (RM-109, alvo 0.6.19):** `ork telemetria enviar` inclui `maturity` por dia UTC fechado, cursor e lock privados por repositório, dry-run sem efeitos, `orkVersion` na leitura local e `orkastery.repository.hash` nos resultados de maturidade e fluxo. O hash não é legível, mas pode ser confirmado por quem conhece a origem; os UIDs desses resultados mudam.
