@@ -30,13 +30,15 @@ const enviado = async (): Promise<ResultadoDaExportacao> => ({ estado: 'enviado'
 test('RM109 C1: seleciona somente dias UTC fechados e os processa em ordem', async (t) => {
   await t.test('RM1: ordena a retomada e exclui o dia corrente', async () => {
     const a = arquivos({ contrato: CONTRATO_CURSOR_MATURIDADE, ultimoAteAceito: '2026-11-30T00:00:00.000Z' });
+    let leiturasDeEventos = 0;
     const resultados = await enviarMaturidadeDiaria({ raiz: '/estado', contexto, agoraMs: () => AGORA,
-      eventos, arquivos: a.io, exportar: enviado });
+      eventos: () => { leiturasDeEventos += 1; return []; }, arquivos: a.io, exportar: enviado });
     assert.deepEqual(resultados.map((item) => item.window.desde), [
       '2026-11-30T00:00:00.000Z', '2026-12-01T00:00:00.000Z', '2026-12-02T00:00:00.000Z',
     ]);
     assert.equal(resultados.some((item) => item.window.desde.startsWith('2026-12-03')), false);
     assert.deepEqual((a.estado.cursor as { ultimoAteAceito: string }).ultimoAteAceito, '2026-12-03T00:00:00.000Z');
+    assert.equal(leiturasDeEventos, 1);
   });
 });
 
@@ -60,6 +62,31 @@ test('RM109 C2: avança o cursor só depois de aceite e para na primeira rejeiç
       serializarPayload: () => 'x'.repeat(MAXIMO_DA_REQUISICAO + 1) });
     assert.equal(local[0].result.estado, 'rejeitado');
     assert.equal(grande.estado.escritas.length, 0);
+
+    const inicial = { contrato: CONTRATO_CURSOR_MATURIDADE, ultimoAteAceito: '2026-11-30T00:00:00.000Z' };
+    const comFalha = arquivos(inicial);
+    let chamadasPendentes = 0;
+    const pendentes = await enviarMaturidadeDiaria({ raiz: '/estado', contexto, agoraMs: () => AGORA,
+      eventos, arquivos: comFalha.io, exportar: async () => {
+        chamadasPendentes += 1;
+        return { estado: 'pendente', registros: 10, uids: [] };
+      } });
+    assert.deepEqual(pendentes.map((item) => item.window.desde), ['2026-11-30T00:00:00.000Z']);
+    assert.deepEqual(pendentes.map((item) => item.result.estado), ['pendente']);
+    assert.deepEqual(comFalha.estado.cursor, inicial);
+    assert.deepEqual({ chamadas: chamadasPendentes, escritas: comFalha.estado.escritas.length },
+      { chamadas: 1, escritas: 0 });
+
+    const semLock = arquivos(inicial, false);
+    let chamadasOcupadas = 0;
+    const ocupado = await enviarMaturidadeDiaria({ raiz: '/estado', contexto, agoraMs: () => AGORA,
+      eventos, arquivos: semLock.io, exportar: async () => {
+        chamadasOcupadas += 1;
+        return enviado();
+      } });
+    assert.deepEqual(ocupado.map((item) => item.result.estado), ['ocupado']);
+    assert.deepEqual({ chamadas: chamadasOcupadas, leituras: semLock.estado.leituras,
+      escritas: semLock.estado.escritas.length }, { chamadas: 0, leituras: 0, escritas: 0 });
   });
 });
 

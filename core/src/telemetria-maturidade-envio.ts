@@ -112,8 +112,9 @@ export async function enviarMaturidadeDiaria(opcoes: OpcoesDoEnvioDeMaturidade):
 
   async function processar(janelas: JanelaAnalitica[]): Promise<ResultadoDiarioDaMaturidade[]> {
     const saida: ResultadoDiarioDaMaturidade[] = [];
+    const eventos = janelas.length > 0 ? (opcoes.eventos ?? eventosDaMaturidade)(opcoes.raiz) : [];
     for (const window of janelas) {
-      const calculado = calcularMaturidadeLocal(opcoes.raiz, window, opcoes.eventos ?? eventosDaMaturidade);
+      const calculado = calcularMaturidadeLocal(opcoes.raiz, window, () => eventos);
       const registros = mapearResultadoDaMaturidade(calculado, opcoes.contexto);
       const payload = montarExportLogsServiceRequest(registros, opcoes.contexto);
       const serializado = (opcoes.serializarPayload ?? JSON.stringify)(payload);
