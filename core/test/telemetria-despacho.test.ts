@@ -76,6 +76,7 @@ test('identidades Claude e Codex atravessam adapters, phase_dispatch e mapper se
     };
     const eventos = [evento('claude-bg', idClaude, comandoDoClaude), evento('codex', idCodex, comandoWorker)];
     const contexto = { serviceVersion: 'teste', instrumentacaoVersion: 'teste', pseudonimo: PSEUDONIMO,
+      repositoryHash: '0123456789abcdef',
       redigir: (texto: string) => ({ ok: true as const, texto }), observadoEmNano: () => 1_800_000_000_000_000_000n };
     for (const e of eventos) {
       const registro = mapearEventoDoLedger(e, contexto).registro!;
@@ -153,6 +154,7 @@ test('rodarFase persiste a identidade nativa devolvida por cada sessão simulada
         'concluirDespacho deve persistir o resultado.sessionId devolvido pela sessão simulada');
       const registro = mapearEventoDoLedger(evento, {
         serviceVersion: 'teste', instrumentacaoVersion: 'teste', pseudonimo: PSEUDONIMO,
+        repositoryHash: '0123456789abcdef',
         redigir: (texto: string) => ({ ok: true as const, texto }),
         observadoEmNano: () => 1_800_000_000_000_000_000n,
       }).registro!;

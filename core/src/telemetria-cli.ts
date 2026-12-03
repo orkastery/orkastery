@@ -1,6 +1,7 @@
 /** RM-090 F1: comandos manuais de adesão, inspeção e envio da telemetria. */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { createHash } from 'node:crypto';
 import { lerListaLocal, redigirDadoPrivado } from './dado-privado';
 import { raizDoEstado } from './estado-thread';
 import { msg } from './locale';
@@ -16,6 +17,8 @@ import { VERSAO_DO_ORK } from './versao';
 import { comandoMaturidade } from './telemetria-maturidade-cli';
 import { ConsultaDoFluxo, consultarFluxoDosItens, JanelaDoFluxo, janelaDaSemanaCorrente } from './fluxo-do-item';
 import { fusoDoDono, instanteNoFuso, partesLocais } from './horario';
+import { exec } from './util';
+import { enviarMaturidadeDiaria } from './telemetria-maturidade-envio';
 
 export const CONTRATO_CLI_TELEMETRIA = 'ork.telemetria-cli/v1' as const;
 export type SubcomandoTelemetria = 'status' | 'ligar' | 'desligar' | 'enviar' | 'maturidade';
@@ -41,6 +44,7 @@ export interface DependenciasTelemetriaCli {
   estado(fonte: FonteDaTelemetria): EstadoDaFonte;
   exportar: typeof exportarLedger;
   exportarFluxo: typeof exportarRegistros;
+  exportarMaturidade: typeof enviarMaturidadeDiaria;
   consultarFluxo: typeof consultarFluxoDosItens;
   agoraMs(): number;
   contexto(raiz: string, pseudonimo: string, env: NodeJS.ProcessEnv): ContextoDoMapeamento;
@@ -71,12 +75,48 @@ function estadoPadrao(fonte: FonteDaTelemetria): EstadoDaFonte {
   return { thread: fonte.thread, pendingBytes: Math.max(0, tamanho - offset), lastConfirmedUid, terminal };
 }
 
+/** Forma canônica sem esquema, credenciais, porta padrão, sufixo Git ou barra final. */
+export function normalizarOrigemDoRepositorio(origem: string): string | null {
+  const entrada = origem.trim();
+  if (!entrada || /[\0\r\n]/.test(entrada)) return null;
+  const temEsquema = /^[a-z][a-z0-9+.-]*:\/\//i.test(entrada);
+  const formaScp = temEsquema ? null : /^([^/@:]+@)?([^/:]+):(.+)$/.exec(entrada);
+  if (!temEsquema && !formaScp) return null;
+  const candidata = formaScp
+    ? `ssh://${formaScp[1] ?? ''}${formaScp[2]}/${formaScp[3]}`
+    : entrada;
+  try {
+    const url = new URL(candidata);
+    const host = url.hostname.toLowerCase();
+    const protocolo = url.protocol.toLowerCase();
+    const portaPadrao = protocolo === 'https:' ? '443' : protocolo === 'http:' ? '80' : protocolo === 'ssh:' ? '22' : '';
+    const porta = url.port && url.port !== portaPadrao ? `:${url.port}` : '';
+    const repositorio = decodeURIComponent(url.pathname).replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '');
+    return host && repositorio ? `${host}${porta}/${repositorio}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Hash estável entre linked worktrees; a origem e erros do Git nunca entram na saída. */
+export function hashDoRepositorio(raiz: string,
+  lerOrigem: (raizDoRepositorio: string) => string | null = (diretorio) => {
+    const resultado = exec('git', ['remote', 'get-url', '--', 'origin'], diretorio, 10_000);
+    return resultado.ok ? resultado.stdout.trim() : null;
+  }): string {
+  const origem = lerOrigem(raiz);
+  const normalizada = origem === null ? null : normalizarOrigemDoRepositorio(origem);
+  const identidade = normalizada ?? fs.realpathSync(raizDoEstado(raiz));
+  return createHash('sha256').update(identidade).digest('hex').slice(0, 16);
+}
+
 export function contextoPadrao(raiz: string, pseudonimo: string, env: NodeJS.ProcessEnv): ContextoDoMapeamento {
   const estado = raizDoEstado(raiz), lista = lerListaLocal(estado, raiz, env);
   return {
     serviceVersion: VERSAO_DO_ORK,
     instrumentacaoVersion: VERSAO_DO_ORK,
     pseudonimo,
+    repositoryHash: hashDoRepositorio(raiz),
     ...(typeof env.OTEL_SERVICE_NAMESPACE === 'string' && env.OTEL_SERVICE_NAMESPACE.trim()
       ? { serviceNamespace: env.OTEL_SERVICE_NAMESPACE.trim() } : {}),
     redigir(entrada) {
@@ -104,6 +144,7 @@ const DEPENDENCIAS_PADRAO: DependenciasTelemetriaCli = {
   estado: estadoPadrao,
   exportar: exportarLedger,
   exportarFluxo: exportarRegistros,
+  exportarMaturidade: enviarMaturidadeDiaria,
   consultarFluxo: consultarFluxoDosItens,
   agoraMs: Date.now,
   contexto: contextoPadrao,
@@ -178,7 +219,8 @@ export async function comandoTelemetria(entrada: EntradaTelemetriaCli): Promise<
   const ativacao = d.resolverAtivacao(env);
   if (!habilitada(ativacao)) {
     const resposta = { schema: CONTRATO_CLI_TELEMETRIA, command: sub, enabled: false,
-      source: ativacao.origem, reason: ativacao.motivo, destination: null, threads: [] };
+      source: ativacao.origem, reason: ativacao.motivo, destination: null, threads: [],
+      ...(sub === 'enviar' ? { maturity: [] } : {}) };
     imprimir(resposta, entrada, sub === 'status'
       ? [msg().telemetria.status(false, ativacao.origem, ativacao.motivo)]
       : [msg().telemetria.envioDesligado]);
@@ -224,13 +266,24 @@ export async function comandoTelemetria(entrada: EntradaTelemetriaCli): Promise<
       fluxo = { window, items: consulta.itens.map((item) => item.item), result };
     }
   }
+  const incluirMaturidade = entrada.dependencias === undefined ||
+    entrada.dependencias.exportarMaturidade !== undefined;
+  const maturidade = incluirMaturidade
+    ? await d.exportarMaturidade({ raiz: entrada.raiz, contexto, env, dryRun: entrada.dryRun === true,
+      agoraMs: d.agoraMs })
+    : [];
   const serializados = resultados.map(({ thread, result }) => ({ thread, state: result.estado,
     records: result.registros, ...(result.bloqueio ? { block: result.bloqueio } : {}),
     ...(result.rejeicao ? { rejection: result.rejeicao } : {}),
     ...(result.aviso ? { warning: result.aviso } : {}),
     ...(entrada.dryRun === true ? { payload: result.payload } : {}) }));
+  const maturidadeSerializada = maturidade.map(({ window, result }) => ({ window, state: result.estado,
+    records: result.registros, ...(result.rejeicao ? { rejection: result.rejeicao } : {}),
+    ...(result.aviso ? { warning: result.aviso } : {}),
+    ...(entrada.dryRun === true ? { payload: result.payload } : {}) }));
   const resposta = { schema: CONTRATO_CLI_TELEMETRIA, command: sub, enabled: true,
     source: ativacao.origem, dryRun: entrada.dryRun === true, results: serializados,
+    maturity: maturidadeSerializada,
     ...(fluxo ? { flow: 'lacuna' in fluxo
       ? { window: fluxo.window, items: fluxo.items, state: 'lacuna', records: 0, gap: fluxo.lacuna }
       : { window: fluxo.window, items: fluxo.items, state: fluxo.result.estado,
@@ -252,8 +305,16 @@ export async function comandoTelemetria(entrada: EntradaTelemetriaCli): Promise<
     : msg().telemetria.avisoRecusado('fluxo')] : []),
   ...(!('lacuna' in fluxo) && entrada.dryRun === true && fluxo.result.payload
     ? [msg().telemetria.payload('fluxo'), JSON.stringify(fluxo.result.payload, null, 2)] : []));
+  for (const { window, result } of maturidade) linhas.push(
+    msg().telemetria.maturidadeEnvio(window.desde, window.ate, result.estado, result.registros),
+    ...(result.aviso ? ['mensagem' in result.aviso
+      ? msg().telemetria.aviso('maturidade', result.aviso.mensagem)
+      : msg().telemetria.avisoRecusado('maturidade')] : []),
+    ...(entrada.dryRun === true && result.payload
+      ? [msg().telemetria.payload('maturidade'), JSON.stringify(result.payload, null, 2)] : []));
   imprimir(resposta, entrada, linhas);
   const verdes = new Set(['vazio', 'dry-run', 'enviado']);
   return { codigo: resultados.every(({ result }) => verdes.has(result.estado)) &&
-    (!fluxo || 'lacuna' in fluxo || verdes.has(fluxo.result.estado)) ? 0 : 1, resposta };
+    (!fluxo || 'lacuna' in fluxo || verdes.has(fluxo.result.estado)) &&
+    maturidade.every(({ result }) => verdes.has(result.estado)) ? 0 : 1, resposta };
 }

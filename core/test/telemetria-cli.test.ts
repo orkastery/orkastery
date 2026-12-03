@@ -17,6 +17,7 @@ const ligada = { ligada: true, origem: 'builder' as const, motivo: 'ativada pelo
 const desligada = { ligada: false, origem: 'ausente' as const, motivo: 'configuração privada ausente', pseudonimo: null };
 const fonte: FonteDaTelemetria = { thread: 'ork-teste', ledger: '/ledger', cursor: '/cursor', lock: '/lock' };
 const contexto = { serviceVersion: 'teste', instrumentacaoVersion: 'teste', pseudonimo: 'a'.repeat(64),
+  repositoryHash: '0123456789abcdef',
   redigir: (texto: string) => ({ ok: true, texto }), observadoEmNano: () => 1n };
 
 function deps(parcial: Partial<DependenciasTelemetriaCli> = {}): Partial<DependenciasTelemetriaCli> {

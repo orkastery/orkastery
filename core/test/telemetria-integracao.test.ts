@@ -6,6 +6,7 @@ import * as path from 'node:path';
 import { spawn } from 'node:child_process';
 import { transporteHttp } from '../src/telemetria-exportador';
 import { envPtBr, projetoTemporario } from './apoio';
+import { relogioFixo } from './locale-apoio';
 
 test('receptor HTTP local recebe OTLP JSON em /v1/logs', async () => {
   let recebido = '', rota = '', contentType = '';
@@ -24,14 +25,16 @@ test('receptor HTTP local recebe OTLP JSON em /v1/logs', async () => {
   } finally { await new Promise<void>((resolve, reject) => servidor.close((e) => e ? reject(e) : resolve())); }
 });
 
-test('RM108 C10: dois envios pela CLI com partialSuccess vazio fazem exatamente dois POSTs', async (t) => {
+test('RM108 C10: RM109 C9: dois envios reais preservam o segundo ledger e enviam maturidade uma vez', async (t) => {
   const projeto = projetoTemporario('telemetria-rm108-integracao');
   t.after(() => projeto.limpar());
-  let posts = 0;
+  const posts: string[] = [];
   const servidor = http.createServer((req, res) => {
-    if (req.method === 'POST' && req.url === '/v1/logs') posts += 1;
-    req.resume();
+    let corpo = '';
+    req.setEncoding('utf8');
+    req.on('data', (parte) => { corpo += parte; });
     req.on('end', () => {
+      if (req.method === 'POST' && req.url === '/v1/logs') posts.push(corpo);
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ partialSuccess: {} }));
     });
@@ -44,7 +47,8 @@ test('RM108 C10: dois envios pela CLI com partialSuccess vazio fazem exatamente 
   const cli = path.resolve(__dirname, '../../dist/index.js');
   const herdado = envPtBr();
   const fechado = Object.fromEntries(Object.entries(herdado).filter(([nome]) => !nome.startsWith('OTEL_')));
-  const env = { ...fechado, OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${endereco.port}` };
+  const env = { ...fechado, ...relogioFixo('2026-11-12T12:00:00.000Z'),
+    OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${endereco.port}` };
   assert.deepEqual(Object.keys(env).filter((nome) => nome.startsWith('OTEL_')),
     ['OTEL_EXPORTER_OTLP_ENDPOINT']);
   const executar = (args: string[]) => new Promise<{ status: number | null; stdout: string; stderr: string }>((resolve, reject) => {
@@ -67,6 +71,7 @@ test('RM108 C10: dois envios pela CLI com partialSuccess vazio fazem exatamente 
   fs.writeFileSync(ledger, evento('e1'));
 
   const primeiro = await executar(['telemetria', 'enviar', '--json']);
+  const postsDoPrimeiro = posts.length;
   fs.appendFileSync(ledger, evento('e2'));
   const segundo = await executar(['telemetria', 'enviar', '--json']);
   assert.equal(primeiro.status, 0, primeiro.stderr);
@@ -75,5 +80,28 @@ test('RM108 C10: dois envios pela CLI com partialSuccess vazio fazem exatamente 
     .find((item) => item.thread === 'ork-rm108-teste');
   assert.equal(resultado(primeiro.stdout)?.state, 'enviado');
   assert.equal(resultado(segundo.stdout)?.state, 'enviado');
-  assert.equal(posts, 2);
+  const respostaPrimeira = JSON.parse(primeiro.stdout) as { maturity: Array<{ state: string }> };
+  const respostaSegunda = JSON.parse(segundo.stdout) as { maturity: Array<{ state: string }> };
+  assert.deepEqual(respostaPrimeira.maturity.map((item) => item.state), ['enviado']);
+  assert.deepEqual(respostaSegunda.maturity, []);
+  assert.equal(postsDoPrimeiro, 2, 'primeiro envio: ledger e último dia fechado');
+  assert.equal(posts.length, 3, 'segundo envio: somente o ledger novo');
+
+  const registros = posts.flatMap((corpo) => {
+    const payload = JSON.parse(corpo) as { resourceLogs: Array<{ scopeLogs: Array<{
+      logRecords: Array<{ eventName: string; attributes: Array<{ key: string; value: { stringValue?: string } }> }>
+    }> }> };
+    return payload.resourceLogs.flatMap((recurso) => recurso.scopeLogs.flatMap((scope) => scope.logRecords));
+  });
+  const deLedger = registros.filter((registro) => registro.eventName.startsWith('orkastery.ledger.'));
+  const deMaturidade = registros.filter((registro) => registro.attributes.some((atributo) =>
+    atributo.key === 'orkastery.sdlc.analytics.indicator.id'));
+  assert.equal(deLedger.length >= 2, true);
+  assert.equal(deMaturidade.length > 0, true);
+  const hashes = new Set(deMaturidade.flatMap((registro) => registro.attributes
+    .filter((atributo) => atributo.key === 'orkastery.repository.hash')
+    .map((atributo) => atributo.value.stringValue)));
+  assert.equal(hashes.size, 1);
+  assert.match([...hashes][0] ?? '', /^[0-9a-f]{16}$/);
+  assert.equal(posts.some((corpo) => corpo.includes(projeto.dir)), false);
 });
