@@ -12,7 +12,7 @@ estado:
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
@@ -34,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -71,14 +71,14 @@ O smoke isolado tem Bash como sonda explícita. O smoke real e a observação do
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** demanda priorizada pelo builder e conduzida pela thread `ork-rm106permiss` em modo #Auto; sem pontuação declarada.
-- **Horizonte / alvo / previsão / confiança / marcos:** a entrega sai na 0.6.18 com implementação, verify oficial, CHECK independente e SHIP concluídos.
+- **Horizonte / alvo / previsão / confiança / marcos:** a entrega foi publicada na 0.6.18 com implementação, verify oficial, CHECK independente e SHIP concluídos.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** Claude Code fornece o PermissionRequest desta fatia; a [RM-092](RM-092-ratificacao-autenticada-de-contrato-publico-no-auto.md) permanece responsável pelo contrato público futuro; revisão após o verify oficial.
 - **Premissas / riscos / mitigação:** outro processo da mesma conta local está dentro da fronteira de confiança; recibos de uso único e correlação reduzem troca de pedido; campos projetados e redação anterior ao hash evitam persistência de conteúdo sensível; parcialidade sempre fica explícita.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** D1 a D22 e as decisões autônomas do GO estão registradas no ledger da thread. Elas preservam o diálogo do dono, o sensor condicional, o scanner multiperfil e a ausência de contrato novo fora do PLAN.
 
 ## Estado com evidências
 
-A entrega sai na 0.6.18. Os commits atômicos, as claims, o verify oficial, o CHECK independente e o SHIP estão registrados pelo núcleo.
+A entrega foi publicada na 0.6.18. Os commits atômicos, as claims, o verify oficial, o CHECK independente e o SHIP estão registrados pelo núcleo.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -90,7 +90,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | Documentação | Em revisão | — | 2026-12-02 | Condução do roadmap |
 | Código | Mesclado | commit `b063206` · PR #330 | 2026-12-02 | Condução do roadmap |
 | Testes | Em execução | — | 2026-12-02 | Condução do roadmap |
-| Deploy | Não implantado | — | 2026-12-02 | Condução do roadmap |
+| Deploy | Produção | — | 2026-12-02 | Condução do roadmap |
 | Exposição | Flag desligada | — | 2026-12-02 | Condução do roadmap |
 | Habilitação | Pendente | — | 2026-12-02 | Condução do roadmap |
 
@@ -100,7 +100,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: thread `ork-rm106permiss`; A: condução do roadmap; C: manutenção de sessões, HITL, pulse e adaptador Claude Code; I: builders que recebem pedidos pela fila.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a thread executa o bloco em modo #Auto com decisões autônomas registradas; o CHECK independente revisa o HEAD depois do verify.
-- **Próxima ação, responsável e prazo:** acompanhar a candidata que sai na 0.6.18; responsável: condução do roadmap; sem prazo declarado.
+- **Próxima ação, responsável e prazo:** nenhuma; a entrega foi publicada na 0.6.18; responsável: condução do roadmap; sem prazo declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |

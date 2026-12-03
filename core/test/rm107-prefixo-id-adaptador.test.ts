@@ -333,12 +333,17 @@ test('DOC1: pagina RM-107 aparece no indice com o estado do frontmatter', () => 
   const indice = fs.readFileSync(path.join(raiz, 'docs/roadmap/README.md'), 'utf8');
   assert.match(pagina, /^owner: Condução do roadmap$/m);
   assert.match(pagina, /^# RM-107: IDs de thread e diagnóstico do adaptador$/m);
-  assert.match(indice, /\| \[RM-107\]\(RM-107-ids-de-thread-e-diagnostico-do-adaptador\.md\) \| IDs de thread e diagnóstico do adaptador \| Em desenvolvimento \| Mesclado \| Em execução \| Não implantado \| 2026-12-02 \|/);
+  const frontmatter = pagina.slice(4, pagina.indexOf('\n---', 4)).split(/\r?\n/);
+  const valor = (prefixo: string) => frontmatter.find((linha) => linha.startsWith(prefixo))?.slice(prefixo.length);
+  const esperada = `| [${valor('id: ')}](RM-107-ids-de-thread-e-diagnostico-do-adaptador.md) | ` +
+    `${valor('titulo: ')} | ${valor('  ciclo: ')} | ${valor('  codigo: ')} | ${valor('  testes: ')} | ` +
+    `${valor('  deploy: ')} | ${valor('atualizado_em: ')?.slice(0, 10)} |`;
+  assert.deepEqual(indice.split(/\r?\n/).filter((linha) => linha.startsWith('| [RM-107](')), [esperada]);
 });
 
-test('DOC2: pagina RM-107 usa somente os numeros dos dois relatos e do PR de entrega', () => {
+test('DOC2: pagina RM-107 usa somente os numeros dos dois relatos e dos PRs da entrega e da versão', () => {
   const pagina = fs.readFileSync(path.resolve(__dirname, '../../../docs/roadmap/RM-107-ids-de-thread-e-diagnostico-do-adaptador.md'), 'utf8');
-  assert.deepEqual([...new Set([...pagina.matchAll(/#(\d+)/g)].map((m) => m[1]).filter((id) => id !== '107'))].sort(), ['326', '328', '332']);
+  assert.deepEqual([...new Set([...pagina.matchAll(/#(\d+)/g)].map((m) => m[1]).filter((id) => id !== '107'))].sort(), ['326', '328', '332', '334']);
   const autoria = pagina
     .replace(/<!-- ork-docs:relance:inicio -->[\s\S]*?<!-- ork-docs:relance:fim -->/, '')
     .replace(/<!-- ork-docs:estado:inicio -->[\s\S]*?<!-- ork-docs:estado:fim -->/, '');
