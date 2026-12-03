@@ -12,7 +12,7 @@ estado:
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
@@ -34,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -68,14 +68,14 @@ Cada item futuro abaixo exige decisão e prova próprias:
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** correção priorizada pela condução após o CHECK independente do PLAN. Não há pontuação declarada.
-- **Horizonte / alvo / previsão / confiança / marcos:** a entrega sai na 0.6.18. Marcos concluídos: matriz e cursor, superfícies da CLI, integração local, documentação e verify oficial.
+- **Horizonte / alvo / previsão / confiança / marcos:** a entrega foi publicada na 0.6.18. Marcos concluídos: matriz e cursor, superfícies da CLI, integração local, documentação e verify oficial.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** [RM-090](RM-090-telemetria-opentelemetry-para-sdlc-analytics.md) é dona do contrato geral de telemetria. Owner desta correção: Manutenção do núcleo. Revisão no CHECK da thread.
 - **Premissas / riscos / mitigação:** a retomada pode reenviar o primeiro lote já aceito, coerente com entrega ao menos uma vez. O predicado exige tipo parcial, status 200 e contador ausente ou zero para não neutralizar terminais de protocolo ou de status.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** a matriz e o invariante do terminal compartilham a definição de contador zero; a saída segura aplica redação, `emUmaLinha`, nova redação e limite; o aviso é tipado e independente de locale. As decisões estão no ledger da thread.
 
 ## Estado com evidências
 
-A entrega sai na 0.6.18. O código, os testes, o verify oficial e o Agile Check independente estão registrados pelo núcleo.
+A entrega foi publicada na 0.6.18. O código, os testes, o verify oficial e o Agile Check independente estão registrados pelo núcleo.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -87,7 +87,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | Documentação | Em revisão | — | 2026-12-02 | Manutenção do núcleo |
 | Código | Mesclado | commit `0aba8e0` · PR #333 | 2026-12-02 | Manutenção do núcleo |
 | Testes | Em execução | — | 2026-12-02 | Manutenção do núcleo |
-| Deploy | Não implantado | — | 2026-12-02 | Manutenção do núcleo |
+| Deploy | Produção | — | 2026-12-02 | Manutenção do núcleo |
 | Exposição | Flag desligada | — | 2026-12-02 | Manutenção do núcleo |
 | Habilitação | Pendente | — | 2026-12-02 | Manutenção do núcleo |
 
@@ -97,7 +97,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO da thread; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que usam o envio manual de telemetria.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa as decisões da condução #Auto; uma sessão em runtime diferente executa o CHECK.
-- **Próxima ação, responsável e prazo:** acompanhar a candidata que sai na 0.6.18; responsável: condução do roadmap; sem prazo declarado.
+- **Próxima ação, responsável e prazo:** nenhuma; a entrega foi publicada na 0.6.18; responsável: condução do roadmap; sem prazo declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |

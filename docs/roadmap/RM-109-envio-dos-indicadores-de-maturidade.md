@@ -18,12 +18,12 @@ estado:
 evidencias:
   codigo:
     commit: 0a442fc
-    pr: null
+    pr: 335
 sdlc:
   thread: ork-rm109maturid
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 ---
 
 # RM-109: Envio dos indicadores de maturidade
@@ -73,7 +73,7 @@ O hash não é legível, mas pode ser confirmado por quem conhece a origem. O pa
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** alvo 0.6.19; sem pontuação declarada; execução por fatias atômicas e claims verificáveis.
-- **Horizonte / alvo / previsão / confiança / marcos:** alvo 0.6.19. Marcos: identidade, motor diário, CLI, integração real, collectors, guias, roadmap e mutantes.
+- **Horizonte / alvo / previsão / confiança / marcos:** a entrega sai na 0.6.19. Marcos: identidade, motor diário, CLI, integração real, collectors, guias, roadmap e mutantes.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** [RM-090](RM-090-telemetria-opentelemetry-para-sdlc-analytics.md) é dona do contrato geral; [RM-108](RM-108-resposta-otlp-de-sucesso-nao-bloqueia-envios.md) define aceite com aviso. A reserva remota estava indisponível na consulta do GO.
 - **Premissas / riscos / mitigação:** o hash pode ser confirmado por quem conhece a origem; o texto declara essa propriedade. Um dia permanentemente rejeitado bloqueia a fila; a recuperação explícita abandona o backlog. A mudança de UID exige migração futura de painéis.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** D1 fixa o hash; D2 fixa a lista `maturity`; D3 fixa parada e cursor; D4 fixa lock e dry-run; D5 fixa collectors; D6 torna o contexto obrigatório; D7 preserva RM108 C10; D8 reutiliza o relógio fixo. O ledger da thread contém o rastro e a evidência.
@@ -86,7 +86,7 @@ Migrar painéis externos que deduplicam por `log.record.uid` anterior. A migraç
 
 O código e o GO-FIX estão na branch da thread. A correção cobre origens e UIDs distintos, porta não padrão, origem local privada, falha pendente, lock ocupado, leitura única dos ledgers, ordem no texto, recorte de Não publicado e asserções públicas próprias da RM-109. Os casos C1, C2, C4, C5, C7, C8 e C11 e os mutantes afetados são as provas focadas; o fechamento canônico depende do verify oficial no mesmo HEAD e do CHECK independente.
 
-Esta página não declara merge na `main`, publicação, tag, deploy ou SHIP. A integração continua com relógio fixo, sem dependência externa de tempo.
+A entrega sai na 0.6.19. A integração continua com relógio fixo, sem dependência externa de tempo.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -96,7 +96,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Em desenvolvimento | — | 2026-12-02 | Manutenção do núcleo |
 | Documentação | Em revisão | — | 2026-12-02 | Manutenção do núcleo |
-| Código | Mesclado | commit `0a442fc` | 2026-12-02 | Manutenção do núcleo |
+| Código | Mesclado | commit `0a442fc` · PR #335 | 2026-12-02 | Manutenção do núcleo |
 | Testes | Em execução | — | 2026-12-02 | Manutenção do núcleo |
 | Deploy | Não implantado | — | 2026-12-02 | Manutenção do núcleo |
 | Exposição | Flag desligada | — | 2026-12-02 | Manutenção do núcleo |
