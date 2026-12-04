@@ -1186,6 +1186,43 @@ export function retomarPedido(
         { cwd: efetivo.cwd, leituras: opcoes.prontidao }),
     });
 
+  const exclusoes: DestinoNaoPronto[] = [];
+  const exclusoesVistas = new Set<string>();
+  for (const x of [...alvo.exclusoes, ...(r.destinoNaoPronto ? [r.destinoNaoPronto] : [])]) {
+    const chave = `${chaveDoDestino(x.destino)}|${x.codigo}`;
+    if (exclusoesVistas.has(chave)) continue;
+    exclusoesVistas.add(chave);
+    exclusoes.push(x);
+  }
+  for (const x of exclusoes) registrar(dir, thread.id, TIPOS_DE_EVENTO.retryTentado, {
+    fase: pedido.fase,
+    motivo: 'runtime.rate-limited',
+    acao: 'esperar-janela',
+    playbook: escolha.playbook,
+    pedido: pedido.id,
+    slug,
+    tentativa: pedido.tentativas + 1,
+    limite: carregado.manifesto.retry.max_tentativas,
+    modo: thread.modo,
+    dryRun: opcoes.dryRun === true,
+    ok: false,
+    detalhe: `${x.codigo}: ${x.motivo}`,
+    para: x.destino,
+    candidatoExcluido: true,
+    codigoProntidao: x.codigo,
+    razao: x.motivo,
+    conta: false,
+  });
+  const faltas = exclusoes.map(x => {
+    const candidato = `${x.destino.runtime}${x.destino.perfil ? `/${x.destino.perfil}` : ''}`;
+    return `${candidato}: ${x.codigo}: ${x.motivo}`;
+  });
+  const detalheJaDescrito = exclusoes.some(x => r.detalhe === x.motivo || r.detalhe === `${x.codigo}: ${x.motivo}`);
+  const detalheDaRetomada = faltas.length
+    ? [...faltas, ...(detalheJaDescrito ? [] : [r.detalhe])].join('; ')
+    : r.detalhe;
+  const falhaDeProntidao = !r.ok && r.destinoNaoPronto !== undefined;
+
   registrar(dir, thread.id, TIPOS_DE_EVENTO.retryTentado, {
     fase: pedido.fase,
     motivo: 'runtime.rate-limited',
@@ -1198,7 +1235,8 @@ export function retomarPedido(
     modo: thread.modo,
     dryRun: opcoes.dryRun === true,
     ok: r.ok,
-    detalhe: r.detalhe,
+    detalhe: detalheDaRetomada,
+    ...(falhaDeProntidao ? { conta: false } : {}),
   });
 
   if (opcoes.dryRun) {
@@ -1210,7 +1248,7 @@ export function retomarPedido(
       sessionId: null,
       verificada: false,
       motivo: r.motivo,
-      detalhe: `${escolha.razao}; ${r.detalhe}`,
+      detalhe: `${escolha.razao}; ${detalheDaRetomada}`,
       dryRun: true,
     };
   }
@@ -1236,7 +1274,7 @@ export function retomarPedido(
       ...pedido,
       estado: 'retomado',
       tentativas: pedido.tentativas + 1,
-      detalhe: r.detalhe,
+      detalhe: detalheDaRetomada,
     });
     return {
       pedido,
@@ -1246,7 +1284,7 @@ export function retomarPedido(
       sessionId: r.sessionId,
       verificada: r.verificada,
       motivo: null,
-      detalhe: r.detalhe,
+      detalhe: detalheDaRetomada,
       dryRun: false,
     };
   }
@@ -1265,11 +1303,11 @@ export function retomarPedido(
   }
   pedido = gravarPedido(raiz, {
     ...pedido,
-    tentativas: pedido.tentativas + 1,
+    tentativas: pedido.tentativas + (falhaDeProntidao ? 0 : 1),
     liberaEm: novaJanela,
     janelaEstimada: estimada,
     sinal: r.sinal ?? pedido.sinal,
-    detalhe: r.detalhe,
+    detalhe: detalheDaRetomada,
   });
   return {
     pedido,
@@ -1279,7 +1317,7 @@ export function retomarPedido(
     sessionId: null,
     verificada: false,
     motivo: r.motivo,
-    detalhe: r.detalhe,
+    detalhe: detalheDaRetomada,
     dryRun: false,
   };
 }
