@@ -17,6 +17,7 @@ import {exec} from '../src/util';
 import {aplicarGuardaDeTrabalhoCodex} from '../src/session-watcher';
 import {LIMITE_LINHA_CODEX,ParserCodex,TerminalCodex} from '../src/adapters/codex-events';
 import {aplicarGuardaDeTrabalhoClaude} from '../src/session-watcher-claude';
+import {aplicarGuardaDeTrabalhoGrok} from '../src/session-watcher-grok';
 
 const DESPACHO='11111111-2222-4333-8444-555555555111';
 const INICIO='2026-12-04T12:00:00.000Z';
@@ -113,6 +114,12 @@ test('RM111-P19 compacted longa nao invalida task_complete autenticado',()=>{
 test('RM111-P13 claude-bg nao aceita go.sem-mudanca sem trabalho proprio',()=>{
   const resultado=aplicarGuardaDeTrabalhoClaude({terminal:true,classificacao:'fase_concluida',motivo:null,
     fonte:'GO sem mudanca',conclusaoNativa:true,stop:null},SEM_TRABALHO());
+  assert.equal(resultado.classificacao,'gate_blocked');assert.equal(resultado.motivo,'phase.no-work-evidence');
+});
+
+test('RM111-P14 grok nao aceita end_turn e provaDoOrk sem trabalho proprio',()=>{
+  const resultado=aplicarGuardaDeTrabalhoGrok({terminal:true,classificacao:'fase_concluida',motivo:null,
+    fonte:'end_turn',conclusaoNativa:true,diagnostico:null},SEM_TRABALHO());
   assert.equal(resultado.classificacao,'gate_blocked');assert.equal(resultado.motivo,'phase.no-work-evidence');
 });
 
