@@ -121,6 +121,12 @@ export const POLITICA_DE_RETRY: Readonly<Record<MotivoGate, PoliticaDeRetry>> = 
     automatica: true,
     ...TEXTOS_DA_POLITICA['artifact.missing'],
   },
+  'phase.no-work-evidence': {
+    motivo: 'phase.no-work-evidence',
+    acao: 'sem-retry',
+    automatica: false,
+    ...TEXTOS_DA_POLITICA['phase.no-work-evidence'],
+  },
   'claims.failed': {
     motivo: 'claims.failed',
     acao: 'corrigir-dirigido',

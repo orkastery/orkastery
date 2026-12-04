@@ -632,6 +632,7 @@ export interface Check {
  */
 export type MotivoGate =
   | 'artifact.missing'
+  | 'phase.no-work-evidence'
   | 'claims.failed'
   | 'claims.unverifiable'
   | 'claims.retirada-sem-substituta'

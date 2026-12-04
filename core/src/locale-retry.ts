@@ -16,6 +16,10 @@ export const RETRY_PT_BR = {
       porque: 'o artefato exigido pela fase nao existe: a fase precisa de spec dirigida do que gravar, nao de repeticao cega do mesmo prompt',
       correcao: 'ork fix open <thread> abre a rodada com a spec exata',
     },
+    'phase.no-work-evidence': {
+      porque: 'a sessao chegou ao terminal sem artefato, claim, decisao, pedido, verify ou commit proprio vinculado ao despacho; repetir automaticamente esconderia a falta de trabalho',
+      correcao: 'a conducao confere o despacho e inicia uma nova sessao somente com o trabalho restante explicitado',
+    },
     'claims.failed': {
       porque: 'a alegacao reprovou na reexecucao no HEAD real: reexecutar a fase igual reproduz a mesma mentira; o que resolve e GO-FIX com a claim e o comando exatos',
       correcao: 'ork fix open <thread> e depois ork fix reverify <thread>',
@@ -321,6 +325,10 @@ export const RETRY_EN: typeof RETRY_PT_BR = {
     'artifact.missing': {
       porque: 'the artifact the phase requires does not exist: the phase needs a directed spec of what to write, not a blind repeat of the same prompt',
       correcao: '`ork fix open <thread>` opens the round with the exact spec',
+    },
+    'phase.no-work-evidence': {
+      porque: 'the session reached its terminal with no artifact, claim, decision, request, verify or own commit linked to the dispatch; an automatic retry would hide the missing work',
+      correcao: 'conduction checks the dispatch and starts a new session only with the remaining work made explicit',
     },
     'claims.failed': {
       porque: 'the claim failed when rerun on the real HEAD: running the phase again the same way reproduces the same lie; what fixes it is a GO-FIX with the exact claim and command',
