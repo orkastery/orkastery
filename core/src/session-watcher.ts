@@ -98,6 +98,8 @@ function semProvaNativa(snapshot: SnapshotController, terminal: TerminalCodex, f
   if (!nativo) {
     if (snapshot.erro || snapshot.limitacao) return 'estado do controller com erro ou limitacao tipada';
     if (snapshot.fonte.cwd !== cwd) return 'cwd da fonte divergente do despacho';
+    if (snapshot.turno === null) return 'turno do estado ausente';
+    if (snapshot.turno !== terminal.turnId) return 'turno do estado divergente do terminal observado';
     if (fonteVencedora !== 'rollout') return 'terminal observado fora do rollout fixado';
     if (terminal.turnIdOrigem !== 'explicito') return 'id de turno sem proveniencia explicita e sem vinculacao alternativa provada';
     return 'terminal nativo ausente na fonte do controller';
