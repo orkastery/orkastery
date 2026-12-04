@@ -123,6 +123,33 @@ test('perfil pedido fica no prompt e no gate; retry do bloqueio anterior ao desp
   }
 });
 
+test('GO-FIX 3 A4: perfil pedido tem prontidao na escolha e segunda leitura antes do adaptador', (t) => {
+  const p = projetoTemporario('perfil-pedido-prontidao');
+  const claude = runtimePorConta('perfil-pedido-prontidao');
+  const falha = mock.method(RUNTIMES['claude-bg'], 'despachar', () => ({
+    ok: false, comando: [], sessionId: null, verificada: false, stdout: '', stderr: 'falha simulada',
+    erro: 'runtime indisponivel antes da sessao (simulado)',
+  }));
+  t.after(() => { falha.mock.restore(); claude.restaurar(); p.limpar(); });
+  try {
+    claude.conta(p.dir, 'solicitado');
+    const thread = novaThread(p.carregado, { nome: 'perfil pedido prontidao', modo: 'auto' }).thread;
+    const primeira = rodarFase(p.carregado, thread.id,
+      { fase: 'GOAL', prompt: PROMPT, runtime: 'claude-bg', perfil: 'solicitado' });
+    assert.equal(primeira.motivo, 'runtime.unavailable');
+    falha.mock.restore();
+    let leituras = 0;
+    const retry = executarRetry(p.carregado, thread.id, { prontidao: {
+      worktree: () => ({ valida: ++leituras === 1, motivo: leituras === 1 ? null : 'mudou antes do adaptador' }),
+      confianca: () => true,
+    } });
+    assert.equal(retry.executada, false);
+    assert.equal(retry.redespacho?.destinoNaoPronto?.codigo, 'runtime.readiness.worktree-invalid');
+    assert.equal(leituras, 2);
+    assert.equal(claude.envs().some(l => l.startsWith('--bg ')), false);
+  } finally { falha.mock.restore(); }
+});
+
 test('retry recusa perfil pedido sem login com motivo e correcao bilingues, sem trocar de conta', () => {
   const p = projetoTemporario('perfil-pedido-sem-login');
   const claude = runtimePorConta('perfil-pedido-sem-login');

@@ -23,6 +23,7 @@ import { lerLedger, registrar, TIPOS_DE_EVENTO } from '../src/ledger';
 import { dirThread, lerThread, novaThread } from '../src/thread';
 import { EventoLedger } from '../src/types';
 import { main } from '../src/index';
+import { registrarGateBloqueado } from '../src/gates';
 
 const PEDIDO = 'implemente a fatia 1 do GO';
 
@@ -89,6 +90,29 @@ test('F3: falha do adaptador no despacho: retry plan ve o runtime.unavailable e 
   // RM-063 (F4): o redespacho de `runtime.unavailable` e o degrau 1 da escada de recuperacao.
   assert.equal(despachos[0].origem, 'retry.escada');
   assert.equal(runtime.chamadas().length, 1, 'o runtime recebeu o redespacho');
+});
+
+test('GO-FIX 3 A4: redespacho final do retry run confere prontidao na escolha e antes do adaptador', (t) => {
+  const p = projetoTemporario('rm063-retry-prontidao');
+  const runtime = runtimeFalso('rm063-retry-prontidao');
+  const { thread } = novaThread(p.carregado, { nome: 'retry prontidao', modo: 'auto' });
+  const dir = dirThread(p.dir, thread.id);
+  const falha = mock.method(RUNTIMES['claude-bg'], 'despachar', () => ({ ok: false, comando: [], sessionId: null,
+    verificada: false, stdout: '', stderr: 'falha simulada', erro: 'runtime indisponivel' }));
+  t.after(() => { falha.mock.restore(); runtime.restaurar(); p.limpar(); });
+  const primeira = rodarFase(p.carregado, thread.id, { fase: 'GO', prompt: PEDIDO });
+  assert.equal(primeira.motivo, 'runtime.unavailable');
+  falha.mock.restore();
+  registrarGateBloqueado(dir, thread.id, { gate: 'phase.dispatch', motivo: 'verify.timeout', modo: thread.modo,
+    detalhe: 'timeout simulado depois do despacho', fase: 'GO', origem: 'verify' });
+  let leituras = 0;
+  const retry = executarRetry(p.carregado, thread.id, { prontidao: {
+    worktree: () => ({ valida: ++leituras === 1, motivo: leituras === 1 ? null : 'mudou antes do adaptador' }),
+  } });
+  assert.equal(retry.executada, false);
+  assert.equal(retry.redespacho?.destinoNaoPronto?.codigo, 'runtime.readiness.worktree-invalid');
+  assert.equal(leituras, 2);
+  assert.equal(runtime.chamadas().length, 0);
 });
 
 test('F3: a sessao que morre depois do despacho (a K7) volta pelo prompt do despacho dela, mesmo com o caminho relativo a outra raiz', (t) => {

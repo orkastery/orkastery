@@ -89,6 +89,22 @@ test('A4: a fila acorda no prazo do codex de fallback e a retomada despacha nele
   } finally { c.limpar(); }
 });
 
+test('GO-FIX 3 A4: retomada da fila escolhe destino pronto e repete a leitura antes do adaptador', () => {
+  const c = cenario('fila-prontidao-dupla');
+  try {
+    marcarFalhaDePerfil(c.p.dir, 'x', { estado: 'esgotado', esgotadoAte: new Date(Date.now() - 1000).toISOString(),
+      motivo: 'runtime.quota-exhausted', detalhe: 'prazo vencido no teste' });
+    let leituras = 0;
+    const [retomada] = retomarFila(c.p.carregado, { quando: c.pedido.liberaEm,
+      prontidao: { worktree: () => ({ valida: ++leituras === 1,
+        motivo: leituras === 1 ? null : 'worktree mudou antes do adaptador' }) } });
+    assert.equal(retomada.despachada, false);
+    assert.equal(leituras, 2, 'uma leitura na escolha e outra imediatamente antes do adaptador');
+    assert.match(retomada.detalhe, /worktree mudou antes do adaptador/);
+    assert.equal(lerLedger(c.dir).some(e => e.tipo === 'phase_dispatch'), false);
+  } finally { c.limpar(); }
+});
+
 test('A4 sem runtime liberado: o pedido volta a fila com prazo posterior a retomada, a tentativa conta e nao ha laco', () => {
   const c = cenario('fila-sem-liberar');
   try {

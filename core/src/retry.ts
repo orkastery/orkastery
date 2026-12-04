@@ -1070,6 +1070,8 @@ export interface OpcoesDeRetomada {
   fonte?: 'runtime_reported' | 'estimated' | 'informada';
   /** Retoma mesmo antes de a janela liberar (uso do operador, sempre registrado). */
   forcar?: boolean;
+  /** Leituras falsas nos testes; em producao, a prontidao consulta o estado canonico local. */
+  prontidao?: LeiturasDeProntidao;
 }
 
 type PedidoComCheckpoint = PedidoComPerfil & { checkpoint?: boolean };
@@ -1162,11 +1164,13 @@ export function retomarPedido(
   // cujo perfil da vez voltou: o prazo que liberou a fila pode ter sido o do fallback. Pedido antigo,
   // sem os campos, segue igual.
   const doPedido = pedido as PedidoComCheckpoint;
-  const alvo = alvoDaRetomada(carregado, thread, doPedido);
+  const alvo = alvoDaRetomada(carregado, thread, doPedido, opcoes.prontidao);
   const r: ResultadoDoRedespacho = !alvo.destino
     ? { ok: false, slug, sessionId: null, verificada: false, motivo: doPedido.motivo ?? 'runtime.quota-exhausted',
-        detalhe: `${doPedido.motivo ?? 'runtime.quota-exhausted'}: nenhum perfil da vez disponivel em ${alvo.runtimes.join(', ')}`,
-        sinal: null, comando: [], dryRun: opcoes.dryRun === true }
+        detalhe: alvo.exclusoes.at(-1)?.motivo ??
+          `${doPedido.motivo ?? 'runtime.quota-exhausted'}: nenhum perfil da vez disponivel em ${alvo.runtimes.join(', ')}`,
+        sinal: null, comando: [], dryRun: opcoes.dryRun === true,
+        ...(alvo.exclusoes.length ? { destinoNaoPronto: alvo.exclusoes.at(-1) } : {}) }
     : redespachar(carregado, thread, pedido.fase, pedido.promptPath, pedido.promptSha256, {
       slug,
       runtime: alvo.runtime,
@@ -1178,6 +1182,8 @@ export function retomarPedido(
       origem: 'retry.rate-limit',
       checkpoint: doPedido.checkpoint === true,
       dryRun: opcoes.dryRun,
+      revalidarDestino: (efetivo) => prontidaoDoDestino(raiz, thread, efetivo,
+        { cwd: efetivo.cwd, leituras: opcoes.prontidao }),
     });
 
   registrar(dir, thread.id, TIPOS_DE_EVENTO.retryTentado, {
@@ -1253,7 +1259,7 @@ export function retomarPedido(
   const prazoDaConta = alvo.contas ? prazoDaFila(lerPerfisComContas(raiz), alvo.runtimes, politicaDeRotacao(carregado.manifesto), instante) : null;
   let novaJanela = prazoDaConta ?? r.sinal?.resetEm ?? pedido.liberaEm;
   let estimada = prazoDaConta ? false : r.sinal ? r.sinal.resetEm === null : pedido.janelaEstimada;
-  if (alvo.contas && !(Date.parse(novaJanela) > instante)) {
+  if ((alvo.contas || r.destinoNaoPronto) && !(Date.parse(novaJanela) > instante)) {
     novaJanela = new Date(instante + janelaPadraoMs(carregado.manifesto)).toISOString();
     estimada = true;
   }
@@ -1287,6 +1293,8 @@ interface AlvoDaRetomada {
   runtimes: string[];
   /** Pedido da conta (I-33): o prazo e a escolha seguem os perfis. */
   contas: boolean;
+  /** Destinos recusados pela prontidao durante a escolha. */
+  exclusoes: DestinoNaoPronto[];
 }
 
 /**
@@ -1295,13 +1303,27 @@ interface AlvoDaRetomada {
  * politica da D14. Runtime original sem perfil configurado segue pelo ambiente do processo, como
  * antes; pedido antigo (rate limit) segue no runtime gravado.
  */
-function alvoDaRetomada(carregado: ManifestoCarregado, thread: Thread, pedido: PedidoComPerfil): AlvoDaRetomada {
+function alvoDaRetomada(carregado: ManifestoCarregado, thread: Thread, pedido: PedidoComPerfil,
+    leituras?: LeiturasDeProntidao): AlvoDaRetomada {
   const { raiz, manifesto } = carregado;
+  const exclusoes: DestinoNaoPronto[] = [];
+  const aceitar = (destino: DestinoDoDegrau): boolean => {
+    const r = prontidaoDoDestino(raiz, thread, destino, { cwd: pedido.cwd, leituras });
+    if (r.pronto) return true;
+    exclusoes.push(r);
+    return false;
+  };
   const original = { runtime: pedido.runtime ?? null, model: pedido.model, effort: pedido.effort };
-  if (pedido.perfilPedido) return { runtime: pedido.perfilPedido.runtime, perfil: pedido.perfilPedido.id,
-    model: pedido.model, effort: pedido.effort, destino: true, runtimes: [pedido.perfilPedido.runtime], contas: false };
-  if (pedido.motivo !== 'runtime.quota-exhausted' && pedido.motivo !== 'runtime.auth-missing')
-    return { ...original, destino: true, runtimes: original.runtime ? [original.runtime] : [], contas: false };
+  if (pedido.perfilPedido) {
+    const destino = { runtime: pedido.perfilPedido.runtime, perfil: pedido.perfilPedido.id,
+      model: pedido.model, effort: pedido.effort };
+    return { ...destino, destino: aceitar(destino), runtimes: [pedido.perfilPedido.runtime], contas: false, exclusoes };
+  }
+  if (pedido.motivo !== 'runtime.quota-exhausted' && pedido.motivo !== 'runtime.auth-missing') {
+    const runtime = pedido.runtime ?? configDoBloco(lerSetup(raiz), thread.modo, pedido.fase)?.runtime ?? manifesto.runtime.adapter;
+    const destino = { runtime, perfil: pedido.perfil ?? null, model: pedido.model, effort: pedido.effort };
+    return { ...original, destino: aceitar(destino), runtimes: [runtime], contas: false, exclusoes };
+  }
   const doBloco = configDoBloco(lerSetup(raiz), thread.modo, pedido.fase);
   const principal = pedido.runtime ?? doBloco?.runtime ?? manifesto.runtime.adapter;
   const candidatos = [{ runtime: principal, model: pedido.model, effort: pedido.effort },
@@ -1310,16 +1332,23 @@ function alvoDaRetomada(carregado: ManifestoCarregado, thread: Thread, pedido: P
     // RM-067 (F4): a troca de conta do runtime principal vale tambem para o runtime sem host MCP (o grok).
     .filter(c => capacidadeDaRotacao(raiz, c.runtime, c.runtime === principal).capaz);
   const runtimes = candidatos.map(c => c.runtime);
-  const store = lerPerfisComContas(raiz), politica = politicaDeRotacao(manifesto);
+  const store = (leituras?.perfis ?? lerPerfisComContas)(raiz, Date.now()), politica = politicaDeRotacao(manifesto);
   for (const c of candidatos) {
     if (perfisDoRuntime(store, c.runtime).length === 0) {
-      if (c.runtime === principal) return { ...c, destino: true, perfil: null, runtimes, contas: true };
+      const destino = { ...c, perfil: null };
+      if (c.runtime === principal && aceitar(destino)) return { ...destino, destino: true, runtimes, contas: true, exclusoes };
       continue;
     }
-    const p = proximoPerfilDisponivel(store, c.runtime, politica);
-    if (p) return { ...c, destino: true, perfil: p.id, runtimes, contas: true };
+    const vistos: string[] = [];
+    for (;;) {
+      const p = proximoPerfilDisponivel(store, c.runtime, politica, { excluir: vistos });
+      if (!p) break;
+      const destino = { ...c, perfil: p.id };
+      if (aceitar(destino)) return { ...destino, destino: true, runtimes, contas: true, exclusoes };
+      vistos.push(p.id);
+    }
   }
-  return { destino: false, runtime: null, model: pedido.model, effort: pedido.effort, runtimes, contas: true };
+  return { destino: false, runtime: null, model: pedido.model, effort: pedido.effort, runtimes, contas: true, exclusoes };
 }
 
 /** Retoma todos os pedidos cuja janela ja liberou. */
@@ -1772,14 +1801,26 @@ export function executarRetry(
   }
 
   const redespacharNoPerfilPedido = (falho: EventoLedger, pedido: PerfilPedido): ResultadoDeRetry => {
-    const r = redespachar(carregado, thread, plano.fase as Fase, String(falho.promptPath), String(falho.promptSha256), {
+    const model = typeof falho.model === 'string' ? falho.model : null;
+    const effort = plano.effort ?? (typeof falho.effort === 'string' ? falho.effort : null);
+    const cwd = typeof falho.cwd === 'string' ? falho.cwd : thread.worktree ?? raiz;
+    const escolhida = prontidaoDoDestino(raiz, thread,
+      { runtime: pedido.runtime, perfil: pedido.id, model, effort }, { cwd, leituras: opcoes.prontidao });
+    const r: ResultadoDoRedespacho = !escolhida.pronto
+      ? { ok: false, slug: typeof falho.slug === 'string' ? falho.slug : thread.slug, sessionId: null,
+          verificada: false, motivo: 'runtime.unavailable', detalhe: `${escolhida.codigo}: ${escolhida.motivo}`,
+          sinal: null, comando: [], dryRun: opcoes.dryRun === true, destinoNaoPronto: escolhida }
+      : redespachar(carregado, thread, plano.fase as Fase, String(falho.promptPath), String(falho.promptSha256), {
       runtime: pedido.runtime,
       perfil: pedido.id,
       perfilPedido: pedido,
-      model: typeof falho.model === 'string' ? falho.model : null,
-      effort: plano.effort ?? (typeof falho.effort === 'string' ? falho.effort : null),
+      model,
+      effort,
+      cwd,
       origem: 'retry.run',
       dryRun: opcoes.dryRun,
+      revalidarDestino: (efetivo) => prontidaoDoDestino(raiz, thread, efetivo,
+        { cwd: efetivo.cwd, leituras: opcoes.prontidao }),
     });
     registrarTentativa(r.ok, r.detalhe, { perfilPedido: pedido, ...(!r.ok ? { conta: false } : {}) });
     return { ...vazio, executada: r.ok, redespacho: r, detalhe: r.detalhe };
@@ -1892,7 +1933,22 @@ export function executarRetry(
     registrarTentativa(false, detalhe, { conta: false });
     return { ...vazio, detalhe };
   }
-  const redespacho = redespachar(
+  let perfilEfetivo = perfilPedidoDoRetry?.id ?? null;
+  if (!perfilEfetivo) {
+    try { perfilEfetivo = perfilDoEvento(falho)?.id ?? null; } catch { perfilEfetivo = null; }
+  }
+  const runtimeEfetivo = perfilPedidoDoRetry?.runtime ??
+    (typeof falho.runtime === 'string' ? falho.runtime : carregado.manifesto.runtime.adapter);
+  const modelEfetivo = typeof falho.model === 'string' ? falho.model : null;
+  const cwdEfetivo = typeof falho.cwd === 'string' ? falho.cwd : thread.worktree ?? raiz;
+  const escolhida = prontidaoDoDestino(raiz, thread,
+    { runtime: runtimeEfetivo, perfil: perfilEfetivo, model: modelEfetivo, effort: plano.effort },
+    { cwd: cwdEfetivo, leituras: opcoes.prontidao });
+  const redespacho: ResultadoDoRedespacho = !escolhida.pronto
+    ? { ok: false, slug: typeof falho.slug === 'string' ? falho.slug : thread.slug, sessionId: null,
+        verificada: false, motivo: 'runtime.unavailable', detalhe: `${escolhida.codigo}: ${escolhida.motivo}`,
+        sinal: null, comando: [], dryRun: opcoes.dryRun === true, destinoNaoPronto: escolhida }
+    : redespachar(
     carregado,
     thread,
     plano.fase as Fase,
@@ -1900,11 +1956,14 @@ export function executarRetry(
     falho.promptSha256,
     {
       effort: plano.effort,
-      runtime: perfilPedidoDoRetry?.runtime ?? (typeof falho.runtime === 'string' ? falho.runtime : null),
-      model: typeof falho.model === 'string' ? falho.model : null,
+      runtime: runtimeEfetivo,
+      model: modelEfetivo,
       ...(perfilPedidoDoRetry ? { perfil: perfilPedidoDoRetry.id, perfilPedido: perfilPedidoDoRetry } : {}),
+      cwd: cwdEfetivo,
       origem: 'retry.run',
       dryRun: opcoes.dryRun,
+      revalidarDestino: (efetivo) => prontidaoDoDestino(raiz, thread, efetivo,
+        { cwd: efetivo.cwd, leituras: opcoes.prontidao }),
     }
   );
   // RM-055 (continuacao, D2): o runtime recusou o redespacho por um motivo que so o dono resolve. Nada rodou
