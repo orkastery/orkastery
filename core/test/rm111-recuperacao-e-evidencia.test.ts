@@ -14,6 +14,8 @@ import {quemDecide,MOTIVOS_DO_ORQUESTRADOR} from '../src/hitl-classificacao';
 import {MOTIVOS_DE_ESCALACAO_HUMANA} from '../src/hitl-gates';
 import {REGRAS_DE_MOTIVO} from '../src/fluxo-do-item';
 import {exec} from '../src/util';
+import {aplicarGuardaDeTrabalhoCodex} from '../src/session-watcher';
+import {LIMITE_LINHA_CODEX,ParserCodex,TerminalCodex} from '../src/adapters/codex-events';
 
 const DESPACHO='11111111-2222-4333-8444-555555555111';
 const INICIO='2026-12-04T12:00:00.000Z';
@@ -79,6 +81,66 @@ test('RM111-P37 commit posterior ao HEAD do despacho conta pelo Git sem evento n
     assert.equal(prova.trabalho,true);assert.equal(prova.git.commits.length,1);
     assert.equal(prova.fontes.at(-1)?.fonte,'git_commit');
   } finally {p.limpar();}
+});
+
+function terminalCodex(classificacao:TerminalCodex['classificacao']='fase_concluida',
+    motivo:TerminalCodex['motivo']=null,respostaFinal='Concluido.'):TerminalCodex {
+  return {classificacao,motivo,turnId:'turn-fixture',turnIdOrigem:'explicito',timestamp:'2026-12-04T12:00:10.000Z',
+    fonte:'rollout.task_complete',tokens:new ParserCodex().estado.tokens,duracaoMs:null,...(respostaFinal?{respostaFinal}:{})};
+}
+
+const TRABALHO=()=>evidenciaDeTrabalhoDaSessao([despacho(),evento('claim_added',{fase:'GO',despacho:DESPACHO})],SESSAO);
+const SEM_TRABALHO=()=>evidenciaDeTrabalhoDaSessao([despacho()],SESSAO);
+
+test('RM111-P03 trabalho proprio e resposta final recuperam somente a confirmacao nativa ausente',()=>{
+  const r=aplicarGuardaDeTrabalhoCodex(terminalCodex(),TRABALHO(),{respostaFinalPersistida:true,
+    confirmacaoAusente:'terminal nativo ausente na fonte do controller',confirmacaoRecuperavel:true});
+  assert.equal(r.terminal.classificacao,'fase_concluida');assert.equal(r.recuperouConfirmacao,true);
+});
+
+test('RM111-P19 compacted longa nao invalida task_complete autenticado',()=>{
+  const p=new ParserCodex();
+  const linha=(e:unknown)=>JSON.stringify(e)+'\n';
+  const compactada=linha({type:'compacted',conteudo:'x'.repeat(LIMITE_LINHA_CODEX+1)});
+  const eventos=linha({type:'event_msg',payload:{type:'task_started',turn_id:'turn-fixture'}})+compactada+
+    linha({type:'event_msg',payload:{type:'agent_message',message:'Concluido.'}})+
+    linha({type:'event_msg',payload:{type:'task_complete',turn_id:'turn-fixture'}});
+  const terminal=p.push(eventos).at(-1)!;
+  assert.equal(p.estado.invalido,false);assert.equal(terminal.classificacao,'fase_concluida');
+});
+
+const TABELA_CODEX=[
+  ['observacao incompleta','runtime.unavailable',false,false],
+  ['observacao invalida','runtime.unavailable',false,false],
+  ['saida diferente de zero','runtime.unavailable',false,false],
+  ['terminal nativo ausente',null,true,true],
+  ['status failed','runtime.unavailable',false,false],
+  ['status interrupted','runtime.unavailable',false,false],
+  ['status desconhecido','runtime.unavailable',false,false],
+  ['terminal de outra sessao','runtime.unavailable',false,false],
+  ['controller com erro','runtime.unavailable',false,false],
+  ['cwd divergente','runtime.unavailable',false,false],
+  ['turno do estado divergente','runtime.unavailable',false,false],
+  ['fora do rollout fixado','runtime.unavailable',false,false],
+  ['turn id sem proveniencia','runtime.unavailable',false,false],
+  ['turno observado divergente','runtime.unavailable',false,false],
+  ['close ausente',null,true,true],
+  ['terminal de sucesso sem resposta','runtime.unavailable',true,false],
+  ['resposta final sem trabalho','phase.no-work-evidence',true,true],
+  ['compacted com task complete',null,true,true],
+  ['bloqueio explicito','conducao.acao-necessaria',false,true],
+] as const;
+
+for(const [nome,motivo,alegaSucesso,resposta] of TABELA_CODEX) test(`RM111-CODEX-TABELA ${nome}`,()=>{
+  const explicito=motivo==='conducao.acao-necessaria';
+  const entrada=terminalCodex(alegaSucesso?'fase_concluida':'gate_blocked',
+    explicito?'conducao.acao-necessaria':alegaSucesso?null:'runtime.unavailable',resposta?'Concluido.':'');
+  const semTrabalho=nome==='resposta final sem trabalho';
+  const recuperavel=nome==='terminal nativo ausente'||nome==='close ausente';
+  const r=aplicarGuardaDeTrabalhoCodex(entrada,semTrabalho?SEM_TRABALHO():TRABALHO(),{
+    respostaFinalPersistida:resposta,confirmacaoAusente:recuperavel?nome:null,confirmacaoRecuperavel:recuperavel});
+  assert.equal(r.terminal.motivo,motivo,nome);
+  assert.equal(r.terminal.classificacao,motivo===null?'fase_concluida':'gate_blocked',nome);
 });
 
 test('RM111-P09 claim_added recebe a identidade autenticada do despacho',()=>{

@@ -31,7 +31,7 @@ function processoProprio(cwd: string): { identidade: IdentidadeProcesso; encerra
 
 /** Controller governado sintético: mesma validação de fonte, estado sob controle do teste. */
 function fixtureControlador(estadoExtra: Record<string, unknown>, rollout: string[], opcoes: {
-  vivo?: boolean; registro?: (sessoes: string) => Record<string, unknown>; worktree?: boolean;
+  vivo?: boolean; registro?: (sessoes: string) => Record<string, unknown>; worktree?: boolean; semTrabalho?:boolean;
 } = {}) {
   const p = projetoTemporario('watcher-controlador');
   const t = novaThread(p.carregado, { nome: 'watch', modo: 'auto', criarWorktree: opcoes.worktree }).thread;
@@ -64,7 +64,7 @@ function fixtureControlador(estadoExtra: Record<string, unknown>, rollout: strin
   registrar(dir, t.id, 'phase_dispatch', { ts:despachadaEm,fase:'GO',sessionId:SID,runtime:'codex' });
   registrar(dir, t.id, 'session_sensor_registered', { fase: 'GO', sessionId: SID, despachoEm: despachadaEm,
     controlador, cwd, ...opcoes.registro?.(sessoes) });
-  registrar(dir,t.id,'claim_added',{ts:new Date(BASE+1001).toISOString(),fase:'GO',sessionId:SID,
+  if(!opcoes.semTrabalho) registrar(dir,t.id,'claim_added',{ts:new Date(BASE+1001).toISOString(),fase:'GO',sessionId:SID,
     origem:'fixture.sessao',claim:'fixture-work',arquivo:'fixture',alegacao:'trabalho sintetico'});
   return { ...p, t, cwd, dirEstado: dir, controlador, escrever, roll,
     run: (ms: number) => observarSessao(p.carregado, SID, { agoraMs: BASE + ms, threadId: t.id }),
@@ -422,7 +422,18 @@ test('sucesso do controller exige terminal nativo completed, correlação provad
   } finally { p.limpar(); }
 });
 
-test('cada lacuna da prova nativa vira indisponibilidade tipada, nunca fase_concluida', () => {
+test('RM-111: terminal Codex completo sem trabalho proprio recebe phase.no-work-evidence',()=>{
+  const p=fixtureControlador({estado:'completed',terminal:terminalNativo,...close0},rolloutCompleto,
+    {vivo:false,semTrabalho:true});
+  try {
+    assert.equal(p.run(2000).classificacao,'gate_blocked');
+    const r=p.eventos().find(e=>e.tipo==='phase_result')!;
+    assert.equal(r.motivo,'phase.no-work-evidence');assert.equal(r.ok,false);
+    assert.equal((r.trabalhoDaSessao as {trabalho?:unknown}).trabalho,false);
+  } finally {p.limpar();}
+});
+
+test('cada lacuna da prova nativa falha, exceto terminal ausente com trabalho e resposta final', () => {
   const casos: [string, Record<string, unknown>, string[], RegExp][] = [
     ['failed com close zero', { estado: 'completed', terminal: { ...terminalNativo, status: 'failed' }, ...close0 },
       rolloutCompleto, /status failed/],
@@ -444,13 +455,15 @@ test('cada lacuna da prova nativa vira indisponibilidade tipada, nunca fase_conc
   for (const [nome, estado, rollout, motivo] of casos) {
     const p = fixtureControlador(estado, rollout, { vivo: false });
     try {
-      assert.equal(p.run(2000).classificacao, 'gate_blocked', nome);
+      const recuperada = nome === 'terminal nativo ausente';
+      assert.equal(p.run(2000).classificacao, recuperada ? 'fase_concluida' : 'gate_blocked', nome);
       const r = p.eventos().find(e => e.tipo === 'phase_result')!;
-      assert.equal(r.classificacao, 'gate_blocked', nome);
-      assert.equal(r.ok, false, nome);
-      assert.equal(r.motivo, 'runtime.unavailable', nome);
-      assert.match(String(r.fonte), motivo, nome);
-      assert.equal(r.fonteVencedora, null, nome);
+      assert.equal(r.classificacao, recuperada ? 'fase_concluida' : 'gate_blocked', nome);
+      assert.equal(r.ok, recuperada, nome);
+      assert.equal(r.motivo, recuperada ? null : 'runtime.unavailable', nome);
+      if (!recuperada) assert.match(String(r.fonte), motivo, nome);
+      assert.equal(r.fonteVencedora, recuperada ? 'rollout' : null, nome);
+      assert.equal(r.confirmacaoRecuperada, recuperada, nome);
       assert.equal(p.eventos().filter(e => e.tipo === 'phase_result').length, 1, nome);
     } finally { p.limpar(); }
   }
@@ -458,17 +471,18 @@ test('cada lacuna da prova nativa vira indisponibilidade tipada, nunca fase_conc
 });
 
 
-test('TC4: controller vivo ou morto sem close expira, inclusive com terminal completed', () => {
+test('TC4: controller sem close recupera terminal completed com trabalho e resposta final', () => {
   for (const vivo of [true, false]) {
     const p = fixtureControlador({ estado: 'completed', terminal: terminalNativo }, rolloutCompleto, { vivo });
     try {
       assert.equal(p.run(2000).concluido, false);
       assert.equal(p.run(600999).concluido, false);
-      assert.equal(p.run(601000).classificacao, 'gate_blocked');
+      assert.equal(p.run(601000).classificacao, 'fase_concluida');
       const r = p.eventos().find(e => e.tipo === 'phase_result')!;
-      assert.equal(r.motivo, 'runtime.unavailable');
-      assert.equal(r.exitCode, null); assert.equal(r.ok, false);
-      assert.equal(r.fonteVencedora, null);
+      assert.equal(r.motivo, null);
+      assert.equal(r.exitCode, null); assert.equal(r.ok, true);
+      assert.equal(r.fonteVencedora, 'rollout');
+      assert.equal(r.confirmacaoRecuperada, true);
       assert.equal(p.run(701000).concluido, true);
       assert.equal(p.eventos().filter(e => e.tipo === 'phase_result').length, 1);
     } finally { p.limpar(); }

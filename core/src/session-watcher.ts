@@ -17,7 +17,7 @@ import { marcarContaDaFalha } from './ratelimit';
 import { EventoLedger, SinalDeFalhaDeConta } from './types';
 import { ConsultaAgentesNativos } from './adapters/claude-bg';
 import { garantirFonteClaude, INTERVALO_WATCH_CLAUDE_MS, observarClaudeSobLock, THREAD_REMOVIDA, validarFonteClaude } from './session-watcher-claude';
-import {eventosDoIntervalo} from './phase-result-evidence';
+import {EvidenciaDeTrabalhoDaSessao,evidenciaDeTrabalhoDaSessao,eventosDoIntervalo} from './phase-result-evidence';
 import { observarGrokSobLock, validarFonteGrok } from './session-watcher-grok';
 import { reconciliarContaEsgotada } from './conta-esgotada';
 import { caminhoDoTrabalho, gravarRespostaFinalDaSessao } from './trabalho-thread';
@@ -49,6 +49,25 @@ function bloqueioPreservado(terminal: TerminalCodex): boolean {
       ['runtime.rate-limited', 'runtime.unavailable', 'runtime.silencio', 'tree.blocked', 'lease.busy'].includes(terminal.motivo) ||
       // I-33 (D12): falha da conta com erro estruturado do runtime tambem nao alega conclusao.
       (!!terminal.falhaDeConta && terminal.motivo === terminal.falhaDeConta.motivo));
+}
+
+export interface ContextoDaGuardaCodex {
+  respostaFinalPersistida:boolean;
+  confirmacaoAusente:string|null;
+  confirmacaoRecuperavel:boolean;
+}
+
+/** A guarda nao suplanta falha anterior. Ela classifica somente um terminal que ainda alega sucesso. */
+export function aplicarGuardaDeTrabalhoCodex(terminal:TerminalCodex,trabalho:EvidenciaDeTrabalhoDaSessao,
+    contexto:ContextoDaGuardaCodex):{terminal:TerminalCodex;recuperouConfirmacao:boolean} {
+  if(terminal.classificacao!=='fase_concluida') return {terminal,recuperouConfirmacao:false};
+  if(contexto.confirmacaoAusente && !contexto.confirmacaoRecuperavel) return {terminal:{...terminal,
+    classificacao:'gate_blocked',motivo:'runtime.unavailable'},recuperouConfirmacao:false};
+  if(!trabalho.trabalho) return {terminal:{...terminal,classificacao:'gate_blocked',
+    motivo:'phase.no-work-evidence'},recuperouConfirmacao:false};
+  if(!contexto.respostaFinalPersistida) return {terminal:{...terminal,classificacao:'gate_blocked',
+    motivo:'runtime.unavailable'},recuperouConfirmacao:false};
+  return {terminal,recuperouConfirmacao:contexto.confirmacaoAusente!==null};
 }
 
 /**
@@ -89,6 +108,14 @@ function semProvaNativa(snapshot: SnapshotController, terminal: TerminalCodex, f
   if (terminal.turnId !== nativo.turnId) return 'turno observado divergente do terminal nativo';
   if (!fechamento || fechamento.exitCode !== 0 || fechamento.signal || fechamento.erro) return 'close real zero do controller ausente';
   return null;
+}
+
+function confirmacaoRecuperavel(prova:string|null,fechamento:{exitCode:number|null;signal:string|null;erro:string|null}|null,
+    snapshot:SnapshotController|null):boolean {
+  if(prova==='terminal nativo ausente na fonte do controller' || prova==='terminal nativo do controller ausente')
+    return fechamento?.exitCode===0 && !fechamento.signal && !fechamento.erro;
+  if(prova==='close real zero do controller ausente') return snapshot?.terminalNativo?.status==='completed';
+  return false;
 }
 
 export const LIMITE_MORTE_MS = 600000;
@@ -680,6 +707,13 @@ function observarSessaoResolvida(carregado: ManifestoCarregado, sessionId: strin
       if (!podeTerminar) return { ...base, bytesLidos };
       const pedido = pedidoDaConducao(atuais, sessionId, sessao.despachadaEm);
       const semTerminal = !terminal;
+      const terminalObservado=terminal;
+      // A resposta fica persistida antes da decisao que pode recuperar a falta de confirmacao nativa.
+      const respostaFinal = terminalObservado?.respostaFinal
+        ? gravarRespostaFinalDaSessao(carregado.raiz, thread.id, sessionId, terminalObservado.respostaFinal) : null;
+      const trabalho=evidenciaDeTrabalhoDaSessao(atuais,sessao,{cwd:cwdDespacho??registro?.cwd??null,
+        headNoDespacho:registro?.head??null});
+      const recuperavel=confirmacaoRecuperavel(provaNativa,fechamento,snapshot);
       // Fato registrado para a autoridade de revisão: `null` só com terminal nativo correlacionado.
       const conclusaoNativa = incompleto || observacaoInvalida
         ? provaNativa ?? 'observação incompleta ou inválida' : provaNativa;
@@ -702,23 +736,32 @@ function observarSessaoResolvida(carregado: ManifestoCarregado, sessionId: strin
       // É bloqueio, nunca conclusão; o retry deriva checkpoint quando já houve produção.
       if (conta) terminal = { ...terminal, classificacao: 'gate_blocked', motivo: conta.falha.motivo, falhaDeConta: conta.falha,
         fonte: `${conta.fonte}: ${conta.falha.motivo} (${conta.falha.trecho})` };
-      const respostaFinal = terminal.respostaFinal
-        ? gravarRespostaFinalDaSessao(carregado.raiz, thread.id, sessionId, terminal.respostaFinal) : null;
+      const saidaFalhou=!!fechamento && (fechamento.exitCode!==0 || !!fechamento.signal || !!fechamento.erro);
+      const soFaltaConfirmacao=terminalObservado?.classificacao==='fase_concluida' && recuperavel && !pedido && !conta &&
+        !invalido && !aberto && !parcial && estado!=='desconhecido' && !saidaFalhou;
+      const guardada=aplicarGuardaDeTrabalhoCodex(soFaltaConfirmacao?terminalObservado:terminal,trabalho,{
+        respostaFinalPersistida:respostaFinal!==null,
+        confirmacaoAusente:terminalObservado?.classificacao==='fase_concluida'?provaNativa:null,
+        confirmacaoRecuperavel:soFaltaConfirmacao || provaNativa===null});
+      terminal=guardada.terminal;
       const taskCompleteBloqueado = taskCompleteAutenticado && terminal.classificacao !== 'fase_concluida';
       const dados = { fase: sessao.fase, sessionId, despachoEm: sessao.despachadaEm, sensorResultId: resultadoId,
         classificacao: terminal.classificacao, motivo: terminal.motivo, runtime: 'codex', fonte: terminal.fonte,
         fonteVencedora: pedido ? null : taskCompleteAutenticado ? 'rollout'
+          : guardada.recuperouConfirmacao ? terminais[0]?.nome ?? null
           : incompleto || invalido || aberto || descorrelacionado ? null : terminais[0]?.nome ?? null,
         turnId: terminal.turnId, numeroTurno: terminal.numeroTurno ?? null,
         tokens: terminal.tokens, exitCode: fechamento?.exitCode ?? null, exitCodeFonte: fechamento?.fonte ?? 'unavailable',
         signal: fechamento?.signal ?? null, duracaoMs: fechamento?.duracaoMs ?? terminal.duracaoMs,
         duracaoFonte: fechamento?.fonte ?? (terminal.duracaoMs === null ? 'unavailable' : terminal.fonte),
-        ok: terminal.classificacao === 'fase_concluida' && (taskCompleteAutenticado || fechamento?.exitCode === 0),
+        ok: terminal.classificacao === 'fase_concluida' &&
+          (taskCompleteAutenticado || fechamento?.exitCode === 0 || guardada.recuperouConfirmacao),
         conclusaoNativa: conclusaoNativa === null && !taskCompleteBloqueado,
         conclusaoNativaAusente: taskCompleteBloqueado
           ? 'task_complete encerrou o turno com resultado bloqueado' : conclusaoNativa,
         estado: terminal.classificacao === 'fase_concluida' ? 'concluida' : 'bloqueada',
         observadoEm: terminal.timestamp, gate: 'phase.dispatch', origem: 'sessions.watch',
+        trabalhoDaSessao: trabalho, confirmacaoRecuperada: guardada.recuperouConfirmacao,
         morteLatenciaMs: morte ? now - cursor.progressoEm! : null, ...(perfil ? { perfil } : {}),
         ...(pedido ? { detalhe: pedido.detalhe, correcao: pedido.comando, comando: pedido.comando,
           pedidoConducao: { contrato: 'ork.pedido-conducao/v1', despacho: pedido.despacho, estado: 'aberto' } } : {}),
