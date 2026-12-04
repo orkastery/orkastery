@@ -1330,6 +1330,439 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C74",
+      "thread": "ork-rm111recuper",
+      "fase": "GO",
+      "arquivo": "core/test/locale-f2b-casos.ts",
+      "alegacao": "O retrato F2b exercita a entrega ja incorporada com o Git real da fixture e preserva as duas entradas de ship iguais a base, sem Git sintetico.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && ORK_TESTE_EXIGE_AMBIENTE=1 node --test core/dist-test/test/locale-f2b-snapshot.test.js",
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC ORK_TESTE_EXIGE_AMBIENTE=1 node --test core/dist-test/test/locale-f2b-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:20:15.425Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C75",
+      "thread": "ork-rm111recuper",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/locale-f2b-pt-BR.json",
+      "alegacao": "As entradas ship cli entrega ja incorporada e ledger do ship do retrato F2b permanecem iguais a base e exercitam o caminho real do ship.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && ORK_TESTE_EXIGE_AMBIENTE=1 node --test core/dist-test/test/locale-f2b-snapshot.test.js",
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC ORK_TESTE_EXIGE_AMBIENTE=1 node --test core/dist-test/test/locale-f2b-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:21:41.702Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C76",
+      "thread": "ork-rm111recuper",
+      "fase": "GO",
+      "arquivo": "core/src/session-watcher.ts",
+      "alegacao": "O observador Codex recupera a confirmacao somente quando terminal nativo ausente e a unica lacuna, preservando erro, limitacao, cwd, fonte do rollout e proveniencia como runtime.unavailable.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test --test-name-pattern=\"cada lacuna|terminal nativo ausente não recupera|fonte divergente\" core/dist-test/test/session-watcher-controller.test.js",
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test --test-name-pattern=\"cada lacuna|terminal nativo ausente não recupera|fonte divergente\" core/dist-test/test/session-watcher-controller.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:26:03.178Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C77",
+      "thread": "ork-rm111recuper",
+      "fase": "GO",
+      "arquivo": "core/src/adapters/codex-events.ts",
+      "alegacao": "O observador reconhece pelo prefixo a linha compacted acima do bloco e a descarta ate a proxima quebra sem invalidar o terminal seguinte.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test --test-name-pattern=\"linha compacted acima\" core/dist-test/test/session-watcher-controller.test.js",
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test --test-name-pattern=\"linha compacted acima\" core/dist-test/test/session-watcher-controller.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:26:03.380Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C78",
+      "thread": "ork-rm111recuper",
+      "fase": "GO",
+      "arquivo": "core/test/session-watcher-controller.test.ts",
+      "alegacao": "A suite do observador cobre terminal ausente isolado e combinado com erro, limitacao, cwd divergente, fonte fora do rollout, proveniencia ausente e compacted maior que BLOCO_WATCH_BYTES.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test --test-name-pattern=\"cada lacuna|terminal nativo ausente não recupera|linha compacted acima|fonte divergente\" core/dist-test/test/session-watcher-controller.test.js",
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test --test-name-pattern=\"cada lacuna|terminal nativo ausente não recupera|linha compacted acima|fonte divergente\" core/dist-test/test/session-watcher-controller.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:26:03.530Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C79",
+      "thread": "ork-rm111recuper",
+      "fase": "GO",
+      "arquivo": "core/src/phase-result-evidence.ts",
+      "alegacao": "verify_run conta como trabalho apenas quando o evento da mesma thread e do intervalo traz a identidade da conducao do despacho, sem exigir o campo fase.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test --test-name-pattern=\"RM111-P08\" core/dist-test/test/rm111-recuperacao-e-evidencia.test.js",
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test --test-name-pattern=\"RM111-P08\" core/dist-test/test/rm111-recuperacao-e-evidencia.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:36:04.467Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C80",
+      "thread": "ork-rm111recuper",
+      "fase": "GO",
+      "arquivo": "core/test/rm111-recuperacao-e-evidencia.test.ts",
+      "alegacao": "O caso RM111-P08 reproduz verify_run na forma de producao sem fase e usa somente despacho ou fonte ork sessions event para evidencias legadas.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test --test-name-pattern=\"RM111-P08\" core/dist-test/test/rm111-recuperacao-e-evidencia.test.js",
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test --test-name-pattern=\"RM111-P08\" core/dist-test/test/rm111-recuperacao-e-evidencia.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:36:04.545Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C81",
+      "thread": "ork-rm111recuper",
+      "fase": "GO",
+      "arquivo": "core/src/cenarios-sensores.ts",
+      "alegacao": "As fixtures legadas de trabalho nao dependem de origem privada de teste e declaram fonte ork sessions event.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && ! rg -n \"fixture\\\\.sessao\" core/src core/test",
+        "TZ=UTC npm --prefix core run build:test && ! rg -n \"fixture\\\\.sessao\" core/src core/test"
+      ],
+      "criadoEm": "2026-12-04T19:36:04.717Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C82",
+      "thread": "ork-rm111recuper",
+      "fase": "GO",
+      "arquivo": "core/src/retry.ts",
+      "alegacao": "A retomada da fila, o perfil pedido e o redespacho final do retry run conferem prontidao na escolha e repetem a leitura imediatamente antes do adaptador.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test --test-name-pattern=\"GO-FIX 3 A4\" core/dist-test/test/fila-fallback.test.js core/dist-test/test/rm056-perfil-explicito.test.js core/dist-test/test/rm063-retry-prompt.test.js",
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test --test-name-pattern=\"GO-FIX 3 A4\" core/dist-test/test/fila-fallback.test.js core/dist-test/test/rm056-perfil-explicito.test.js core/dist-test/test/rm063-retry-prompt.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:42:24.430Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C83",
+      "thread": "ork-rm111recuper",
+      "fase": "GO",
+      "arquivo": "core/test/fila-fallback.test.ts",
+      "alegacao": "A retomada da fila prova a leitura de prontidao na escolha do alvo e a segunda leitura antes do adaptador.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test --test-name-pattern=\"GO-FIX 3 A4\" core/dist-test/test/fila-fallback.test.js core/dist-test/test/rm056-perfil-explicito.test.js core/dist-test/test/rm063-retry-prompt.test.js",
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test --test-name-pattern=\"GO-FIX 3 A4\" core/dist-test/test/fila-fallback.test.js core/dist-test/test/rm056-perfil-explicito.test.js core/dist-test/test/rm063-retry-prompt.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:42:24.546Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C84",
+      "thread": "ork-rm111recuper",
+      "fase": "GO",
+      "arquivo": "core/test/rm056-perfil-explicito.test.ts",
+      "alegacao": "O perfil pedido nao chama outra conta nem o adaptador quando a segunda leitura de prontidao reprova.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test --test-name-pattern=\"GO-FIX 3 A4\" core/dist-test/test/fila-fallback.test.js core/dist-test/test/rm056-perfil-explicito.test.js core/dist-test/test/rm063-retry-prompt.test.js",
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test --test-name-pattern=\"GO-FIX 3 A4\" core/dist-test/test/fila-fallback.test.js core/dist-test/test/rm056-perfil-explicito.test.js core/dist-test/test/rm063-retry-prompt.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:42:24.652Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C85",
+      "thread": "ork-rm111recuper",
+      "fase": "GO",
+      "arquivo": "core/test/rm063-retry-prompt.test.ts",
+      "alegacao": "O redespacho final do retry run nao chama o adaptador quando a prontidao muda entre a escolha e a segunda leitura.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test --test-name-pattern=\"GO-FIX 3 A4\" core/dist-test/test/fila-fallback.test.js core/dist-test/test/rm056-perfil-explicito.test.js core/dist-test/test/rm063-retry-prompt.test.js",
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test --test-name-pattern=\"GO-FIX 3 A4\" core/dist-test/test/fila-fallback.test.js core/dist-test/test/rm056-perfil-explicito.test.js core/dist-test/test/rm063-retry-prompt.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:42:24.720Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C86",
+      "thread": "ork-rm111recuper",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm111-recuperacao.json",
+      "alegacao": "Os mutantes M20 a M35 mudam a fonte compilada ou o conteudo efetivamente lido, preservando o caminho do arquivo, e todos sao mortos pela prova focada.",
+      "negativa": true,
+      "verificar": [
+        "for numero in {20..35}; do node core/scripts/mutante.cjs core/test/mutantes/rm111-recuperacao.json \"M${numero}\" || exit; done",
+        "for numero in {20..35}; do TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm111-recuperacao.json \"M${numero}\" || exit; done"
+      ],
+      "criadoEm": "2026-12-04T19:51:07.069Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C87",
+      "thread": "ork-rm111recuper",
+      "fase": "GO",
+      "arquivo": "core/test/rm111-recuperacao-e-evidencia.test.ts",
+      "alegacao": "As provas P21 a P25 exigem que o vinculo da sessao e a fonte legada valida estejam no mesmo evento, sem atravessar outra fixture.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern='^RM111-P(2[0-5]) ' core/dist-test/test/rm111-recuperacao-e-evidencia.test.js",
+        "TZ=UTC node --test --test-name-pattern='^RM111-P(2[0-5]) ' core/dist-test/test/rm111-recuperacao-e-evidencia.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:51:07.235Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C88",
+      "thread": "ork-rm111recuper",
+      "fase": "GO",
+      "arquivo": "core/scripts/mutante.cjs",
+      "alegacao": "O executor de mutantes altera fontes e documentos lidos no mesmo caminho dentro da copia isolada, sem modificar o teste compilado nem o checkout.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build",
+        "npm --prefix core run build:test",
+        "for numero in {20..35}; do node core/scripts/mutante.cjs core/test/mutantes/rm111-recuperacao.json \"M${numero}\" || exit; done"
+      ],
+      "criadoEm": "2026-12-04T19:51:07.533Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C89",
+      "thread": "ork-rm111recuper",
+      "fase": "GO",
+      "arquivo": "core/src/retry.ts",
+      "alegacao": "Quando a prontidao reprova o mesmo perfil pedido por inelegibilidade, o retry preserva o motivo tipado anterior de autenticacao ou cota e nao escolhe outra conta.",
+      "negativa": false,
+      "verificar": [
+        "node --test core/dist-test/test/rm056-perfil-explicito.test.js",
+        "TZ=UTC node --test core/dist-test/test/rm056-perfil-explicito.test.js"
+      ],
+      "criadoEm": "2026-12-04T20:17:42.913Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [],
@@ -1346,13 +1779,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm111recuper",
-    "head": "04ccf16aad1d5a5e4221af6b9c07d810645636f8",
-    "verifyRun": "61144781-ddd9-4db4-b659-70b85c0956c2",
-    "claimsSha256": "ea4f3de3bcfab4ebafa37d6c83d42108d392ee5294352818bd26c96e9e241d54"
+    "head": "d95725e16e18124fce02c462e6c105dcf3f2fef8",
+    "verifyRun": "8a82b832-f598-4400-9026-01a3421afa09",
+    "claimsSha256": "a9e265ec87cd7f948ef86c3da217e09cb7249b97dca0bc649d38df42cc17356e"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "04ccf16aad1d5a5e4221af6b9c07d810645636f8",
-    "sha256": "09df4b772de36475b85b100804eb006f97b6cee4356ee0985690ca9f4fbb0cc8"
+    "head": "d95725e16e18124fce02c462e6c105dcf3f2fef8",
+    "sha256": "c9afdb7d6ac07b88b05e0c904eb02db8878ff530486c9395c9f5da134507512f"
   }
 }
