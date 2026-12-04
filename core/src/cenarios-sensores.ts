@@ -66,8 +66,10 @@ export const CENARIO_SENSORES: Cenario = {
       let duplicatas = 0, subprocessosComRecibo = 0;
       for (const [indice, mensagem] of ['Concluído.', 'Você confirma?', 'Motivo: lease.busy'].entries()) {
         const sid = `fixture-codex-${indice}`; sessao(sid, 'codex');
-        registrar(dir,t.id,'phase_dispatch',{fase:'GO',sessionId:sid,runtime:'codex'});
-        registrar(dir,t.id,'claim_added',{fase:'GO',sessionId:sid,origem:'fixture.sessao',claim:'fixture-work',
+        const despachoEm = Date.parse(iniciadoEm) + (indice + 1) * 10;
+        registrar(dir,t.id,'phase_dispatch',{ts:new Date(despachoEm).toISOString(),fase:'GO',sessionId:sid,runtime:'codex'});
+        registrar(dir,t.id,'claim_added',{ts:new Date(despachoEm + 1).toISOString(),fase:'GO',sessionId:sid,
+          origem:'fixture.sessao',claim:'fixture-work',
           arquivo:'fixture',alegacao:'trabalho sintetico da sessao'});
         const log = path.join(dir, 'sessoes', `${sid}.jsonl`);
         const protocolo = linha({ type: 'thread.started', thread_id: sid }) + linha({ type: 'turn.started' }) +
