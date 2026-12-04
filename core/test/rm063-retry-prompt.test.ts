@@ -17,7 +17,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { dirTemporario, projetoTemporario, runtimeFalso } from './apoio';
 import { hashDoPrompt, rodarFase } from '../src/phase';
-import { despachoParaRedespachar, executarRetry, localizarPromptGravado, planejarRetry, redespachar } from '../src/retry';
+import { despachoParaRedespachar, executarRetry, localizarPromptGravado, planejarRetry, redespachar,
+  tentativasFeitas } from '../src/retry';
 import { RUNTIMES } from '../src/runtimes';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from '../src/ledger';
 import { dirThread, lerThread, novaThread } from '../src/thread';
@@ -105,13 +106,31 @@ test('GO-FIX 3 A4: redespacho final do retry run confere prontidao na escolha e 
   falha.mock.restore();
   registrarGateBloqueado(dir, thread.id, { gate: 'phase.dispatch', motivo: 'verify.timeout', modo: thread.modo,
     detalhe: 'timeout simulado depois do despacho', fase: 'GO', origem: 'verify' });
-  let leituras = 0;
-  const retry = executarRetry(p.carregado, thread.id, { prontidao: {
-    worktree: () => ({ valida: ++leituras === 1, motivo: leituras === 1 ? null : 'mudou antes do adaptador' }),
-  } });
-  assert.equal(retry.executada, false);
-  assert.equal(retry.redespacho?.destinoNaoPronto?.codigo, 'runtime.readiness.worktree-invalid');
-  assert.equal(leituras, 2);
+  const limite = p.carregado.manifesto.retry.max_tentativas;
+  let ultimo;
+  for (let repeticao = 0; repeticao <= limite; repeticao++) {
+    let leituras = 0;
+    ultimo = executarRetry(p.carregado, thread.id, { prontidao: {
+      worktree: () => ({ valida: ++leituras === 1, motivo: leituras === 1 ? null : 'mudou antes do adaptador' }),
+    } });
+    assert.equal(ultimo.executada, false);
+    assert.equal(ultimo.redespacho?.destinoNaoPronto?.codigo, 'runtime.readiness.worktree-invalid');
+    assert.equal(ultimo.redespacho?.destinoNaoPronto?.motivo, 'mudou antes do adaptador');
+    assert.match(ultimo.detalhe, /mudou antes do adaptador/);
+    assert.equal(leituras, 2);
+  }
+  assert.equal(tentativasFeitas(p.dir, thread.id, 'GO', 'verify.timeout'), 0,
+    'reprovar prontidao alem do limite nao gasta tentativa');
+  const eventos = lerLedger(dir);
+  const exclusoes = eventos.filter(e => e.tipo === TIPOS_DE_EVENTO.retryTentado && e.candidatoExcluido === true);
+  assert.equal(exclusoes.length, limite + 1);
+  for (const e of exclusoes) {
+    assert.equal(e.conta, false);
+    assert.equal(e.codigoProntidao, 'runtime.readiness.worktree-invalid');
+    assert.equal(e.razao, 'mudou antes do adaptador');
+  }
+  assert.equal(eventos.some(e => e.tipo === TIPOS_DE_EVENTO.gateBloqueado && e.motivo === 'human.pending'), false,
+    'reprovar prontidao nao escala pelo limite de tentativas');
   assert.equal(runtime.chamadas().length, 0);
 });
 

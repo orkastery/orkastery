@@ -1978,7 +1978,14 @@ export function executarRetry(
   // e a espera do dono voltou com o mesmo comando: a recusa fica no ledger, mas nao gasta tentativa nem sobe
   // esforco. Contada, a quarta chamada escalava e o retry nunca mais re-despachava, nem depois do aceite.
   const recusaDoDono = !redespacho.ok && ehImpedimentoDoDono(redespacho.motivo);
-  registrarTentativa(redespacho.ok, redespacho.detalhe, recusaDoDono ? { conta: false } : {});
+  const exclusao = redespacho.destinoNaoPronto;
+  registrarTentativa(redespacho.ok, redespacho.detalhe, exclusao ? {
+    para: exclusao.destino,
+    candidatoExcluido: true,
+    codigoProntidao: exclusao.codigo,
+    razao: exclusao.motivo,
+    conta: false,
+  } : recusaDoDono ? { conta: false } : {});
   return {
     ...vazio,
     executada: redespacho.ok,
