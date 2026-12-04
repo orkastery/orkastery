@@ -331,3 +331,24 @@ test('RM111-P36 proximoAlvo e troca de modelo pulam destino nao pronto e continu
     assert.deepEqual([rotacao?.runtime,modelo?.runtime],['grok','grok']);
   } finally {p.limpar();}
 });
+
+test('RM111-P31 a referencia pt-BR explica evidencia propria com exemplo ficticio',()=>{
+  const texto=fs.readFileSync('docs/referencia/cli.md','utf8');
+  assert.match(texto,/Conclusão de fase com evidência própria/);
+  for(const termo of ['trabalhoDaSessao','confirmacaoRecuperada','phase.no-work-evidence','despacho-ficticio'])
+    assert.match(texto,new RegExp(termo));
+});
+
+test('RM111-P32 a referencia em ingles preserva o contrato de prontidao',()=>{
+  const texto=fs.readFileSync('docs/referencia/cli.en.md','utf8');
+  assert.match(texto,/Recovery destination readiness/);
+  for(const codigo of CODIGOS_DE_DESTINO_NAO_PRONTO) assert.match(texto,new RegExp(codigo.replaceAll('.','\\.')));
+  assert.match(texto,/fictional-profile-a/);assert.match(texto,/conta: false/);
+});
+
+test('RM111-P35 Nao publicado registra evidencia e prontidao sem afirmar release',()=>{
+  const changelog=fs.readFileSync('CHANGELOG.md','utf8');
+  const naoPublicado=changelog.slice(changelog.indexOf('## Não publicado'),changelog.indexOf('## [0.6.19]'));
+  assert.match(naoPublicado,/RM-111/);assert.match(naoPublicado,/phase\.no-work-evidence/);
+  assert.match(naoPublicado,/nenhum candidato está pronto/);assert.doesNotMatch(naoPublicado,/lançad[ao]/i);
+});
