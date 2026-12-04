@@ -65,7 +65,7 @@ function fixtureControlador(estadoExtra: Record<string, unknown>, rollout: strin
   registrar(dir, t.id, 'session_sensor_registered', { fase: 'GO', sessionId: SID, despachoEm: despachadaEm,
     controlador, cwd, ...opcoes.registro?.(sessoes) });
   if(!opcoes.semTrabalho) registrar(dir,t.id,'claim_added',{ts:new Date(BASE+1001).toISOString(),fase:'GO',sessionId:SID,
-    origem:'fixture.sessao',claim:'fixture-work',arquivo:'fixture',alegacao:'trabalho sintetico'});
+    fonte:'ork sessions event',claim:'fixture-work',arquivo:'fixture',alegacao:'trabalho sintetico'});
   return { ...p, t, cwd, dirEstado: dir, controlador, escrever, roll,
     run: (ms: number) => observarSessao(p.carregado, SID, { agoraMs: BASE + ms, threadId: t.id }),
     eventos: () => lerLedger(dir),
@@ -269,7 +269,7 @@ test('worker real sobre app-server falso dá close observado e um único phase_r
     registrar(dir,t.id,'phase_dispatch',{ts:despachadaEm,fase:'GO',sessionId:r.sessionId!,runtime:'codex'});
     registrar(dir, t.id, 'session_sensor_registered', { fase: 'GO', sessionId: r.sessionId!,
       despachoEm: despachadaEm, controlador: r.controlador!, cwd: p.dir });
-    registrar(dir,t.id,'claim_added',{fase:'GO',sessionId:r.sessionId!,origem:'fixture.sessao',
+    registrar(dir,t.id,'claim_added',{fase:'GO',sessionId:r.sessionId!,fonte:'ork sessions event',
       claim:'fixture-work',arquivo:'fixture',alegacao:'trabalho sintetico'});
     esperarCondicao(() => !!lerEstadoController(r.controlador!).processoEncerrado, 20000);
     // Concorrência e replay: várias observações, nenhuma duplicação de resultado.

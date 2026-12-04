@@ -31,7 +31,7 @@ function fixture(opcoes: { modo?: Modo; fase?: Fase; registrar?: boolean; worktr
   registrar(dir, t.id, 'phase_dispatch', { ts:hora(0),fase, sessionId: sid, runtime: 'claude-bg', cwd });
   if (opcoes.registrar !== false) registrar(dir, t.id, 'session_sensor_registered', { fase, sessionId: sid, despachoEm: hora(0),
     ...fonteClaudeDoDespacho(p.dir, t.id, fase, cwd) });
-  registrar(dir,t.id,'claim_added',{ts:hora(1),fase,sessionId:sid,origem:'fixture.sessao',
+  registrar(dir,t.id,'claim_added',{ts:hora(1),fase,sessionId:sid,fonte:'ork sessions event',
     claim:'fixture-work',arquivo:'fixture',alegacao:'trabalho sintetico'});
   const nativa = (registros: Partial<RegistroAgenteClaude>[] | null) => (): ConsultaAgentesNativos => registros === null
     ? { ok: false, registros: [], detalhe: 'falha simulada', consultadoEm: hora(1) }

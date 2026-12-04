@@ -35,7 +35,7 @@ function cenario(nome: string, comStub = true, modo: 'auto' | 'classic' = 'auto'
 function despachar(c: ReturnType<typeof cenario>, fase: Fase) {
   const resultado = rodarFase(c.p.carregado, c.t.id, { fase, prompt: PROMPT, runtime: 'grok', model: 'grok-modelo' });
   if (resultado.sessionId) registrar(c.dir, c.t.id, 'claim_added', { fase, sessionId: resultado.sessionId,
-    origem: 'fixture.sessao', claim: 'fixture-work', arquivo: 'fixture', alegacao: 'trabalho sintetico da sessao' });
+    fonte: 'ork sessions event', claim: 'fixture-work', arquivo: 'fixture', alegacao: 'trabalho sintetico da sessao' });
   return resultado;
 }
 

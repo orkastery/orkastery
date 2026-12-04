@@ -60,7 +60,7 @@ function cenario(nome: string, o: Opcoes = {}) {
   registrar(dir, t.id, 'phase_dispatch', { ts: despachadaEm, fase, slug: t.slug, runtime: 'grok', model: 'grok-modelo', effort: 'high', cwd: p.dir,
     sessionId: SID, comando });
   registrar(dir, t.id, 'claim_added', { ts: new Date(inicio + 1).toISOString(), fase, sessionId: SID,
-    origem: 'fixture.sessao', arquivo: 'fixture.md', claimId: `fixture-${nome}` });
+    fonte: 'ork sessions event', arquivo: 'fixture.md', claimId: `fixture-${nome}` });
   if (o.registroGrok !== false) {
     registrar(dir, t.id, 'session_sensor_registered', { fase, sessionId: SID, despachoEm: despachadaEm, grok: 'streaming-json',
       logPath: log, processoPath: `${log}.process.json`, reciboPath: `${log}.exit.json`, cwd: p.dir, grokHome: casa,
