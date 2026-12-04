@@ -134,7 +134,7 @@ function fixtureCodex(nome: string, perfilDo: (dir: string) => unknown) {
     runtime: 'codex', ...(perfil ? { perfil } : {}) });
   registrar(dir, t.id, 'session_sensor_registered', { sessionId: sid, despachoEm: t.sessoes[0].despachadaEm,
     logPath: log, processoPath: log + '.process.json', reciboPath: log + '.exit.json', ...(perfil ? { perfil } : {}) });
-  registrar(dir,t.id,'claim_added',{ts:new Date(inicio+1).toISOString(),fase:'GO',sessionId:sid,origem:'fixture.sessao',claim:'fixture-work',
+  registrar(dir,t.id,'claim_added',{ts:new Date(inicio+1).toISOString(),fase:'GO',sessionId:sid,fonte:'ork sessions event',claim:'fixture-work',
     arquivo:'fixture',alegacao:'trabalho sintetico'});
   const receipt = () => fs.writeFileSync(log + '.exit.json', JSON.stringify({ ...processo,
     terminadoEm: new Date(inicio + 100).toISOString(), exitCode: 0, signal: null, duracaoMs: 100, erro: null }));

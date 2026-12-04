@@ -60,7 +60,7 @@ function fixture(fase: Fase = 'GOAL') {
   const gravarArtefato = (arquivo = 'goal.md') => {
     fs.mkdirSync(path.join(dir, 'docs'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'docs', arquivo), '# objetivo\n');
-    registrar(dir, t.id, 'phase_artifact_written', { ts: hora(1), fase, sessionId: sid, origem: 'fixture.sessao',
+    registrar(dir, t.id, 'phase_artifact_written', { ts: hora(1), fase, sessionId: sid, fonte: 'ork sessions event',
       arquivo: `docs/${arquivo}`, sha256: 'a'.repeat(64) });
   };
   // O lease de execucao que a sessao despachada segura (a conducao da thread).

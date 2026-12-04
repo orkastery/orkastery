@@ -73,7 +73,7 @@ function fixture(teste: TestContext, opcoes: { worktree?: boolean; baseMs?: numb
   registrar(dir, t.id, 'phase_dispatch', { ts: despachadaEm, sessionId: SID, controlador, cwd, fase: 'GO', promptSha256,
     identidade: { dispatchId: INSTANCIA } });
   registrar(dir, t.id, 'claim_added', { ts: new Date(baseMs + 1001).toISOString(), fase: 'GO', sessionId: SID,
-    origem: 'fixture.sessao', claim: 'fixture-work', arquivo: 'fixture', alegacao: 'trabalho sintetico da sessao' });
+    fonte: 'ork sessions event', claim: 'fixture-work', arquivo: 'fixture', alegacao: 'trabalho sintetico da sessao' });
   registrar(dir, t.id, 'session_sensor_registered', { sessionId: SID, despachoEm: despachadaEm, controlador, cwd });
   const evento = (ms: number, payload: unknown) => {
     fs.appendFileSync(roll, linha({ type: 'event_msg', timestamp: new Date(baseMs + ms).toISOString(), payload }));
