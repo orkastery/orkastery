@@ -53,7 +53,8 @@ function reviewFixture(maxThreads = 3) {
     const line = (value: unknown) => JSON.stringify(value) + '\n';
     fs.writeFileSync(log, line({ type: 'thread.started', thread_id: session.sessionId }) +
       line({ type: 'turn.started', turn_id: 'fixture-turn' }) +
-      line({ type: 'turn.completed', turn_id: 'fixture-turn', ...(reason ? { reason } : {}) }));
+      line({ type: 'turn.completed', turn_id: 'fixture-turn', last_agent_message: 'Revisão concluída.',
+        ...(reason ? { reason } : {}) }));
     const processo = { schema: 'ork.codex-process/v1', iniciadoEm: session.despachadaEm,
       supervisor: identidadeProcesso(process.pid), filho: { ...identidadeProcesso(process.pid), inicio: '0' } };
     fs.writeFileSync(log + '.process.json', JSON.stringify(processo));

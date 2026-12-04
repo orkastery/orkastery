@@ -130,10 +130,11 @@ function fixtureCodex(nome: string, perfilDo: (dir: string) => unknown) {
   const processo = { schema: 'ork.codex-process/v1', iniciadoEm: new Date(inicio).toISOString(),
     supervisor: identidadeProcesso(process.pid), filho: { ...identidadeProcesso(process.pid), inicio: '0' } };
   fs.writeFileSync(log + '.process.json', JSON.stringify(processo));
-  registrar(dir, t.id, 'phase_dispatch', { fase: 'GO', sessionId: sid, runtime: 'codex', ...(perfil ? { perfil } : {}) });
+  registrar(dir, t.id, 'phase_dispatch', { ts: new Date(inicio).toISOString(), fase: 'GO', sessionId: sid,
+    runtime: 'codex', ...(perfil ? { perfil } : {}) });
   registrar(dir, t.id, 'session_sensor_registered', { sessionId: sid, despachoEm: t.sessoes[0].despachadaEm,
     logPath: log, processoPath: log + '.process.json', reciboPath: log + '.exit.json', ...(perfil ? { perfil } : {}) });
-  registrar(dir,t.id,'claim_added',{fase:'GO',sessionId:sid,origem:'fixture.sessao',claim:'fixture-work',
+  registrar(dir,t.id,'claim_added',{ts:new Date(inicio+1).toISOString(),fase:'GO',sessionId:sid,origem:'fixture.sessao',claim:'fixture-work',
     arquivo:'fixture',alegacao:'trabalho sintetico'});
   const receipt = () => fs.writeFileSync(log + '.exit.json', JSON.stringify({ ...processo,
     terminadoEm: new Date(inicio + 100).toISOString(), exitCode: 0, signal: null, duracaoMs: 100, erro: null }));
@@ -148,7 +149,7 @@ test('watcher codex procura o rollout no CODEX_HOME do perfil e o phase_result c
     const pasta = path.join(perfil.codexHome, 'sessions', '2026', '09', '01');
     fs.mkdirSync(pasta, { recursive: true });
     fs.writeFileSync(path.join(pasta, `rollout-ts-${h.sid}.jsonl`), linha({ type: 'session_meta', payload: { id: 'outra' } }));
-    fs.appendFileSync(h.log, linha({ type: 'turn.completed' })); h.receipt();
+    fs.appendFileSync(h.log, linha({ type: 'turn.completed', last_agent_message: 'Concluído.' })); h.receipt();
     const r = observarSessao(h.p.carregado, h.sid, { agoraMs: h.inicio + 1000 });
     assert.equal(r.classificacao, 'fase_concluida');
     const eventos = lerLedger(h.dir);
