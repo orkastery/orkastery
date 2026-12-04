@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.19",
-  "publicadoEm": "2026-12-04T22:45:05.560Z",
+  "publicadoEm": "2026-12-04T22:57:12.258Z",
   "threads": [
     {
       "id": "ork-rm110autocdx",
@@ -24,7 +24,7 @@
       "esforco": "max",
       "sessao": {
         "viva": false,
-        "desdeEm": "2026-12-04T22:30:51.280Z",
+        "desdeEm": "2026-12-04T22:45:52.826Z",
         "motivo": "sessão 21d3e325 encerrada (done)"
       }
     },
@@ -32,22 +32,22 @@
       "id": "ork-rm111recuper",
       "nome": "rm111recuper",
       "modo": "#Auto",
-      "fase": "GO",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-rm111recuper-full",
-      "atualizadaEm": "2026-12-04T22:35:51.406Z",
+      "atualizadaEm": "2026-12-04T22:57:11.691Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "xhigh",
+      "runtime": "claude-bg",
+      "modelo": "opus",
+      "esforco": "max",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-04T22:37:34.073Z",
-        "motivo": "sessão 01a242ff encerrada (completed)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
