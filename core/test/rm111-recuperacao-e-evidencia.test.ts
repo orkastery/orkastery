@@ -352,3 +352,15 @@ test('RM111-P35 Nao publicado registra evidencia e prontidao sem afirmar release
   assert.match(naoPublicado,/RM-111/);assert.match(naoPublicado,/phase\.no-work-evidence/);
   assert.match(naoPublicado,/nenhum candidato está pronto/);assert.doesNotMatch(naoPublicado,/lançad[ao]/i);
 });
+
+test('RM111-P33 a pagina do roadmap separa entrega atual de consentimento futuro',()=>{
+  const texto=fs.readFileSync('docs/roadmap/RM-111-conclusao-com-evidencia-e-recuperacao-com-perfil-pronto.md','utf8');
+  assert.match(texto,/^id: RM-111$/m);assert.match(texto,/thread: ork-rm111recuper/);
+  assert.match(texto,/Item futuro: consentimento por perfil/);assert.match(texto,/alvo 0\.6\.22/);
+  assert.match(texto,/não é implementado, habilitado nem inferido nesta entrega/);
+});
+
+test('RM111-P34 o indice gerado inclui a pagina RM-111',()=>{
+  const texto=fs.readFileSync('docs/roadmap/README.md','utf8');
+  assert.match(texto,/\[RM-111\]\(RM-111-conclusao-com-evidencia-e-recuperacao-com-perfil-pronto\.md\)/);
+});
