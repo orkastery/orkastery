@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.19",
-  "publicadoEm": "2026-12-04T15:15:03.006Z",
+  "publicadoEm": "2026-12-04T15:30:04.652Z",
   "threads": [
     {
       "id": "ork-rm110autocdx",
@@ -24,7 +24,7 @@
       "esforco": "max",
       "sessao": {
         "viva": false,
-        "desdeEm": "2026-12-04T15:01:10.072Z",
+        "desdeEm": "2026-12-04T15:15:47.482Z",
         "motivo": "sessão e2685814 encerrada (done)"
       }
     },
@@ -36,7 +36,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-rm111recuper-full",
-      "atualizadaEm": "2026-12-04T15:02:29.454Z",
+      "atualizadaEm": "2026-12-04T15:22:02.512Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
