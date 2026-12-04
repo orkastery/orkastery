@@ -27,6 +27,9 @@
  * simbólico no caminho, conferido antes da leitura no checkout e antes da escrita na cópia: o `fs.cpSync` copia o link
  * como link, e a escrita pela cópia sairia dela.
  *
+ * RM-111 (A6 do GO-FIX 3): quando a prova lê uma fonte ou um documento pelo caminho do repositório, `conteudo` seleciona
+ * esse mesmo caminho dentro da cópia isolada. O teste compilado não muda; muda apenas o conteúdo que ele lê.
+ *
  * Precisa do `npm run build` e do `npm run build:test` (o preparo do `ork verify` e do runner do CI já os roda).
  */
 'use strict';
@@ -48,6 +51,13 @@ const PREFIXOS_TEMPORARIOS_REAIS = [
   '.ork-temporario-', 'ork-check-relatorio-', 'ork-verify-casa-', 'ork-verify-config-', 'ork-verify-tmp-',
 ];
 const MODULOS_DO_TMPDIR_FIXO = ['core/dist/mcp-ship-transporte.js', 'core/dist-test/src/mcp-ship-transporte.js'];
+
+/** Conteudo que o teste le pelo caminho real; a troca ocorre na copia, mantendo o mesmo path. */
+function caminhoDeConteudoValido(relativo) {
+  if (typeof relativo !== 'string' || relativo.includes('\\') || relativo.split('/').some(p => !p || p === '.' || p === '..')) return false;
+  if (relativo === 'CHANGELOG.md') return true;
+  return /^(?:core\/test\/[A-Za-z0-9_./-]+\.(?:ts|json)|docs\/[A-Za-z0-9_./-]+\.md|adapters\/[A-Za-z0-9_./-]+\.ts|marketplaces\/[A-Za-z0-9_./-]+\.ts)$/.test(relativo);
+}
 
 function estaDentro(raiz, alvo) {
   const relativo = path.relative(raiz, alvo);
@@ -92,6 +102,23 @@ function recusaDosAlvos(raiz, alvos) {
   return null;
 }
 
+/** A lista branca vem de `caminhoDeConteudoValido`; aqui se prova arquivo regular contido na copia. */
+function recusaDoConteudo(raiz, relativo) {
+  let atual = path.resolve(raiz);
+  try {
+    for (const [indice, componente] of relativo.split('/').entries()) {
+      atual = path.join(atual, componente);
+      const info = fs.lstatSync(atual);
+      if (info.isSymbolicLink()) return `o conteudo ${relativo} foi recusado: o componente ${indice + 1} e link simbolico`;
+      if (indice === relativo.split('/').length - 1 && !info.isFile()) return `o conteudo ${relativo} nao e arquivo regular`;
+    }
+    if (!estaDentro(fs.realpathSync(raiz), fs.realpathSync(atual))) return `o conteudo ${relativo} sai da copia`;
+  } catch {
+    return `o conteudo ${relativo} nao pode ser conferido`;
+  }
+  return null;
+}
+
 function falha(texto) {
   console.error(`mutante: ${texto}`);
   return 2;
@@ -129,11 +156,14 @@ function isolarTmpdirFixoNaCopia(copia, mutante, env) {
 }
 
 /** A cópia com a forma do repositório: as `pastas` de `core` copiadas (`dist`, `dist-test` e a do `arquivo`), o resto ligado. */
-function copiar(destino, pastas, copiarAdapters) {
+function copiar(destino, pastas, raizesCopiadas) {
   for (const nome of fs.readdirSync(RAIZ)) {
     if (nome === 'core' || nome === '.git') continue;
-    if (nome === 'adapters' && copiarAdapters) fs.cpSync(path.join(RAIZ, nome), path.join(destino, nome), { recursive: true });
-    else fs.symlinkSync(path.join(RAIZ, nome), path.join(destino, nome));
+    if (raizesCopiadas.has(nome)) {
+      const de = path.join(RAIZ, nome), para = path.join(destino, nome);
+      if (fs.statSync(de).isDirectory()) fs.cpSync(de, para, { recursive: true });
+      else fs.copyFileSync(de, para);
+    } else fs.symlinkSync(path.join(RAIZ, nome), path.join(destino, nome));
   }
   fs.mkdirSync(path.join(destino, 'core'));
   for (const nome of fs.readdirSync(path.join(RAIZ, 'core'))) {
@@ -153,18 +183,23 @@ function main(argv) {
   const m = spec.mutantes.find((x) => x && x.id === id);
   if (!m) return falha(`o mutante ${id} não está na especificação`);
   const porArquivo = m.arquivo !== undefined;
-  const alvoOk = porArquivo ? m.modulo === undefined && typeof m.arquivo === 'string' && ARQUIVO.test(m.arquivo)
-    : typeof m.modulo === 'string' && MODULO.test(m.modulo);
+  const porConteudo = m.conteudo !== undefined;
+  const alvoOk = porConteudo
+    ? m.modulo === undefined && m.arquivo === undefined && caminhoDeConteudoValido(m.conteudo)
+    : porArquivo ? m.modulo === undefined && typeof m.arquivo === 'string' && ARQUIVO.test(m.arquivo)
+      : typeof m.modulo === 'string' && MODULO.test(m.modulo);
   if (!ID.test(m.id) || !alvoOk || !TESTE.test(m.teste) || typeof m.de !== 'string' || !m.de ||
       typeof m.para !== 'string' || m.de === m.para || typeof m.nome !== 'string' || !m.nome) {
-    return falha(`o mutante ${id} está fora do formato (id, modulo ou arquivo de core/scripts ou core/dist-test/test, de, para, teste e nome)`);
+    return falha(`o mutante ${id} está fora do formato (id, modulo, arquivo ou conteudo, de, para, teste e nome)`);
   }
-  const alvos = porArquivo ? [m.arquivo] : [`core/dist/${m.modulo}.js`, `core/dist-test/src/${m.modulo}.js`];
+  const alvos = porConteudo ? [m.conteudo]
+    : porArquivo ? [m.arquivo] : [`core/dist/${m.modulo}.js`, `core/dist-test/src/${m.modulo}.js`];
   const presentes = alvos.filter((a) => fs.existsSync(path.join(RAIZ, a)));
   if (!presentes.length) {
-    return falha(porArquivo ? `o arquivo ${m.arquivo} não existe: rode o build:test` : `o módulo ${m.modulo} não está compilado: rode o build e o build:test`);
+    return falha(porConteudo ? `o conteúdo ${m.conteudo} não existe`
+      : porArquivo ? `o arquivo ${m.arquivo} não existe: rode o build:test` : `o módulo ${m.modulo} não está compilado: rode o build e o build:test`);
   }
-  const recusa = recusaDosAlvos(RAIZ, presentes);
+  const recusa = porConteudo ? recusaDoConteudo(RAIZ, m.conteudo) : recusaDosAlvos(RAIZ, presentes);
   if (recusa) return falha(recusa);
   const teste = path.join('core', 'dist-test', 'test', `${m.teste}.test.js`);
   if (!fs.existsSync(path.join(RAIZ, teste))) return falha(`o teste ${teste} não está compilado`);
@@ -188,8 +223,8 @@ function main(argv) {
   let resultado;
   try {
     copiar(copia, new Set(['dist', 'dist-test', ...presentes.filter(a => a.startsWith('core/')).map((a) => a.split(/[\\/]/)[1])]),
-      presentes.some(a => a.startsWith('adapters/')));
-    const recusaNaCopia = recusaDosAlvos(copia, presentes);
+      new Set(presentes.filter(a => !a.startsWith('core/')).map(a => a.split('/')[0])));
+    const recusaNaCopia = porConteudo ? recusaDoConteudo(copia, m.conteudo) : recusaDosAlvos(copia, presentes);
     if (resultado === undefined) {
       if (recusaNaCopia) resultado = falha(recusaNaCopia);
     }

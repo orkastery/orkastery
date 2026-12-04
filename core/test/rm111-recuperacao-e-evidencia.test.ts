@@ -377,27 +377,27 @@ function fonteDeTeste(nome:string):string {
 
 test('RM111-P21 o controller legado registra trabalho da propria sessao',()=>{
   const fonte=fonteDeTeste('session-watcher-controller');
-  assert.match(fonte,/claim_added.*sessionId:SID.*origem:'fixture\.sessao'/);
+  assert.match(fonte,/claim_added[^}]*sessionId:SID[^}]*fonte:\s*'ork sessions event'/);
 });
 
 test('RM111-P22 o watcher legado registra trabalho da propria sessao',()=>{
   const fonte=fonteDeTeste('session-watcher');
-  assert.match(fonte,/claim_added.*sessionId:sid.*origem:'fixture\.sessao'/);
+  assert.match(fonte,/claim_added[^}]*sessionId:sid[^}]*fonte:\s*'ork sessions event'/);
 });
 
 test('RM111-P23 o caso legado de perfil registra trabalho da propria sessao',()=>{
   const fonte=fonteDeTeste('sessao-perfil');
-  assert.match(fonte,/claim_added.*sessionId:sid.*origem:'fixture\.sessao'/);
+  assert.match(fonte,/claim_added[^}]*sessionId:sid[^}]*fonte:\s*'ork sessions event'/);
 });
 
 test('RM111-P24 o caso legado de autoridade registra trabalho da propria sessao',()=>{
   const fonte=fonteDeTeste('maestro-authority');
-  assert.match(fonte,/claim_added.*sessionId:session\.sessionId.*origem:'fixture\.sessao'/);
+  assert.match(fonte,/claim_added[^}]*sessionId:session\.sessionId[^}]*fonte:\s*'ork sessions event'/);
 });
 
 test('RM111-P25 os caminhos phase e retry dos sensores registram trabalho proprio',()=>{
   const fonte=fonteDeTeste('phase-controller-sensors');
-  assert.match(fonte,/\['phase', 'retry'\]/);assert.match(fonte,/claim_added.*sessionId:r\.sessionId.*origem:'fixture\.sessao'/);
+  assert.match(fonte,/\['phase', 'retry'\]/);assert.match(fonte,/claim_added[^}]*sessionId:r\.sessionId[^}]*fonte:\s*'ork sessions event'/);
 });
 
 test('RM111-P26 o retrato F2b inclui politica e descricao do novo motivo',()=>{
