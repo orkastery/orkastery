@@ -27,8 +27,11 @@ function fixture(pidConhecido = true) {
   const processo = { schema: 'ork.codex-process/v1', iniciadoEm: new Date(inicio).toISOString(),
     supervisor: identidadeProcesso(process.pid), filho: pidConhecido ? { ...identidadeProcesso(process.pid), inicio: '0' } : null };
   fs.writeFileSync(log + '.process.json', JSON.stringify(processo));
+  registrar(dir,t.id,'phase_dispatch',{ts:new Date(inicio).toISOString(),fase:'GO',sessionId:sid,runtime:'codex'});
   registrar(dir, t.id, 'session_sensor_registered', { sessionId: sid, despachoEm: t.sessoes[0].despachadaEm,
     logPath: log, processoPath: log + '.process.json', reciboPath: log + '.exit.json' });
+  registrar(dir,t.id,'claim_added',{ts:new Date(inicio+1).toISOString(),fase:'GO',sessionId:sid,
+    origem:'fixture.sessao',claim:'fixture-work',arquivo:'fixture',alegacao:'trabalho sintetico'});
   const run = (ms: number) => observarSessao(p.carregado, sid, { agoraMs: inicio + ms, rollout: null });
   const receipt = (exitCode = 0) => fs.writeFileSync(log + '.exit.json', JSON.stringify({ ...processo,
     terminadoEm: new Date(inicio + 100).toISOString(), exitCode, signal: null, duracaoMs: 100, erro: null }));

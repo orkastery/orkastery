@@ -61,8 +61,11 @@ function fixtureControlador(estadoExtra: Record<string, unknown>, rollout: strin
   escrever('process-launch.json', { instancia: INSTANCIA, pid: vivo.pid, processoController: vivo });
   escrever('state.json', { instancia: INSTANCIA, vinculo, cwd, sessionId: SID, pid: vivo.pid,
     processoController: vivo, processoRuntime: identidade, rollout: roll, turno: 'turn-1', ...estadoExtra });
+  registrar(dir, t.id, 'phase_dispatch', { ts:despachadaEm,fase:'GO',sessionId:SID,runtime:'codex' });
   registrar(dir, t.id, 'session_sensor_registered', { fase: 'GO', sessionId: SID, despachoEm: despachadaEm,
     controlador, cwd, ...opcoes.registro?.(sessoes) });
+  registrar(dir,t.id,'claim_added',{ts:new Date(BASE+1001).toISOString(),fase:'GO',sessionId:SID,
+    origem:'fixture.sessao',claim:'fixture-work',arquivo:'fixture',alegacao:'trabalho sintetico'});
   return { ...p, t, cwd, dirEstado: dir, controlador, escrever, roll,
     run: (ms: number) => observarSessao(p.carregado, SID, { agoraMs: BASE + ms, threadId: t.id }),
     eventos: () => lerLedger(dir),
@@ -263,8 +266,11 @@ test('worker real sobre app-server falso dá close observado e um único phase_r
     t.sessoes.push({ sessionId: r.sessionId!, slug: t.slug, fase: 'GO', bloco: 'GO', runtime: 'codex',
       despachadaEm, promptPath: '', promptSha256: vinculo.promptSha256, verificada: true });
     gravarThread(p.dir, t);
+    registrar(dir,t.id,'phase_dispatch',{ts:despachadaEm,fase:'GO',sessionId:r.sessionId!,runtime:'codex'});
     registrar(dir, t.id, 'session_sensor_registered', { fase: 'GO', sessionId: r.sessionId!,
       despachoEm: despachadaEm, controlador: r.controlador!, cwd: p.dir });
+    registrar(dir,t.id,'claim_added',{fase:'GO',sessionId:r.sessionId!,origem:'fixture.sessao',
+      claim:'fixture-work',arquivo:'fixture',alegacao:'trabalho sintetico'});
     esperarCondicao(() => !!lerEstadoController(r.controlador!).processoEncerrado, 20000);
     // Concorrência e replay: várias observações, nenhuma duplicação de resultado.
     const resultados = [0, 1, 2, 3].map(() => observarSessao(p.carregado, r.sessionId!));
