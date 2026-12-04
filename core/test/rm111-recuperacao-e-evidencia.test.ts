@@ -16,6 +16,7 @@ import {REGRAS_DE_MOTIVO} from '../src/fluxo-do-item';
 import {exec} from '../src/util';
 import {aplicarGuardaDeTrabalhoCodex} from '../src/session-watcher';
 import {LIMITE_LINHA_CODEX,ParserCodex,TerminalCodex} from '../src/adapters/codex-events';
+import {aplicarGuardaDeTrabalhoClaude} from '../src/session-watcher-claude';
 
 const DESPACHO='11111111-2222-4333-8444-555555555111';
 const INICIO='2026-12-04T12:00:00.000Z';
@@ -107,6 +108,12 @@ test('RM111-P19 compacted longa nao invalida task_complete autenticado',()=>{
     linha({type:'event_msg',payload:{type:'task_complete',turn_id:'turn-fixture'}});
   const terminal=p.push(eventos).at(-1)!;
   assert.equal(p.estado.invalido,false);assert.equal(terminal.classificacao,'fase_concluida');
+});
+
+test('RM111-P13 claude-bg nao aceita go.sem-mudanca sem trabalho proprio',()=>{
+  const resultado=aplicarGuardaDeTrabalhoClaude({terminal:true,classificacao:'fase_concluida',motivo:null,
+    fonte:'GO sem mudanca',conclusaoNativa:true,stop:null},SEM_TRABALHO());
+  assert.equal(resultado.classificacao,'gate_blocked');assert.equal(resultado.motivo,'phase.no-work-evidence');
 });
 
 const TABELA_CODEX=[

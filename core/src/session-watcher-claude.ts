@@ -24,7 +24,8 @@ import { exec } from './util';
 import { cwdLocalOuNulo, diretorioDaThread, exigirCwdLocal } from './procedencia';
 import { redigirSegredos } from './hitl';
 import { reconciliarContaEsgotada } from './conta-esgotada';
-import {commitConferido,eventosDoIntervalo,fimDoIntervalo,headDaWorktree,SHA_COMMIT} from './phase-result-evidence';
+import {commitConferido,EvidenciaDeTrabalhoDaSessao,evidenciaDeTrabalhoDaSessao,eventosDoIntervalo,
+  fimDoIntervalo,headDaWorktree,SHA_COMMIT} from './phase-result-evidence';
 
 export {commitConferido,eventosDoIntervalo,fimDoIntervalo,headDaWorktree} from './phase-result-evidence';
 
@@ -87,6 +88,12 @@ export type ClassificacaoClaude =
       /** D18: por que o turno encerrado não virou conclusão (falta de prova, ou `failed` depois do Stop). */
       diagnostico?: string };
 type TerminalClaude = Extract<ClassificacaoClaude, { terminal: true }>;
+
+export function aplicarGuardaDeTrabalhoClaude(c:TerminalClaude,trabalho:EvidenciaDeTrabalhoDaSessao):TerminalClaude {
+  return c.classificacao==='fase_concluida' && !trabalho.trabalho
+    ? {...c,classificacao:'gate_blocked',motivo:'phase.no-work-evidence',
+      fonte:'terminal nativo sem trabalho proprio vinculado ao despacho'} : c;
+}
 
 export interface EntradaClassificacao {
   sessao: Pick<SessaoDespachada, 'sessionId' | 'fase' | 'despachadaEm'>;
@@ -755,26 +762,28 @@ export function observarClaudeSobLock(ctx: ContextoObservacaoClaude): ResultadoO
     // Heartbeat ou bloqueio ingerido depois da primeira leitura adia a decisão para a próxima volta.
     if (c.dependeDoStop && (!stopCorrelacionado(atuais, sessao) || bloqueioPendente(atuais, sessao)))
       return { ...base, espera: 'atividade ingerida durante a observação; reavaliar na próxima volta' };
+    const trabalho=evidenciaDeTrabalhoDaSessao(atuais,sessao,{cwd:fonte.cwd,headNoDespacho:fonte.head??null});
+    const resultado=aplicarGuardaDeTrabalhoClaude(c,trabalho);
     const observadoEm = new Date(ctx.agoraMs).toISOString();
     const dados = { fase: sessao.fase, sessionId: sessao.sessionId, despachoEm: sessao.despachadaEm, sensorResultId: resultadoId,
-      classificacao: c.classificacao, motivo: c.motivo, runtime: 'claude-bg', fonte: c.fonte,
+      classificacao: resultado.classificacao, motivo: resultado.motivo, runtime: 'claude-bg', fonte: resultado.fonte,
       estadoNativo: normalizarNativo(registro?.state), statusNativo: normalizarNativo(registro?.status), pidNativo: registro?.pid ?? null,
       exitCode: null, exitCodeFonte: 'unavailable', signal: null, duracaoMs: null, duracaoFonte: 'unavailable',
-      ok: c.classificacao === 'fase_concluida', estado: c.classificacao === 'fase_concluida' ? 'concluida' : 'bloqueada',
-      stop: c.stop ? { ts: c.stop.ts, sensorEventId: c.stop.sensorEventId } : null,
+      ok: resultado.classificacao === 'fase_concluida', estado: resultado.classificacao === 'fase_concluida' ? 'concluida' : 'bloqueada',
+      stop: resultado.stop ? { ts: resultado.stop.ts, sensorEventId: resultado.stop.sensorEventId } : null,
       evidencia: { fonte: 'claude agents --json --all', consultadoEm: consulta.consultadoEm, registro: evidenciaDoRegistro(registro) },
       ...(artefato ? { artefato: { arquivo: artefato.arquivo, sha256Base: artefato.sha256Base, sha256Atual: artefato.sha256 } } : {}),
       ...(prova ? { provaOrk: prova } : {}),
       ...(prova?.resultado ? { resultado: prova.resultado } : {}),
-      ...(c.perguntaReal !== undefined ? { perguntaReal: c.perguntaReal } : {}),
-      conclusaoNativa: c.conclusaoNativa, conclusaoNativaAusente: c.conclusaoNativa ? null : c.fonte,
+      ...(resultado.perguntaReal !== undefined ? { perguntaReal: resultado.perguntaReal } : {}),
+      conclusaoNativa: resultado.conclusaoNativa, conclusaoNativaAusente: resultado.conclusaoNativa ? null : resultado.fonte,
       ...(perfil ? { perfil } : {}),
       ...(falha ? { falhaDeConta: { motivo: falha.motivo, resetEm: falha.resetEm, fonte: falha.fonte, trecho: falha.trecho } } : {}),
       // D18: o diagnóstico vai ao pedido HITL (`ork gate request`) e, como `detalhe` do
       // `gate_blocked`, ao `ork monitor` e ao `ork pulse`.
-      diagnostico: c.diagnostico ?? null, ...(c.diagnostico ? { detalhe: c.diagnostico } : {}),
-      observadoEm, gate: 'phase.dispatch', origem: 'sessions.watch' };
-    if (!atuais.some(e => e.tipo === c.classificacao && e.sensorResultId === resultadoId)) gravar(c.classificacao, dados);
+      diagnostico: resultado.diagnostico ?? null, ...(resultado.diagnostico ? { detalhe: resultado.diagnostico } : {}),
+      trabalhoDaSessao:trabalho, observadoEm, gate: 'phase.dispatch', origem: 'sessions.watch' };
+    if (!atuais.some(e => e.tipo === resultado.classificacao && e.sensorResultId === resultadoId)) gravar(resultado.classificacao, dados);
     // I-33 (D12): o perfil sai do rodizio na primeira gravacao do resultado, onde a evidencia esta. RM-037 (fatia 5):
     // o erro que a cota ao vivo ja marcou nao marca de novo; depois do prazo dito, marcar de novo tiraria do
     // rodizio uma conta que ja voltou.
@@ -785,6 +794,6 @@ export function observarClaudeSobLock(ctx: ContextoObservacaoClaude): ResultadoO
       catch { /* store ocupado ou invalido: o retry marca de novo pelo gate tipado */ }
     }
     if (!atuais.some(e => e.tipo === 'phase_result' && e.sensorResultId === resultadoId)) gravar('phase_result', dados);
-    return { ...base, concluido: true, classificacao: c.classificacao };
+    return { ...base, concluido: true, classificacao: resultado.classificacao };
   });
 }
