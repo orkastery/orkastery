@@ -13,7 +13,7 @@ import { projetoTemporario } from './apoio';
 import { esperarEventoDepoisDaFronteira } from './espera-evento';
 import { grokFalso } from './grok-falso';
 import { dirThread, lerThread, novaThread } from '../src/thread';
-import { lerLedger } from '../src/ledger';
+import { lerLedger, registrar } from '../src/ledger';
 import { rodarFase } from '../src/phase';
 import { planejarRetry, redespachar, retomarPedido } from '../src/retry';
 import { conducaoDaThread } from '../src/conducao';
@@ -33,7 +33,10 @@ function cenario(nome: string, comStub = true, modo: 'auto' | 'classic' = 'auto'
 }
 
 function despachar(c: ReturnType<typeof cenario>, fase: Fase) {
-  return rodarFase(c.p.carregado, c.t.id, { fase, prompt: PROMPT, runtime: 'grok', model: 'grok-modelo' });
+  const resultado = rodarFase(c.p.carregado, c.t.id, { fase, prompt: PROMPT, runtime: 'grok', model: 'grok-modelo' });
+  if (resultado.sessionId) registrar(c.dir, c.t.id, 'claim_added', { fase, sessionId: resultado.sessionId,
+    origem: 'fixture.sessao', claim: 'fixture-work', arquivo: 'fixture', alegacao: 'trabalho sintetico da sessao' });
+  return resultado;
 }
 
 const resultadoDa = (c: ReturnType<typeof cenario>, sid: string) =>
