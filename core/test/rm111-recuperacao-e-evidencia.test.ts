@@ -79,7 +79,7 @@ test('RM111-P16 a politica de evidencia tem textos equivalentes em pt-BR e ingle
   const en=RETRY_EN.politica['phase.no-work-evidence'];
   assert.match(pt.porque,/vinculado ao despacho/);assert.match(pt.correcao,/conducao/);
   assert.match(en.porque,/linked to the dispatch/);assert.match(en.correcao,/conduction/);
-  assert.equal(POLITICA_DE_RETRY['phase.no-work-evidence'].acao,'sem-retry');
+  assert.equal(POLITICA_DE_RETRY['phase.no-work-evidence'].acao,'corrigir-dirigido');
 });
 
 test('RM111-P17 o pulse descreve falta de trabalho sem atribuir falha ao runtime',()=>{
@@ -400,13 +400,13 @@ test('RM111-P25 os caminhos phase e retry dos sensores registram trabalho propri
 test('RM111-P26 o retrato F2b inclui politica e descricao do novo motivo',()=>{
   const fixture=JSON.parse(fs.readFileSync(noRepositorio('core/test/fixtures/locale-f2b-pt-BR.json'),'utf8')) as Record<string,string>;
   const texto=Object.values(fixture).join('\n');
-  assert.match(texto,/"phase\.no-work-evidence"/);assert.match(texto,/"acao": "sem-retry"/);
+  assert.match(texto,/"phase\.no-work-evidence"/);assert.match(texto,/"acao": "corrigir-dirigido"/);
   assert.match(texto,/a sessao terminou sem trabalho proprio vinculado ao despacho/);
 });
 
 test('RM111-P27 o retrato F3d inclui o motivo na politica da CLI',()=>{
   const fixture=fs.readFileSync(noRepositorio('core/test/fixtures/locale-f3d-pt-BR.json'),'utf8');
-  const linha='phase.no-work-evidence           sem-retry             nao';
+  const linha='phase.no-work-evidence           corrigir-dirigido     nao';
   assert.match(fixture,new RegExp(linha.replaceAll('.','\\.')));
 });
 

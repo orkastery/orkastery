@@ -96,7 +96,7 @@ export function evidenciaDeTrabalhoDaSessao(eventos:readonly EventoLedger[],
   const fontes:EvidenciaDeTrabalhoDaSessao['fontes']=[];
   const vistos=new Set<string>();
   const adicionar=(fonte:FonteDeTrabalhoDaSessao,e:EventoLedger):void=>{
-    const eventId=texto(e.eventId)??undefined, chave=`${fonte}:${eventId??e.ts}:${e.tipo}`;
+    const eventId=texto(e.eventId)??undefined, carimbo=Date.parse(e.ts), chave=`${fonte}:${eventId??carimbo}:${e.tipo}`;
     if(vistos.has(chave)) return;vistos.add(chave);
     fontes.push({fonte,...(eventId?{eventId}:{}),...(fonte==='evento_legado'?{tipo:e.tipo}:{})});
   };

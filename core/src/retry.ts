@@ -124,7 +124,7 @@ export const POLITICA_DE_RETRY: Readonly<Record<MotivoGate, PoliticaDeRetry>> = 
   },
   'phase.no-work-evidence': {
     motivo: 'phase.no-work-evidence',
-    acao: 'sem-retry',
+    acao: 'corrigir-dirigido',
     automatica: false,
     ...TEXTOS_DA_POLITICA['phase.no-work-evidence'],
   },
