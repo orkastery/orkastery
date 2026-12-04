@@ -44,7 +44,8 @@ import { proximaRotacao } from './slug';
 import { avaliarPolicies, bloqueantes, motivoDominante } from './policies';
 import { aguardando, arcoDoPedido, enfileirar, exigirPedido, gravarPedido, janelaPadraoMs, lerFilaDeRetomada, marcarContaDaFalha,
   PedidoComPerfil, vencidos } from './ratelimit';
-import { eventosDoIntervalo, fonteRegistrada, headDaWorktree, saidaDoArtefato } from './session-watcher-claude';
+import { fonteRegistrada, saidaDoArtefato } from './session-watcher-claude';
+import {eventosDoIntervalo,headDaWorktree} from './phase-result-evidence';
 import { baseDoArtefato } from './session-watcher-grok';
 import {
   lerPerfis, lerPerfisComContas, perfilDeDespacho, PerfilDeDespacho, perfilDoRegistro, perfisDisponiveis, perfisDoRuntime,
@@ -871,7 +872,8 @@ function redespacharSobLock(
     }
     const perfil = escolha.perfil ?? undefined;
     // I-33 (N1): o HEAD do GO codex sai antes do despacho, como no `ork phase run`. RM-067: o grok tambem.
-    const headNoDespacho = fase === 'GO' && (runtime === 'codex' || runtime === 'grok') && !opcoes.dryRun ? headDaWorktree(cwd) : undefined;
+    const headNoDespacho = fase === 'GO' && ['codex','claude-bg','grok'].includes(runtime) && !opcoes.dryRun
+      ? headDaWorktree(cwd) : undefined;
     // RM-067 (D8): a base do artefato do grok tambem sai antes do redespacho, como no `ork phase run`.
     const artefatoNoDespacho = runtime === 'grok' && !opcoes.dryRun ? baseDoArtefato(raiz, thread.id, fase) : undefined;
     const resultado = rt.despachar({

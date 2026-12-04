@@ -15,7 +15,8 @@ import * as path from 'node:path';
 import { esperarVaga, vagaDoDespacho, VagaRecusada } from './board';
 import { ConducaoDoVerify, gravarBaseline } from './verify';
 import { iniciarWatcher, prepararFonteWatcher } from './session-watcher';
-import { fonteClaudeDoDespacho, headDaWorktree } from './session-watcher-claude';
+import { fonteClaudeDoDespacho } from './session-watcher-claude';
+import {headDaWorktree} from './phase-result-evidence';
 import { baseDoArtefato, fonteGrokDoDespacho } from './session-watcher-grok';
 import { ManifestoCarregado, exigirManifesto } from './manifest';
 import { grafoLigado } from './mcp-grafo';
@@ -490,7 +491,7 @@ export interface ContextoDeDespacho {
   perfil?: PerfilDeDespacho;
   /** Perfil que o dono pediu com `--perfil`; distinto do destino calculado pelo rodizio. */
   perfilPedido?: { id: string; runtime: string };
-  /** I-33 (N1): HEAD da worktree lido ANTES do despacho do GO codex; `null` quando o git nao respondeu. */
+  /** RM-111: HEAD da worktree lido antes do despacho do GO em qualquer runtime observado. */
   headNoDespacho?: string | null;
   /** RM-067 (D8): base do artefato da fase lida ANTES do despacho do grok; `null` quando a fase nao entrega artefato. */
   artefatoNoDespacho?: { arquivo: string; sha256: string | null } | null;
@@ -665,7 +666,7 @@ function registrarObservacao(ctx: ContextoDeDespacho, sessao: SessaoDaThread, di
         ctx.perfil ? diretorioDoPerfil(ctx.perfil) : casaDoGrok(),
         { head: ctx.headNoDespacho, ...(ctx.artefatoNoDespacho !== undefined ? { artefato: ctx.artefatoNoDespacho } : {}) })
       : null)
-      : ctx.runtime === 'claude-bg' ? fonteClaudeDoDespacho(ctx.raiz, ctx.thread.id, ctx.fase, ctx.cwd)
+      : ctx.runtime === 'claude-bg' ? fonteClaudeDoDespacho(ctx.raiz, ctx.thread.id, ctx.fase, ctx.cwd,ctx.headNoDespacho)
       : sensores?.logPath ? { logPath: sensores.logPath, processoPath: sensores.processoPath, reciboPath: sensores.reciboPath, ...head }
       : controlador ? { controlador, cwd: ctx.cwd, ...head } : null;
     if (!fonte) return;
@@ -1118,7 +1119,8 @@ function rodarFaseSobLock(
       ? schemaDeClaimsDoPacote()
       : undefined;
     // I-33 (N1): lido antes de a sessao existir; depois dela, um commit rapido ja estaria no HEAD. RM-067: o grok tambem.
-    const headNoDespacho = fase === 'GO' && (runtime === 'codex' || runtime === 'grok') && !opcoes.dryRun ? headDaWorktree(cwd) : undefined;
+    const headNoDespacho = fase === 'GO' && ['codex','claude-bg','grok'].includes(runtime) && !opcoes.dryRun
+      ? headDaWorktree(cwd) : undefined;
     // RM-067 (D8): a base do artefato do grok tambem sai antes do despacho, que espera a pasta da sessao.
     const artefatoNoDespacho = runtime === 'grok' && !opcoes.dryRun ? baseDoArtefato(raiz, thread.id, fase) : undefined;
     const telemetria = resolverTelemetriaDoRuntime(runtime, {
