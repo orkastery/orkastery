@@ -8,8 +8,9 @@
  *
  *   node core/scripts/conferir-casos.cjs <arquivo.test.js> <prefixo> <minimo> [padrao do nome]
  *
- * Sai 0 quando pelo menos <minimo> casos com o nome começando por `<prefixo><numero>:` passaram, nenhum caiu e nenhum
- * foi pulado; 1 no resto; 2 com o uso errado. Um arquivo por chamada: com dois, o TAP do node relata só o primeiro.
+ * Sai 0 quando pelo menos <minimo> casos com o nome começando por `<prefixo><numero>:` ou pelo identificador público
+ * completo `<prefixo>` passaram, nenhum caiu e nenhum foi pulado; 1 no resto; 2 com o uso errado. Um arquivo por
+ * chamada: com dois, o TAP do node relata só o primeiro.
  * O `NODE_TEST_CONTEXT` herdado sai do ambiente do filho: sob o `npm test`, ele tira o TAP do `node --test` de dentro.
  */
 'use strict';
@@ -32,7 +33,10 @@ function aceitaIsolamentoDeTeste(versaoNode) {
 
 const [arquivo, prefixo, minimoBruto, padrao] = process.argv.slice(2);
 if (!arquivo || !prefixo || !minimoBruto) uso('faltam argumentos');
-if (!/^[A-Z]{1,6}$/.test(prefixo)) uso(`prefixo invalido: ${prefixo} (de 1 a 6 letras maiusculas)`);
+const PREFIXO_LEGADO = /^[A-Z]{1,6}$/;
+const ID_PUBLICO = /^[A-Z][A-Z0-9]{1,15}(?:-[A-Z][A-Z0-9]{0,15})+$/;
+if (!PREFIXO_LEGADO.test(prefixo) && !ID_PUBLICO.test(prefixo))
+  uso(`prefixo invalido: ${prefixo} (use letras maiusculas ou um id como RM111-P02)`);
 if (!/^[1-9][0-9]{0,3}$/.test(minimoBruto)) uso(`minimo invalido: ${minimoBruto} (inteiro de 1 a 9999)`);
 let arquivoComum = false;
 try { arquivoComum = fs.statSync(arquivo).isFile(); } catch { arquivoComum = false; }
@@ -60,7 +64,11 @@ try {
 // pattern`; no 22 ele nem sai. Fora do filtro não é caso rodado: não passa nem conta como pulado.
 const linhas = tap.split('\n')
   .filter((l) => !(padrao && /# SKIP test name does not match pattern\s*$/.test(l)));
-const passou = new RegExp(`^\\s*ok \\d+ - ${prefixo}\\d+:`);
+const prefixoEscapado = prefixo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const inicioDoNome = PREFIXO_LEGADO.test(prefixo)
+  ? `${prefixoEscapado}\\d+:`
+  : `${prefixoEscapado}(?:\\s|:)`;
+const passou = new RegExp(`^\\s*ok \\d+ - ${inicioDoNome}`);
 const passaram = linhas.filter((l) => passou.test(l)).length;
 const cairam = linhas.filter((l) => /^\s*not ok \d+/.test(l));
 const pulados = linhas.filter((l) => /^\s*(?:not )?ok \d+ .*# (?:SKIP|TODO)\b/i.test(l)).length;

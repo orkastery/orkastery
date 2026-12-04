@@ -21,6 +21,8 @@ import {aplicarGuardaDeTrabalhoGrok} from '../src/session-watcher-grok';
 import {CODIGOS_DE_DESTINO_NAO_PRONTO,LeiturasDeProntidao,prontidaoDoDestino,subirAEscada} from '../src/runtime-escada';
 import {PerfilDeRuntime,perfilDeDespacho,POLITICA_PADRAO,StoreDePerfis} from '../src/runtime-profiles';
 import {executarRetry,POLITICA_DE_RETRY,proximoAlvo,proximoDestinoDoModelo,tentativasFeitas} from '../src/retry';
+import {RETRY_EN,RETRY_PT_BR} from '../src/locale-retry';
+import {PULSE_EN,PULSE_PT_BR} from '../src/locale-pulse';
 
 const DESPACHO='11111111-2222-4333-8444-555555555111';
 const INICIO='2026-12-04T12:00:00.000Z';
@@ -67,6 +69,21 @@ test('RM111-P08 cada classe de trabalho exige o vinculo correto e o intervalo es
 
 test('RM111-P15 phase.no-work-evidence tem destino tipado de qualidade politica ou protocolo',()=>{
   assert.equal(REGRAS_DE_MOTIVO['phase.no-work-evidence'].destino,'qualidade_politica_ou_protocolo');
+});
+
+test('RM111-P16 a politica de evidencia tem textos equivalentes em pt-BR e ingles',()=>{
+  const pt=RETRY_PT_BR.politica['phase.no-work-evidence'];
+  const en=RETRY_EN.politica['phase.no-work-evidence'];
+  assert.match(pt.porque,/vinculado ao despacho/);assert.match(pt.correcao,/conducao/);
+  assert.match(en.porque,/linked to the dispatch/);assert.match(en.correcao,/conduction/);
+  assert.equal(POLITICA_DE_RETRY['phase.no-work-evidence'].acao,'sem-retry');
+});
+
+test('RM111-P17 o pulse descreve falta de trabalho sem atribuir falha ao runtime',()=>{
+  const pt=PULSE_PT_BR.motivos['phase.no-work-evidence'];
+  const en=PULSE_EN.motivos['phase.no-work-evidence'];
+  assert.match(pt,/sem trabalho proprio vinculado ao despacho/);assert.doesNotMatch(pt,/runtime/);
+  assert.match(en,/no own work linked to the dispatch/);assert.doesNotMatch(en,/runtime/);
 });
 
 test('RM111-P18 phase.no-work-evidence volta a conducao e nao escala decisao humana',()=>{
@@ -200,6 +217,14 @@ test('RM111-P11 o servidor MCP entrega o dispatchId autenticado aos dois escrito
   } finally {await client.close();await server.close();p.limpar();}
 });
 
+test('RM111-P12 os tres runtimes leem o HEAD do GO antes de chamar o adaptador',()=>{
+  const emit=fs.readFileSync('core/dist-test/src/phase.js','utf8');
+  const leitura=emit.indexOf("['codex', 'claude-bg', 'grok'].includes(runtime)");
+  const despacho=emit.indexOf('resultado = rt.despachar(pedidoAoRuntime)');
+  assert.ok(leitura>=0,'lista dos runtimes observados ausente');assert.ok(despacho>leitura,'HEAD lido depois do adaptador');
+  assert.match(emit,/headNoDespacho = fase === 'GO'/);assert.match(emit,/headDaWorktree\)\(cwd\)/);
+});
+
 const AGORA=Date.parse(INICIO);
 function perfil(id:string,runtime:'claude-bg'|'codex'|'grok',estado:PerfilDeRuntime['estado']='ativo'):PerfilDeRuntime {
   const diretorio=runtime==='claude-bg'?{configDir:`/tmp/fixture-${id}`}:
@@ -330,6 +355,74 @@ test('RM111-P36 proximoAlvo e troca de modelo pulam destino nao pronto e continu
       new Set(['claude-bg|conta-a|modelo-original']),op);
     assert.deepEqual([rotacao?.runtime,modelo?.runtime],['grok','grok']);
   } finally {p.limpar();}
+});
+
+test('RM111-P20 a suite focada nao consulta runtime nem perfil real da maquina',()=>{
+  const fonte=fs.readFileSync('core/test/rm111-recuperacao-e-evidencia.test.ts','utf8');
+  const imports=fonte.slice(0,fonte.indexOf('const DESPACHO='));
+  assert.match(fonte,/projetoTemporario/);assert.match(fonte,/const INICIO='2026-12-04T12:00:00\.000Z'/);
+  assert.doesNotMatch(imports,/node:child_process|\.\.\/src\/runtimes/);
+  assert.equal(fonte.includes('process.env.'+'CLAUDE'),false);
+});
+
+function fonteDeTeste(nome:string):string {
+  return fs.readFileSync(`core/test/${nome}.test.ts`,'utf8').replace(/\s+/g,' ');
+}
+
+test('RM111-P21 o controller legado registra trabalho da propria sessao',()=>{
+  const fonte=fonteDeTeste('session-watcher-controller');
+  assert.match(fonte,/claim_added.*sessionId:SID.*origem:'fixture\.sessao'/);
+});
+
+test('RM111-P22 o watcher legado registra trabalho da propria sessao',()=>{
+  const fonte=fonteDeTeste('session-watcher');
+  assert.match(fonte,/claim_added.*sessionId:sid.*origem:'fixture\.sessao'/);
+});
+
+test('RM111-P23 o caso legado de perfil registra trabalho da propria sessao',()=>{
+  const fonte=fonteDeTeste('sessao-perfil');
+  assert.match(fonte,/claim_added.*sessionId:sid.*origem:'fixture\.sessao'/);
+});
+
+test('RM111-P24 o caso legado de autoridade registra trabalho da propria sessao',()=>{
+  const fonte=fonteDeTeste('maestro-authority');
+  assert.match(fonte,/claim_added.*sessionId:session\.sessionId.*origem:'fixture\.sessao'/);
+});
+
+test('RM111-P25 os caminhos phase e retry dos sensores registram trabalho proprio',()=>{
+  const fonte=fonteDeTeste('phase-controller-sensors');
+  assert.match(fonte,/\['phase', 'retry'\]/);assert.match(fonte,/claim_added.*sessionId:r\.sessionId.*origem:'fixture\.sessao'/);
+});
+
+test('RM111-P26 o retrato F2b inclui politica e descricao do novo motivo',()=>{
+  const fixture=JSON.parse(fs.readFileSync('core/test/fixtures/locale-f2b-pt-BR.json','utf8')) as Record<string,string>;
+  const texto=Object.values(fixture).join('\n');
+  assert.match(texto,/"phase\.no-work-evidence"/);assert.match(texto,/"acao": "sem-retry"/);
+  assert.match(texto,/a sessao terminou sem trabalho proprio vinculado ao despacho/);
+});
+
+test('RM111-P27 o retrato F3d inclui o motivo na politica da CLI',()=>{
+  const fixture=fs.readFileSync('core/test/fixtures/locale-f3d-pt-BR.json','utf8');
+  const linha='phase.no-work-evidence           sem-retry             nao';
+  assert.match(fixture,new RegExp(linha.replaceAll('.','\\.')));
+});
+
+test('RM111-P28 a Torre descreve o bloqueio como falta de trabalho proprio',()=>{
+  const fonte=fs.readFileSync('adapters/claude-code/mods/ork-torre/hooks/frases.ts','utf8');
+  assert.match(fonte,/'phase\.no-work-evidence': 'a sessão terminou sem trabalho próprio'/);
+});
+
+test('RM111-P29 a copia publicada da Torre preserva a frase do motivo',()=>{
+  const local=fs.readFileSync('adapters/claude-code/mods/ork-torre/hooks/frases.ts','utf8');
+  const publicada=fs.readFileSync('marketplaces/claude-code/mods/ork-torre/hooks/frases.ts','utf8');
+  const frase="'phase.no-work-evidence': 'a sessão terminou sem trabalho próprio'";
+  assert.ok(local.includes(frase));assert.ok(publicada.includes(frase));
+});
+
+test('RM111-P30 a especificacao enumera exatamente M01 a M37 na mesma ordem',()=>{
+  const spec=JSON.parse(fs.readFileSync('core/test/mutantes/rm111-recuperacao.json','utf8')) as {mutantes:Array<{id:string}>};
+  const esperados=Array.from({length:37},(_,i)=>`M${String(i+1).padStart(2,'0')}`);
+  assert.deepEqual(spec.mutantes.map(m=>m.id),esperados);
 });
 
 test('RM111-P31 a referencia pt-BR explica evidencia propria com exemplo ficticio',()=>{
