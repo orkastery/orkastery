@@ -123,7 +123,7 @@ function limitarResposta(texto: unknown): string | null {
 }
 
 /** Le somente o `type` do objeto externo, sem materializar o restante de uma linha enorme. */
-function linhaLongaEhCompacted(bytes:Buffer):boolean {
+export function linhaLongaEhCompacted(bytes:Buffer):boolean {
   const texto=new TextDecoder('utf-8').decode(bytes.subarray(0,LIMITE_LINHA_CODEX));
   let profundidade=0,emString=false,escape=false,token='',chave:string|null=null,esperaValor=false;
   for(const c of texto) {

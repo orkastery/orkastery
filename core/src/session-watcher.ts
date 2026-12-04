@@ -5,7 +5,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { acharRollout, casaDoCodex } from './adapters/codex';
 import { perfilDoRegistro } from './runtime-profiles';
-import { EstadoParserCodex, falhaDeContaDoErroCodex, ParserCodex, TerminalCodex, LIMITE_LINHA_CODEX } from './adapters/codex-events';
+import { EstadoParserCodex, falhaDeContaDoErroCodex, linhaLongaEhCompacted, ParserCodex, TerminalCodex,
+  LIMITE_LINHA_CODEX } from './adapters/codex-events';
 import { estadoProcesso, gravarAtomico, identidadeProcesso, IdentidadeProcesso, ProcessoCodex, ReciboCodex } from './adapters/codex-runner';
 import { dirThread, lerThread } from './thread';
 import { resolverSessao, exigirSessaoDespachada, comLockDeSessao } from './session-events';
@@ -94,7 +95,13 @@ function semProvaNativa(snapshot: SnapshotController, terminal: TerminalCodex, f
     fechamento: { exitCode: number | null; signal: string | null; erro: string | null } | null,
     sessionId: string, cwd: string): string | null {
   const nativo = snapshot.terminalNativo;
-  if (!nativo) return 'terminal nativo ausente na fonte do controller';
+  if (!nativo) {
+    if (snapshot.erro || snapshot.limitacao) return 'estado do controller com erro ou limitacao tipada';
+    if (snapshot.fonte.cwd !== cwd) return 'cwd da fonte divergente do despacho';
+    if (fonteVencedora !== 'rollout') return 'terminal observado fora do rollout fixado';
+    if (terminal.turnIdOrigem !== 'explicito') return 'id de turno sem proveniencia explicita e sem vinculacao alternativa provada';
+    return 'terminal nativo ausente na fonte do controller';
+  }
   if (nativo.status !== 'completed') {
     const conhecido = nativo.status === 'failed' || nativo.status === 'interrupted';
     return `terminal nativo com status ${conhecido ? nativo.status : 'desconhecido'}`;
@@ -126,7 +133,7 @@ export const BLOCO_WATCH_BYTES = LIMITE_LINHA_CODEX + 65536;
 interface FonteCursor {
   file: string; ino: number; tamanho: number; offset: number;
   parser: EstadoParserCodex; terminal: TerminalCodex | null;
-  parcial?: boolean;
+  parcial?: boolean; descartandoCompacted?: boolean;
 }
 interface Cursor {
   schema: 'ork.session-cursor/v1'; sessionId: string; despachoEm: string;
@@ -214,24 +221,43 @@ function lerFonte(file: string, anterior: FonteCursor | undefined, agoraMs: numb
     const buffer = Buffer.alloc(Math.min(BLOCO_WATCH_BYTES, stat.size - offset));
     const n = fs.readSync(fd, buffer, 0, buffer.length, offset);
     const agora = agoraMs ?? Date.now();
-    const fim = buffer.subarray(0, n).lastIndexOf(10);
+    let inicio = 0;
+    let descartandoCompacted = mesmo && anterior?.descartandoCompacted === true;
+    if (descartandoCompacted) {
+      const quebra = buffer.subarray(0, n).indexOf(10);
+      if (quebra < 0) {
+        offset += n;
+        return { cursor: { file, ino: stat.ino, tamanho: stat.size, offset, parser: parser.estado,
+          terminal: mesmo ? anterior.terminal : null, parcial: false, descartandoCompacted: true },
+          cresceu: false, quando: Math.min(agora, stat.mtimeMs), bytes: n, temMais: stat.size > offset };
+      }
+      inicio = quebra + 1;
+      offset += inicio;
+      descartandoCompacted = false;
+    }
+    const trecho = buffer.subarray(inicio, n);
+    const fim = trecho.lastIndexOf(10);
     let terminal = mesmo ? anterior.terminal : null;
     if (fim >= 0) {
-      for (const linha of buffer.subarray(0, fim + 1).toString('utf8').split('\n')) {
+      for (const linha of trecho.subarray(0, fim + 1).toString('utf8').split('\n')) {
         let e;
         try { e = JSON.parse(linha); } catch { continue; }
         if ((e?.type === 'thread.started' && e.thread_id !== sessionId) ||
             (e?.type === 'session_meta' && e.payload?.id !== sessionId)) throw new Error('log/rollout pertence a outra sessão');
       }
-      for (const t of parser.push(buffer.subarray(0, fim + 1), agora)) terminal = t;
+      for (const t of parser.push(trecho.subarray(0, fim + 1), agora)) terminal = t;
       offset += fim + 1;
-    } else if (n >= LIMITE_LINHA_CODEX) {
-      // Uma linha sem limite não retém o cursor para sempre nem permite alegar sucesso.
-      parser.estado.invalido = true; offset += n;
+    } else if (trecho.length >= LIMITE_LINHA_CODEX) {
+      // O observador descarta `compacted` ate a quebra seguinte sem carregar a linha inteira.
+      // Qualquer outra linha excessiva continua invalidando a fonte e liberando o cursor.
+      descartandoCompacted = linhaLongaEhCompacted(trecho);
+      if (!descartandoCompacted) parser.estado.invalido = true;
+      offset += trecho.length;
     }
     if (parser.estado.turnoAberto || (terminal?.numeroTurno ?? 0) < parser.estado.turnos) terminal = null;
     const parcial = n < BLOCO_WATCH_BYTES && stat.size > offset;
-    return { cursor: { file, ino: stat.ino, tamanho: stat.size, offset, parser: parser.estado, terminal, parcial },
+    return { cursor: { file, ino: stat.ino, tamanho: stat.size, offset, parser: parser.estado, terminal, parcial,
+      ...(descartandoCompacted ? { descartandoCompacted: true } : {}) },
       cresceu: parser.eventosValidos > 0,
       quando: Math.min(agora, stat.mtimeMs), bytes: n, temMais: stat.size > offset };
   } finally { fs.closeSync(fd); }

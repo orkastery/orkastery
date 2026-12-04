@@ -7,7 +7,7 @@ import { projetoTemporario } from './apoio';
 import { controllerSimulado, esperarCondicao } from './controller-simulado';
 import { novaThread, gravarThread, dirThread } from '../src/thread';
 import { lerLedger, registrar } from '../src/ledger';
-import { observarSessao } from '../src/session-watcher';
+import { BLOCO_WATCH_BYTES, observarSessao } from '../src/session-watcher';
 import { executarRetry, planejarRetry } from '../src/retry';
 import { spawn, execFileSync } from 'node:child_process';
 import { identidadeDoProcesso, lerEstadoController, IdentidadeProcesso } from '../src/adapters/codex-controller';
@@ -389,6 +389,13 @@ test('fonte divergente do vínculo não fornece resultado e fica tipada no ledge
     const erro = p.eventos().find(e => e.tipo === 'session_watcher_error')!;
     assert.equal(erro.motivo, 'runtime.unavailable');
   } finally { p.limpar(); }
+  const semTerminal = fixtureControlador({ estado: 'completed',
+    processoEncerrado: { em: new Date(BASE + 800).toISOString(), code: 0, signal: null } }, rolloutCompleto,
+    { vivo: false, registro: () => ({ cwd: '/outro' }) });
+  try {
+    assert.throws(() => semTerminal.run(2000), /cwd do launch divergente/);
+    assert.equal(semTerminal.eventos().filter(e => e.tipo === 'phase_result').length, 0);
+  } finally { semTerminal.limpar(); }
   const mistura = fixtureControlador({ estado: 'working' }, rolloutBase, { registro: sessoes => ({ logPath: path.join(sessoes, 'fixture.codex.jsonl') }) });
   try {
     assert.throws(() => mistura.run(2000), /mistura controller e log supervisionado/);
@@ -402,6 +409,11 @@ const rolloutComTurno = (id: string) => [linha({ type: 'session_meta', payload: 
   linha({ type: 'event_msg', timestamp: new Date(BASE + 600).toISOString(), payload: { type: 'item.completed', item: { type: 'agent_message', text: 'Concluido.' } } }),
   linha({ type: 'token_usage_record', payload: { turn_id: id, turn_token_usage: { input_tokens: 20, cached_input_tokens: 10, output_tokens: 4 } } }),
   linha({ type: 'event_msg', timestamp: new Date(BASE + 700).toISOString(), payload: { type: 'turn.completed', turn_id: id, usage: { input_tokens: 20, cached_input_tokens: 10, output_tokens: 4 } } })];
+const rolloutSemProveniencia = [linha({ type: 'session_meta', payload: { id: SID, cwd: '__CWD__' } }),
+  linha({ type: 'event_msg', timestamp: new Date(BASE + 500).toISOString(), payload: { type: 'task_started' } }),
+  linha({ type: 'event_msg', timestamp: new Date(BASE + 600).toISOString(),
+    payload: { type: 'item.completed', item: { type: 'agent_message', text: 'Concluido.' } } }),
+  linha({ type: 'event_msg', timestamp: new Date(BASE + 700).toISOString(), payload: { type: 'turn.completed' } })];
 const close0 = { processoEncerrado: { em: new Date(BASE + 800).toISOString(), code: 0, signal: null } };
 
 test('sucesso do controller exige terminal nativo completed, correlação provada e close zero', () => {
@@ -442,6 +454,13 @@ test('cada lacuna da prova nativa falha, exceto terminal ausente com trabalho e 
     ['status desconhecido', { estado: 'completed', terminal: { ...terminalNativo, status: 'quase-pronto' }, ...close0 },
       rolloutCompleto, /status desconhecido/],
     ['terminal nativo ausente', { estado: 'completed', ...close0 }, rolloutCompleto, /terminal nativo ausente/],
+    ['terminal nativo ausente com erro', { estado: 'completed', erro: 'falha de transporte', ...close0 },
+      rolloutCompleto, /erro ou limitacao tipada/],
+    ['terminal nativo ausente com limitação', { estado: 'completed',
+      limitacao: { motivo: 'runtime.unavailable', codigo: 'quota', metodo: 'turn/create' }, ...close0 },
+      rolloutCompleto, /erro ou limitacao tipada/],
+    ['terminal nativo ausente com id gerado', { estado: 'completed', turno: 'stream-1', ...close0 },
+      rolloutSemProveniencia, /sem proveniencia explicita/],
     ['turno do estado divergente', { estado: 'completed', turno: 'turn-9', terminal: terminalNativo, ...close0 },
       rolloutCompleto, /turno do estado divergente/],
     ['estado com erro', { estado: 'completed', terminal: terminalNativo, erro: 'falha de transporte', ...close0 },
@@ -468,6 +487,50 @@ test('cada lacuna da prova nativa falha, exceto terminal ausente com trabalho e 
     } finally { p.limpar(); }
   }
   console.log(JSON.stringify({ lacunasRecusadas: casos.length }));
+});
+
+test('terminal nativo ausente não recupera terminal vencedor fora do rollout fixado', () => {
+  const p = fixtureControlador({ estado: 'running' }, rolloutBase);
+  try {
+    assert.equal(p.run(2000).concluido, false);
+    const sensores = path.join(p.dirEstado, 'sensores');
+    const cursorPath = path.join(sensores, fs.readdirSync(sensores)[0], 'cursor.json');
+    const cursor = JSON.parse(fs.readFileSync(cursorPath, 'utf8'));
+    const rollout = cursor.fontes.rollout;
+    cursor.fontes.stream = { ...rollout, file: path.join(p.dirEstado, 'stream-legado.jsonl'),
+      parser: { ...rollout.parser, turnoAberto: false, turnos: 1 },
+      terminal: { classificacao: 'fase_concluida', motivo: null, turnId: 'turn-1', turnIdOrigem: 'explicito',
+        timestamp: new Date(BASE + 900).toISOString(), numeroTurno: 1, timestampFonte: 'evento',
+        fonte: 'stream.turn.completed', tokens: rollout.parser.tokens, duracaoMs: null, respostaFinal: 'Concluido.' } };
+    fs.writeFileSync(cursorPath, JSON.stringify(cursor));
+    fs.appendFileSync(p.roll, rolloutCompleto.slice(rolloutBase.length).join(''));
+    const estadoPath = path.join(p.controlador, 'state.json');
+    const estado = JSON.parse(fs.readFileSync(estadoPath, 'utf8'));
+    p.escrever('state.json', { ...estado, estado: 'completed', ...close0 });
+    assert.equal(p.run(3000).classificacao, 'gate_blocked');
+    const resultado = p.eventos().find(e => e.tipo === 'phase_result')!;
+    assert.equal(resultado.motivo, 'runtime.unavailable');
+    assert.match(String(resultado.conclusaoNativaAusente), /fora do rollout fixado/);
+    assert.equal(resultado.confirmacaoRecuperada, false);
+  } finally { p.limpar(); }
+});
+
+test('linha compacted acima do bloco é descartada até a quebra pelo observador', () => {
+  const compactada = linha({ type: 'compacted', timestamp: new Date(BASE + 550).toISOString(),
+    payload: { message: 'x'.repeat(BLOCO_WATCH_BYTES + 1024) } });
+  assert.ok(Buffer.byteLength(compactada) > BLOCO_WATCH_BYTES);
+  const p = fixtureControlador({ estado: 'completed', terminal: terminalNativo, ...close0 },
+    [...rolloutBase, compactada, ...rolloutCompleto.slice(rolloutBase.length)], { vivo: false });
+  try {
+    let resultado;
+    for (let volta = 1; volta <= 8 && !resultado; volta++) {
+      p.run(2000 + volta * 1000);
+      resultado = p.eventos().find(e => e.tipo === 'phase_result');
+    }
+    assert.equal(resultado?.classificacao, 'fase_concluida');
+    assert.equal(resultado?.motivo, null);
+    assert.equal(resultado?.ok, true);
+  } finally { p.limpar(); }
 });
 
 
