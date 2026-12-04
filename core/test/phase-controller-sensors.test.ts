@@ -38,7 +38,7 @@ for (const operacao of ['phase', 'retry']) {
       const r = operacao === 'phase' ? rodarFase(c.p.carregado, c.t.id, { fase: 'GO', runtime: 'codex', model: 'modelo-SIMULADO', prompt: PROMPT })
         : redespachar(c.p.carregado, c.t, 'GO', prompt, sha, { runtime: 'codex', model: 'modelo-SIMULADO' });
       assert.ok(r.sessionId,'despacho sem sessão');
-      registrar(c.dir,c.t.id,'claim_added',{fase:'GO',sessionId:r.sessionId,origem:'fixture.sessao',
+      registrar(c.dir,c.t.id,'claim_added',{fase:'GO',sessionId:r.sessionId,fonte:'ork sessions event',
         claim:'fixture-work',arquivo:'fixture',alegacao:'trabalho sintetico'});
       const registro = c.eventos().find(e => e.tipo === 'session_sensor_registered')!;
       assert.ok(registro, 'registro de sensor ausente');

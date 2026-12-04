@@ -54,16 +54,19 @@ test('RM111-P08 cada classe de trabalho exige o vinculo correto e o intervalo es
     evento('claim_added',{fase:'GO',despacho:DESPACHO,eventId:'claim'},2),
     evento('autonomous_decision',{fase:'GO',despacho:DESPACHO,eventId:'decisao'},3),
     evento('gate_blocked',{fase:'GO',despacho:DESPACHO,origem:'mcp.request_conduction',eventId:'pedido'},4),
-    evento('verify_run',{fase:'GO',conducao:{identidade:DESPACHO},eventId:'verify'},5),
-    evento('claim_added',{fase:'GO',sessionId:SESSAO.sessionId,origem:'fixture.sessao',eventId:'legado'},6),
+    evento('verify_run',{commit:'a'.repeat(40),recibo:'recibo-fixture',
+      conducao:{identidade:DESPACHO,reentrada:true},eventId:'verify'},5),
+    evento('claim_added',{fase:'GO',sessionId:SESSAO.sessionId,fonte:'ork sessions event',eventId:'legado'},6),
   ];
   const rejeitados:EventoLedger[]=[
     {...evento('claim_added',{fase:'GO',despacho:'outro',eventId:'despacho-errado'},7)},
-    {...evento('claim_added',{fase:'GO',sessionId:'outra',origem:'fixture.sessao',eventId:'sessao-errada'},8)},
-    {...evento('claim_added',{fase:'GO',sessionId:SESSAO.sessionId,origem:'fixture.sessao',eventId:'igual'},0)},
-    evento('phase_artifact_written',{fase:'GO',sessionId:SESSAO.sessionId,origem:'fixture.sessao',
+    {...evento('claim_added',{fase:'GO',sessionId:'outra',fonte:'ork sessions event',eventId:'sessao-errada'},8)},
+    {...evento('claim_added',{fase:'GO',sessionId:SESSAO.sessionId,fonte:'ork sessions event',eventId:'igual'},0)},
+    evento('phase_artifact_written',{fase:'GO',sessionId:SESSAO.sessionId,fonte:'ork sessions event',
       head:'a'.repeat(40),recibo:{sha256:'b'.repeat(64)},eventId:'adocao'},9),
     evento('autonomous_decision',{fase:'GO',eventId:'despachante'},10),
+    evento('verify_run',{conducao:{identidade:'outro-despacho'},eventId:'verify-errado'},11),
+    {...evento('verify_run',{conducao:{identidade:DESPACHO},eventId:'verify-outra-thread'},12),thread:'outra'},
   ];
   const prova=evidenciaDeTrabalhoDaSessao([despacho(),...aceitos,...rejeitados],SESSAO);
   assert.equal(prova.trabalho,true);
@@ -254,7 +257,7 @@ test('RM111-P02 phase.no-work-evidence nao cria nem conta tentativa automatica',
     const t=novaThread(p.carregado,{nome:'sem retry de evidencia',modo:'auto'}).thread;
     const dir=dirThread(p.dir,t.id);
     registrar(dir,t.id,TIPOS_DE_EVENTO.gateBloqueado,{fase:'GO',gate:'phase.dispatch',motivo:'phase.no-work-evidence',
-      detalhe:'fixture sem trabalho',origem:'fixture.sessao'});
+      detalhe:'fixture sem trabalho'});
     const r=executarRetry(p.carregado,t.id);
     assert.equal(POLITICA_DE_RETRY['phase.no-work-evidence'].automatica,false);
     assert.equal(r.executada,false);assert.equal(tentativasFeitas(p.dir,t.id,'GO','phase.no-work-evidence'),0);

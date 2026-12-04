@@ -60,7 +60,7 @@ function identidadeDoVerify(e:EventoLedger):string|null {
 }
 
 function origemDaSessao(e:EventoLedger):boolean {
-  return e.fonte==='ork sessions event' || e.origem==='fixture.sessao';
+  return e.fonte==='ork sessions event';
 }
 
 /** Commits ancestrais do HEAD atual que ainda nao existiam no HEAD lido antes do despacho. */
@@ -102,11 +102,12 @@ export function evidenciaDeTrabalhoDaSessao(eventos:readonly EventoLedger[],
   };
   if(despacho && Number.isFinite(inicio)) for(const e of eventos) {
     const em=Date.parse(e.ts);
-    if(!Number.isFinite(em) || em<=inicio || em>=fim || e.thread!==thread || e.fase!==sessao.fase) continue;
-    if(dispatchId && TIPOS_COM_DESPACHO.has(e.tipo) && e.despacho===dispatchId) adicionar(e.tipo as FonteDeTrabalhoDaSessao,e);
+    if(!Number.isFinite(em) || em<=inicio || em>=fim || e.thread!==thread) continue;
+    if(dispatchId && e.tipo==='verify_run' && identidadeDoVerify(e)===dispatchId) adicionar('verify_run',e);
+    else if(e.fase!==sessao.fase) continue;
+    else if(dispatchId && TIPOS_COM_DESPACHO.has(e.tipo) && e.despacho===dispatchId) adicionar(e.tipo as FonteDeTrabalhoDaSessao,e);
     else if(dispatchId && e.tipo==='gate_blocked' && e.origem==='mcp.request_conduction' && e.despacho===dispatchId)
       adicionar('request_conduction',e);
-    else if(dispatchId && e.tipo==='verify_run' && identidadeDoVerify(e)===dispatchId) adicionar('verify_run',e);
     else if(TIPOS_LEGADOS_DA_SESSAO.has(e.tipo) && e.sessionId===sessao.sessionId && origemDaSessao(e) &&
         !(e.tipo==='phase_artifact_written' && (e.head!==undefined || e.recibo!==undefined))) adicionar('evento_legado',e);
   }
