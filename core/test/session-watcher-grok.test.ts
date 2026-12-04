@@ -57,8 +57,10 @@ function cenario(nome: string, o: Opcoes = {}) {
   fs.writeFileSync(`${log}.process.json`, JSON.stringify(processo));
   const comando = [...montarComando({ prompt: '<prompt:abcd1234>', nome: t.slug, cwd: o.comandoCwd ?? p.dir, model: 'grok-modelo', effort: 'high',
     sandbox: 'workspace-write', sessionId: SID }), ...(o.comMcp ? ['--allow', 'MCPTool(orkastery__ork_thread_status)'] : [])];
-  registrar(dir, t.id, 'phase_dispatch', { fase, slug: t.slug, runtime: 'grok', model: 'grok-modelo', effort: 'high', cwd: p.dir,
+  registrar(dir, t.id, 'phase_dispatch', { ts: despachadaEm, fase, slug: t.slug, runtime: 'grok', model: 'grok-modelo', effort: 'high', cwd: p.dir,
     sessionId: SID, comando });
+  registrar(dir, t.id, 'claim_added', { ts: new Date(inicio + 1).toISOString(), fase, sessionId: SID,
+    fonte: 'ork sessions event', arquivo: 'fixture.md', claimId: `fixture-${nome}` });
   if (o.registroGrok !== false) {
     registrar(dir, t.id, 'session_sensor_registered', { fase, sessionId: SID, despachoEm: despachadaEm, grok: 'streaming-json',
       logPath: log, processoPath: `${log}.process.json`, reciboPath: `${log}.exit.json`, cwd: p.dir, grokHome: casa,

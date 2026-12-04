@@ -46,7 +46,7 @@ function fixture(fase: Fase = 'GOAL') {
   t.faseAtual = fase;
   gravarThread(p.dir, t);
   const dir = dirThread(p.dir, t.id);
-  registrar(dir, t.id, 'phase_dispatch', { fase, sessionId: sid, runtime: 'claude-bg', cwd: p.dir });
+  registrar(dir, t.id, 'phase_dispatch', { ts: hora(0), fase, sessionId: sid, runtime: 'claude-bg', cwd: p.dir });
   registrar(dir, t.id, 'session_sensor_registered', { fase, sessionId: sid, despachoEm: hora(0), ...fonteClaudeDoDespacho(p.dir, t.id, fase, p.dir) });
   const nativa = (registro: Partial<RegistroAgenteClaude>) => (): ConsultaAgentesNativos =>
     ({ ok: true, registros: [{ sessionId: sid, cwd: p.dir, ...registro }], detalhe: '', consultadoEm: hora(1) });
@@ -60,6 +60,8 @@ function fixture(fase: Fase = 'GOAL') {
   const gravarArtefato = (arquivo = 'goal.md') => {
     fs.mkdirSync(path.join(dir, 'docs'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'docs', arquivo), '# objetivo\n');
+    registrar(dir, t.id, 'phase_artifact_written', { ts: hora(1), fase, sessionId: sid, fonte: 'ork sessions event',
+      arquivo: `docs/${arquivo}`, sha256: 'a'.repeat(64) });
   };
   // O lease de execucao que a sessao despachada segura (a conducao da thread).
   const lease: Lease = { nome: `exec:${t.id}`, thread: t.id, motivo: 'conducao', pid: process.pid, adquiridoEm: hora(0),

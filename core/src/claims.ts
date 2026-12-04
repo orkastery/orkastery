@@ -135,6 +135,8 @@ export interface OpcoesDeClaim {
    * roda o texto da claim; a prova dele e o `ork_verify`, no sandbox.
    */
   semProvaLocal?: boolean;
+  /** RM-111: identidade autenticada do despacho que registrou a claim pelo MCP. */
+  despacho?: string | null;
 }
 
 /** A claim registrada e, com a policy de prova local declarada, os avisos dela (fora do claims.jsonl). */
@@ -184,6 +186,7 @@ export function adicionarClaim(raiz: string, threadId: string, opcoes: OpcoesDeC
     ...(claim.dependenciasExternas?.length ? { dependenciasExternas: claim.dependenciasExternas } : {}),
     estado: claim.estado,
     ...(claim.lint?.length ? { lint: claim.lint.map((a) => a.regra) } : {}),
+    ...(opcoes.despacho ? { despacho: opcoes.despacho } : {}),
   });
   const avisosDePolicy = opcoes.semProvaLocal ? [] : conferirProvaLocal(raiz, thread, claim, opcoes.executarProva ?? executar);
   return avisosDePolicy.length ? { ...claim, avisosDePolicy } : claim;

@@ -409,6 +409,43 @@ em texto, nunca silêncio. `--criterio` de `ork decisao registrar` aceita `manif
 `ledger:<thread>#evento:N` ou o `eventId`, e `medicao:COMANDO`; critério que não resolve recusa
 a decisão antes de ela existir.
 
+### Conclusão de fase com evidência própria
+
+Um `phase_result` só conclui a fase quando o término do runtime pertence à sessão observada e o
+despacho produziu trabalho próprio. O campo aditivo `trabalhoDaSessao` mostra a identidade do
+despacho, as fontes aceitas e os commits posteriores ao HEAD lido antes do GO. Artefato, claim,
+decisão autônoma, pedido à condução e verify só contam quando estão vinculados ao mesmo despacho.
+Texto final, sensor, evento terminal e prova de outra sessão não substituem esse vínculo.
+
+Sem trabalho próprio, o resultado fica bloqueado por `phase.no-work-evidence`. Esse motivo volta à
+condução, não cria tentativa automática e não solicita uma decisão humana. No Codex, quando já há
+resposta final e trabalho próprio e falta somente a confirmação nativa recuperável, o campo aditivo
+`confirmacaoRecuperada` registra a recuperação. Os campos públicos anteriores de `phase_result`
+continuam com o mesmo significado.
+
+Exemplo fictício: o despacho `despacho-ficticio` adiciona a claim `claim-ficticia` e grava uma
+resposta final. A claim vinculada é trabalho próprio. A mesma resposta sem a claim, sem artefato e
+sem commit posterior recebe `phase.no-work-evidence`.
+
+### Prontidão dos destinos de recuperação
+
+Antes de chamar um adaptador, a recuperação filtra cada destino na ordem configurada e repete a
+leitura imediatamente antes do despacho. A mesma regra vale para os três passos de recuperação,
+para a rotação de conta e para a troca de modelo. Um destino só está pronto quando o perfil é
+elegível, o runtime tem capacidade no projeto, a worktree é válida e, quando exigida, a confiança
+do diretório está comprovada.
+
+As exclusões usam os códigos públicos `runtime.readiness.profile-ineligible`,
+`runtime.readiness.project-capability`, `runtime.readiness.worktree-invalid` e
+`runtime.readiness.workspace-untrusted`. Cada exclusão fica no ledger com `conta: false`. Se a
+segunda leitura reprovar o destino, a recuperação continua no próximo candidato sem gastar uma
+tentativa. Sem destino pronto, nenhum adaptador é chamado, nenhuma sessão é aberta e o pedido à
+condução lista a falta de cada candidato.
+
+Exemplo fictício: `perfil-ficticio-a` está sem confiança e `perfil-ficticio-b` está elegível. A
+recuperação registra a exclusão do primeiro perfil e escolhe o segundo. Se ambos forem excluídos,
+o pedido informa os dois motivos e não inicia `runtime-ficticio`.
+
 ---
 
 ## Autonomia: retry, rate limit e correções

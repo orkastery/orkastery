@@ -137,6 +137,7 @@ export interface RegraDeFato { destino: DestinoDaRegra }
 /** A tabela e total sobre MotivoGate; um motivo novo quebra o build ate receber destino. */
 export const REGRAS_DE_MOTIVO: Readonly<Record<MotivoGate, RegraDeFato>> = Object.freeze({
   'artifact.missing': { destino: 'qualidade_politica_ou_protocolo' },
+  'phase.no-work-evidence': { destino: 'qualidade_politica_ou_protocolo' },
   'claims.failed': { destino: 'qualidade_politica_ou_protocolo' },
   'claims.unverifiable': { destino: 'qualidade_politica_ou_protocolo' },
   'claims.retirada-sem-substituta': { destino: 'qualidade_politica_ou_protocolo' },

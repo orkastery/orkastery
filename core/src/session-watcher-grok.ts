@@ -20,6 +20,7 @@ import { pausaNaThread } from './thread';
 import { EventoLedger, MotivoGate, SinalDeFalhaDeConta, Thread } from './types';
 import { ARTEFATO_DA_FASE, estadoDoArtefato, provaDoOrk, ProvaOrk, saidaDoArtefato, THREAD_REMOVIDA } from './session-watcher-claude';
 import { citarNoShell } from './doctor-pulse-cron';
+import {EvidenciaDeTrabalhoDaSessao,evidenciaDeTrabalhoDaSessao} from './phase-result-evidence';
 
 /**
  * RM-067 (F4b, GO-FIX A3; F4c, D10): a retomada manual parte do `.grok/config.toml` da worktree como ele está, e a sessão
@@ -151,6 +152,12 @@ export type ClassificacaoGrok =
       /** F5a: comando redigido que a política fechada negou imediatamente antes do fim. */
       comandoNegado?: string };
 type TerminalGrok = Extract<ClassificacaoGrok, { terminal: true }>;
+
+export function aplicarGuardaDeTrabalhoGrok(c:TerminalGrok,trabalho:EvidenciaDeTrabalhoDaSessao):TerminalGrok {
+  return c.classificacao==='fase_concluida' && !trabalho.trabalho
+    ? {...c,classificacao:'gate_blocked',motivo:'phase.no-work-evidence',
+      fonte:'end_turn sem trabalho proprio vinculado ao despacho',diagnostico:'a sessao terminou sem trabalho proprio'} : c;
+}
 
 const RETOMADA = 'o estado da sessão ficou salvo até a última ferramenta concluída e os arquivos alterados ficam como estão: ' +
   'retome a sessão com o comando da retomada ou redespache a fase';
@@ -386,9 +393,11 @@ export function observarGrokSobLock(ctx: ContextoObservacaoGrok): ResultadoObser
     // (o `verify` do CHECK, os commits do GO, o evento do SHIP e do MASTER), não só o texto, porque o `phase_result` a grava.
     if (prova !== undefined && JSON.stringify(provaDoOrk(raiz, thread.id, sessao, atuais, fonte)) !== JSON.stringify(prova))
       return { ...base, bytesLidos: leitura.bytes, espera: 'evento do núcleo gravado durante a observação; reavaliar na próxima volta' };
+    const trabalho=evidenciaDeTrabalhoDaSessao(atuais,sessao,{cwd:fonte.cwd,headNoDespacho:fonte.head??null});
+    const resultado=aplicarGuardaDeTrabalhoGrok(c,trabalho);
     const despacho = atuais.filter(e => e.tipo === 'phase_dispatch' && e.sessionId === sessao.sessionId).at(-1);
     const comando = Array.isArray(despacho?.comando) && despacho.comando.every(a => typeof a === 'string') ? despacho.comando as string[] : [];
-    const retomada = c.retomar ? montarComandoDeRetomada(comando, sessao.sessionId) : null;
+    const retomada = resultado.retomar ? montarComandoDeRetomada(comando, sessao.sessionId) : null;
     const artefato = saidaDoArtefato(raiz, thread.id, sessao, fonte, eventos);
     const fim = cursor.parser.fim;
     // GO-FIX 1 (S4): o comando da retomada vai pronto para colar, com aspas no argumento que precisa delas. RM-067 (F4b, D5):
@@ -397,28 +406,28 @@ export function observarGrokSobLock(ctx: ContextoObservacaoGrok): ResultadoObser
     const ambiente = Object.entries(AMBIENTE_SEM_MCP_DE_OUTROS_CLIENTES).map(([nome, valor]) => `${nome}=${valor}`);
     // GO-FIX N4: o aviso vem antes do comando, que pode levar uma dezena de regras e as telas cortam o detalhe no fim.
     const comMcp = retomada?.some((a) => a.startsWith('MCPTool(orkastery__')) ? `; ${AVISO_DA_RETOMADA_COM_MCP}` : '';
-    const detalhe = c.diagnostico === null ? null
-      : retomada ? `${c.diagnostico}${comMcp}; retomada: ${[...ambiente, ...retomada.map(citarNoShell)].join(' ')}` : c.diagnostico;
+    const detalhe = resultado.diagnostico === null ? null
+      : retomada ? `${resultado.diagnostico}${comMcp}; retomada: ${[...ambiente, ...retomada.map(citarNoShell)].join(' ')}` : resultado.diagnostico;
     const dados = { fase: sessao.fase, sessionId: sessao.sessionId, despachoEm: sessao.despachadaEm, sensorResultId: resultadoId,
-      classificacao: c.classificacao, motivo: c.motivo, runtime: 'grok', fonte: c.fonte,
+      classificacao: resultado.classificacao, motivo: resultado.motivo, runtime: 'grok', fonte: resultado.fonte,
       stopReason: fim?.stopReason ?? null, numTurnos: fim?.numTurnos ?? null, tokens: fim?.tokens ?? tokensIndisponiveis(),
       custoUsd: fim?.custoUsd ?? null,
       exitCode: recibo?.exitCode ?? null, exitCodeFonte: recibo ? 'supervisor.close' : 'unavailable', signal: recibo?.signal ?? null,
       duracaoMs: recibo?.duracaoMs ?? null, duracaoFonte: recibo ? 'supervisor.close' : 'unavailable',
-      ok: c.classificacao === 'fase_concluida' && recibo?.exitCode === 0,
-      estado: c.classificacao === 'fase_concluida' ? 'concluida' : 'bloqueada',
-      conclusaoNativa: c.conclusaoNativa, conclusaoNativaAusente: c.conclusaoNativa ? null : c.fonte,
+      ok: resultado.classificacao === 'fase_concluida' && recibo?.exitCode === 0,
+      estado: resultado.classificacao === 'fase_concluida' ? 'concluida' : 'bloqueada',
+      conclusaoNativa: resultado.conclusaoNativa, conclusaoNativaAusente: resultado.conclusaoNativa ? null : resultado.fonte,
       ...(artefato ? { artefato: { arquivo: artefato.arquivo, sha256Base: artefato.sha256Base, sha256Atual: artefato.sha256 } } : {}),
       ...(prova ? { provaOrk: prova } : {}),
-      ...(c.interrupcao ? { interrupcao: c.interrupcao } : {}),
-      ...(c.retomar ? { retomada: retomada ? { sessionId: sessao.sessionId, comando: retomada } : null } : {}),
-      ...(c.erroDoRuntime ? { erroDoRuntime: c.erroDoRuntime } : {}),
-      ...(c.falhaDeConta ? { falhaDeConta: { motivo: c.falhaDeConta.motivo, resetEm: c.falhaDeConta.resetEm,
-        fonte: c.falhaDeConta.fonte, trecho: c.falhaDeConta.trecho } } : {}),
-      ...(c.comandoNegado ? { comandoNegado: c.comandoNegado,
-        evidencia: `comando negado pela lista fechada do Grok: ${c.comandoNegado}` } : {}),
+      ...(resultado.interrupcao ? { interrupcao: resultado.interrupcao } : {}),
+      ...(resultado.retomar ? { retomada: retomada ? { sessionId: sessao.sessionId, comando: retomada } : null } : {}),
+      ...(resultado.erroDoRuntime ? { erroDoRuntime: resultado.erroDoRuntime } : {}),
+      ...(resultado.falhaDeConta ? { falhaDeConta: { motivo: resultado.falhaDeConta.motivo, resetEm: resultado.falhaDeConta.resetEm,
+        fonte: resultado.falhaDeConta.fonte, trecho: resultado.falhaDeConta.trecho } } : {}),
+      ...(resultado.comandoNegado ? { comandoNegado: resultado.comandoNegado,
+        evidencia: `comando negado pela lista fechada do Grok: ${resultado.comandoNegado}` } : {}),
       // D18 da I-34: o diagnóstico vai ao pedido HITL e, como `detalhe` do `gate_blocked`, ao monitor e ao pulse.
-      diagnostico: c.diagnostico, ...(detalhe ? { detalhe } : {}),
+      diagnostico: resultado.diagnostico, ...(detalhe ? { detalhe } : {}), trabalhoDaSessao:trabalho,
       observadoEm: new Date(agoraMs).toISOString(), gate: 'phase.dispatch', origem: 'sessions.watch',
       morteLatenciaMs: c.morte ? agoraMs - cursor.progressoEm : null };
     // GO-FIX 1 (S1): cada evento do fim uma vez por despacho, como nos outros observadores; o processo que morre entre as
@@ -426,9 +435,9 @@ export function observarGrokSobLock(ctx: ContextoObservacaoGrok): ResultadoObser
     const gravarUmaVez = (tipo: string) => {
       if (!atuais.some(e => e.tipo === tipo && e.sensorResultId === resultadoId)) gravar(tipo, dados);
     };
-    if (c.morte) gravarUmaVez('sessao_morta');
-    gravarUmaVez(c.classificacao);
+    if (resultado.morte) gravarUmaVez('sessao_morta');
+    gravarUmaVez(resultado.classificacao);
     gravar('phase_result', dados);
-    return { ...base, bytesLidos: leitura.bytes, concluido: true, classificacao: c.classificacao };
+    return { ...base, bytesLidos: leitura.bytes, concluido: true, classificacao: resultado.classificacao };
   });
 }

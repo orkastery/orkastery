@@ -24,6 +24,10 @@ import { exec } from './util';
 import { cwdLocalOuNulo, diretorioDaThread, exigirCwdLocal } from './procedencia';
 import { redigirSegredos } from './hitl';
 import { reconciliarContaEsgotada } from './conta-esgotada';
+import {commitConferido,EvidenciaDeTrabalhoDaSessao,evidenciaDeTrabalhoDaSessao,eventosDoIntervalo,
+  fimDoIntervalo,headDaWorktree,SHA_COMMIT} from './phase-result-evidence';
+
+export {commitConferido,eventosDoIntervalo,fimDoIntervalo,headDaWorktree} from './phase-result-evidence';
 
 /** Uma consulta nativa custa cerca de 0,3 s; cinco segundos mantém o custo abaixo de 10%. */
 export const INTERVALO_WATCH_CLAUDE_MS = 5000;
@@ -46,7 +50,6 @@ const ARQUIVO_PLANO = 'docs/plan.md';
 /** D12: artefato de cada fase que entrega documento; sem ele o PLAN mantém `artifact.missing` (D2). */
 export const ARTEFATO_DA_FASE: Readonly<Partial<Record<string, string>>> =
   { GOAL: 'docs/goal.md', PLAN: ARQUIVO_PLANO, CHECK: 'docs/check.md' };
-const SHA_COMMIT = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
 /** Motivo de encerramento quando a thread some do disco durante a observação (achado 1). */
 export const THREAD_REMOVIDA = 'thread removida do disco; observação encerrada sem recriar a pasta';
 
@@ -85,6 +88,12 @@ export type ClassificacaoClaude =
       /** D18: por que o turno encerrado não virou conclusão (falta de prova, ou `failed` depois do Stop). */
       diagnostico?: string };
 type TerminalClaude = Extract<ClassificacaoClaude, { terminal: true }>;
+
+export function aplicarGuardaDeTrabalhoClaude(c:TerminalClaude,trabalho:EvidenciaDeTrabalhoDaSessao):TerminalClaude {
+  return c.classificacao==='fase_concluida' && !trabalho.trabalho
+    ? {...c,classificacao:'gate_blocked',motivo:'phase.no-work-evidence',
+      fonte:'terminal nativo sem trabalho proprio vinculado ao despacho'} : c;
+}
 
 export interface EntradaClassificacao {
   sessao: Pick<SessaoDespachada, 'sessionId' | 'fase' | 'despachadaEm'>;
@@ -519,42 +528,6 @@ export function vereditoDoParecer(texto: string): string | null {
   return achados.size === 1 ? [...achados][0] : null;
 }
 
-/** Fim do intervalo do despacho: o próximo `phase_dispatch` de outra sessão da thread, ou `Infinity`. */
-export function fimDoIntervalo(eventos: readonly EventoLedger[],
-    sessao: Pick<SessaoDespachada, 'sessionId' | 'despachadaEm'>): number {
-  const inicio = Date.parse(sessao.despachadaEm);
-  const proximo = eventos.find(e => e.tipo === 'phase_dispatch' && e.sessionId !== sessao.sessionId && Date.parse(e.ts) > inicio);
-  return proximo ? Date.parse(proximo.ts) : Infinity;
-}
-
-/** Eventos do despacho: do `despachoEm` até o próximo `phase_dispatch` de outra sessão da thread. */
-export function eventosDoIntervalo(eventos: readonly EventoLedger[],
-    sessao: Pick<SessaoDespachada, 'sessionId' | 'despachadaEm'>): EventoLedger[] {
-  const inicio = Date.parse(sessao.despachadaEm);
-  if (!Number.isFinite(inicio)) return [];
-  const fim = fimDoIntervalo(eventos, sessao);
-  return eventos.filter(e => Date.parse(e.ts) >= inicio && Date.parse(e.ts) < fim);
-}
-
-/** D16: HEAD da worktree lido pelo `ork`; `null` quando o cwd não tem git legível. */
-export function headDaWorktree(cwd: string): string | null {
-  const r = exec('git', ['rev-parse', '--verify', 'HEAD^{commit}'], cwd, 30000);
-  const sha = r.stdout.trim();
-  return r.ok && SHA_COMMIT.test(sha) ? sha : null;
-}
-
-/**
- * D16: um SHA registrado só prova o GO se existir na worktree do despacho, estiver no HEAD atual
- * (ancestral ou igual) e não estiver no HEAD que a worktree tinha no despacho. O
- * `--is-ancestor` sai 0 (é ancestral ou igual), 1 (não é) ou outro código (erro): só 1 serve.
- */
-export function commitConferido(cwd: string, sha: string, headNoDespacho: string): boolean {
-  const git = (...args: string[]) => exec('git', args, cwd, 30000);
-  if (!git('cat-file', '-e', `${sha}^{commit}`).ok) return false;
-  if (!git('merge-base', '--is-ancestor', sha, 'HEAD').ok) return false;
-  return git('merge-base', '--is-ancestor', sha, headNoDespacho).code === 1;
-}
-
 /**
  * D12: prova do lado do `ork` no intervalo do despacho, por fase. GOAL e PLAN: artefato gravado;
  * GO: commit conferido no git da worktree (D16) e worktree limpa; CHECK: parecer gravado com
@@ -632,12 +605,13 @@ export function fonteRegistrada(eventos: readonly EventoLedger[],
  * D4: a fonte registrada no despacho. GOAL, PLAN e CHECK guardam o sha de base do artefato (D12);
  * o GO guarda o HEAD da worktree (D16), lido no mesmo instante do `despachoEm`.
  */
-export function fonteClaudeDoDespacho(raiz: string, threadId: string, fase: string, cwd: string): FonteClaude {
+export function fonteClaudeDoDespacho(raiz: string, threadId: string, fase: string, cwd: string,
+    headNoDespacho?:string|null): FonteClaude {
   if (!path.isAbsolute(cwd)) throw new Error('despacho claude-bg sem cwd absoluto');
   const arquivo = ARTEFATO_DA_FASE[fase];
   return { nativo: 'claude-agents', cwd,
     ...(arquivo ? { artefato: { arquivo, sha256: estadoDoArtefato(raiz, threadId, arquivo).sha256 } } : {}),
-    ...(fase === 'GO' ? { head: headDaWorktree(cwd) } : {}) };
+    ...(fase === 'GO' ? { head: headNoDespacho===undefined?headDaWorktree(cwd):headNoDespacho } : {}) };
 }
 
 function ultimoRegistro(eventos: readonly EventoLedger[], sessao: SessaoDespachada): (FonteClaude & EventoLedger) | undefined {
@@ -788,26 +762,28 @@ export function observarClaudeSobLock(ctx: ContextoObservacaoClaude): ResultadoO
     // Heartbeat ou bloqueio ingerido depois da primeira leitura adia a decisão para a próxima volta.
     if (c.dependeDoStop && (!stopCorrelacionado(atuais, sessao) || bloqueioPendente(atuais, sessao)))
       return { ...base, espera: 'atividade ingerida durante a observação; reavaliar na próxima volta' };
+    const trabalho=evidenciaDeTrabalhoDaSessao(atuais,sessao,{cwd:fonte.cwd,headNoDespacho:fonte.head??null});
+    const resultado=aplicarGuardaDeTrabalhoClaude(c,trabalho);
     const observadoEm = new Date(ctx.agoraMs).toISOString();
     const dados = { fase: sessao.fase, sessionId: sessao.sessionId, despachoEm: sessao.despachadaEm, sensorResultId: resultadoId,
-      classificacao: c.classificacao, motivo: c.motivo, runtime: 'claude-bg', fonte: c.fonte,
+      classificacao: resultado.classificacao, motivo: resultado.motivo, runtime: 'claude-bg', fonte: resultado.fonte,
       estadoNativo: normalizarNativo(registro?.state), statusNativo: normalizarNativo(registro?.status), pidNativo: registro?.pid ?? null,
       exitCode: null, exitCodeFonte: 'unavailable', signal: null, duracaoMs: null, duracaoFonte: 'unavailable',
-      ok: c.classificacao === 'fase_concluida', estado: c.classificacao === 'fase_concluida' ? 'concluida' : 'bloqueada',
-      stop: c.stop ? { ts: c.stop.ts, sensorEventId: c.stop.sensorEventId } : null,
+      ok: resultado.classificacao === 'fase_concluida', estado: resultado.classificacao === 'fase_concluida' ? 'concluida' : 'bloqueada',
+      stop: resultado.stop ? { ts: resultado.stop.ts, sensorEventId: resultado.stop.sensorEventId } : null,
       evidencia: { fonte: 'claude agents --json --all', consultadoEm: consulta.consultadoEm, registro: evidenciaDoRegistro(registro) },
       ...(artefato ? { artefato: { arquivo: artefato.arquivo, sha256Base: artefato.sha256Base, sha256Atual: artefato.sha256 } } : {}),
       ...(prova ? { provaOrk: prova } : {}),
       ...(prova?.resultado ? { resultado: prova.resultado } : {}),
-      ...(c.perguntaReal !== undefined ? { perguntaReal: c.perguntaReal } : {}),
-      conclusaoNativa: c.conclusaoNativa, conclusaoNativaAusente: c.conclusaoNativa ? null : c.fonte,
+      ...(resultado.perguntaReal !== undefined ? { perguntaReal: resultado.perguntaReal } : {}),
+      conclusaoNativa: resultado.conclusaoNativa, conclusaoNativaAusente: resultado.conclusaoNativa ? null : resultado.fonte,
       ...(perfil ? { perfil } : {}),
       ...(falha ? { falhaDeConta: { motivo: falha.motivo, resetEm: falha.resetEm, fonte: falha.fonte, trecho: falha.trecho } } : {}),
       // D18: o diagnóstico vai ao pedido HITL (`ork gate request`) e, como `detalhe` do
       // `gate_blocked`, ao `ork monitor` e ao `ork pulse`.
-      diagnostico: c.diagnostico ?? null, ...(c.diagnostico ? { detalhe: c.diagnostico } : {}),
-      observadoEm, gate: 'phase.dispatch', origem: 'sessions.watch' };
-    if (!atuais.some(e => e.tipo === c.classificacao && e.sensorResultId === resultadoId)) gravar(c.classificacao, dados);
+      diagnostico: resultado.diagnostico ?? null, ...(resultado.diagnostico ? { detalhe: resultado.diagnostico } : {}),
+      trabalhoDaSessao:trabalho, observadoEm, gate: 'phase.dispatch', origem: 'sessions.watch' };
+    if (!atuais.some(e => e.tipo === resultado.classificacao && e.sensorResultId === resultadoId)) gravar(resultado.classificacao, dados);
     // I-33 (D12): o perfil sai do rodizio na primeira gravacao do resultado, onde a evidencia esta. RM-037 (fatia 5):
     // o erro que a cota ao vivo ja marcou nao marca de novo; depois do prazo dito, marcar de novo tiraria do
     // rodizio uma conta que ja voltou.
@@ -818,6 +794,6 @@ export function observarClaudeSobLock(ctx: ContextoObservacaoClaude): ResultadoO
       catch { /* store ocupado ou invalido: o retry marca de novo pelo gate tipado */ }
     }
     if (!atuais.some(e => e.tipo === 'phase_result' && e.sensorResultId === resultadoId)) gravar('phase_result', dados);
-    return { ...base, concluido: true, classificacao: c.classificacao };
+    return { ...base, concluido: true, classificacao: resultado.classificacao };
   });
 }

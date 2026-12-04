@@ -181,6 +181,9 @@ function prepararControllerEncerrado(p: ReturnType<typeof sessaoCodex>, baseMs: 
     processoEncerrado: { em: new Date(baseMs + 2_000).toISOString(), code: 0, signal: null } });
   registrar(p.estado, p.t.id, 'phase_dispatch', { ts: p.despachadaEm, fase: 'GO', sessionId: SID,
     despachoEm: p.despachadaEm, controlador, cwd: p.dir, promptSha256: 'a'.repeat(64) });
+  registrar(p.estado, p.t.id, 'claim_added', { ts: new Date(Date.parse(p.despachadaEm) + 1).toISOString(),
+    fase: 'GO', sessionId: SID, fonte: 'ork sessions event', claim: 'fixture-work', arquivo: 'fixture',
+    alegacao: 'trabalho sintetico da sessao' });
 }
 
 test('RM-064 T9: batida recompõe sensor ausente, lê task_complete e grava um único resultado', () => {

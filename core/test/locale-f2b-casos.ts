@@ -347,7 +347,8 @@ function casosDoShip(casos: Record<string, string>): void {
   exec('git', ['commit', '-q', '-m', 'novo'], repo);
   exec('git', ['checkout', '-q', 'main'], repo);
   caso(casos, 'ship cli: entrega sem remoto', () => texto(ork(repo, amb, 'ship', 'shp-entrega', '--para', 'main', '--de', 'feature')));
-  caso(casos, 'ship cli: entrega ja incorporada', () => texto(ork(repo, amb, 'ship', 'shp-entrega', '--para', 'main', '--de', 'feature')));
+  caso(casos, 'ship cli: entrega ja incorporada', () =>
+    texto(ork(repo, amb, 'ship', 'shp-entrega', '--para', 'main', '--de', 'feature')));
   caso(casos, 'ship cli: ledger do ship', () => [
     textosDoLedger(repo, 'shp-reprova', ['ship_blocked', 'gate_blocked']),
     textosDoLedger(repo, 'shp-pausa', ['ship_blocked', 'gate_blocked']),

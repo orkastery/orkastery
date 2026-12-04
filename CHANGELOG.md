@@ -6,6 +6,14 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Alterado
+
+- **Conclusão com evidência e recuperação com destino pronto (RM-111, alvo 0.6.20):** `phase_result`
+  recebe os campos aditivos `trabalhoDaSessao` e `confirmacaoRecuperada`; uma conclusão sem trabalho
+  próprio vinculado ao despacho fica bloqueada por `phase.no-work-evidence`, sem retry automático.
+  A recuperação, a rotação de conta e a troca de modelo filtram e revalidam cada destino, registram
+  a exclusão sem contar tentativa e não chamam o adaptador quando nenhum candidato está pronto.
+
 ## [0.6.19] - 2026-12-03
 
 A 0.6.19 inclui o envio diário dos indicadores de maturidade (RM-109).

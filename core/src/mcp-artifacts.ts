@@ -9,6 +9,7 @@ import {adicionarClaim,AutorDaRetirada,ErroDaRetirada,lerClaims,MotivoTipoDaReti
   ResultadoDaRetiradaTipada,retirarClaimTipada} from './claims';
 import {Claim,DependenciaExternaDaClaim,Fase} from './types';
 import {impressaoDosComandos} from './verify';
+import {registrar} from './ledger';
 
 export type DocumentoMcp='goal'|'plan'|'check';
 const fases:Record<DocumentoMcp,Fase>={goal:'GOAL',plan:'PLAN',check:'CHECK'};
@@ -131,7 +132,8 @@ export function lerArtefatoMcp(raiz:string,id:string,tipo:DocumentoMcp) {
     return {tipo,arquivo:`docs/${tipo}.md`,sha256:bytes?hash(bytes):null,conteudo:bytes?.toString('utf8')??null};
   });
 }
-export function escreverArtefatoMcp(raiz:string,id:string,tipo:DocumentoMcp,conteudo:string,esperado:string|null) {
+export function escreverArtefatoMcp(raiz:string,id:string,tipo:DocumentoMcp,conteudo:string,esperado:string|null,
+  despacho?:string|null) {
   validarTipo(tipo);validarId(id);
   if(typeof conteudo!=='string' || Buffer.byteLength(conteudo)>limite) throw Error('mcp.artifact.too-large');
   if(esperado!==null && !/^[a-f0-9]{64}$/.test(esperado)) throw Error('mcp.artifact.expected.invalid');
@@ -150,14 +152,18 @@ export function escreverArtefatoMcp(raiz:string,id:string,tipo:DocumentoMcp,cont
       if((atual?hash(atual):null)!==esperado) throw Error('mcp.artifact.stale');
       fs.renameSync(temp,file);
     } finally {fs.rmSync(temp,{force:true});}
-    return {tipo,arquivo:`docs/${tipo}.md`,sha256:hash(conteudo),autoria:'agente',reciboOficial:false};
+    const sha256=hash(conteudo);
+    registrar(dirThread(raiz,id),id,'phase_artifact_written',{
+      fase:t.faseAtual,arquivo:`docs/${tipo}.md`,sha256,...(despacho?{despacho}:{})});
+    return {tipo,arquivo:`docs/${tipo}.md`,sha256,autoria:'agente',reciboOficial:false};
     },true);
   }));
 }
 export function listarClaimsMcp(raiz:string,id:string) {
   return comDocs(raiz,id,()=>{validarArquivosEstadoMcp(raiz,id);lerThread(raiz,id);return lerClaims(raiz,id);});
 }
-export function adicionarClaimMcp(raiz:string,id:string,entrada:{arquivo:string;alegacao:string;verificar:string[];dependenciasExternas?:DependenciaExternaDaClaim[]}) {
+export function adicionarClaimMcp(raiz:string,id:string,entrada:{arquivo:string;alegacao:string;verificar:string[];
+  dependenciasExternas?:DependenciaExternaDaClaim[]},despacho?:string|null) {
   validarId(id);
   if(!entrada.arquivo || entrada.arquivo.length>500 || path.isAbsolute(entrada.arquivo) ||
       entrada.arquivo.split(/[\\/]/).some(p=>!p || p==='..' || p==='.' || p==='.git')) throw Error('mcp.claim.path.invalid');
@@ -167,7 +173,7 @@ export function adicionarClaimMcp(raiz:string,id:string,entrada:{arquivo:string;
   return comDocs(raiz,id,()=>comEscrita(raiz,id,()=>{
     if(lerThread(raiz,id).status==='fechada') throw Error('mcp.claim.closed');
     // Strings sao dados da claim; a reexecucao MCP deve usar o executor confinado.
-    return adicionarClaim(raiz,id,{...entrada,semProvaLocal:true});
+    return adicionarClaim(raiz,id,{...entrada,semProvaLocal:true,despacho});
   }));
 }
 function claimDaRetiradaMcp(claim:Claim) {

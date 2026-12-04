@@ -410,6 +410,42 @@ in text, never silence. `--criterio` of `ork decisao registrar` accepts `manifes
 `ledger:<thread>#evento:N` or the `eventId`, and `medicao:COMANDO`; a criterion that does not resolve refuses
 the decision before it exists.
 
+### Phase completion with its own evidence
+
+A `phase_result` completes a phase only when the runtime termination belongs to the observed session
+and the dispatch produced its own work. The additive `trabalhoDaSessao` field shows the dispatch
+identity, accepted sources, and commits made after the HEAD read before GO. An artifact, claim,
+autonomous decision, conduction request, or verify counts only when it is bound to that dispatch. A
+final text, sensor, terminal event, or proof from another session does not replace that link.
+
+Without its own work, the result is blocked by `phase.no-work-evidence`. This reason returns to the
+conduction, creates no automatic attempt, and does not request a human decision. In Codex, when a
+final response and its own work exist and only a recoverable native confirmation is missing, the
+additive `confirmacaoRecuperada` field records the recovery. Existing public `phase_result` fields
+keep their meaning.
+
+Fictitious example: dispatch `fictional-dispatch` adds `fictional-claim` and records a final response.
+The bound claim is its own work. The same response without a claim, artifact, or later commit gets
+`phase.no-work-evidence`.
+
+### Recovery destination readiness
+
+Before calling an adapter, recovery filters every destination in configured order and reads its
+state again immediately before dispatch. The same rule applies to all three recovery steps, account
+rotation, and model switching. A destination is ready only when its profile is eligible, the runtime
+has project capability, the worktree is valid, and directory trust is proven when required.
+
+Exclusions use the public codes `runtime.readiness.profile-ineligible`,
+`runtime.readiness.project-capability`, `runtime.readiness.worktree-invalid`, and
+`runtime.readiness.workspace-untrusted`. Every exclusion is recorded in the ledger with
+`conta: false`. If the second read rejects the destination, recovery continues with the next
+candidate without spending an attempt. With no ready destination, no adapter is called, no session
+is opened, and the conduction request lists every candidate's missing requirement.
+
+Fictitious example: `fictional-profile-a` has no trust proof and `fictional-profile-b` is eligible.
+Recovery records the first exclusion and selects the second profile. If both are excluded, the
+request reports both reasons and does not start `fictional-runtime`.
+
 ---
 
 ## Autonomy: retry, rate limit and fixes

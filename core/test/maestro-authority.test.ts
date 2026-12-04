@@ -53,12 +53,15 @@ function reviewFixture(maxThreads = 3) {
     const line = (value: unknown) => JSON.stringify(value) + '\n';
     fs.writeFileSync(log, line({ type: 'thread.started', thread_id: session.sessionId }) +
       line({ type: 'turn.started', turn_id: 'fixture-turn' }) +
-      line({ type: 'turn.completed', turn_id: 'fixture-turn', ...(reason ? { reason } : {}) }));
+      line({ type: 'turn.completed', turn_id: 'fixture-turn', last_agent_message: 'Revisão concluída.',
+        ...(reason ? { reason } : {}) }));
     const processo = { schema: 'ork.codex-process/v1', iniciadoEm: session.despachadaEm,
       supervisor: identidadeProcesso(process.pid), filho: { ...identidadeProcesso(process.pid), inicio: '0' } };
     fs.writeFileSync(log + '.process.json', JSON.stringify(processo));
     fs.writeFileSync(log + '.exit.json', JSON.stringify({ ...processo, terminadoEm: new Date().toISOString(),
       exitCode: 0, signal: null, duracaoMs: 1, erro: null, ...receiptExtra }));
+    registrar(dir,delivery,'claim_added',{fase:'CHECK',sessionId:session.sessionId,fonte:'ork sessions event',
+      claim:'fixture-work',arquivo:'fixture',alegacao:'trabalho sintetico'});
     registrar(dir, delivery, 'session_sensor_registered', { sessionId: session.sessionId, despachoEm: session.despachadaEm,
       logPath: log, processoPath: log + '.process.json', reciboPath: log + '.exit.json' });
     assert.equal(observarSessao(p.carregado, session.sessionId, { rollout: null }).concluido, true);

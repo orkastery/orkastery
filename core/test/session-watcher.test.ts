@@ -27,8 +27,11 @@ function fixture(pidConhecido = true) {
   const processo = { schema: 'ork.codex-process/v1', iniciadoEm: new Date(inicio).toISOString(),
     supervisor: identidadeProcesso(process.pid), filho: pidConhecido ? { ...identidadeProcesso(process.pid), inicio: '0' } : null };
   fs.writeFileSync(log + '.process.json', JSON.stringify(processo));
+  registrar(dir,t.id,'phase_dispatch',{ts:new Date(inicio).toISOString(),fase:'GO',sessionId:sid,runtime:'codex'});
   registrar(dir, t.id, 'session_sensor_registered', { sessionId: sid, despachoEm: t.sessoes[0].despachadaEm,
     logPath: log, processoPath: log + '.process.json', reciboPath: log + '.exit.json' });
+  registrar(dir,t.id,'claim_added',{ts:new Date(inicio+1).toISOString(),fase:'GO',sessionId:sid,
+    fonte:'ork sessions event',claim:'fixture-work',arquivo:'fixture',alegacao:'trabalho sintetico'});
   const run = (ms: number) => observarSessao(p.carregado, sid, { agoraMs: inicio + ms, rollout: null });
   const receipt = (exitCode = 0) => fs.writeFileSync(log + '.exit.json', JSON.stringify({ ...processo,
     terminadoEm: new Date(inicio + 100).toISOString(), exitCode, signal: null, duracaoMs: 100, erro: null }));
@@ -151,7 +154,7 @@ test('lock recupera identidade morta e duas instâncias concorrentes persistem u
     fs.mkdirSync(path.join(sensor, 'watch.lock'));
     fs.writeFileSync(path.join(sensor, 'watch.lock/owner.json'), JSON.stringify({ identidade: { ...identidadeProcesso(process.pid), inicio: '0' }, token: 'morto' }));
     assert.equal(p.run(20).ocupado, undefined);
-    fs.appendFileSync(p.log, linha({ type: 'turn.completed' })); p.receipt();
+    fs.appendFileSync(p.log, linha({ type: 'turn.completed', last_agent_message: 'Concluído.' })); p.receipt();
     const script = `const {exigirManifesto}=require(${JSON.stringify(require.resolve('../src/manifest'))});require(${JSON.stringify(require.resolve('../src/session-watcher'))}).observarSessao(exigirManifesto(${JSON.stringify(p.dir)}),${JSON.stringify(sid)},{rollout:null});`;
     await Promise.all([1, 2].map(() => new Promise<void>((resolve, reject) => {
       const c = spawn(process.execPath, ['-e', script], { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -169,7 +172,7 @@ test('dono que solta o lock no meio do recovery não derruba o outro observador:
   const p = fixture();
   try {
     p.run(10);
-    fs.appendFileSync(p.log, linha({ type: 'turn.completed' })); p.receipt();
+    fs.appendFileSync(p.log, linha({ type: 'turn.completed', last_agent_message: 'Concluído.' })); p.receipt();
     const sensor = path.join(p.dirEstado, 'sensores', fs.readdirSync(path.join(p.dirEstado, 'sensores'))[0]);
     const lock = path.join(sensor, 'watch.lock');
     // Dono vivo com o lock recém-criado, ainda sem owner.json: o segundo observador cai no recovery.
@@ -266,7 +269,7 @@ test('A5: turno novo vence falha antiga da outra fonte sem misturar usage', () =
       linha({ timestamp: new Date(inicio + 110).toISOString(), type: 'event_msg', payload: { type: 'task_failed', turn_id: 'a', usage: { input_tokens: 77, output_tokens: 8 } } });
     fs.writeFileSync(rollout, old);
     fs.appendFileSync(p.log, linha({ type: 'turn.started' }) + linha({ type: 'turn.failed' }) +
-      linha({ type: 'turn.started' }) + linha({ type: 'turn.completed' }));
+      linha({ type: 'turn.started' }) + linha({ type: 'turn.completed', last_agent_message: 'Concluído.' }));
     p.receipt();
     assert.equal(observarSessao(p.carregado, sid, { agoraMs: inicio + 1000, rollout }).classificacao, 'fase_concluida');
     const result = p.eventos().find(e => e.tipo === 'phase_result')!;
@@ -278,7 +281,7 @@ test('A5: turno novo vence falha antiga da outra fonte sem misturar usage', () =
 test('A6: erro de recibo deixa diagnóstico persistido e pode retomar após correção', () => {
   const p = fixture();
   try {
-    fs.appendFileSync(p.log, linha({ type: 'turn.completed' })); p.receipt();
+    fs.appendFileSync(p.log, linha({ type: 'turn.completed', last_agent_message: 'Concluído.' })); p.receipt();
     fs.writeFileSync(p.log + '.exit.json', '{');
     assert.throws(() => p.run(1000));
     assert.equal(p.eventos().filter(e => e.tipo === 'session_watcher_error').length, 1);
@@ -306,7 +309,7 @@ test('A6: descoberta exige sufixo exato e rollout alheio é descartado sem matar
     assert.equal(acharRollout(sid), null);
     const certo = path.join(dir, `rollout-ts-${sid}.jsonl`); fs.writeFileSync(certo, '');
     assert.equal(acharRollout(sid), certo);
-    fs.appendFileSync(p.log, linha({ type: 'turn.completed' })); p.receipt();
+    fs.appendFileSync(p.log, linha({ type: 'turn.completed', last_agent_message: 'Concluído.' })); p.receipt();
     assert.equal(observarSessao(p.carregado, sid, { agoraMs: inicio + 1000, rollout: errado }).classificacao, 'fase_concluida');
     assert.equal(p.eventos().filter(e => e.tipo === 'session_watcher_source_rejected').length, 1);
   } finally { if (anterior === undefined) delete process.env.CODEX_HOME; else process.env.CODEX_HOME = anterior; p.limpar(); }
@@ -319,7 +322,7 @@ test('A5: timestamp de evento vence contagem local de turnos e ordem de leitura'
       const velho = linha({ type: 'turn.started', turn_id: 'a' }) + linha({ type: 'turn.started', turn_id: 'b' }) +
         linha({ timestamp: new Date(inicio + 100).toISOString(), type: 'turn.failed', turn_id: 'b' });
       const novo = linha({ type: 'turn.started', turn_id: 'c' }) + linha({ timestamp: new Date(inicio + 200).toISOString(),
-        type: 'turn.completed', turn_id: 'c', usage: { input_tokens: 9, output_tokens: 2 } });
+        type: 'turn.completed', turn_id: 'c', last_agent_message: 'Concluído.', usage: { input_tokens: 9, output_tokens: 2 } });
       const rollout = path.join(p.dir, 'rollout.jsonl');
       fs.appendFileSync(p.log, streamNovo ? novo : velho); fs.writeFileSync(rollout, streamNovo ? velho : novo);
       // Uma primeira leitura sem recibo não determina a ordem temporal.
@@ -345,7 +348,8 @@ test('A2/A8: processo ausente com turno aberto e sem recibo expira como indispon
 test('A5-B2: rollout atrasado no mesmo turno não invalida terminal confirmado pelo stream', () => {
   const p = fixture();
   try {
-    fs.appendFileSync(p.log, linha({ type: 'turn.started' }) + linha({ type: 'turn.completed' }));
+    fs.appendFileSync(p.log, linha({ type: 'turn.started' }) +
+      linha({ type: 'turn.completed', last_agent_message: 'Concluído.' }));
     const rollout = path.join(p.dir, 'rollout.jsonl');
     fs.writeFileSync(rollout, linha({ type: 'event_msg', payload: { type: 'task_started', turn_id: 'a' } }));
     p.receipt();

@@ -89,6 +89,78 @@ test('A4: a fila acorda no prazo do codex de fallback e a retomada despacha nele
   } finally { c.limpar(); }
 });
 
+test('GO-FIX 3 A4: retomada da fila escolhe destino pronto e repete a leitura antes do adaptador', () => {
+  const c = cenario('fila-prontidao-dupla');
+  try {
+    marcarFalhaDePerfil(c.p.dir, 'x', { estado: 'esgotado', esgotadoAte: new Date(Date.now() - 1000).toISOString(),
+      motivo: 'runtime.quota-exhausted', detalhe: 'prazo vencido no teste' });
+    let leituras = 0;
+    const inicio = lerLedger(c.dir).length;
+    const [retomada] = retomarFila(c.p.carregado, { quando: c.pedido.liberaEm,
+      prontidao: { worktree: () => ({ valida: ++leituras === 1,
+        motivo: leituras === 1 ? null : 'worktree mudou antes do adaptador' }) } });
+    assert.equal(retomada.despachada, false);
+    assert.equal(leituras, 2, 'uma leitura na escolha e outra imediatamente antes do adaptador');
+    assert.match(retomada.detalhe, /worktree mudou antes do adaptador/);
+    assert.equal(lerFilaDeRetomada(c.p.dir).filter(q => q.id === c.pedido.id).at(-1)?.tentativas, 0);
+    const exclusao = lerLedger(c.dir).slice(inicio).find(e => e.tipo === 'retry_attempt' && e.candidatoExcluido === true);
+    assert.equal(exclusao?.conta, false);
+    assert.equal(exclusao?.codigoProntidao, 'runtime.readiness.worktree-invalid');
+    assert.equal(exclusao?.razao, 'worktree mudou antes do adaptador');
+    assert.equal(lerLedger(c.dir).some(e => e.tipo === 'phase_dispatch'), false);
+  } finally { c.limpar(); }
+});
+
+test('GO-FIX 4 A16: prontidao reprovada na escolha nao conta retomada nem escala pelo limite', () => {
+  const c = cenario('fila-prontidao-escolha');
+  try {
+    marcarFalhaDePerfil(c.p.dir, 'x', { estado: 'esgotado', esgotadoAte: new Date(Date.now() - 1000).toISOString(),
+      motivo: 'runtime.quota-exhausted', detalhe: 'prazo vencido no teste' });
+    const inicio = lerLedger(c.dir).length;
+    const limite = c.p.carregado.manifesto.retry.max_tentativas;
+    for (let repeticao = 0; repeticao <= limite; repeticao++) {
+      const [retomada] = retomarFila(c.p.carregado, { quando: c.pedido.liberaEm, forcar: true,
+        prontidao: { worktree: () => ({ valida: false, motivo: 'worktree invalida no teste' }) } });
+      assert.equal(retomada.playbook, 'mesma-sessao');
+      assert.match(retomada.detalhe, /runtime\.readiness\.worktree-invalid: worktree invalida no teste/);
+      assert.equal(retomada.pedido.tentativas, 0);
+      assert.equal(retomada.pedido.estado, 'aguardando');
+    }
+    const eventos = lerLedger(c.dir).slice(inicio);
+    const exclusoes = eventos.filter(e => e.tipo === 'retry_attempt' && e.candidatoExcluido === true);
+    assert.equal(exclusoes.length, limite + 1);
+    for (const e of exclusoes) {
+      assert.equal(e.conta, false);
+      assert.equal(e.codigoProntidao, 'runtime.readiness.worktree-invalid');
+      assert.equal(e.razao, 'worktree invalida no teste');
+    }
+    assert.equal(eventos.some(e => e.tipo === 'gate_blocked' && e.motivo === 'human.pending'), false);
+  } finally { c.limpar(); }
+});
+
+test('GO-FIX 4 A16: a fila registra o candidato sem confianca antes de tentar o proximo pronto', () => {
+  const c = cenario('fila-prontidao-pula');
+  try {
+    const vencido = new Date(Date.now() - 1000).toISOString();
+    marcarFalhaDePerfil(c.p.dir, 'a', { estado: 'esgotado', esgotadoAte: vencido,
+      motivo: 'runtime.quota-exhausted', detalhe: 'prazo vencido no teste' });
+    marcarFalhaDePerfil(c.p.dir, 'b', { estado: 'esgotado', esgotadoAte: vencido,
+      motivo: 'runtime.quota-exhausted', detalhe: 'prazo vencido no teste' });
+    const inicio = lerLedger(c.dir).length;
+    const chamadasAntes = c.claude.envs().length;
+    const [retomada] = retomarFila(c.p.carregado, { quando: c.pedido.liberaEm, forcar: true,
+      prontidao: { confianca: (_cwd, perfil) => perfil.id !== 'a' } });
+    assert.match(retomada.detalhe, /claude-bg\/a: runtime\.readiness\.workspace-untrusted/);
+    const eventos = lerLedger(c.dir).slice(inicio);
+    const exclusao = eventos.find(e => e.tipo === 'retry_attempt' && e.candidatoExcluido === true);
+    assert.deepEqual([exclusao?.conta, exclusao?.codigoProntidao, (exclusao?.para as { perfil?: string })?.perfil],
+      [false, 'runtime.readiness.workspace-untrusted', 'a']);
+    const chamadas = c.claude.envs().slice(chamadasAntes).filter(l => l.startsWith('--bg'));
+    assert.equal(chamadas.length, 1);
+    assert.match(chamadas[0], /\/contas\/b$/);
+  } finally { c.limpar(); }
+});
+
 test('A4 sem runtime liberado: o pedido volta a fila com prazo posterior a retomada, a tentativa conta e nao ha laco', () => {
   const c = cenario('fila-sem-liberar');
   try {

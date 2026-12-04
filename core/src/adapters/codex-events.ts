@@ -122,9 +122,39 @@ function limitarResposta(texto: unknown): string | null {
   return bruto.subarray(0, LIMITE_RESPOSTA_CODEX).toString('utf8').replace(/\uFFFD$/, '');
 }
 
+/** Le somente o `type` do objeto externo, sem materializar o restante de uma linha enorme. */
+export function linhaLongaEhCompacted(bytes:Buffer):boolean {
+  const texto=new TextDecoder('utf-8').decode(bytes.subarray(0,LIMITE_LINHA_CODEX));
+  let profundidade=0,emString=false,escape=false,token='',chave:string|null=null,esperaValor=false;
+  for(const c of texto) {
+    if(emString) {
+      if(escape){escape=false;continue;}
+      if(c==='\\'){escape=true;continue;}
+      if(c==='"') {
+        emString=false;
+        if(profundidade===1) {
+          if(esperaValor) {
+            if(chave==='type') return token==='compacted';
+            esperaValor=false;
+          } else chave=token;
+        }
+        token='';
+      } else token+=c;
+      continue;
+    }
+    if(c==='"'){emString=true;token='';continue;}
+    if(c==='{' || c==='['){profundidade++;continue;}
+    if(c==='}' || c===']'){profundidade--;continue;}
+    if(profundidade===1 && c===':'){esperaValor=true;continue;}
+    if(profundidade===1 && c===','){chave=null;esperaValor=false;}
+  }
+  return false;
+}
+
 export class ParserCodex {
   private pendente = Buffer.alloc(0);
   private descartando = false;
+  private compactedDescartada = false;
   readonly estado: EstadoParserCodex;
   eventosValidos = 0;
   constructor(estado?: EstadoParserCodex) {
@@ -149,12 +179,16 @@ export class ParserCodex {
             if (terminal) saida.push(terminal);
           }
         } catch { this.estado.invalido = true; }
-      } else this.estado.invalido = true;
-      this.pendente = Buffer.alloc(0); this.descartando = false; inicio = i + 1;
+      } else if(!(this.compactedDescartada || linhaLongaEhCompacted(linha))) this.estado.invalido = true;
+      this.pendente = Buffer.alloc(0); this.descartando = false; this.compactedDescartada=false; inicio = i + 1;
     }
     const resto = dados.subarray(inicio);
     if (this.pendente.length + resto.length > LIMITE_LINHA_CODEX) {
-      this.descartando = true; this.estado.invalido = true; this.pendente = Buffer.alloc(0);
+      const faltam=Math.max(0,LIMITE_LINHA_CODEX-this.pendente.length);
+      const prefixo=Buffer.concat([this.pendente,resto.subarray(0,faltam)]);
+      this.descartando = true; this.compactedDescartada=linhaLongaEhCompacted(prefixo);
+      if(!this.compactedDescartada)this.estado.invalido = true;
+      this.pendente = Buffer.alloc(0);
     } else if (!this.descartando) this.pendente = Buffer.concat([this.pendente, resto]);
     return saida;
   }

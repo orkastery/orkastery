@@ -151,6 +151,8 @@ function claudeBg(p:ReturnType<typeof projetoTemporario>, nome:string, modo:Modo
   const concluir=()=>{
     // GO-FIX 2 (D12): o GOAL só conclui com o artefato gravado depois do despacho.
     fs.mkdirSync(path.join(dir,'docs'),{recursive:true});fs.writeFileSync(path.join(dir,'docs','goal.md'),'# objetivo\n');
+    registrar(dir,t.id,'phase_artifact_written',{ts:hora(1),fase:'GOAL',sessionId:sid,fonte:'ork sessions event',
+      arquivo:'docs/goal.md',sha256:'a'.repeat(64)});
     ingerirEvento(p.dir,sid,'stop',JSON.stringify({observedAt:hora(5),eventId:'stop-'+nome}),Date.parse(hora(60)));
     return observarSessao(p.carregado,sid,{agoraMs:Date.parse(hora(6)),consultaClaude:()=>({ok:true,detalhe:'',consultadoEm:hora(6),
       registros:[{sessionId:sid,cwd:p.dir,state:'done'}]})});

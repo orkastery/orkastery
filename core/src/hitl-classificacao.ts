@@ -119,7 +119,7 @@ export function atoIrreversivelDoItem(item: ItemClassificavel): AtoIrreversivel 
 export type QuemDecide = 'dono' | 'orquestrador';
 
 export const MOTIVOS_DO_ORQUESTRADOR: readonly string[] = Object.freeze([
-  'runtime.unavailable', 'runtime.silencio', 'runtime.rate-limited', 'artifact.missing',
+  'runtime.unavailable', 'runtime.silencio', 'runtime.rate-limited', 'artifact.missing', 'phase.no-work-evidence',
   'verify.failed', 'verify.regression', 'verify.timeout', 'verify.sem-veredito',
   'claims.failed', 'claims.unverifiable', 'ci.failed', 'hitl.formato',
   'lease.busy', 'vaga.stale', 'conducao.em-andamento', 'concurrency.limite',

@@ -5,7 +5,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { acharRollout, casaDoCodex } from './adapters/codex';
 import { perfilDoRegistro } from './runtime-profiles';
-import { EstadoParserCodex, falhaDeContaDoErroCodex, ParserCodex, TerminalCodex, LIMITE_LINHA_CODEX } from './adapters/codex-events';
+import { EstadoParserCodex, falhaDeContaDoErroCodex, linhaLongaEhCompacted, ParserCodex, TerminalCodex,
+  LIMITE_LINHA_CODEX } from './adapters/codex-events';
 import { estadoProcesso, gravarAtomico, identidadeProcesso, IdentidadeProcesso, ProcessoCodex, ReciboCodex } from './adapters/codex-runner';
 import { dirThread, lerThread } from './thread';
 import { resolverSessao, exigirSessaoDespachada, comLockDeSessao } from './session-events';
@@ -16,7 +17,8 @@ import { politicaDoMotivo } from './retry';
 import { marcarContaDaFalha } from './ratelimit';
 import { EventoLedger, SinalDeFalhaDeConta } from './types';
 import { ConsultaAgentesNativos } from './adapters/claude-bg';
-import { eventosDoIntervalo, garantirFonteClaude, INTERVALO_WATCH_CLAUDE_MS, observarClaudeSobLock, THREAD_REMOVIDA, validarFonteClaude } from './session-watcher-claude';
+import { garantirFonteClaude, INTERVALO_WATCH_CLAUDE_MS, observarClaudeSobLock, THREAD_REMOVIDA, validarFonteClaude } from './session-watcher-claude';
+import {EvidenciaDeTrabalhoDaSessao,evidenciaDeTrabalhoDaSessao,eventosDoIntervalo} from './phase-result-evidence';
 import { observarGrokSobLock, validarFonteGrok } from './session-watcher-grok';
 import { reconciliarContaEsgotada } from './conta-esgotada';
 import { caminhoDoTrabalho, gravarRespostaFinalDaSessao } from './trabalho-thread';
@@ -50,6 +52,25 @@ function bloqueioPreservado(terminal: TerminalCodex): boolean {
       (!!terminal.falhaDeConta && terminal.motivo === terminal.falhaDeConta.motivo));
 }
 
+export interface ContextoDaGuardaCodex {
+  respostaFinalPersistida:boolean;
+  confirmacaoAusente:string|null;
+  confirmacaoRecuperavel:boolean;
+}
+
+/** A guarda nao suplanta falha anterior. Ela classifica somente um terminal que ainda alega sucesso. */
+export function aplicarGuardaDeTrabalhoCodex(terminal:TerminalCodex,trabalho:EvidenciaDeTrabalhoDaSessao,
+    contexto:ContextoDaGuardaCodex):{terminal:TerminalCodex;recuperouConfirmacao:boolean} {
+  if(terminal.classificacao!=='fase_concluida') return {terminal,recuperouConfirmacao:false};
+  if(contexto.confirmacaoAusente && !contexto.confirmacaoRecuperavel) return {terminal:{...terminal,
+    classificacao:'gate_blocked',motivo:'runtime.unavailable'},recuperouConfirmacao:false};
+  if(!trabalho.trabalho) return {terminal:{...terminal,classificacao:'gate_blocked',
+    motivo:'phase.no-work-evidence'},recuperouConfirmacao:false};
+  if(!contexto.respostaFinalPersistida) return {terminal:{...terminal,classificacao:'gate_blocked',
+    motivo:'runtime.unavailable'},recuperouConfirmacao:false};
+  return {terminal,recuperouConfirmacao:contexto.confirmacaoAusente!==null};
+}
+
 /**
  * I-33 (D12): falha da CONTA no caminho terminal do turno codex. Duas fontes do proprio runtime,
  * nunca texto do agente: o `task_complete.error` do rollout (valido e com o turno fechado) e o erro
@@ -74,7 +95,15 @@ function semProvaNativa(snapshot: SnapshotController, terminal: TerminalCodex, f
     fechamento: { exitCode: number | null; signal: string | null; erro: string | null } | null,
     sessionId: string, cwd: string): string | null {
   const nativo = snapshot.terminalNativo;
-  if (!nativo) return 'terminal nativo ausente na fonte do controller';
+  if (!nativo) {
+    if (snapshot.erro || snapshot.limitacao) return 'estado do controller com erro ou limitacao tipada';
+    if (snapshot.fonte.cwd !== cwd) return 'cwd da fonte divergente do despacho';
+    if (snapshot.turno === null) return 'turno do estado ausente';
+    if (snapshot.turno !== terminal.turnId) return 'turno do estado divergente do terminal observado';
+    if (fonteVencedora !== 'rollout') return 'terminal observado fora do rollout fixado';
+    if (terminal.turnIdOrigem !== 'explicito') return 'id de turno sem proveniencia explicita e sem vinculacao alternativa provada';
+    return 'terminal nativo ausente na fonte do controller';
+  }
   if (nativo.status !== 'completed') {
     const conhecido = nativo.status === 'failed' || nativo.status === 'interrupted';
     return `terminal nativo com status ${conhecido ? nativo.status : 'desconhecido'}`;
@@ -90,6 +119,14 @@ function semProvaNativa(snapshot: SnapshotController, terminal: TerminalCodex, f
   return null;
 }
 
+function confirmacaoRecuperavel(prova:string|null,fechamento:{exitCode:number|null;signal:string|null;erro:string|null}|null,
+    snapshot:SnapshotController|null):boolean {
+  if(prova==='terminal nativo ausente na fonte do controller' || prova==='terminal nativo do controller ausente')
+    return fechamento?.exitCode===0 && !fechamento.signal && !fechamento.erro;
+  if(prova==='close real zero do controller ausente') return snapshot?.terminalNativo?.status==='completed';
+  return false;
+}
+
 export const LIMITE_MORTE_MS = 600000;
 export const INTERVALO_WATCH_MS = 1000;
 export const MAX_ESPERA_ERRO_WATCH_MS = 30000;
@@ -98,7 +135,7 @@ export const BLOCO_WATCH_BYTES = LIMITE_LINHA_CODEX + 65536;
 interface FonteCursor {
   file: string; ino: number; tamanho: number; offset: number;
   parser: EstadoParserCodex; terminal: TerminalCodex | null;
-  parcial?: boolean;
+  parcial?: boolean; descartandoCompacted?: boolean;
 }
 interface Cursor {
   schema: 'ork.session-cursor/v1'; sessionId: string; despachoEm: string;
@@ -186,24 +223,43 @@ function lerFonte(file: string, anterior: FonteCursor | undefined, agoraMs: numb
     const buffer = Buffer.alloc(Math.min(BLOCO_WATCH_BYTES, stat.size - offset));
     const n = fs.readSync(fd, buffer, 0, buffer.length, offset);
     const agora = agoraMs ?? Date.now();
-    const fim = buffer.subarray(0, n).lastIndexOf(10);
+    let inicio = 0;
+    let descartandoCompacted = mesmo && anterior?.descartandoCompacted === true;
+    if (descartandoCompacted) {
+      const quebra = buffer.subarray(0, n).indexOf(10);
+      if (quebra < 0) {
+        offset += n;
+        return { cursor: { file, ino: stat.ino, tamanho: stat.size, offset, parser: parser.estado,
+          terminal: mesmo ? anterior.terminal : null, parcial: false, descartandoCompacted: true },
+          cresceu: false, quando: Math.min(agora, stat.mtimeMs), bytes: n, temMais: stat.size > offset };
+      }
+      inicio = quebra + 1;
+      offset += inicio;
+      descartandoCompacted = false;
+    }
+    const trecho = buffer.subarray(inicio, n);
+    const fim = trecho.lastIndexOf(10);
     let terminal = mesmo ? anterior.terminal : null;
     if (fim >= 0) {
-      for (const linha of buffer.subarray(0, fim + 1).toString('utf8').split('\n')) {
+      for (const linha of trecho.subarray(0, fim + 1).toString('utf8').split('\n')) {
         let e;
         try { e = JSON.parse(linha); } catch { continue; }
         if ((e?.type === 'thread.started' && e.thread_id !== sessionId) ||
             (e?.type === 'session_meta' && e.payload?.id !== sessionId)) throw new Error('log/rollout pertence a outra sessão');
       }
-      for (const t of parser.push(buffer.subarray(0, fim + 1), agora)) terminal = t;
+      for (const t of parser.push(trecho.subarray(0, fim + 1), agora)) terminal = t;
       offset += fim + 1;
-    } else if (n >= LIMITE_LINHA_CODEX) {
-      // Uma linha sem limite não retém o cursor para sempre nem permite alegar sucesso.
-      parser.estado.invalido = true; offset += n;
+    } else if (trecho.length >= LIMITE_LINHA_CODEX) {
+      // O observador descarta `compacted` ate a quebra seguinte sem carregar a linha inteira.
+      // Qualquer outra linha excessiva continua invalidando a fonte e liberando o cursor.
+      descartandoCompacted = linhaLongaEhCompacted(trecho);
+      if (!descartandoCompacted) parser.estado.invalido = true;
+      offset += trecho.length;
     }
     if (parser.estado.turnoAberto || (terminal?.numeroTurno ?? 0) < parser.estado.turnos) terminal = null;
     const parcial = n < BLOCO_WATCH_BYTES && stat.size > offset;
-    return { cursor: { file, ino: stat.ino, tamanho: stat.size, offset, parser: parser.estado, terminal, parcial },
+    return { cursor: { file, ino: stat.ino, tamanho: stat.size, offset, parser: parser.estado, terminal, parcial,
+      ...(descartandoCompacted ? { descartandoCompacted: true } : {}) },
       cresceu: parser.eventosValidos > 0,
       quando: Math.min(agora, stat.mtimeMs), bytes: n, temMais: stat.size > offset };
   } finally { fs.closeSync(fd); }
@@ -679,6 +735,13 @@ function observarSessaoResolvida(carregado: ManifestoCarregado, sessionId: strin
       if (!podeTerminar) return { ...base, bytesLidos };
       const pedido = pedidoDaConducao(atuais, sessionId, sessao.despachadaEm);
       const semTerminal = !terminal;
+      const terminalObservado=terminal;
+      // A resposta fica persistida antes da decisao que pode recuperar a falta de confirmacao nativa.
+      const respostaFinal = terminalObservado?.respostaFinal
+        ? gravarRespostaFinalDaSessao(carregado.raiz, thread.id, sessionId, terminalObservado.respostaFinal) : null;
+      const trabalho=evidenciaDeTrabalhoDaSessao(atuais,sessao,{cwd:cwdDespacho??registro?.cwd??null,
+        headNoDespacho:registro?.head??null});
+      const recuperavel=confirmacaoRecuperavel(provaNativa,fechamento,snapshot);
       // Fato registrado para a autoridade de revisão: `null` só com terminal nativo correlacionado.
       const conclusaoNativa = incompleto || observacaoInvalida
         ? provaNativa ?? 'observação incompleta ou inválida' : provaNativa;
@@ -701,23 +764,32 @@ function observarSessaoResolvida(carregado: ManifestoCarregado, sessionId: strin
       // É bloqueio, nunca conclusão; o retry deriva checkpoint quando já houve produção.
       if (conta) terminal = { ...terminal, classificacao: 'gate_blocked', motivo: conta.falha.motivo, falhaDeConta: conta.falha,
         fonte: `${conta.fonte}: ${conta.falha.motivo} (${conta.falha.trecho})` };
-      const respostaFinal = terminal.respostaFinal
-        ? gravarRespostaFinalDaSessao(carregado.raiz, thread.id, sessionId, terminal.respostaFinal) : null;
+      const saidaFalhou=!!fechamento && (fechamento.exitCode!==0 || !!fechamento.signal || !!fechamento.erro);
+      const soFaltaConfirmacao=terminalObservado?.classificacao==='fase_concluida' && recuperavel && !pedido && !conta &&
+        !invalido && !aberto && !parcial && estado!=='desconhecido' && !saidaFalhou;
+      const guardada=aplicarGuardaDeTrabalhoCodex(soFaltaConfirmacao?terminalObservado:terminal,trabalho,{
+        respostaFinalPersistida:respostaFinal!==null,
+        confirmacaoAusente:terminalObservado?.classificacao==='fase_concluida'?provaNativa:null,
+        confirmacaoRecuperavel:soFaltaConfirmacao || provaNativa===null});
+      terminal=guardada.terminal;
       const taskCompleteBloqueado = taskCompleteAutenticado && terminal.classificacao !== 'fase_concluida';
       const dados = { fase: sessao.fase, sessionId, despachoEm: sessao.despachadaEm, sensorResultId: resultadoId,
         classificacao: terminal.classificacao, motivo: terminal.motivo, runtime: 'codex', fonte: terminal.fonte,
         fonteVencedora: pedido ? null : taskCompleteAutenticado ? 'rollout'
+          : guardada.recuperouConfirmacao ? terminais[0]?.nome ?? null
           : incompleto || invalido || aberto || descorrelacionado ? null : terminais[0]?.nome ?? null,
         turnId: terminal.turnId, numeroTurno: terminal.numeroTurno ?? null,
         tokens: terminal.tokens, exitCode: fechamento?.exitCode ?? null, exitCodeFonte: fechamento?.fonte ?? 'unavailable',
         signal: fechamento?.signal ?? null, duracaoMs: fechamento?.duracaoMs ?? terminal.duracaoMs,
         duracaoFonte: fechamento?.fonte ?? (terminal.duracaoMs === null ? 'unavailable' : terminal.fonte),
-        ok: terminal.classificacao === 'fase_concluida' && (taskCompleteAutenticado || fechamento?.exitCode === 0),
+        ok: terminal.classificacao === 'fase_concluida' &&
+          (taskCompleteAutenticado || fechamento?.exitCode === 0 || guardada.recuperouConfirmacao),
         conclusaoNativa: conclusaoNativa === null && !taskCompleteBloqueado,
         conclusaoNativaAusente: taskCompleteBloqueado
           ? 'task_complete encerrou o turno com resultado bloqueado' : conclusaoNativa,
         estado: terminal.classificacao === 'fase_concluida' ? 'concluida' : 'bloqueada',
         observadoEm: terminal.timestamp, gate: 'phase.dispatch', origem: 'sessions.watch',
+        trabalhoDaSessao: trabalho, confirmacaoRecuperada: guardada.recuperouConfirmacao,
         morteLatenciaMs: morte ? now - cursor.progressoEm! : null, ...(perfil ? { perfil } : {}),
         ...(pedido ? { detalhe: pedido.detalhe, correcao: pedido.comando, comando: pedido.comando,
           pedidoConducao: { contrato: 'ork.pedido-conducao/v1', despacho: pedido.despacho, estado: 'aberto' } } : {}),

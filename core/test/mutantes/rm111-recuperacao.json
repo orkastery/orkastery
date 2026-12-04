@@ -1,0 +1,338 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M01",
+      "descricao": "aceita terminal sem nenhuma fonte de trabalho",
+      "modulo": "phase-result-evidence",
+      "de": "return { trabalho: fontes.length > 0,",
+      "para": "return { trabalho: true,",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P01 "
+    },
+    {
+      "id": "M02",
+      "descricao": "torna automatico o retry sem evidencia",
+      "modulo": "retry",
+      "de": "'phase.no-work-evidence': {\n        motivo: 'phase.no-work-evidence',\n        acao: 'corrigir-dirigido',\n        automatica: false,",
+      "para": "'phase.no-work-evidence': {\n        motivo: 'phase.no-work-evidence',\n        acao: 'corrigir-dirigido',\n        automatica: true,",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P02 "
+    },
+    {
+      "id": "M03",
+      "descricao": "nega a recuperacao da confirmacao nativa ausente",
+      "modulo": "session-watcher",
+      "de": "return { terminal, recuperouConfirmacao: contexto.confirmacaoAusente !== null };",
+      "para": "return { terminal, recuperouConfirmacao: contexto.confirmacaoAusente === null };",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P03 "
+    },
+    {
+      "id": "M04",
+      "descricao": "escolhe candidato reprovado pela prontidao",
+      "modulo": "runtime-escada",
+      "de": "if (pronta.pronto)\n            return { destino, exclusoes };",
+      "para": "if (!pronta.pronto)\n            return { destino, exclusoes };",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P04 "
+    },
+    {
+      "id": "M05",
+      "descricao": "altera um codigo publico de exclusao",
+      "modulo": "runtime-escada",
+      "de": "exports.CODIGOS_DE_DESTINO_NAO_PRONTO = [\n    'runtime.readiness.profile-ineligible',\n    'runtime.readiness.project-capability',",
+      "para": "exports.CODIGOS_DE_DESTINO_NAO_PRONTO = [\n    'runtime.readiness.profile-invalid',\n    'runtime.readiness.project-capability',",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P05 "
+    },
+    {
+      "id": "M06",
+      "descricao": "devolve candidato mesmo quando nenhum esta pronto",
+      "modulo": "runtime-escada",
+      "de": "return { destino: null, exclusoes };",
+      "para": "return { destino: candidatos[0] ?? null, exclusoes };",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P06 "
+    },
+    {
+      "id": "M07",
+      "descricao": "omite do pedido as faltas dos candidatos",
+      "modulo": "runtime-escada",
+      "de": "const faltas = exclusoes.length ? `nenhum destino pronto: ${exclusoes.map(x =>",
+      "para": "const faltas = false ? `nenhum destino pronto: ${exclusoes.map(x =>",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P07 "
+    },
+    {
+      "id": "M08",
+      "descricao": "troca a lista publica de fontes aceitas",
+      "arquivo": "core/dist-test/test/rm111-recuperacao-e-evidencia.test.js",
+      "de": "node_assert_1.strict.deepEqual(prova.fontes.map(f => f.eventId), ['artefato', 'claim', 'decisao', 'pedido', 'verify', 'legado']);",
+      "para": "node_assert_1.strict.deepEqual(prova.fontes.map(f => f.eventId), ['outra', 'claim', 'decisao', 'pedido', 'verify', 'legado']);",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P08 "
+    },
+    {
+      "id": "M09",
+      "descricao": "remove a identidade do despacho do claim_added",
+      "modulo": "claims",
+      "de": "...(opcoes.despacho ? { despacho: opcoes.despacho } : {}),",
+      "para": "...(opcoes.despacho ? {} : {}),",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P09 "
+    },
+    {
+      "id": "M10",
+      "descricao": "remove a identidade do despacho do artefato MCP",
+      "modulo": "mcp-artifacts",
+      "de": "fase: t.faseAtual, arquivo: `docs/${tipo}.md`, sha256, ...(despacho ? { despacho } : {})",
+      "para": "fase: t.faseAtual, arquivo: `docs/${tipo}.md`, sha256",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P10 "
+    },
+    {
+      "id": "M11",
+      "descricao": "interrompe o transporte da identidade para a claim MCP",
+      "modulo": "mcp-server",
+      "de": "return resposta((0, mcp_artifacts_1.adicionarClaimMcp)(raiz, threadId, entrada, opcoes.dispatchId));",
+      "para": "return resposta((0, mcp_artifacts_1.adicionarClaimMcp)(raiz, threadId, entrada, undefined));",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P11 "
+    },
+    {
+      "id": "M12",
+      "descricao": "deixa o grok sem HEAD anterior ao despacho",
+      "modulo": "phase",
+      "de": "['codex', 'claude-bg', 'grok'].includes(runtime)",
+      "para": "['codex', 'claude-bg'].includes(runtime)",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P12 "
+    },
+    {
+      "id": "M13",
+      "descricao": "aceita terminal claude-bg sem trabalho",
+      "modulo": "session-watcher-claude",
+      "de": "return c.classificacao === 'fase_concluida' && !trabalho.trabalho",
+      "para": "return c.classificacao === 'fase_concluida' && trabalho.trabalho",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P13 "
+    },
+    {
+      "id": "M14",
+      "descricao": "aceita terminal grok sem trabalho",
+      "modulo": "session-watcher-grok",
+      "de": "return c.classificacao === 'fase_concluida' && !trabalho.trabalho",
+      "para": "return c.classificacao === 'fase_concluida' && trabalho.trabalho",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P14 "
+    },
+    {
+      "id": "M15",
+      "descricao": "manda falta de evidencia para destino incorreto",
+      "modulo": "fluxo-do-item",
+      "de": "'phase.no-work-evidence': { destino: 'qualidade_politica_ou_protocolo' },",
+      "para": "'phase.no-work-evidence': { destino: 'dono' },",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P15 "
+    },
+    {
+      "id": "M16",
+      "descricao": "retira o vinculo ao despacho do texto pt-BR",
+      "modulo": "locale-retry",
+      "de": "porque: 'a sessao chegou ao terminal sem artefato, claim, decisao, pedido, verify ou commit proprio vinculado ao despacho; repetir automaticamente esconderia a falta de trabalho',",
+      "para": "porque: 'a sessao chegou ao terminal sem trabalho; repetir automaticamente esconderia a falta de trabalho',",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P16 "
+    },
+    {
+      "id": "M17",
+      "descricao": "atribui ao runtime a falta de trabalho no pulse",
+      "modulo": "locale-pulse",
+      "de": "'phase.no-work-evidence': 'a sessao terminou sem trabalho proprio vinculado ao despacho',",
+      "para": "'phase.no-work-evidence': 'o runtime terminou sem trabalho proprio',",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P17 "
+    },
+    {
+      "id": "M18",
+      "descricao": "remove falta de evidencia da conducao",
+      "modulo": "hitl-classificacao",
+      "de": "'runtime.unavailable', 'runtime.silencio', 'runtime.rate-limited', 'artifact.missing', 'phase.no-work-evidence',",
+      "para": "'runtime.unavailable', 'runtime.silencio', 'runtime.rate-limited', 'artifact.missing',",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P18 "
+    },
+    {
+      "id": "M19",
+      "descricao": "invalida a linha compacted longa",
+      "modulo": "adapters/codex-events",
+      "de": "else if (!(this.compactedDescartada || linhaLongaEhCompacted(linha)))",
+      "para": "else if (true)",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P19 "
+    },
+    {
+      "id": "M20",
+      "descricao": "altera o carimbo fixo lido da fonte da suite",
+      "conteudo": "core/test/rm111-recuperacao-e-evidencia.test.ts",
+      "de": "const INICIO='2026-12-04T12:00:00.000Z';",
+      "para": "const INICIO='2026-12-05T12:00:00.000Z';",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P20 "
+    },
+    {
+      "id": "M21",
+      "descricao": "remove a fonte legada do controller lido",
+      "conteudo": "core/test/session-watcher-controller.test.ts",
+      "de": "registrar(dir,t.id,'claim_added',{ts:new Date(BASE+1001).toISOString(),fase:'GO',sessionId:SID,\n    fonte:'ork sessions event',claim:'fixture-work'",
+      "para": "registrar(dir,t.id,'claim_added',{ts:new Date(BASE+1001).toISOString(),fase:'GO',sessionId:SID,\n    fonte:'evento desconhecido',claim:'fixture-work'",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P21 "
+    },
+    {
+      "id": "M22",
+      "descricao": "remove a fonte legada do watcher lido",
+      "conteudo": "core/test/session-watcher.test.ts",
+      "de": "fonte:'ork sessions event',claim:'fixture-work'",
+      "para": "fonte:'evento desconhecido',claim:'fixture-work'",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P22 "
+    },
+    {
+      "id": "M23",
+      "descricao": "remove a fonte legada do perfil lido",
+      "conteudo": "core/test/sessao-perfil.test.ts",
+      "de": "fonte:'ork sessions event',claim:'fixture-work'",
+      "para": "fonte:'evento desconhecido',claim:'fixture-work'",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P23 "
+    },
+    {
+      "id": "M24",
+      "descricao": "remove a fonte legada da autoridade lida",
+      "conteudo": "core/test/maestro-authority.test.ts",
+      "de": "fonte:'ork sessions event'",
+      "para": "fonte:'evento desconhecido'",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P24 "
+    },
+    {
+      "id": "M25",
+      "descricao": "remove a fonte legada dos sensores lidos",
+      "conteudo": "core/test/phase-controller-sensors.test.ts",
+      "de": "fonte:'ork sessions event'",
+      "para": "fonte:'evento desconhecido'",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P25 "
+    },
+    {
+      "id": "M26",
+      "descricao": "remove a descricao do motivo no retrato F2b lido",
+      "conteudo": "core/test/fixtures/locale-f2b-pt-BR.json",
+      "de": "a sessao terminou sem trabalho proprio vinculado ao despacho",
+      "para": "motivo sem descricao propria",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P26 "
+    },
+    {
+      "id": "M27",
+      "descricao": "altera a politica no retrato F3d lido",
+      "conteudo": "core/test/fixtures/locale-f3d-pt-BR.json",
+      "de": "phase.no-work-evidence           corrigir-dirigido     nao",
+      "para": "phase.no-work-evidence           corrigir-dirigido     sim",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P27 "
+    },
+    {
+      "id": "M28",
+      "descricao": "remove a frase local da Torre da prova",
+      "conteudo": "adapters/claude-code/mods/ork-torre/hooks/frases.ts",
+      "de": "'phase.no-work-evidence': 'a sessão terminou sem trabalho próprio'",
+      "para": "'phase.no-work-evidence': 'motivo sem frase própria'",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P28 "
+    },
+    {
+      "id": "M29",
+      "descricao": "remove a frase publicada da Torre da prova",
+      "conteudo": "marketplaces/claude-code/mods/ork-torre/hooks/frases.ts",
+      "de": "'phase.no-work-evidence': 'a sessão terminou sem trabalho próprio'",
+      "para": "'phase.no-work-evidence': 'motivo sem frase própria'",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P29 "
+    },
+    {
+      "id": "M30",
+      "descricao": "altera o inventario na especificacao lida",
+      "conteudo": "core/test/mutantes/rm111-recuperacao.json",
+      "de": "\"id\": \"M37\"",
+      "para": "\"id\": \"M99\"",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P30 "
+    },
+    {
+      "id": "M31",
+      "descricao": "remove a referencia pt-BR da prova",
+      "conteudo": "docs/referencia/cli.md",
+      "de": "### Conclusão de fase com evidência própria",
+      "para": "### Conclusão de fase sem evidência própria",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P31 "
+    },
+    {
+      "id": "M32",
+      "descricao": "remove a referencia em ingles da prova",
+      "conteudo": "docs/referencia/cli.en.md",
+      "de": "### Recovery destination readiness",
+      "para": "### Recovery destination availability",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P32 "
+    },
+    {
+      "id": "M33",
+      "descricao": "remove a pagina RM-111 da prova",
+      "conteudo": "docs/roadmap/RM-111-conclusao-com-evidencia-e-recuperacao-com-perfil-pronto.md",
+      "de": "id: RM-111",
+      "para": "id: RM-999",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P33 "
+    },
+    {
+      "id": "M34",
+      "descricao": "remove o indice do roadmap da prova",
+      "conteudo": "docs/roadmap/README.md",
+      "de": "[RM-111](RM-111-conclusao-com-evidencia-e-recuperacao-com-perfil-pronto.md)",
+      "para": "[RM-999](RM-111-conclusao-com-evidencia-e-recuperacao-com-perfil-pronto.md)",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P34 "
+    },
+    {
+      "id": "M35",
+      "descricao": "remove o recorte Nao publicado da prova",
+      "conteudo": "CHANGELOG.md",
+      "de": "Conclusão com evidência e recuperação com destino pronto (RM-111, alvo 0.6.20)",
+      "para": "Conclusão sem evidência e sem recuperação pronta (RM-999, alvo futuro)",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P35 "
+    },
+    {
+      "id": "M36",
+      "descricao": "aceita destino sem prontidao na rotacao",
+      "modulo": "retry",
+      "de": "const r = (0, runtime_escada_1.prontidaoDoDestino)(raiz, prontidao.thread, destino, { agoraMs, cwd: prontidao.cwd, leituras: prontidao.leituras, store });\n        if (r.pronto)\n            return true;",
+      "para": "const r = (0, runtime_escada_1.prontidaoDoDestino)(raiz, prontidao.thread, destino, { agoraMs, cwd: prontidao.cwd, leituras: prontidao.leituras, store });\n        if (!r.pronto)\n            return true;",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P36 "
+    },
+    {
+      "id": "M37",
+      "descricao": "ignora commits posteriores no GO",
+      "modulo": "phase-result-evidence",
+      "de": "sessao.fase === 'GO' && cwd && headNoDespacho",
+      "para": "sessao.fase === 'CHECK' && cwd && headNoDespacho",
+      "teste": "rm111-recuperacao-e-evidencia",
+      "nome": "^RM111-P37 "
+    }
+  ]
+}

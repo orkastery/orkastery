@@ -5,6 +5,7 @@
 
 export const FRASE_DO_MOTIVO: Readonly<Record<string, string>> = {
   'artifact.missing': 'falta um artefato que a fase exige',
+  'phase.no-work-evidence': 'a sessão terminou sem trabalho próprio',
   'claims.failed': 'uma claim reprovou no HEAD',
   'claims.unverifiable': 'há claim sem comando de verificação',
   'claims.retirada-sem-substituta': 'uma retirada sem substituta espera sua decisão',

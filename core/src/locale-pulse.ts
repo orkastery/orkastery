@@ -188,6 +188,7 @@ export const PULSE_PT_BR = {
   /** A descricao de cada motivo tipado: a fonte de `DESCRICAO_DO_MOTIVO` (reserva do detalhe da parada). */
   motivos: {
     'artifact.missing': 'artefato exigido pela fase nao existe no disco',
+    'phase.no-work-evidence': 'a sessao terminou sem trabalho proprio vinculado ao despacho',
     'claims.failed': 'alegacao verificavel reprovou na reexecucao no HEAD real',
     'claims.unverifiable': 'alegacao sem comando de verificacao declarado',
     'claims.retirada-sem-substituta': 'retirada tipada sem claim substituta verde espera decisao do dono',
@@ -359,6 +360,7 @@ export const PULSE_EN: typeof PULSE_PT_BR = {
   },
   motivos: {
     'artifact.missing': 'an artifact the phase requires does not exist on disk',
+    'phase.no-work-evidence': 'the session finished with no own work linked to the dispatch',
     'claims.failed': 'a verifiable claim failed when rerun on the real HEAD',
     'claims.unverifiable': 'a claim with no verification command declared',
     'claims.retirada-sem-substituta': 'typed withdrawal without a green replacement claim waits for the owner',
