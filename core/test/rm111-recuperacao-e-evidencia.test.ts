@@ -3,6 +3,7 @@ import {strict as assert} from 'node:assert';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {InMemoryTransport} from '@modelcontextprotocol/sdk/inMemory.js';
 import * as fs from 'node:fs';
+import * as path from 'node:path';
 import {projetoTemporario} from './apoio';
 import {novaThread,dirThread} from '../src/thread';
 import {lerLedger,registrar,TIPOS_DE_EVENTO} from '../src/ledger';
@@ -26,6 +27,8 @@ import {PULSE_EN,PULSE_PT_BR} from '../src/locale-pulse';
 
 const DESPACHO='11111111-2222-4333-8444-555555555111';
 const INICIO='2026-12-04T12:00:00.000Z';
+const RAIZ_REPOSITORIO=path.resolve(__dirname,'../../..');
+const noRepositorio=(caminho:string)=>path.join(RAIZ_REPOSITORIO,caminho);
 
 function evento(tipo:string,extra:Record<string,unknown>={},segundo=1):EventoLedger {
   return {tipo,thread:'ork-fixture',ts:`2026-12-04T12:00:${String(segundo).padStart(2,'0')}.000Z`,...extra};
@@ -218,7 +221,7 @@ test('RM111-P11 o servidor MCP entrega o dispatchId autenticado aos dois escrito
 });
 
 test('RM111-P12 os tres runtimes leem o HEAD do GO antes de chamar o adaptador',()=>{
-  const emit=fs.readFileSync('core/dist-test/src/phase.js','utf8');
+  const emit=fs.readFileSync(noRepositorio('core/dist-test/src/phase.js'),'utf8');
   const leitura=emit.indexOf("['codex', 'claude-bg', 'grok'].includes(runtime)");
   const despacho=emit.indexOf('resultado = rt.despachar(pedidoAoRuntime)');
   assert.ok(leitura>=0,'lista dos runtimes observados ausente');assert.ok(despacho>leitura,'HEAD lido depois do adaptador');
@@ -358,7 +361,7 @@ test('RM111-P36 proximoAlvo e troca de modelo pulam destino nao pronto e continu
 });
 
 test('RM111-P20 a suite focada nao consulta runtime nem perfil real da maquina',()=>{
-  const fonte=fs.readFileSync('core/test/rm111-recuperacao-e-evidencia.test.ts','utf8');
+  const fonte=fs.readFileSync(noRepositorio('core/test/rm111-recuperacao-e-evidencia.test.ts'),'utf8');
   const imports=fonte.slice(0,fonte.indexOf('const DESPACHO='));
   assert.match(fonte,/projetoTemporario/);assert.match(fonte,/const INICIO='2026-12-04T12:00:00\.000Z'/);
   assert.doesNotMatch(imports,/node:child_process|\.\.\/src\/runtimes/);
@@ -366,7 +369,7 @@ test('RM111-P20 a suite focada nao consulta runtime nem perfil real da maquina',
 });
 
 function fonteDeTeste(nome:string):string {
-  return fs.readFileSync(`core/test/${nome}.test.ts`,'utf8').replace(/\s+/g,' ');
+  return fs.readFileSync(noRepositorio(`core/test/${nome}.test.ts`),'utf8').replace(/\s+/g,' ');
 }
 
 test('RM111-P21 o controller legado registra trabalho da propria sessao',()=>{
@@ -395,65 +398,65 @@ test('RM111-P25 os caminhos phase e retry dos sensores registram trabalho propri
 });
 
 test('RM111-P26 o retrato F2b inclui politica e descricao do novo motivo',()=>{
-  const fixture=JSON.parse(fs.readFileSync('core/test/fixtures/locale-f2b-pt-BR.json','utf8')) as Record<string,string>;
+  const fixture=JSON.parse(fs.readFileSync(noRepositorio('core/test/fixtures/locale-f2b-pt-BR.json'),'utf8')) as Record<string,string>;
   const texto=Object.values(fixture).join('\n');
   assert.match(texto,/"phase\.no-work-evidence"/);assert.match(texto,/"acao": "sem-retry"/);
   assert.match(texto,/a sessao terminou sem trabalho proprio vinculado ao despacho/);
 });
 
 test('RM111-P27 o retrato F3d inclui o motivo na politica da CLI',()=>{
-  const fixture=fs.readFileSync('core/test/fixtures/locale-f3d-pt-BR.json','utf8');
+  const fixture=fs.readFileSync(noRepositorio('core/test/fixtures/locale-f3d-pt-BR.json'),'utf8');
   const linha='phase.no-work-evidence           sem-retry             nao';
   assert.match(fixture,new RegExp(linha.replaceAll('.','\\.')));
 });
 
 test('RM111-P28 a Torre descreve o bloqueio como falta de trabalho proprio',()=>{
-  const fonte=fs.readFileSync('adapters/claude-code/mods/ork-torre/hooks/frases.ts','utf8');
+  const fonte=fs.readFileSync(noRepositorio('adapters/claude-code/mods/ork-torre/hooks/frases.ts'),'utf8');
   assert.match(fonte,/'phase\.no-work-evidence': 'a sessão terminou sem trabalho próprio'/);
 });
 
 test('RM111-P29 a copia publicada da Torre preserva a frase do motivo',()=>{
-  const local=fs.readFileSync('adapters/claude-code/mods/ork-torre/hooks/frases.ts','utf8');
-  const publicada=fs.readFileSync('marketplaces/claude-code/mods/ork-torre/hooks/frases.ts','utf8');
+  const local=fs.readFileSync(noRepositorio('adapters/claude-code/mods/ork-torre/hooks/frases.ts'),'utf8');
+  const publicada=fs.readFileSync(noRepositorio('marketplaces/claude-code/mods/ork-torre/hooks/frases.ts'),'utf8');
   const frase="'phase.no-work-evidence': 'a sessão terminou sem trabalho próprio'";
   assert.ok(local.includes(frase));assert.ok(publicada.includes(frase));
 });
 
 test('RM111-P30 a especificacao enumera exatamente M01 a M37 na mesma ordem',()=>{
-  const spec=JSON.parse(fs.readFileSync('core/test/mutantes/rm111-recuperacao.json','utf8')) as {mutantes:Array<{id:string}>};
+  const spec=JSON.parse(fs.readFileSync(noRepositorio('core/test/mutantes/rm111-recuperacao.json'),'utf8')) as {mutantes:Array<{id:string}>};
   const esperados=Array.from({length:37},(_,i)=>`M${String(i+1).padStart(2,'0')}`);
   assert.deepEqual(spec.mutantes.map(m=>m.id),esperados);
 });
 
 test('RM111-P31 a referencia pt-BR explica evidencia propria com exemplo ficticio',()=>{
-  const texto=fs.readFileSync('docs/referencia/cli.md','utf8');
+  const texto=fs.readFileSync(noRepositorio('docs/referencia/cli.md'),'utf8');
   assert.match(texto,/Conclusão de fase com evidência própria/);
   for(const termo of ['trabalhoDaSessao','confirmacaoRecuperada','phase.no-work-evidence','despacho-ficticio'])
     assert.match(texto,new RegExp(termo));
 });
 
 test('RM111-P32 a referencia em ingles preserva o contrato de prontidao',()=>{
-  const texto=fs.readFileSync('docs/referencia/cli.en.md','utf8');
+  const texto=fs.readFileSync(noRepositorio('docs/referencia/cli.en.md'),'utf8');
   assert.match(texto,/Recovery destination readiness/);
   for(const codigo of CODIGOS_DE_DESTINO_NAO_PRONTO) assert.match(texto,new RegExp(codigo.replaceAll('.','\\.')));
   assert.match(texto,/fictional-profile-a/);assert.match(texto,/conta: false/);
 });
 
 test('RM111-P35 Nao publicado registra evidencia e prontidao sem afirmar release',()=>{
-  const changelog=fs.readFileSync('CHANGELOG.md','utf8');
+  const changelog=fs.readFileSync(noRepositorio('CHANGELOG.md'),'utf8');
   const naoPublicado=changelog.slice(changelog.indexOf('## Não publicado'),changelog.indexOf('## [0.6.19]'));
   assert.match(naoPublicado,/RM-111/);assert.match(naoPublicado,/phase\.no-work-evidence/);
   assert.match(naoPublicado,/nenhum candidato está pronto/);assert.doesNotMatch(naoPublicado,/lançad[ao]/i);
 });
 
 test('RM111-P33 a pagina do roadmap separa entrega atual de consentimento futuro',()=>{
-  const texto=fs.readFileSync('docs/roadmap/RM-111-conclusao-com-evidencia-e-recuperacao-com-perfil-pronto.md','utf8');
+  const texto=fs.readFileSync(noRepositorio('docs/roadmap/RM-111-conclusao-com-evidencia-e-recuperacao-com-perfil-pronto.md'),'utf8');
   assert.match(texto,/^id: RM-111$/m);assert.match(texto,/thread: ork-rm111recuper/);
   assert.match(texto,/Item futuro: consentimento por perfil/);assert.match(texto,/alvo 0\.6\.22/);
   assert.match(texto,/não é implementado, habilitado nem inferido nesta entrega/);
 });
 
 test('RM111-P34 o indice gerado inclui a pagina RM-111',()=>{
-  const texto=fs.readFileSync('docs/roadmap/README.md','utf8');
+  const texto=fs.readFileSync(noRepositorio('docs/roadmap/README.md'),'utf8');
   assert.match(texto,/\[RM-111\]\(RM-111-conclusao-com-evidencia-e-recuperacao-com-perfil-pronto\.md\)/);
 });
