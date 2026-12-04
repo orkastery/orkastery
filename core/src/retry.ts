@@ -32,7 +32,8 @@ import { lerLedger, registrar, TIPOS_DE_EVENTO } from './ledger';
 import { raizDoEstado } from './estado-thread';
 import { sessaoVivaNaThread } from './vida-da-thread';
 import {
-  ControleDoDaemon, DEGRAUS_DA_ESCADA, destinoDoEpisodio, escalarEscada, estadoDaEscada, inicioDoEpisodio, ProvaDeVida, reerguerDaemon,
+  chaveDoDestino, ControleDoDaemon, DEGRAUS_DA_ESCADA, DestinoDoDegrau, DestinoNaoPronto, destinoDoEpisodio, escalarEscada,
+  estadoDaEscada, inicioDoEpisodio, LeiturasDeProntidao, prontidaoDoDestino, ProvaDeVida, reerguerDaemon,
   resumoDosDegraus, subirAEscada,
 } from './runtime-escada';
 import { DAEMON_DO_CLAUDE } from './adapters/claude-bg';
@@ -596,6 +597,8 @@ export interface ResultadoDoRedespacho {
   perfil?: PerfilDeDespacho | null;
   comando: string[];
   dryRun: boolean;
+  /** Segunda leitura imediatamente antes do adaptador; candidato excluido nao conta tentativa. */
+  destinoNaoPronto?: DestinoNaoPronto;
 }
 
 export interface OpcoesDeRedespacho {
@@ -614,6 +617,8 @@ export interface OpcoesDeRedespacho {
   canal?: CanalDeConducao;
   /** RM-064 T3: usa um derivado com ponto de parada, preservando caminho/hash do prompt original. */
   checkpoint?: boolean;
+  /** Releitura de prontidao com o destino efetivo, depois da escolha do perfil e antes de `rt.despachar`. */
+  revalidarDestino?: (destino: DestinoDoDegrau & { cwd: string }) => ReturnType<typeof prontidaoDoDestino>;
 }
 
 /**
@@ -882,6 +887,12 @@ function redespacharSobLock(
       ? headDaWorktree(cwd) : undefined;
     // RM-067 (D8): a base do artefato do grok tambem sai antes do redespacho, como no `ork phase run`.
     const artefatoNoDespacho = runtime === 'grok' && !opcoes.dryRun ? baseDoArtefato(raiz, thread.id, fase) : undefined;
+    const revalidada = opcoes.revalidarDestino?.({ runtime, perfil: perfil?.id ?? null, model, effort, cwd });
+    if (revalidada && !revalidada.pronto) {
+      return { ...vazio, ok: false, motivo: 'runtime.unavailable', perfil: perfil ?? null,
+        detalhe: `${revalidada.codigo}: ${revalidada.motivo}`, destinoNaoPronto: revalidada,
+        comando: [], dryRun: opcoes.dryRun === true };
+    }
     const resultado = rt.despachar({
       prompt,
       nome: slug,
@@ -1370,6 +1381,13 @@ export function alvosDeFallback(bloco: unknown, principal: string): AlvoDeFallba
 
 export interface AlvoDaRotacao { runtime: string; perfil: PerfilDeDespacho | null; model: string | null; effort: string | null }
 
+export interface ProntidaoNoRetry {
+  thread: Thread;
+  cwd: string;
+  leituras?: LeiturasDeProntidao;
+  excluido?: (exclusao: DestinoNaoPronto) => void;
+}
+
 /**
  * D5, D14, D16: proximo destino do MESMO prompt. Primeiro o perfil da vez do mesmo runtime (outro
  * perfil so com a troca do manifesto ligada para o motivo: por cota, ligada por padrao desde a
@@ -1379,20 +1397,46 @@ export interface AlvoDaRotacao { runtime: string; perfil: PerfilDeDespacho | nul
  */
 export function proximoAlvo(raiz: string, atual: { runtime: string; perfil: PerfilDeDespacho | null },
   fallback: readonly AlvoDeFallback[], excluir: { perfis: readonly string[]; runtimesImplicitos: readonly string[] },
-  politica: PoliticaDeRotacao, agoraMs = Date.now()): AlvoDaRotacao | null {
-  const store = lerPerfisComContas(raiz, agoraMs);
+  politica: PoliticaDeRotacao, agoraMs = Date.now(), prontidao?: ProntidaoNoRetry): AlvoDaRotacao | null {
+  const store = (prontidao?.leituras?.perfis ?? lerPerfisComContas)(raiz, agoraMs);
   const perfis = [...excluir.perfis, ...(atual.perfil ? [atual.perfil.id] : [])];
-  const mesmo = capacidadeDaRotacao(raiz, atual.runtime, true).capaz
-    ? proximoPerfilDisponivel(store, atual.runtime, politica, { excluir: perfis, agoraMs }) : null;
-  if (mesmo) return { runtime: atual.runtime, perfil: perfilDeDespacho(mesmo), model: null, effort: null };
+  const aceitar = (alvo: AlvoDaRotacao): boolean => {
+    if (!prontidao) return true;
+    const destino: DestinoDoDegrau = { runtime: alvo.runtime, perfil: alvo.perfil?.id ?? null,
+      model: alvo.model, effort: alvo.effort };
+    const r = prontidaoDoDestino(raiz, prontidao.thread, destino,
+      { agoraMs, cwd: prontidao.cwd, leituras: prontidao.leituras, store });
+    if (r.pronto) return true;
+    prontidao.excluido?.(r);
+    return false;
+  };
+  if (capacidadeDaRotacao(raiz, atual.runtime, true).capaz) {
+    const vistos = [...perfis];
+    for (;;) {
+      const mesmo = proximoPerfilDisponivel(store, atual.runtime, politica, { excluir: vistos, agoraMs });
+      if (!mesmo) break;
+      const alvo = { runtime: atual.runtime, perfil: perfilDeDespacho(mesmo), model: null, effort: null };
+      if (aceitar(alvo)) return alvo;
+      vistos.push(mesmo.id);
+    }
+  }
   for (const f of fallback) {
-    if (f.runtime === atual.runtime || !capacidadeDoRuntimeNoProjeto(raiz, f.runtime).capaz) continue;
+    if (f.runtime === atual.runtime || (!prontidao && !capacidadeDoRuntimeNoProjeto(raiz, f.runtime).capaz)) continue;
     if (perfisDoRuntime(store, f.runtime).length > 0) {
-      const p = proximoPerfilDisponivel(store, f.runtime, politica, { excluir: perfis, agoraMs });
-      if (p) return { runtime: f.runtime, perfil: perfilDeDespacho(p), model: f.model, effort: f.effort ?? null };
+      const vistos = [...perfis];
+      for (;;) {
+        const p = proximoPerfilDisponivel(store, f.runtime, politica, { excluir: vistos, agoraMs });
+        if (!p) break;
+        const alvo = { runtime: f.runtime, perfil: perfilDeDespacho(p), model: f.model, effort: f.effort ?? null };
+        if (aceitar(alvo)) return alvo;
+        vistos.push(p.id);
+      }
       continue;
     }
-    if (!excluir.runtimesImplicitos.includes(f.runtime)) return { runtime: f.runtime, perfil: null, model: f.model, effort: f.effort ?? null };
+    if (!excluir.runtimesImplicitos.includes(f.runtime)) {
+      const alvo = { runtime: f.runtime, perfil: null, model: f.model, effort: f.effort ?? null };
+      if (aceitar(alvo)) return alvo;
+    }
   }
   return null;
 }
@@ -1560,6 +1604,8 @@ export interface OpcoesDeExecucao extends OpcoesDePlano {
   reverify?: boolean;
   /** RM-063 (F4): o daemon do runtime do degrau 1; sem ele, o `claude daemon` da conta (os testes injetam um falso). */
   daemon?: ControleDoDaemon;
+  /** Leituras falsas nos testes; em producao, a prontidao consulta somente o estado canonico local. */
+  prontidao?: LeiturasDeProntidao;
 }
 
 /**
@@ -1799,7 +1845,8 @@ export function executarRetry(
     const despacho = { promptPath, promptSha256: sha, perfil: origem?.perfil ?? perfilFalho,
       runtime: origem?.runtime ?? (typeof falho.runtime === 'string' ? falho.runtime : carregado.manifesto.runtime.adapter),
       model: origem?.model ?? (typeof falho.model === 'string' ? falho.model : null),
-      effort: origem?.effort ?? (typeof falho.effort === 'string' ? falho.effort : plano.effort) };
+      effort: origem?.effort ?? (typeof falho.effort === 'string' ? falho.effort : plano.effort),
+      cwd: typeof falho.cwd === 'string' ? falho.cwd : thread.worktree ?? raiz };
     // GO-FIX (a conferir da revisao): com o daemon travado, o proprio `claude agents` pode nao responder, e a prova de vida
     // segurava a escada para sempre. No claude-bg, o degrau 1 reergue o daemon antes (o `--keep-workers` deixa as sessoes
     // de pe) e a prova e refeita; sem resposta de novo, nada sai, e na terceira vez seguida no episodio o dono e chamado.
@@ -1827,9 +1874,11 @@ export function executarRetry(
     const saida = subirAEscada({
       carregado, thread, fase: plano.fase as Fase, despacho,
       tentativas: plano.tentativas, limite: plano.limite, dryRun: opcoes.dryRun, daemon: opcoes.daemon, daemonJaReerguido,
-      idsConhecidos: ids, provaDeVida: provar,
+      idsConhecidos: ids, provaDeVida: provar, prontidao: opcoes.prontidao,
       redespachar: (d) => redespachar(carregado, thread, plano.fase as Fase, promptPath, sha, { runtime: d.runtime, perfil: d.perfil,
-        model: d.model, effort: d.effort, origem: 'retry.escada', dryRun: opcoes.dryRun }),
+        model: d.model, effort: d.effort, origem: 'retry.escada', dryRun: opcoes.dryRun,
+        revalidarDestino: (efetivo) => prontidaoDoDestino(raiz, thread, efetivo,
+          { cwd: efetivo.cwd, leituras: opcoes.prontidao }) }),
       // RM-055 (D2): a recusa do runtime por um impedimento do dono nao gasta tentativa, tambem na escada.
       registrarTentativa: (ok, detalhe, extra = {}) => registrarTentativa(ok, detalhe,
         { ...extra, ...(ehImpedimentoDoDono(extra.motivoDoRedespacho) ? { conta: false } : {}) }),
@@ -1923,8 +1972,7 @@ function rotacionarConta(carregado: ManifestoCarregado, thread: Thread, plano: P
   const promptOriginalSha = typeof despacho.promptOriginalSha256 === 'string' ? despacho.promptOriginalSha256 : despacho.promptSha256;
 
   const doBloco = configDoBloco(lerSetup(raiz), thread.modo, fase);
-  const fallback = alvosDeFallback(doBloco, doBloco?.runtime ?? manifesto.runtime.adapter)
-    .filter(f => capacidadeDoRuntimeNoProjeto(raiz, f.runtime).capaz);
+  const fallback = alvosDeFallback(doBloco, doBloco?.runtime ?? manifesto.runtime.adapter);
   const politica = politicaDeRotacao(manifesto);
   const falha = sinalDoGate(gate, motivo);
   // I-33 (D12): o observador ja marca o perfil no caminho terminal; remarcar empurraria o prazo a cada retry.
@@ -1938,6 +1986,8 @@ function rotacionarConta(carregado: ManifestoCarregado, thread: Thread, plano: P
   let tentativas = plano.tentativas;
   let ultimo: ResultadoDoRedespacho | null = null;
   let falhaAtual = falha;
+  const exclusoesDeProntidao: DestinoNaoPronto[] = [];
+  const exclusoesGravadas = new Set<string>();
   const emitir = (para: AlvoDaRotacao | null, razao: string) => {
     if (!opcoes.dryRun) registrar(dir, thread.id, TIPOS_DE_EVENTO.perfilRotacionado, { fase, motivo: falhaAtual.motivo, origem: 'retry.rotacao',
       de: { runtime: atual.runtime, perfil: atual.perfil?.id ?? null },
@@ -1945,8 +1995,24 @@ function rotacionarConta(carregado: ManifestoCarregado, thread: Thread, plano: P
       evidencia: falhaAtual.trecho, razao, promptSha256: promptOriginalSha, modo: thread.modo,
       autorizadoPor: `politica de retry da I-33 (D5), bloco sem pausa ou delegado no modo ${thread.modo}` });
   };
+  const excluirDestino = (x: DestinoNaoPronto): void => {
+    const chave = `${chaveDoDestino(x.destino)}|${x.codigo}`;
+    if (exclusoesGravadas.has(chave)) return;
+    exclusoesGravadas.add(chave); exclusoesDeProntidao.push(x);
+    if (x.destino.perfil) {
+      if (!tentados.includes(x.destino.perfil)) tentados.push(x.destino.perfil);
+    } else if (!implicitos.includes(x.destino.runtime)) implicitos.push(x.destino.runtime);
+    if (!opcoes.dryRun) registrar(dir, thread.id, TIPOS_DE_EVENTO.perfilRotacionado, {
+      fase, motivo: falhaAtual.motivo, origem: 'retry.rotacao', de: { runtime: atual.runtime, perfil: atual.perfil?.id ?? null },
+      para: x.destino, candidatoExcluido: true, codigoProntidao: x.codigo, razao: x.motivo, conta: false,
+      promptSha256: promptOriginalSha, modo: thread.modo,
+    });
+  };
   for (;;) {
-    const alvo = proximoAlvo(raiz, atual, fallback, { perfis: tentados, runtimesImplicitos: implicitos }, politica);
+    const alvo = proximoAlvo(raiz, atual, fallback, { perfis: tentados, runtimesImplicitos: implicitos }, politica, Date.now(), {
+      thread, cwd: typeof despacho.cwd === 'string' ? despacho.cwd : thread.worktree ?? raiz,
+      leituras: opcoes.prontidao, excluido: excluirDestino,
+    });
     if (!alvo) break;
     emitir(alvo, alvo.runtime === atual.runtime ? 'proximo perfil ativo do mesmo runtime' : 'fallback de runtime pela ordem do bloco');
     const mudouRuntime = alvo.runtime !== runtime;
@@ -1955,7 +2021,14 @@ function rotacionarConta(carregado: ManifestoCarregado, thread: Thread, plano: P
       model: mudouRuntime ? alvo.model : typeof despacho.model === 'string' ? despacho.model : null,
       effort: mudouRuntime ? alvo.effort ?? (typeof despacho.effort === 'string' ? despacho.effort : null) : plano.effort,
       origem: 'retry.rotacao', checkpoint, dryRun: opcoes.dryRun,
+      revalidarDestino: (efetivo) => prontidaoDoDestino(raiz, thread, efetivo,
+        { cwd: efetivo.cwd, leituras: opcoes.prontidao }),
     });
+    if (ultimo.destinoNaoPronto) {
+      excluirDestino(ultimo.destinoNaoPronto);
+      atual = { runtime: alvo.runtime, perfil: alvo.perfil };
+      continue;
+    }
     registrarTentativa(ultimo.ok, ultimo.detalhe);
     tentativas += 1;
     if (ultimo.ok || opcoes.dryRun) return { ...vazio, executada: ultimo.ok, redespacho: ultimo, detalhe: ultimo.detalhe };
@@ -1980,7 +2053,8 @@ function rotacionarConta(carregado: ManifestoCarregado, thread: Thread, plano: P
   const prazo = prazoDaFila(lerPerfisComContas(raiz), runtimes, politica) ?? dito;
   if (!prazo && falhaAtual.motivo === 'runtime.auth-missing') {
     emitir(null, 'nenhum perfil com login em nenhum runtime da ordem de fallback');
-    return escalar('auth ausente sem alternativa', textoDoCatalogo((m) => m.retry.semLogin));
+    const faltas = exclusoesDeProntidao.length ? `; ${exclusoesDeProntidao.map(x => `${x.codigo}: ${x.motivo}`).join('; ')}` : '';
+    return escalar('auth ausente sem alternativa', `${textoDoCatalogo((m) => m.retry.semLogin)}${faltas}`);
   }
   const liberaEm = prazo ?? new Date(Date.now() + janelaPadraoMs(manifesto)).toISOString();
   emitir(null, `nenhum perfil ativo em ${runtimes.join(', ')}: fila duravel ate ${liberaEm}`);
@@ -2040,21 +2114,41 @@ function destinosQueRecusaramOModelo(eventos: readonly EventoLedger[], fase: Fas
  * fallback do bloco com o modelo dele. Perfil fora do rodizio (esgotado, sem login, desativado, pago)
  * nao entra, e nenhum destino que ja recusou volta. Sem destino, `null`.
  */
-function proximoDestinoDoModelo(raiz: string, runtime: string, model: string | null, fallback: readonly AlvoDeFallback[],
-    recusados: ReadonlySet<string>): AlvoDaRotacao | null {
-  const store = lerPerfisComContas(raiz);
-  const mesmo = capacidadeDaRotacao(raiz, runtime, true).capaz
-    ? perfisDisponiveis(store, runtime).find(p => !recusados.has(chaveDoModelo(runtime, p.id, model))) : null;
-  if (mesmo) return { runtime, perfil: perfilDeDespacho(mesmo), model, effort: null };
+export function proximoDestinoDoModelo(raiz: string, runtime: string, model: string | null, fallback: readonly AlvoDeFallback[],
+    recusados: ReadonlySet<string>, prontidao?: ProntidaoNoRetry): AlvoDaRotacao | null {
+  const store = (prontidao?.leituras?.perfis ?? lerPerfisComContas)(raiz, Date.now());
+  const aceitar = (alvo: AlvoDaRotacao): boolean => {
+    if (!prontidao) return true;
+    const destino: DestinoDoDegrau = { runtime: alvo.runtime, perfil: alvo.perfil?.id ?? null,
+      model: alvo.model, effort: alvo.effort };
+    const r = prontidaoDoDestino(raiz, prontidao.thread, destino,
+      { cwd: prontidao.cwd, leituras: prontidao.leituras, store });
+    if (r.pronto) return true;
+    prontidao.excluido?.(r);
+    return false;
+  };
+  if (capacidadeDaRotacao(raiz, runtime, true).capaz) {
+    for (const mesmo of perfisDisponiveis(store, runtime)) {
+      if (recusados.has(chaveDoModelo(runtime, mesmo.id, model))) continue;
+      const alvo = { runtime, perfil: perfilDeDespacho(mesmo), model, effort: null };
+      if (aceitar(alvo)) return alvo;
+    }
+  }
   for (const f of fallback) {
-    if (!capacidadeDoRuntimeNoProjeto(raiz, f.runtime).capaz) continue;
+    if (!prontidao && !capacidadeDoRuntimeNoProjeto(raiz, f.runtime).capaz) continue;
     const perfis = perfisDoRuntime(store, f.runtime);
     if (perfis.length) {
-      const p = perfisDisponiveis(store, f.runtime).find(x => !recusados.has(chaveDoModelo(f.runtime, x.id, f.model)));
-      if (p) return { runtime: f.runtime, perfil: perfilDeDespacho(p), model: f.model, effort: f.effort ?? null };
+      for (const p of perfisDisponiveis(store, f.runtime)) {
+        if (recusados.has(chaveDoModelo(f.runtime, p.id, f.model))) continue;
+        const alvo = { runtime: f.runtime, perfil: perfilDeDespacho(p), model: f.model, effort: f.effort ?? null };
+        if (aceitar(alvo)) return alvo;
+      }
       continue;
     }
-    if (!recusados.has(chaveDoModelo(f.runtime, null, f.model))) return { runtime: f.runtime, perfil: null, model: f.model, effort: f.effort ?? null };
+    if (!recusados.has(chaveDoModelo(f.runtime, null, f.model))) {
+      const alvo = { runtime: f.runtime, perfil: null, model: f.model, effort: f.effort ?? null };
+      if (aceitar(alvo)) return alvo;
+    }
   }
   return null;
 }
@@ -2116,12 +2210,27 @@ function trocarDestinoDoModelo(carregado: ManifestoCarregado, thread: Thread, pl
   }
   const recusados = new Set([...destinosQueRecusaramOModelo(eventos, fase), chaveDoModelo(runtime, perfil?.id ?? null, model)]);
   const doBloco = configDoBloco(lerSetup(raiz), thread.modo, fase);
-  const fallback = alvosDeFallback(doBloco, doBloco?.runtime ?? manifesto.runtime.adapter)
-    .filter(f => capacidadeDoRuntimeNoProjeto(raiz, f.runtime).capaz);
+  const fallback = alvosDeFallback(doBloco, doBloco?.runtime ?? manifesto.runtime.adapter);
   let atual = { runtime, perfil, model };
   let tentativas = plano.tentativas;
+  const exclusoesDeProntidao: DestinoNaoPronto[] = [];
+  const exclusoesGravadas = new Set<string>();
+  const excluirDestino = (x: DestinoNaoPronto): void => {
+    const chave = `${chaveDoDestino(x.destino)}|${x.codigo}`;
+    if (exclusoesGravadas.has(chave)) return;
+    exclusoesGravadas.add(chave); exclusoesDeProntidao.push(x);
+    recusados.add(chaveDoModelo(x.destino.runtime, x.destino.perfil, x.destino.model));
+    if (!opcoes.dryRun) registrar(dir, thread.id, TIPOS_DE_EVENTO.perfilRotacionado, {
+      fase, motivo, origem: 'retry.modelo', de: { runtime: atual.runtime, perfil: atual.perfil?.id ?? null, model: atual.model },
+      para: x.destino, candidatoExcluido: true, codigoProntidao: x.codigo, razao: x.motivo, conta: false,
+      promptSha256: despacho.promptSha256, modo: thread.modo,
+    });
+  };
   for (;;) {
-    const alvo = proximoDestinoDoModelo(raiz, runtime, model, fallback, recusados);
+    const alvo = proximoDestinoDoModelo(raiz, runtime, model, fallback, recusados, {
+      thread, cwd: typeof despacho.cwd === 'string' ? despacho.cwd : thread.worktree ?? raiz,
+      leituras: opcoes.prontidao, excluido: excluirDestino,
+    });
     if (!alvo) break;
     if (!opcoes.dryRun) registrar(dir, thread.id, TIPOS_DE_EVENTO.perfilRotacionado, { fase, motivo, origem: 'retry.modelo',
       de: { runtime: atual.runtime, perfil: atual.perfil?.id ?? null, model: atual.model },
@@ -2134,9 +2243,16 @@ function trocarDestinoDoModelo(carregado: ManifestoCarregado, thread: Thread, pl
       runtime: alvo.runtime, perfil: alvo.perfil?.id ?? null, model: alvo.model,
       effort: mudouRuntime ? alvo.effort ?? (typeof despacho.effort === 'string' ? despacho.effort : null) : plano.effort,
       origem: 'retry.modelo', dryRun: opcoes.dryRun,
+      revalidarDestino: (efetivo) => prontidaoDoDestino(raiz, thread, efetivo,
+        { cwd: efetivo.cwd, leituras: opcoes.prontidao }),
     });
     if (opcoes.dryRun) return { ...vazio, redespacho: r, detalhe: textoDoCatalogo((m) => m.retry.ensaioDoModelo(alvo.runtime,
       alvo.perfil ? alvo.perfil.id : null, alvo.model ?? m.retry.padraoDoRuntime, remontar(r.detalhe))) };
+    if (r.destinoNaoPronto) {
+      excluirDestino(r.destinoNaoPronto);
+      atual = { runtime: alvo.runtime, perfil: alvo.perfil, model: alvo.model };
+      continue;
+    }
     registrarTentativa(r.ok, r.detalhe);
     tentativas += 1;
     if (r.ok) return { ...vazio, executada: true, redespacho: r, detalhe: r.detalhe };
@@ -2150,8 +2266,9 @@ function trocarDestinoDoModelo(carregado: ManifestoCarregado, thread: Thread, pl
     }
   }
   const tentados = [...recusados].map(k => { const [rt, p, m] = k.split('|'); return `${rt}${p ? `/${p}` : ''}:${m || '(padrao)'}`; });
-  return escalar('modelo inacessivel sem outro destino', textoDoCatalogo((m) => m.retry.modeloSemDestino(model ?? m.retry.padraoDoRuntime,
-    tentados.join(', '), correcaoDoModelo(thread, fase, m))));
+  const faltas = exclusoesDeProntidao.length ? `; ${exclusoesDeProntidao.map(x => `${x.codigo}: ${x.motivo}`).join('; ')}` : '';
+  return escalar('modelo inacessivel sem outro destino', `${textoDoCatalogo((m) => m.retry.modeloSemDestino(model ?? m.retry.padraoDoRuntime,
+    tentados.join(', '), correcaoDoModelo(thread, fase, m)))}${faltas}`);
 }
 
 /** Texto de `ork retry plan`. */

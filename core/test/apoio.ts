@@ -622,6 +622,9 @@ export function runtimePorConta(nome: string): RuntimePorConta {
     conta: (raiz, id, opcoes = {}) => {
       const conta = path.join(raiz, 'contas', id);
       fs.mkdirSync(conta, { recursive: true });
+      fs.writeFileSync(path.join(conta, '.claude.json'), JSON.stringify({
+        projects: { [fs.realpathSync(raiz)]: { hasTrustDialogAccepted: true } },
+      }));
       if (opcoes.logado !== false) fs.writeFileSync(path.join(conta, '.stub-logado'), '');
       if (opcoes.pago) fs.writeFileSync(path.join(conta, '.stub-pago'), '');
       if (opcoes.falha) fs.writeFileSync(path.join(conta, '.stub-falha'), opcoes.falha);

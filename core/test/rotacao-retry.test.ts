@@ -70,6 +70,9 @@ function cenario(nome: string): Cenario {
     conta: (id, opcoes = {}) => {
       const dir = path.join(p.dir, 'contas', id);
       fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, '.claude.json'), JSON.stringify({
+        projects: { [fs.realpathSync(p.dir)]: { hasTrustDialogAccepted: true } },
+      }));
       if (opcoes.logado !== false) fs.writeFileSync(path.join(dir, '.stub-logado'), '');
       if (opcoes.falha) fs.writeFileSync(path.join(dir, '.stub-falha'), opcoes.falha);
       adicionarPerfil(p.dir, { id, runtime: 'claude-bg', dir });

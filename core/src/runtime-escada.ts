@@ -28,7 +28,7 @@ import { ManifestoCarregado } from './manifest';
 import { MODOS } from './modos';
 import {
   diretorioDoPerfil, diretorioEfetivo, lerPerfisComContas, perfilDeDespacho, PerfilDeDespacho, perfisDisponiveis, perfisDoRuntime, runtimeComPerfil,
-  validarPerfilDeDespacho,
+  validarPerfilDeDespacho, perfilDisponivel, StoreDePerfis,
 } from './runtime-profiles';
 import { alvosDaOrdemDeFallback, configDoBloco, lerSetup } from './setup';
 import { RUNTIMES_SEM_COTA_TIPADA } from './runtimes';
@@ -36,6 +36,8 @@ import { capacidadeDoRuntimeNoProjeto } from './runtime-context';
 import { dirThread } from './thread';
 import { EventoLedger, Fase, ModoLegado, Thread } from './types';
 import type { ResultadoDoRedespacho } from './retry';
+import { cwdLocalOuNulo } from './procedencia';
+import { impedimentoResolvido } from './impedimento';
 
 /** Os degraus, na ordem do pedido do dono de 12/10/2026. */
 export const DEGRAUS_DA_ESCADA = ['reerguer-daemon', 'fallback-do-bloco', 'outro-perfil'] as const;
@@ -50,6 +52,95 @@ export type ResultadoDoDegrau = 'redespachada' | 'falhou' | 'pulado' | 'interrom
 export type MotivoDoPulo = 'sem-fallback' | 'adaptador-ausente' | 'fallback-sem-destino' | 'sem-outro-perfil' | 'cota-sem-sinal-tipado';
 
 export interface DestinoDoDegrau { runtime: string; perfil: string | null; model: string | null; effort: string | null }
+
+/** Motivos publicos pelos quais um destino automatico nao esta pronto agora. */
+export const CODIGOS_DE_DESTINO_NAO_PRONTO = [
+  'runtime.readiness.profile-ineligible',
+  'runtime.readiness.project-capability',
+  'runtime.readiness.worktree-invalid',
+  'runtime.readiness.workspace-untrusted',
+] as const;
+export type CodigoDeDestinoNaoPronto = typeof CODIGOS_DE_DESTINO_NAO_PRONTO[number];
+
+export interface DestinoNaoPronto {
+  destino: DestinoDoDegrau;
+  codigo: CodigoDeDestinoNaoPronto;
+  motivo: string;
+}
+
+export type ProntidaoDoDestino = { pronto: true; destino: DestinoDoDegrau } |
+  ({ pronto: false } & DestinoNaoPronto);
+
+/** Leituras substituiveis mantem os testes fora dos perfis, adaptadores e estado reais da maquina. */
+export interface LeiturasDeProntidao {
+  perfis?: (raiz: string, agoraMs: number) => StoreDePerfis;
+  capacidade?: typeof capacidadeDoRuntimeNoProjeto;
+  worktree?: (raiz: string, thread: Thread, cwd: string) => { valida: boolean; motivo: string | null };
+  confianca?: (cwd: string, perfil: PerfilDeDespacho) => boolean | null;
+}
+
+export interface OpcoesDeProntidao {
+  cwd?: string;
+  agoraMs?: number;
+  leituras?: LeiturasDeProntidao;
+  /** Um store ja lido pela selecao evita reler a mesma configuracao na mesma fotografia. */
+  store?: StoreDePerfis;
+}
+
+const destinoNaoPronto = (destino: DestinoDoDegrau, codigo: CodigoDeDestinoNaoPronto, motivo: string): ProntidaoDoDestino =>
+  ({ pronto: false, destino, codigo, motivo: linhaCurta(motivo) });
+
+/**
+ * A unica regra de prontidao usada pela recuperacao. Cada chamada e uma fotografia; a chamada feita pelo
+ * `redespachar` imediatamente antes do adaptador e, de proposito, uma segunda leitura.
+ */
+export function prontidaoDoDestino(raiz: string, thread: Thread, destino: DestinoDoDegrau,
+    opcoes: OpcoesDeProntidao = {}): ProntidaoDoDestino {
+  const agoraMs = opcoes.agoraMs ?? Date.now();
+  const leituras = opcoes.leituras ?? {};
+  const store = opcoes.store ?? (leituras.perfis ?? lerPerfisComContas)(raiz, agoraMs);
+  const configurados = perfisDoRuntime(store, destino.runtime);
+  let perfil: PerfilDeDespacho | null = null;
+  if (destino.perfil !== null) {
+    const achado = configurados.find(p => p.id === destino.perfil);
+    if (!achado || !perfilDisponivel(achado, agoraMs)) {
+      const estado = achado?.estado ?? 'ausente';
+      return destinoNaoPronto(destino, 'runtime.readiness.profile-ineligible',
+        `perfil ${destino.perfil} de ${destino.runtime} nao elegivel: ${estado}`);
+    }
+    perfil = perfilDeDespacho(achado);
+  } else if (configurados.length > 0) {
+    const achado = configurados.find(p => perfilDisponivel(p, agoraMs));
+    if (!achado) return destinoNaoPronto(destino, 'runtime.readiness.profile-ineligible',
+      `${destino.runtime} nao tem perfil elegivel para resolver o candidato implicito`);
+    perfil = perfilDeDespacho(achado);
+  }
+
+  const capacidade = (leituras.capacidade ?? capacidadeDoRuntimeNoProjeto)(raiz, destino.runtime);
+  if (!capacidade.capaz) return destinoNaoPronto(destino, 'runtime.readiness.project-capability',
+    capacidade.motivo ?? `${destino.runtime} sem capacidade atual no projeto`);
+
+  const cwd = opcoes.cwd ?? thread.worktree ?? raiz;
+  const worktree = leituras.worktree
+    ? leituras.worktree(raiz, thread, cwd)
+    : (() => {
+      const valida = thread.worktree === null ? cwd === raiz : cwdLocalOuNulo(raiz, thread.id, cwd, 'thread') === cwd;
+      return { valida, motivo: valida ? null : 'cwd nao corresponde a worktree registrada da thread' };
+    })();
+  if (!worktree.valida) return destinoNaoPronto(destino, 'runtime.readiness.worktree-invalid',
+    worktree.motivo ?? 'worktree exigida nao esta valida');
+
+  // O contrato legado sem perfil explicito continua pelo ambiente do processo. Um perfil claude-bg escolhido
+  // automaticamente so fica pronto com a confianca local afirmativa; false e ausencia de prova nao despacham.
+  if (destino.runtime === 'claude-bg' && perfil) {
+    const confianca = leituras.confianca
+      ? leituras.confianca(cwd, perfil)
+      : impedimentoResolvido('runtime.workspace-untrusted', { cwd, runtime: destino.runtime, configDir: perfil.configDir ?? null });
+    if (confianca !== true) return destinoNaoPronto(destino, 'runtime.readiness.workspace-untrusted',
+      confianca === false ? 'worktree sem confianca para o perfil claude-bg' : 'confianca da worktree nao comprovada para o perfil claude-bg');
+  }
+  return { pronto: true, destino };
+}
 
 export interface DegrauDaEscada {
   degrau: NumeroDoDegrau;
@@ -121,6 +212,7 @@ export function destinoDoEpisodio(eventos: readonly EventoLedger[], fase: Fase):
 }
 
 function lerDegrau(e: EventoLedger): DegrauDaEscada | null {
+  if (e.candidatoExcluido === true) return null;
   const n = Number(e.degrau);
   if (n !== 1 && n !== 2 && n !== 3) return null;
   const resultado = e.resultado === 'redespachada' || e.resultado === 'falhou' || e.resultado === 'pulado' ||
@@ -160,10 +252,39 @@ export interface DespachoDaEscada {
   perfil: PerfilDeDespacho | null;
   model: string | null;
   effort: string | null;
+  /** Cwd do despacho que caiu; a prontidao confere esta mesma worktree. */
+  cwd?: string;
 }
 
-/** O destino de um degrau, ou por que ele nao tem destino. */
-export type PlanoDoDegrau = { destino: DestinoDoDegrau } | { pulo: MotivoDoPulo };
+/** O destino de um degrau, ou por que ele nao tem destino. As exclusoes sao aditivas e auditaveis. */
+export type PlanoDoDegrau = ({ destino: DestinoDoDegrau } | { pulo: MotivoDoPulo }) &
+  { exclusoes?: DestinoNaoPronto[] };
+
+export interface OpcoesDoPlanoDeProntidao {
+  leituras: LeiturasDeProntidao;
+  cwd?: string;
+  ignorar?: ReadonlySet<string>;
+}
+
+export function chaveDoDestino(d: DestinoDoDegrau): string {
+  return `${d.runtime}|${d.perfil ?? ''}|${d.model ?? ''}|${d.effort ?? ''}`;
+}
+
+function primeiroDestinoPronto(raiz: string, thread: Thread, candidatos: readonly DestinoDoDegrau[],
+    agoraMs: number, opcoes?: OpcoesDoPlanoDeProntidao, storeLido?: StoreDePerfis):
+    { destino: DestinoDoDegrau | null; exclusoes: DestinoNaoPronto[] } {
+  if (!opcoes) return { destino: candidatos[0] ?? null, exclusoes: [] };
+  const store = storeLido ?? (opcoes.leituras.perfis ?? lerPerfisComContas)(raiz, agoraMs);
+  const exclusoes: DestinoNaoPronto[] = [];
+  for (const destino of candidatos) {
+    if (opcoes.ignorar?.has(chaveDoDestino(destino))) continue;
+    const pronta = prontidaoDoDestino(raiz, thread, destino,
+      { agoraMs, cwd: opcoes.cwd, leituras: opcoes.leituras, store });
+    if (pronta.pronto) return { destino, exclusoes };
+    exclusoes.push(pronta);
+  }
+  return { destino: null, exclusoes };
+}
 
 /**
  * O destino do degrau `n`. O 1 e o proprio destino que falhou. O 2 e o primeiro alvo da ordem de fallback do bloco
@@ -172,27 +293,37 @@ export type PlanoDoDegrau = { destino: DestinoDoDegrau } | { pulo: MotivoDoPulo 
  * dele, e que nao tenha sido tentado neste episodio.
  */
 export function planoDoDegrau(carregado: ManifestoCarregado, thread: Thread, fase: Fase, n: NumeroDoDegrau,
-  despacho: DespachoDaEscada, tentados: readonly DegrauDaEscada[], agoraMs = Date.now()): PlanoDoDegrau {
+  despacho: DespachoDaEscada, tentados: readonly DegrauDaEscada[], agoraMs = Date.now(),
+  prontidao?: OpcoesDoPlanoDeProntidao): PlanoDoDegrau {
   const { raiz, manifesto } = carregado;
   const original: DestinoDoDegrau = { runtime: despacho.runtime, perfil: despacho.perfil?.id ?? null, model: despacho.model,
     effort: despacho.effort };
-  if (n === 1) return { destino: original };
-  const store = lerPerfisComContas(raiz, agoraMs);
+  if (n === 1) {
+    const p = primeiroDestinoPronto(raiz, thread, [original], agoraMs, prontidao);
+    return p.destino ? { destino: p.destino, ...(p.exclusoes.length ? { exclusoes: p.exclusoes } : {}) }
+      : { pulo: 'adaptador-ausente', ...(p.exclusoes.length ? { exclusoes: p.exclusoes } : {}) };
+  }
+  const store = prontidao
+    ? (prontidao.leituras.perfis ?? lerPerfisComContas)(raiz, agoraMs)
+    : lerPerfisComContas(raiz, agoraMs);
   if (n === 2) {
     const doBloco = configDoBloco(lerSetup(raiz), thread.modo as ModoLegado, fase);
     const configurados = alvosDaOrdemDeFallback((doBloco as { fallback?: unknown } | null)?.fallback,
       doBloco?.runtime ?? manifesto.runtime.adapter).filter((f) => f.runtime !== despacho.runtime);
     if (configurados.length === 0) return { pulo: 'sem-fallback' };
-    const ordem = configurados.filter((f) => capacidadeDoRuntimeNoProjeto(raiz, f.runtime).capaz);
+    const ordem = prontidao ? configurados : configurados.filter((f) => capacidadeDoRuntimeNoProjeto(raiz, f.runtime).capaz);
     if (ordem.length === 0) return { pulo: 'adaptador-ausente' };
+    const candidatos: DestinoDoDegrau[] = [];
     for (const f of ordem) {
       const perfis = perfisDoRuntime(store, f.runtime);
       const effort = f.effort ?? despacho.effort;
-      if (perfis.length === 0) return { destino: { runtime: f.runtime, perfil: null, model: f.model, effort } };
-      const p = perfisDisponiveis(store, f.runtime, agoraMs)[0];
-      if (p) return { destino: { runtime: f.runtime, perfil: p.id, model: f.model, effort } };
+      if (perfis.length === 0) candidatos.push({ runtime: f.runtime, perfil: null, model: f.model, effort });
+      else for (const p of perfisDisponiveis(store, f.runtime, agoraMs))
+        candidatos.push({ runtime: f.runtime, perfil: p.id, model: f.model, effort });
     }
-    return { pulo: 'fallback-sem-destino' };
+    const p = primeiroDestinoPronto(raiz, thread, candidatos, agoraMs, prontidao, store);
+    return p.destino ? { destino: p.destino, ...(p.exclusoes.length ? { exclusoes: p.exclusoes } : {}) }
+      : { pulo: 'fallback-sem-destino', ...(p.exclusoes.length ? { exclusoes: p.exclusoes } : {}) };
   }
   // RM-067 (F3, F4): o runtime sem cota esgotada tipada (o grok) fica fora do degrau "outra conta": a escada nunca troca a
   // conta dele, ate o formato da cota esgotada ser confirmado no ensaio real. Como alvo de fallback (degrau 2) ele vale no
@@ -212,12 +343,14 @@ export function planoDoDegrau(carregado: ManifestoCarregado, thread: Thread, fas
   if (runtimeComPerfil(despacho.runtime)) {
     try { dirOriginal = diretorioEfetivo(despacho.runtime, contaDeOrigem); } catch { dirOriginal = null; }
   }
-  const outro = perfisDisponiveis(store, despacho.runtime, agoraMs).find((p) => {
+  const outros = perfisDisponiveis(store, despacho.runtime, agoraMs).filter((p) => {
     if (p.id === contaDeOrigem?.id || jaTentados.has(p.id)) return false;
     const d = perfilDeDespacho(p);
     return !dirOriginal || diretorioDoPerfil(d) !== dirOriginal;
   });
-  return outro ? { destino: { ...original, perfil: outro.id } } : { pulo: 'sem-outro-perfil' };
+  const p = primeiroDestinoPronto(raiz, thread, outros.map(outro => ({ ...original, perfil: outro.id })), agoraMs, prontidao, store);
+  return p.destino ? { destino: p.destino, ...(p.exclusoes.length ? { exclusoes: p.exclusoes } : {}) }
+    : { pulo: 'sem-outro-perfil', ...(p.exclusoes.length ? { exclusoes: p.exclusoes } : {}) };
 }
 
 /** O que o degrau 1 fez com o daemon do claude-bg, para o ledger. */
@@ -263,6 +396,7 @@ export interface SaidaDaEscada {
   degraus: DegrauDaEscada[];
   /** A escada acabou sem sessao e o dono foi chamado. */
   escalada: boolean;
+  exclusoes?: DestinoNaoPronto[];
 }
 
 /** A prova de que ninguem trabalha na worktree: a de `sessaoVivaNaThread`, injetada pelo retry. */
@@ -287,6 +421,7 @@ export interface EntradaDaEscada {
   redespachar: (destino: DestinoDoDegrau) => ResultadoDoRedespacho;
   registrarTentativa: (ok: boolean, detalhe: string, extra?: Record<string, unknown>) => void;
   agoraMs?: number;
+  prontidao?: LeiturasDeProntidao;
 }
 
 function rotuloDoDestino(d: DestinoDoDegrau | null): string {
@@ -323,18 +458,36 @@ export function subirAEscada(e: EntradaDaEscada): SaidaDaEscada {
   let ultimo: ResultadoDoRedespacho | null = null;
   const original: DestinoDoDegrau = { runtime: despacho.runtime, perfil: despacho.perfil?.id ?? null, model: despacho.model,
     effort: despacho.effort };
+  const exclusoes: DestinoNaoPronto[] = [];
+  const exclusoesGravadas = new Set<string>();
+  const guardarExclusao = (n: NumeroDoDegrau, tipo: TipoDeDegrau, x: DestinoNaoPronto): void => {
+    const chave = `${chaveDoDestino(x.destino)}|${x.codigo}`;
+    if (exclusoesGravadas.has(chave)) return;
+    exclusoesGravadas.add(chave); exclusoes.push(x);
+    if (!e.dryRun) registrar(dir, thread.id, TIPOS_DE_EVENTO.recuperacaoDoRuntime, {
+      fase, motivo: 'runtime.unavailable', degrau: n, tipoDoDegrau: tipo, origem: 'retry.escada',
+      promptSha256: despacho.promptSha256, modo: thread.modo, de: original, para: x.destino,
+      resultado: 'pulado', motivoDoDegrau: x.codigo, codigoProntidao: x.codigo, detalhe: x.motivo,
+      candidatoExcluido: true, conta: false,
+    });
+  };
   for (const n of [1, 2, 3] as const) {
     if (tentados.some((d) => d.degrau === n)) continue;
     if (tentativas >= e.limite) break;
     const tipo = DEGRAUS_DA_ESCADA[n - 1];
-    const plano = planoDoDegrau(carregado, thread, fase, n, despacho, tentados, e.agoraMs);
+    const ignorar = new Set<string>();
+    for (;;) {
+    const plano = planoDoDegrau(carregado, thread, fase, n, despacho, tentados, e.agoraMs,
+      { leituras: e.prontidao ?? {}, cwd: despacho.cwd, ignorar });
+    for (const x of plano.exclusoes ?? []) guardarExclusao(n, tipo, x);
     if (e.dryRun) {
       const detalhe = 'pulo' in plano
         ? textoDoCatalogo((m) => m.retry.escada.ensaioPulado(n, m.retry.escada.degraus[tipo], m.retry.escada.pulos[plano.pulo]))
         : textoDoCatalogo((m) => m.retry.escada.ensaio(n, m.retry.escada.degraus[tipo], rotuloDoDestino(plano.destino)));
-      if ('pulo' in plano) continue;
+      if ('pulo' in plano) break;
       const r = redespacharSemLancar(e, plano.destino);
-      return { executada: false, redespacho: r, detalhe, degraus: [], escalada: false };
+      return { executada: false, redespacho: r, detalhe, degraus: [], escalada: false,
+        ...(exclusoes.length ? { exclusoes } : {}) };
     }
     const base = { fase, motivo: 'runtime.unavailable', degrau: n, tipoDoDegrau: tipo, origem: 'retry.escada',
       promptSha256: despacho.promptSha256, modo: thread.modo, de: original,
@@ -345,7 +498,7 @@ export function subirAEscada(e: EntradaDaEscada): SaidaDaEscada {
         motivoDoDegrau: plano.pulo, detalhe });
       const d: DegrauDaEscada = { degrau: n, tipo, resultado: 'pulado', em: ev.ts, destino: null, motivo: plano.pulo, detalhe };
       feitos.push(d); tentados.push(d);
-      continue;
+      break;
     }
     // GO-FIX (achado 1 da revisao): o degrau anterior pode ter aberto a sessao e falhado depois (o `claude --bg` lento).
     // Antes de outro destino, a prova de que ninguem trabalha na worktree; sem ela, nada mais sai e o degrau fica.
@@ -361,6 +514,11 @@ export function subirAEscada(e: EntradaDaEscada): SaidaDaEscada {
     const noDaemon = n === 1 && despacho.runtime === 'claude-bg'
       ? (e.daemonJaReerguido ?? reerguerDaemon(daemon, despacho.perfil)) : null;
     const r = redespacharSemLancar(e, plano.destino);
+    if (r.destinoNaoPronto) {
+      guardarExclusao(n, tipo, r.destinoNaoPronto);
+      ignorar.add(chaveDoDestino(plano.destino));
+      continue;
+    }
     ultimo = r;
     if (r.sessionId) ids.push(r.sessionId);
     const resultado: ResultadoDoDegrau = r.ok ? 'redespachada' : falhaDoDestino(r.motivo) ? 'falhou' : 'interrompido';
@@ -378,13 +536,18 @@ export function subirAEscada(e: EntradaDaEscada): SaidaDaEscada {
     if (resultado !== 'interrompido') tentados.push(d);
     if (r.ok) return { executada: true, redespacho: r, detalhe: r.detalhe, degraus: feitos, escalada: false };
     if (resultado === 'interrompido') return { executada: false, redespacho: r, detalhe: r.detalhe, degraus: feitos, escalada: false };
+    break;
+    }
   }
   if (e.dryRun) {
     return { executada: false, redespacho: null, detalhe: textoDoCatalogo((m) => m.retry.escada.ensaioEsgotada), degraus: [],
-      escalada: false };
+      escalada: false, ...(exclusoes.length ? { exclusoes } : {}) };
   }
-  const detalhe = escalarEscada(carregado, thread, fase, despacho, tentados, tentativas, e.limite);
-  return { executada: false, redespacho: ultimo, detalhe, degraus: feitos, escalada: true };
+  const faltas = exclusoes.length ? `nenhum destino pronto: ${exclusoes.map(x =>
+    `${rotuloDoDestino(x.destino)}: ${x.codigo} (${x.motivo})`).join('; ')}` : undefined;
+  const detalhe = escalarEscada(carregado, thread, fase, despacho, tentados, tentativas, e.limite, faltas);
+  return { executada: false, redespacho: ultimo, detalhe, degraus: feitos, escalada: true,
+    ...(exclusoes.length ? { exclusoes } : {}) };
 }
 
 /** "degrau 1 (reerguer o daemon do runtime): falhou (runtime.unavailable)", uma por degrau. */

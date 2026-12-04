@@ -5,7 +5,7 @@ import {InMemoryTransport} from '@modelcontextprotocol/sdk/inMemory.js';
 import * as fs from 'node:fs';
 import {projetoTemporario} from './apoio';
 import {novaThread,dirThread} from '../src/thread';
-import {lerLedger} from '../src/ledger';
+import {lerLedger,registrar,TIPOS_DE_EVENTO} from '../src/ledger';
 import {adicionarClaimMcp,escreverArtefatoMcp} from '../src/mcp-artifacts';
 import {criarServidorMcp} from '../src/mcp-server';
 import {EventoLedger} from '../src/types';
@@ -18,6 +18,9 @@ import {aplicarGuardaDeTrabalhoCodex} from '../src/session-watcher';
 import {LIMITE_LINHA_CODEX,ParserCodex,TerminalCodex} from '../src/adapters/codex-events';
 import {aplicarGuardaDeTrabalhoClaude} from '../src/session-watcher-claude';
 import {aplicarGuardaDeTrabalhoGrok} from '../src/session-watcher-grok';
+import {CODIGOS_DE_DESTINO_NAO_PRONTO,LeiturasDeProntidao,prontidaoDoDestino,subirAEscada} from '../src/runtime-escada';
+import {PerfilDeRuntime,perfilDeDespacho,POLITICA_PADRAO,StoreDePerfis} from '../src/runtime-profiles';
+import {executarRetry,POLITICA_DE_RETRY,proximoAlvo,proximoDestinoDoModelo,tentativasFeitas} from '../src/retry';
 
 const DESPACHO='11111111-2222-4333-8444-555555555111';
 const INICIO='2026-12-04T12:00:00.000Z';
@@ -195,4 +198,136 @@ test('RM111-P11 o servidor MCP entrega o dispatchId autenticado aos dois escrito
     assert.equal(eventos.filter(e=>e.tipo==='phase_artifact_written').at(-1)?.despacho,DESPACHO);
     assert.equal(eventos.filter(e=>e.tipo==='claim_added').at(-1)?.despacho,DESPACHO);
   } finally {await client.close();await server.close();p.limpar();}
+});
+
+const AGORA=Date.parse(INICIO);
+function perfil(id:string,runtime:'claude-bg'|'codex'|'grok',estado:PerfilDeRuntime['estado']='ativo'):PerfilDeRuntime {
+  const diretorio=runtime==='claude-bg'?{configDir:`/tmp/fixture-${id}`}:
+    runtime==='codex'?{codexHome:`/tmp/fixture-${id}`}:{grokHome:`/tmp/fixture-${id}`};
+  return {id,runtime,...diretorio,estado,esgotadoAte:null,ultimaFalha:null,ultimoUso:null,criadoEm:INICIO};
+}
+function store(...perfis:PerfilDeRuntime[]):StoreDePerfis {
+  return {contrato:'ork.runtime-profiles/v1',perfis};
+}
+function leituras(perfis:StoreDePerfis,capaz:(runtime:string)=>boolean=()=>true,
+    confiar:()=>boolean|null=()=>true):LeiturasDeProntidao {
+  return {
+    perfis:()=>perfis,
+    capacidade:(_raiz,runtime)=>({runtime,host:null,preparado:true,capaz:capaz(runtime),
+      motivo:capaz(runtime)?null:`${runtime} sem adaptador ficticio`}),
+    worktree:()=>({valida:true,motivo:null}),
+    confianca:()=>confiar(),
+  };
+}
+
+test('RM111-P02 phase.no-work-evidence nao cria nem conta tentativa automatica',()=>{
+  const p=projetoTemporario('rm111-p02');
+  try {
+    const t=novaThread(p.carregado,{nome:'sem retry de evidencia',modo:'auto'}).thread;
+    const dir=dirThread(p.dir,t.id);
+    registrar(dir,t.id,TIPOS_DE_EVENTO.gateBloqueado,{fase:'GO',gate:'phase.dispatch',motivo:'phase.no-work-evidence',
+      detalhe:'fixture sem trabalho',origem:'fixture.sessao'});
+    const r=executarRetry(p.carregado,t.id);
+    assert.equal(POLITICA_DE_RETRY['phase.no-work-evidence'].automatica,false);
+    assert.equal(r.executada,false);assert.equal(tentativasFeitas(p.dir,t.id,'GO','phase.no-work-evidence'),0);
+    assert.equal(lerLedger(dir).some(e=>e.tipo===TIPOS_DE_EVENTO.retryTentado),false);
+  } finally {p.limpar();}
+});
+
+test('RM111-P04 a recuperacao preserva a ordem e escolhe somente o primeiro candidato pronto',()=>{
+  const p=projetoTemporario('rm111-p04');
+  try {
+    const t=novaThread(p.carregado,{nome:'ordem pronta',modo:'auto'}).thread;
+    const a=perfil('conta-a','claude-bg'),c=perfil('conta-c','codex'),g=perfil('conta-g','grok');
+    const alvo=proximoAlvo(p.dir,{runtime:'claude-bg',perfil:perfilDeDespacho(a)},[
+      {runtime:'codex',model:'modelo-codex'},{runtime:'grok',model:'modelo-grok'}],
+      {perfis:[],runtimesImplicitos:[]},POLITICA_PADRAO,AGORA,
+      {thread:t,cwd:p.dir,leituras:leituras(store(a,c,g))});
+    assert.deepEqual([alvo?.runtime,alvo?.perfil?.id,alvo?.model],['codex','conta-c','modelo-codex']);
+
+    const b=perfil('conta-b','claude-bg'),d=perfil('conta-d','claude-bg');
+    const chamados:string[]=[];let tentativas=0;
+    const l=leituras(store(a,b,d));l.confianca=(_cwd,escolhido)=>escolhido.id!=='conta-a';
+    const segunda=subirAEscada({carregado:p.carregado,thread:t,fase:'GO',tentativas:0,limite:3,agoraMs:AGORA,
+      despacho:{promptPath:'fixture.md',promptSha256:'b'.repeat(64),runtime:'claude-bg',perfil:perfilDeDespacho(a),
+        model:null,effort:null,cwd:p.dir},provaDeVida:()=>({respondeu:true,sessionId:null,detalhe:null}),prontidao:l,
+      redespachar:destino=>{chamados.push(String(destino.perfil));return destino.perfil==='conta-b'
+        ? {ok:false,slug:'',sessionId:null,verificada:false,motivo:'runtime.unavailable',detalhe:'mudou na segunda leitura',
+          sinal:null,comando:[],dryRun:false,destinoNaoPronto:{destino,codigo:'runtime.readiness.profile-ineligible',
+            motivo:'perfil deixou de estar pronto'}}
+        : {ok:true,slug:'fixture',sessionId:'sessao-ficticia',verificada:true,motivo:null,detalhe:'pronto',
+          sinal:null,comando:[],dryRun:false};},
+      registrarTentativa:()=>{tentativas+=1;}});
+    assert.deepEqual(chamados,['conta-b','conta-d']);assert.equal(tentativas,1);assert.equal(segunda.executada,true);
+  } finally {p.limpar();}
+});
+
+test('RM111-P05 cada candidato nao pronto recebe um codigo publico proprio',()=>{
+  const p=projetoTemporario('rm111-p05');
+  try {
+    const t=novaThread(p.carregado,{nome:'motivos de prontidao',modo:'auto'}).thread;
+    const a=perfil('conta-a','claude-bg');
+    const base={runtime:'grok',perfil:null,model:null,effort:null};
+    const resultados=[
+      prontidaoDoDestino(p.dir,t,{...base,perfil:'ausente'},{agoraMs:AGORA,cwd:p.dir,leituras:leituras(store())}),
+      prontidaoDoDestino(p.dir,t,base,{agoraMs:AGORA,cwd:p.dir,leituras:leituras(store(),()=>false)}),
+      prontidaoDoDestino(p.dir,t,base,{agoraMs:AGORA,cwd:p.dir,leituras:{...leituras(store()),
+        worktree:()=>({valida:false,motivo:'worktree ficticia invalida'})}}),
+      prontidaoDoDestino(p.dir,t,{runtime:'claude-bg',perfil:'conta-a',model:null,effort:null},
+        {agoraMs:AGORA,cwd:p.dir,leituras:leituras(store(a),()=>true,()=>null)}),
+    ];
+    assert.deepEqual(resultados.map(r=>r.pronto?null:r.codigo),CODIGOS_DE_DESTINO_NAO_PRONTO);
+  } finally {p.limpar();}
+});
+
+function escadaSemDestino(nome:string){
+  const p=projetoTemporario(nome);
+  const t=novaThread(p.carregado,{nome:'escada sem destino',modo:'auto'}).thread;
+  const a=perfil('conta-a','claude-bg'),b=perfil('conta-b','claude-bg');
+  let adaptador=0;
+  const saida=subirAEscada({carregado:p.carregado,thread:t,fase:'GO',tentativas:0,limite:3,agoraMs:AGORA,
+    despacho:{promptPath:'fixture.md',promptSha256:'a'.repeat(64),runtime:'claude-bg',perfil:perfilDeDespacho(a),
+      model:'modelo-ficticio',effort:'high',cwd:p.dir},
+    provaDeVida:()=>({respondeu:true,sessionId:null,detalhe:null}),
+    redespachar:()=>{adaptador+=1;return {ok:true,slug:'fixture',sessionId:'sessao-ficticia',verificada:true,
+      motivo:null,detalhe:'nao deveria despachar',sinal:null,comando:[],dryRun:false};},
+    registrarTentativa:()=>{},prontidao:leituras(store(a,b),()=>true,()=>false)});
+  return {p,t,saida,adaptador,eventos:lerLedger(dirThread(p.dir,t.id))};
+}
+
+test('RM111-P06 sem candidato pronto a recuperacao nao chama adaptador nem abre sessao',()=>{
+  const c=escadaSemDestino('rm111-p06');
+  try {
+    assert.equal(c.adaptador,0);assert.equal(c.saida.executada,false);assert.equal(c.saida.escalada,true);
+    assert.equal(c.eventos.some(e=>e.tipo===TIPOS_DE_EVENTO.faseDespachada),false);
+  } finally {c.p.limpar();}
+});
+
+test('RM111-P07 sem candidato pronto o pedido lista a falta de cada candidato',()=>{
+  const c=escadaSemDestino('rm111-p07');
+  try {
+    const exclusoes=c.eventos.filter(e=>e.candidatoExcluido===true);
+    assert.deepEqual(exclusoes.map(e=>[(e.para as {perfil:string}).perfil,e.codigoProntidao,e.conta]),[
+      ['conta-a','runtime.readiness.workspace-untrusted',false],
+      ['conta-b','runtime.readiness.workspace-untrusted',false],
+    ]);
+    const gate=c.eventos.filter(e=>e.tipo===TIPOS_DE_EVENTO.gateBloqueado).at(-1)!;
+    assert.match(String(gate.detalhe),/conta-a/);assert.match(String(gate.detalhe),/conta-b/);
+  } finally {c.p.limpar();}
+});
+
+test('RM111-P36 proximoAlvo e troca de modelo pulam destino nao pronto e continuam',()=>{
+  const p=projetoTemporario('rm111-p36');
+  try {
+    const t=novaThread(p.carregado,{nome:'selecao comum',modo:'auto'}).thread;
+    const a=perfil('conta-a','claude-bg'),c=perfil('conta-c','codex'),g=perfil('conta-g','grok');
+    const l=leituras(store(a,c,g),runtime=>runtime!=='codex');
+    const op={thread:t,cwd:p.dir,leituras:l};
+    const fallback=[{runtime:'codex',model:'modelo-codex'},{runtime:'grok',model:'modelo-grok'}];
+    const rotacao=proximoAlvo(p.dir,{runtime:'claude-bg',perfil:perfilDeDespacho(a)},fallback,
+      {perfis:[],runtimesImplicitos:[]},POLITICA_PADRAO,AGORA,op);
+    const modelo=proximoDestinoDoModelo(p.dir,'claude-bg','modelo-original',fallback,
+      new Set(['claude-bg|conta-a|modelo-original']),op);
+    assert.deepEqual([rotacao?.runtime,modelo?.runtime],['grok','grok']);
+  } finally {p.limpar();}
 });
