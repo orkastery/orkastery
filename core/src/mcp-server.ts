@@ -441,7 +441,8 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
   registrarTool('ork_artifact_write',{description:'Grava documento do agente no bloco atual com hash esperado (null para criar). Nao registra recibo oficial nem aprova gate.',
     inputSchema:documento.extend({conteudo:z.string().max(131072),expectedSha256:z.string().regex(/^[a-f0-9]{64}$/).nullable()}).strict(),
     annotations:{readOnlyHint:false,destructiveHint:false}},async({threadId,tipo,conteudo,expectedSha256})=>{
-      thread(threadId);livre(threadId);return resposta(escreverArtefatoMcp(raiz,threadId,tipo,conteudo,expectedSha256));
+      thread(threadId);livre(threadId);
+      return resposta(escreverArtefatoMcp(raiz,threadId,tipo,conteudo,expectedSha256,opcoes.dispatchId));
     });
   // RM-037 (rm037defeito, defeito 1): a decisao que a sessao toma sem perguntar ao dono. O sandbox do
   // codex nao grava o ledger e o `ork decisao registrar` morria em EROFS. Mesma `registrarDecisao` do CLI:
@@ -479,7 +480,9 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
     inputSchema:daThread.extend({arquivo:z.string().min(1).max(500),alegacao:z.string().min(1).max(8192),
       verificar:z.array(z.string().min(1).max(8192)).max(20),
       dependenciasExternas:z.array(z.enum(['rede','relogio'])).max(2).optional()}).strict(),annotations:{readOnlyHint:false,destructiveHint:false}},
-    async({threadId,...entrada})=>{thread(threadId);livre(threadId);return resposta(adicionarClaimMcp(raiz,threadId,entrada));});
+    async({threadId,...entrada})=>{
+      thread(threadId);livre(threadId);return resposta(adicionarClaimMcp(raiz,threadId,entrada,opcoes.dispatchId));
+    });
   registrarTool('ork_claim_withdraw',{description:'Retira claim com motivo tipado. Exige substituta ativa e verde no ultimo verify; sem substituta, preserva a claim e abre pedido ao dono.',
     inputSchema:daThread.extend({claimId:z.string().regex(/^C\d+$/),motivoTipo:z.enum(['substituicao','obsoleta','erro']),
       substituidaPor:z.string().regex(/^C\d+$/).optional(),motivo:z.string().min(1).max(8192)}).strict(),
