@@ -4,6 +4,29 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.19",
-  "publicadoEm": "2026-12-04T11:15:03.712Z",
-  "threads": []
+  "publicadoEm": "2026-12-04T11:32:42.464Z",
+  "threads": [
+    {
+      "id": "ork-rm110autocdx",
+      "nome": "rm110autocdx",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-rm110autocdx-full",
+      "atualizadaEm": "2026-12-04T11:32:39.707Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-04T11:32:42.018Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
+      }
+    }
+  ]
 }
