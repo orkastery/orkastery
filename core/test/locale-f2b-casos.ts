@@ -122,6 +122,29 @@ function orkComEnv(dir: string, amb: Ambiente, extra: Record<string, string>, ..
     env: { HOME: amb.casa, LANG: 'C.UTF-8', TZ: SP, PATH: `${amb.stub}:${amb.bin}`, ORK_STUB_DIR: amb.stub, ...extra } }));
 }
 
+/**
+ * Este caso do retrato prova que o SHIP falha fechado quando o Git nao consegue localizar o
+ * commit que incorporou a branch. Antes, a fixture dependia sem declarar do sandbox externo
+ * acrescentar EPERM ao `spawnSync`; a lane hermetica nao tem essa limitacao e achava o merge.
+ * O Git sintetico recusa somente essa leitura e volta ao executavel original ao fim do caso.
+ */
+function comBuscaDeMergeIndisponivel<T>(amb: Ambiente, executar: () => T): T {
+  const git = path.join(amb.bin, 'git');
+  const gitReal = fs.realpathSync(git);
+  if (!/^[A-Za-z0-9_./-]+$/.test(gitReal)) throw new Error('caminho do git da fixture nao e seguro para o delegador');
+  fs.unlinkSync(git);
+  fs.writeFileSync(git, `#!/bin/sh
+if [ "$1" = "rev-list" ] && [ "$2" = "--first-parent" ]; then exit 1; fi
+exec "${gitReal}" "$@"
+`, { mode: 0o755 });
+  try {
+    return executar();
+  } finally {
+    fs.unlinkSync(git);
+    fs.symlinkSync(gitReal, git);
+  }
+}
+
 /** O steal da rodada do CLI depende da maquina (medido ou nao); os casos de funcao cobrem as duas frases. */
 function texto(s: Saida): string {
   const semSteal = (t: string) => t.replace(/^( {2}steal {7}).*$/gm, '$1<STEAL>');
@@ -347,7 +370,8 @@ function casosDoShip(casos: Record<string, string>): void {
   exec('git', ['commit', '-q', '-m', 'novo'], repo);
   exec('git', ['checkout', '-q', 'main'], repo);
   caso(casos, 'ship cli: entrega sem remoto', () => texto(ork(repo, amb, 'ship', 'shp-entrega', '--para', 'main', '--de', 'feature')));
-  caso(casos, 'ship cli: entrega ja incorporada', () => texto(ork(repo, amb, 'ship', 'shp-entrega', '--para', 'main', '--de', 'feature')));
+  caso(casos, 'ship cli: entrega ja incorporada', () => comBuscaDeMergeIndisponivel(amb,
+    () => texto(ork(repo, amb, 'ship', 'shp-entrega', '--para', 'main', '--de', 'feature'))));
   caso(casos, 'ship cli: ledger do ship', () => [
     textosDoLedger(repo, 'shp-reprova', ['ship_blocked', 'gate_blocked']),
     textosDoLedger(repo, 'shp-pausa', ['ship_blocked', 'gate_blocked']),
