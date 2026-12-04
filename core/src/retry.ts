@@ -1806,9 +1806,17 @@ export function executarRetry(
     const cwd = typeof falho.cwd === 'string' ? falho.cwd : thread.worktree ?? raiz;
     const escolhida = prontidaoDoDestino(raiz, thread,
       { runtime: pedido.runtime, perfil: pedido.id, model, effort }, { cwd, leituras: opcoes.prontidao });
+    // A prontidao barra o perfil pedido antes do adaptador, mas nao apaga o motivo tipado que ja
+    // descreve por que esse mesmo perfil ficou inelegivel. Nenhuma outra conta e escolhida.
+    const motivoDaEscolha: MotivoGate = !escolhida.pronto && escolhida.codigo === 'runtime.readiness.profile-ineligible' &&
+        (plano.motivo === 'runtime.auth-missing' || plano.motivo === 'runtime.quota-exhausted')
+      ? plano.motivo : 'runtime.unavailable';
+    const detalheDaEscolha = !escolhida.pronto && motivoDaEscolha === plano.motivo
+      ? textoDoCatalogo((m) => m.retry.perfilPedidoRecusado(pedido.id, pedido.runtime, motivoDaEscolha, escolhida.motivo))
+      : !escolhida.pronto ? `${escolhida.codigo}: ${escolhida.motivo}` : '';
     const r: ResultadoDoRedespacho = !escolhida.pronto
       ? { ok: false, slug: typeof falho.slug === 'string' ? falho.slug : thread.slug, sessionId: null,
-          verificada: false, motivo: 'runtime.unavailable', detalhe: `${escolhida.codigo}: ${escolhida.motivo}`,
+          verificada: false, motivo: motivoDaEscolha, detalhe: detalheDaEscolha,
           sinal: null, comando: [], dryRun: opcoes.dryRun === true, destinoNaoPronto: escolhida }
       : redespachar(carregado, thread, plano.fase as Fase, String(falho.promptPath), String(falho.promptSha256), {
       runtime: pedido.runtime,
