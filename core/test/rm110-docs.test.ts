@@ -54,6 +54,19 @@ test('RMD5: changelog registra a condução Auto até o pull request', () => {
   assert.match(texto, /merge e tag ficam fora desse caminho automático/);
 });
 
+test('RMD6: página RM-110 registra contrato, decisões, gate, fuso e limites', () => {
+  const texto = raiz('docs/roadmap/RM-110-conducao-auto-ate-o-pr.md');
+  assert.match(texto, /alvo é a versão 0\.6\.21.*tarde de 05\/12\/2026.*horário de Brasília/s);
+  assert.match(texto, /D15:.*somente em `phase_result`/);
+  assert.match(texto, /D26:.*recusa transitória sem `phase_result`/);
+  assert.match(texto, /D27:.*`passoDaThread` segura o avanço/);
+  assert.match(texto, /D28:.*`gate_passed`.*campo `evidencia`/);
+  assert.match(texto, /D29:.*não gera aviso de artefato solto/);
+  assert.match(texto, /alvo `contrato-publico:D15,D16`/);
+  assert.match(texto, /sessão filha não responde ao gate nem assume a identidade do dono/);
+  assert.match(texto, /Merge, tag, release e publicação de pacote continuam recusados/);
+});
+
 test('RMD7: prompt canônico ensina as formas exatas e concentra D15 no phase_result', () => {
   const prompt = montarPrompt(threadDeExemplo('auto', 'GO'), 'GO', 'pedido do builder');
   assert.match(prompt, /ork phase run exe-exemplo PLAN\|GO\|CHECK/);

@@ -138,6 +138,7 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-107](RM-107-ids-de-thread-e-diagnostico-do-adaptador.md) | IDs de thread e diagnóstico do adaptador | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-02 |
 | [RM-108](RM-108-resposta-otlp-de-sucesso-nao-bloqueia-envios.md) | Resposta OTLP de sucesso não bloqueia envios | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-02 |
 | [RM-109](RM-109-envio-dos-indicadores-de-maturidade.md) | Envio dos indicadores de maturidade | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-03 |
+| [RM-110](RM-110-conducao-auto-ate-o-pr.md) | Condução Auto até o pull request | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-05 |
 | [RM-111](RM-111-conclusao-com-evidencia-e-recuperacao-com-perfil-pronto.md) | Conclusão com evidência e recuperação com perfil pronto | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-04 |
 
 <!-- ork-docs:indice:fim -->
