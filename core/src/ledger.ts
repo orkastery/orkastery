@@ -186,6 +186,7 @@ export const TIPOS_DE_EVENTO = {
 } as const;
 
 function eventosDeArtefatoSolto(dir: string, threadId: string, dados: Record<string, unknown>): EventoLedger[] {
+  if ((dados.pedidoConducao as { executor?: { tipo?: unknown } } | undefined)?.executor?.tipo === 'nucleo') return [];
   if (dados.classificacao !== undefined && dados.classificacao !== 'fase_concluida') return [];
   return avisosDeArtefatoForaDoEstado(dir).map((aviso) => ({ ts: agora(), thread: threadId, ...aviso,
     fase: dados.fase, origem: 'phase_result', eventId: randomUUID() } as EventoLedger));

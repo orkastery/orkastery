@@ -4,6 +4,8 @@ import {
   dadosDoResultadoDoPedido, lerComandoDeConducao, pedidosAbertosDeConducao, resultadoDoPedido,
 } from '../src/pedido-conducao';
 import { EventoLedger } from '../src/types';
+import { executarPrimeiroPedido, provaNativaDoPedido } from '../src/executor-pedido-conducao';
+import { verifyRunSustentado } from '../src/verify';
 
 const THREAD = 'ork-fixture';
 const evento = (tipo: string, extra: Record<string, unknown> = {}, segundo = 0): EventoLedger => ({
@@ -89,4 +91,79 @@ test('RMC51: D15 existe somente no phase_result e eventos nativos entram por pro
     ok: true, detalhe: 'feito', provaEventId: 'evento-nativo' });
   assert.equal(dados.pedidoConducao.resultado.provaEventId, 'evento-nativo');
   assert.equal('pedidoEventId' in (dados.pedidoConducao.resultado as object), false);
+});
+
+const executar = (eventos: EventoLedger[], extra: Partial<Parameters<typeof executarPrimeiroPedido>[2]> = {}) =>
+  executarPrimeiroPedido(eventos, THREAD, { origem: 'conducao.batida', head: 'a'.repeat(40), faseAtual: 'GO',
+    executar: () => ({ ok: true, detalhe: 'efeito', provaEventId: 'prova-nova' }), ...extra });
+
+test('RMC10: limite paralelo preserva o pedido aberto sem resultado', () => {
+  const r = executar([pedido], { transitorio: () => 'concurrency.limite' });
+  assert.deepEqual([r.estado, r.estado === 'transitorio' && r.motivo], ['transitorio', 'concurrency.limite']);
+});
+
+test('RMC11: fila pesada preserva o pedido aberto sem resultado', () => {
+  assert.equal(executar([pedido], { transitorio: () => 'fila-pesada.ocupada' }).estado, 'transitorio');
+});
+
+test('RMC12: outra condução preserva o pedido aberto sem resultado', () => {
+  assert.equal(executar([pedido], { transitorio: () => 'conducao.em-andamento' }).estado, 'transitorio');
+});
+
+test('RMC21: replay de pedido com resultado não repete efeito', () => {
+  let efeitos = 0;
+  const terminal = evento('phase_result', { pedidoEventId: 'pedido-1', pedidoConducao: { executor: { tipo: 'nucleo' } } }, 2);
+  const r = executarPrimeiroPedido([pedido, terminal], THREAD, { origem: 'conducao.batida', head: 'a'.repeat(40), faseAtual: 'GO',
+    executar: () => { efeitos++; return { ok: true, detalhe: 'não deveria' }; } });
+  assert.equal(r.estado, 'sem-pedido'); assert.equal(efeitos, 0);
+});
+
+test('RMC22: verify só é provado pelos campos reais no HEAD atual', () => {
+  const verde = evento('verify_run', { eventId: 'verify-verde', commit: 'a'.repeat(40),
+    veredito: 'verdade sustentada', parcial: false }, 2);
+  assert.equal(verifyRunSustentado(verde, { depoisDe: pedido.ts, commit: 'a'.repeat(40) }), true);
+  assert.equal(verifyRunSustentado({ ...verde, parcial: true }, { depoisDe: pedido.ts, commit: 'a'.repeat(40) }), false);
+});
+
+test('RMC25: efeito nativo reconciliado completa sem repetir', () => {
+  const p = { ...pedido, comando: `ork phase run ${THREAD} GO` };
+  const aberto = pedidosAbertosDeConducao([p], THREAD)[0];
+  const despacho = evento('phase_dispatch', { eventId: 'despacho-nativo', fase: 'GO' }, 2);
+  assert.equal(provaNativaDoPedido([p, despacho], aberto, aberto.leitura.aceita ? aberto.leitura.pedido : null as never, 'a'.repeat(40)), despacho);
+  let efeitos = 0;
+  const r = executarPrimeiroPedido([p, despacho], THREAD, { origem: 'conducao.batida', head: 'a'.repeat(40), faseAtual: 'CHECK',
+    executar: () => { efeitos++; return { ok: true, detalhe: 'não deveria' }; } });
+  assert.equal(r.estado, 'resultado'); assert.equal(efeitos, 0);
+});
+
+test('RMC26: falha de efeito vira resultado terminal e não deixa exceção escapar', () => {
+  const r = executarPrimeiroPedido([pedido], THREAD, { origem: 'conducao.batida', head: 'a'.repeat(40), faseAtual: 'GO',
+    executar: () => { throw Error('falha simulada'); } });
+  assert.equal(r.estado, 'resultado');
+  assert.equal(r.estado === 'resultado' && (r.resultado as any).pedidoConducao.estado, 'falhou');
+});
+
+test('RMC46: CI só reconcilia o commit exclusivo do bundle', () => {
+  const p = { ...pedido, comando: `ork ci prepare ${THREAD}` };
+  const aberto = pedidosAbertosDeConducao([p], THREAD)[0];
+  const preparo = evento('ci_bundle_prepared', { eventId: 'preparo' }, 2);
+  const commit = evento('mcp_git_committed', { eventId: 'commit', paths: [`.ork-ci/${THREAD}.json`] }, 3);
+  assert.equal(provaNativaDoPedido([p, preparo], aberto, aberto.leitura.aceita ? aberto.leitura.pedido : null as never, 'a'.repeat(40)), null);
+  assert.equal(provaNativaDoPedido([p, preparo, commit], aberto, aberto.leitura.aceita ? aberto.leitura.pedido : null as never, 'a'.repeat(40)), commit);
+});
+
+test('RMC56: resultado do executor não leva classificação de sessão', () => {
+  const r = executar([pedido]);
+  assert.equal(r.estado, 'resultado');
+  assert.equal('classificacao' in (r.estado === 'resultado' ? r.resultado : {}), false);
+});
+
+test('RMC60: phase_dispatch nativo é reconciliado antes da divergência', () => {
+  const p = { ...pedido, comando: `ork phase run ${THREAD} CHECK` };
+  const despacho = evento('phase_dispatch', { eventId: 'despacho-check', fase: 'CHECK' }, 2);
+  let efeitos = 0;
+  const r = executarPrimeiroPedido([p, despacho], THREAD, { origem: 'conducao.batida', head: 'a'.repeat(40), faseAtual: 'GO',
+    executar: () => { efeitos++; return { ok: true, detalhe: 'não deveria' }; } });
+  assert.equal(r.estado, 'resultado'); assert.equal(efeitos, 0);
+  assert.equal((r.estado === 'resultado' && (r.resultado as any).pedidoConducao.resultado.provaEventId), 'despacho-check');
 });

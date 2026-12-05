@@ -22,7 +22,7 @@ import { comandosDoManifesto, commitReal, executar, executorDoManifesto, prazoDo
 import { lerClaims } from './claims';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { Claim } from './types';
+import { Claim, EventoLedger } from './types';
 import { analisarComandos, linhaDoLintDeClaim, regraFatalDeClaim } from './claim-lint';
 import { TESTES_DE_INTEGRACAO_LOCAL } from './integracoes-locais';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from './ledger';
@@ -497,6 +497,13 @@ export function arquivoDoBundle(threadId: string): string {
   const validacao = validarIdDaThread(threadId);
   if (!validacao.ok) throw new Error(`ci.bundle: "${threadId}" nao e id de thread: ${validacao.erro}`);
   return `${threadId}.json`;
+}
+
+/** O commit do bundle é a prova terminal do pedido de CI; o preparo sozinho não é terminal. */
+export function commitProvaBundle(evento: EventoLedger, threadId: string, depoisDe: string): boolean {
+  return evento.tipo === 'mcp_git_committed' && Date.parse(evento.ts) > Date.parse(depoisDe) &&
+    Array.isArray(evento.paths) && evento.paths.length === 1 &&
+    evento.paths[0] === `${DIR_DO_BUNDLE}/${arquivoDoBundle(threadId)}`;
 }
 
 /** Os comandos que o bundle leva ao runner; o `ork ship publicar` confere os do bundle no HEAD contra estes. */

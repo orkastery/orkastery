@@ -559,6 +559,12 @@ export function commitReal(cwd: string): string {
   return r.ok ? r.stdout.trim() : COMMIT_DESCONHECIDO;
 }
 
+/** Prova nativa que o executor e a barreira podem reutilizar sem inventar um campo `ok`. */
+export function verifyRunSustentado(evento: EventoLedger, entrada: { depoisDe: string; commit: string }): boolean {
+  return evento.tipo === 'verify_run' && Date.parse(evento.ts) > Date.parse(entrada.depoisDe) &&
+    evento.commit === entrada.commit && evento.veredito === 'verdade sustentada' && evento.parcial !== true;
+}
+
 /**
  * I-36 (T4): quem executa na worktree precisa da conducao da thread. A identidade de despacho do
  * ambiente faz a sessao que ja conduz reentrar (D4); o canal sai da borda (D6).
