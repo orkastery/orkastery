@@ -14,6 +14,8 @@ import { InventarioDeSessoes } from '../src/sessoes-inventario';
 const RAIZ = path.resolve(__dirname, '../../..');
 const CLI_COMPILADA = path.resolve(__dirname, '../src/index.js');
 const CHANGELOG = fs.readFileSync(path.join(RAIZ, 'CHANGELOG.md'), 'utf8');
+const README_EN = fs.readFileSync(path.join(RAIZ, 'README.md'), 'utf8');
+const README_PT = fs.readFileSync(path.join(RAIZ, 'README.pt-BR.md'), 'utf8');
 const SESSAO_A = '11111111-1111-4111-8111-111111111111';
 const SESSAO_B = '22222222-2222-4222-8222-222222222222';
 const SESSAO_CODEX = '33333333-3333-4333-8333-333333333333';
@@ -101,6 +103,8 @@ const jsonTokyo = executar(['accounts', 'check', '--detalhe', '--json'], { tz: '
 const perfilAusente = executar(['accounts', 'check', 'ausente', '--detalhe', '--json']);
 const posicaoExtra = executar(['accounts', 'check', 'alpha', 'extra', '--detalhe', '--json']);
 const authFalhou = executar(['accounts', 'check', 'alpha', '--detalhe', '--json'], { authFalha: true });
+const ajudaPt = executar(['help']);
+const ajudaEn = executar(['help'], { lang: 'en_US.UTF-8' });
 
 const json = JSON.parse(jsonUtc.stdout) as { perfis: Array<{ perfil: string;
   sessoesVivas: { estado: string; itens: Array<{ sessao: string; threads: string[] }> };
@@ -209,4 +213,26 @@ test('RM114-CHANGELOG: Nao publicado registra alvo e limitacao sem afirmar entre
   assert.match(linha, /ork accounts check --detalhe/);
   assert.match(linha, /horário de esgotamento não é informado/);
   assert.doesNotMatch(linha, /foi entregue|inclui a visibilidade/);
+});
+
+test('RM114-HELP: a ajuda documenta as duas flags no comando existente', () => {
+  for (const ajuda of [ajudaPt, ajudaEn]) {
+    assert.equal(ajuda.status, 0, ajuda.stderr);
+    assert.match(ajuda.stdout, /accounts check \[<id>\] \[--detalhe\] \[--json\]/);
+    assert.equal((ajuda.stdout.match(/accounts check \[<id>\]/g) ?? []).length, 1);
+  }
+});
+
+test('RM114-DOC-EN: the English guide teaches detail and JSON without changing credential safety', () => {
+  for (const flag of ['--detalhe', '--json']) assert.match(README_EN, new RegExp(flag));
+  assert.match(README_EN, /live session/);
+  assert.match(README_EN, /linked threads/);
+  assert.match(README_EN, /neither output exposes credentials, runtime directories or transcripts/);
+});
+
+test('RM114-DOC-PT: o guia pt-BR ensina o mesmo contrato de detalhe e JSON', () => {
+  for (const flag of ['--detalhe', '--json']) assert.match(README_PT, new RegExp(flag));
+  assert.match(README_PT, /sessão viva/);
+  assert.match(README_PT, /threads vinculadas/);
+  assert.match(README_PT, /nenhuma saída expõe credenciais, diretórios de runtime ou transcrições/);
 });
