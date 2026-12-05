@@ -22,6 +22,9 @@ import { planejarRetry } from '../src/retry';
 import { montarPulse } from '../src/pulse';
 import { montarMonitor } from '../src/orquestracao';
 import { politicasFilhoCodex, TOOLS_DONO_CODEX, TOOLS_FILHO_CODEX } from '../src/mcp-install';
+import { CONDUCAO_EN, CONDUCAO_PT_BR } from '../src/locale-conducao';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 
 const THREAD = 'ork-fixture';
 const evento = (tipo: string, extra: Record<string, unknown> = {}, segundo = 0): EventoLedger => ({
@@ -182,6 +185,26 @@ test('RMC37: sessão filha não herda despacho, gate nem ação do dono', () => 
     assert.equal(habilitadas.includes(nome), false);
   }
   for (const nome of TOOLS_FILHO_CODEX) assert.ok(nome in tools);
+});
+
+test('RMC38: catálogos descrevem pedido, resultado e barreira sem estado inventado', () => {
+  for (const catalogo of [CONDUCAO_PT_BR, CONDUCAO_EN]) {
+    const textos = [catalogo.pedido.aberto(THREAD, `ork verify ${THREAD}`),
+      catalogo.pedido.resultado('executado', null, 'verify verde'),
+      catalogo.pedido.resultado('recusado', 'policy.violation', 'forma proibida'),
+      catalogo.pedido.barreira(`ork verify ${THREAD}`, pedido.ts)];
+    assert.equal(textos.some(texto => texto.includes('undefined')), false);
+    assert.ok(textos.every(texto => texto.length > 30));
+  }
+});
+
+test('RMC39: retratos registram o pedido, seus resultados e a barreira', () => {
+  const f3d = fs.readFileSync(path.resolve(__dirname, '../../test/fixtures/locale-f3d-pt-BR.json'), 'utf8');
+  for (const nome of ['conducao: pedido aberto', 'conducao: resultado executado',
+    'conducao: resultado recusado', 'conducao: barreira sem sucesso']) assert.match(f3d, new RegExp(nome));
+  const f2b = fs.readFileSync(path.resolve(__dirname, '../../test/fixtures/locale-f2b-pt-BR.json'), 'utf8');
+  assert.match(f2b, /conducao\.acao-necessaria/);
+  assert.doesNotMatch(f2b, /conducao\.acao-necessaria[^\n]*undefined/);
 });
 
 test('RMC52: duas recusas por condução viva não gravam resultado nem executam efeito', () => {
