@@ -6,6 +6,9 @@
  */
 
 import * as adapter from './adapters/claude-bg';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { createHash } from 'node:crypto';
 import { inventariarSessoes, InventarioDeSessoes } from './sessoes-inventario';
 import { lerPerfis, PerfilDeDespacho, perfilDeDespacho } from './runtime-profiles';
 import { tabela } from './util';
@@ -15,6 +18,10 @@ import { dirThread, lerThread } from './thread';
 import { msg } from './locale';
 import type { ManifestoCarregado } from './manifest';
 import { orientarSessao, type IdentidadeNativaDaSessao, type OrientacaoDaSessao } from './sessao-orientacao';
+import { comLockDeSessao, exigirSessaoDespachada, resolverSessao } from './session-events';
+import { controleNativo, type ControleSessao, type IdentidadeSessao } from './hitl-sessions';
+import { conducaoDaThread, protegerParadaEntreCanais } from './conducao';
+import type { CanalDeConducao, EventoLedger } from './types';
 
 export function textoDoInventario(r: InventarioDeSessoes): string {
   const m = msg().operacao.restante.sessions.inventario;
@@ -50,7 +57,10 @@ export function orientacaoDaSessao(carregado: ManifestoCarregado,
  * processo e em cada perfil claude-bg do projeto (inclusive desativado, que ainda pode ter sessao
  * viva). So uma conta pode responder; duas viram recusa, nenhuma mantem a mensagem de antes.
  */
-function localizarSessao(chave: string, raiz?: string | null): { achada: adapter.SessaoNaConta } | { texto: string; codigo: number } {
+type LocalizacaoDaSessao = { achada: adapter.SessaoNaConta } |
+  { texto: string; codigo: number; motivo: 'ausente' | 'ambigua' | 'falha' };
+
+function localizarSessao(chave: string, raiz?: string | null): LocalizacaoDaSessao {
   const m = msg().operacao.restante.sessions.localizar;
   let perfis: PerfilDeDespacho[] = [];
   const falhas: string[] = [];
@@ -63,9 +73,10 @@ function localizarSessao(chave: string, raiz?: string | null): { achada: adapter
   if (r.achadas.length === 1) return { achada: r.achadas[0] };
   if (r.achadas.length > 1) {
     const contas = r.achadas.map(a => `${a.perfil?.id ?? 'processo'} (${a.sessao.sessionId})`).join(', ');
-    return { texto: m.ambigua(chave, contas), codigo: 1 };
+    return { texto: m.ambigua(chave, contas), codigo: 1, motivo: 'ambigua' };
   }
-  return { texto: m.ausente(chave, falhas.join('; ')), codigo: 1 };
+  return { texto: m.ausente(chave, [...falhas, ...r.ausencias].join('; ')), codigo: 1,
+    motivo: falhas.length ? 'falha' : 'ausente' };
 }
 
 /** Logs de uma sessao pelo id curto, id completo ou nome, lidos na conta onde ela esta. */
@@ -77,10 +88,158 @@ export function logsDaSessao(chave: string, linhas: number, raiz?: string | null
   return { texto: r.texto, codigo: r.ok ? 0 : 1 };
 }
 
-/** Para uma sessao pelo id curto, id completo ou nome, com o `CLAUDE_CONFIG_DIR` da conta dela. */
-export function pararSessao(chave: string, raiz?: string | null): { texto: string; codigo: number } {
+export interface OpcoesDaParada {
+  por?: string;
+  motivo?: string;
+  canal?: CanalDeConducao;
+}
+
+interface IntencaoDeParada {
+  contrato: 'ork.session-stop-intent/v1';
+  thread: string;
+  fase: string;
+  sessionId: string;
+  despachoEm: string;
+  origem: 'sessions.stop';
+  por: string;
+  canal: CanalDeConducao;
+  motivo: string;
+  criadoEm: string;
+}
+
+const UUID_COMPLETO = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const TERMINAIS_CODEX = ['stopped', 'done', 'completed', 'exited', 'failed'];
+
+function arquivoDaIntencao(dir: string, sessionId: string, despachoEm: string): string {
+  const chave = createHash('sha256').update(`${sessionId}|${despachoEm}`).digest('hex');
+  return path.join(dir, 'sessoes', `stop-intent-${chave}.json`);
+}
+
+/** O watcher usa a intencao privada durante a janela entre `turn/interrupt` e `sessao_morta`. */
+export function paradaPedida(dir: string, eventos: readonly EventoLedger[], sessionId: string,
+  despachoEm: string): IntencaoDeParada | null {
+  const final = eventos.find(e => e.tipo === 'sessao_morta' && e.origem === 'sessions.stop' &&
+    e.sessionId === sessionId && e.despachoEm === despachoEm);
+  if (final) return { contrato: 'ork.session-stop-intent/v1', thread: String(final.thread), fase: String(final.fase),
+    sessionId, despachoEm, origem: 'sessions.stop', por: String(final.por), canal: final.canal as CanalDeConducao,
+    motivo: String(final.motivo), criadoEm: final.ts };
+  const arquivo = arquivoDaIntencao(dir, sessionId, despachoEm);
+  try {
+    const lida = JSON.parse(fs.readFileSync(arquivo, 'utf8')) as IntencaoDeParada;
+    return lida.contrato === 'ork.session-stop-intent/v1' && lida.sessionId === sessionId &&
+      lida.despachoEm === despachoEm && lida.origem === 'sessions.stop' ? lida : null;
+  } catch { return null; }
+}
+
+const mesmaSessao = (a: IdentidadeSessao, b: IdentidadeSessao): boolean =>
+  a.sessionId === b.sessionId && a.runtime === b.runtime && a.cwd === b.cwd &&
+  a.instancia === b.instancia && a.estado === b.estado && a.turno === b.turno && a.bloqueio === b.bloqueio;
+
+export interface DependenciasDaParada {
+  /** Fronteira de teste: a CLI de produto nunca fornece outro controle. */
+  controleCodex?: ControleSessao;
+}
+
+function pararCodex(chave: string, raiz: string, opcoes: OpcoesDaParada,
+  dependencias: DependenciasDaParada): { texto: string; codigo: number } | null {
+  const m = msg().operacao.restante.sessions.stopCodex;
+  let resolvida: ReturnType<typeof resolverSessao>;
+  try { resolvida = resolverSessao(raiz, chave); }
+  catch (e) {
+    if ((e as Error).message.includes('sessão desconhecida;')) return null;
+    return { texto: m.invalida(m.detalhes.vinculoNaoResolvido), codigo: 1 };
+  }
+  const sessao = exigirSessaoDespachada(resolvida.sessao, chave);
+  if (sessao.runtime !== 'codex' || !sessao.verificada || !sessao.controlador) {
+    return { texto: m.invalida(m.detalhes.despachoNaoVerificado), codigo: 1 };
+  }
+  const por = opcoes.por?.trim() ?? '', motivo = opcoes.motivo?.trim() ?? '';
+  if (!por || !motivo) return { texto: m.uso, codigo: 2 };
+  const canal = opcoes.canal ?? 'cli';
+  const thread = resolvida.thread, dir = dirThread(raiz, thread.id), eventos = lerLedger(dir);
+  const cwd = path.resolve(thread.worktree ?? raiz);
+  const despachos = eventos.filter(e => e.tipo === 'phase_dispatch' && e.sessionId === chave &&
+    e.runtime === 'codex' && e.fase === sessao.fase && e.promptSha256 === sessao.promptSha256 &&
+    e.controlador === sessao.controlador && typeof e.cwd === 'string' && path.resolve(String(e.cwd)) === cwd);
+  if (despachos.length !== 1 || !eventos.some(e => e.tipo === 'phase_dispatch_verified' &&
+      e.sessionId === chave && e.encontrada === true)) {
+    return { texto: m.invalida(m.detalhes.vinculoNaoComprovado), codigo: 1 };
+  }
+  const despacho = despachos[0], despachoEm = sessao.despachadaEm;
+  const protecao = protegerParadaEntreCanais(raiz, thread.id, canal);
+  if (!protecao.ok) {
+    return { texto: m.invalida(m.detalhes.conducaoOcupada(protecao.anterior?.canal ?? null, canal)), codigo: 3 };
+  }
+  let controle;
+  try { controle = dependencias.controleCodex ?? controleNativo('codex', raiz, thread.id, chave); }
+  catch { protecao.liberar(); return { texto: m.invalida(m.detalhes.controllerIndisponivel), codigo: 1 }; }
+  const observar = (): IdentidadeSessao | null => {
+    const r = controle.consultar();
+    if (!r.ok) throw new Error(m.detalhes.consultaFalhou);
+    const achadas = r.sessoes.filter(s => s.sessionId === chave);
+    if (achadas.length !== 1) throw new Error(m.detalhes.identidadeUnica);
+    return achadas[0];
+  };
+  try {
+    const antes = observar()!;
+    if (TERMINAIS_CODEX.includes(antes.estado)) return { texto: m.invalida(m.detalhes.jaEncerrada), codigo: 1 };
+    if (antes.runtime !== 'codex' || path.resolve(antes.cwd) !== cwd || !antes.instancia || !antes.turno) {
+      return { texto: m.invalida(m.detalhes.identidadeDivergente), codigo: 1 };
+    }
+    const revalidada = observar()!;
+    if (!mesmaSessao(antes, revalidada)) return { texto: m.invalida(m.detalhes.identidadeMudou), codigo: 1 };
+    const anterior = protecao.anterior;
+    const intencao: IntencaoDeParada = { contrato: 'ork.session-stop-intent/v1', thread: thread.id,
+      fase: sessao.fase, sessionId: chave, despachoEm, origem: 'sessions.stop', por, canal, motivo,
+      criadoEm: new Date().toISOString() };
+    const arquivo = arquivoDaIntencao(dir, chave, despachoEm);
+    comLockDeSessao(dir, () => {
+      fs.mkdirSync(path.dirname(arquivo), { recursive: true, mode: 0o700 });
+      fs.writeFileSync(arquivo, JSON.stringify(intencao), { flag: 'wx', mode: 0o600 });
+    });
+    let parou = false;
+    try { parou = controle.parar(revalidada); }
+    finally { if (!parou) fs.rmSync(arquivo, { force: true }); }
+    if (!parou) return { texto: m.invalida(m.detalhes.interrupcaoNaoConfirmada), codigo: 1 };
+    const depois = observar()!;
+    if (depois.estado !== 'stopped' || depois.instancia !== antes.instancia ||
+        path.resolve(depois.cwd) !== cwd || depois.runtime !== 'codex') {
+      fs.rmSync(arquivo, { force: true });
+      return { texto: m.invalida(m.detalhes.paradaNaoConfirmada), codigo: 1 };
+    }
+    comLockDeSessao(dir, () => {
+      const atuais = lerLedger(dir);
+      if (!atuais.some(e => e.tipo === 'sessao_morta' && e.origem === 'sessions.stop' &&
+          e.sessionId === chave && e.despachoEm === despachoEm)) {
+        registrar(dir, thread.id, 'sessao_morta', { fase: sessao.fase, sessionId: chave, despachoEm,
+          runtime: 'codex', por, canal, motivo, mecanismo: 'codex.controller/turn/interrupt',
+          prova: { anterior: antes.estado, posterior: depois.estado, instancia: antes.instancia,
+            cwdConfirmado: true, turnoConfirmado: true },
+          anterior: anterior ? { canal: anterior.canal, sessao: anterior.sessao, fase: anterior.fase,
+            desde: anterior.desde, operacao: anterior.operacao } : null,
+          despacho: { fase: despacho.fase, promptSha256: despacho.promptSha256 }, origem: 'sessions.stop' });
+      }
+      fs.rmSync(arquivo, { force: true });
+    });
+    const aviso = protecao.protegida && anterior && anterior.canal !== canal &&
+      conducaoDaThread(raiz, thread.id) === null ? `\n${m.outroCanal(anterior.canal, canal)}` : '';
+    return { texto: m.parada(chave) + aviso, codigo: 0 };
+  } catch (e) {
+    const detalhe = Object.values(m.detalhes).includes((e as Error).message as never)
+      ? (e as Error).message : m.detalhes.controllerIndisponivel;
+    return { texto: m.invalida(detalhe), codigo: 1 };
+  } finally { protecao.liberar(); }
+}
+
+/** Para claude-bg pelo caminho existente; só depois de ausência limpa tenta um UUID Codex vinculado. */
+export function pararSessao(chave: string, raiz?: string | null, opcoes: OpcoesDaParada = {},
+  dependencias: DependenciasDaParada = {}): { texto: string; codigo: number } {
   const l = localizarSessao(chave, raiz);
-  if (!('achada' in l)) return l;
+  if (!('achada' in l)) {
+    if (l.motivo === 'ausente' && raiz && UUID_COMPLETO.test(chave))
+      return pararCodex(chave, raiz, opcoes, dependencias) ?? { texto: l.texto, codigo: l.codigo };
+    return { texto: l.texto, codigo: l.codigo };
+  }
   const { sessao, perfil, ambiente } = l.achada;
   const r = adapter.pararAchada(sessao, ambiente);
   return { texto: r.texto || msg().operacao.restante.sessions.localizar.parada(sessao.sessionId, perfil?.id ?? null), codigo: r.ok ? 0 : 1 };

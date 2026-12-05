@@ -24,6 +24,7 @@ import { reconciliarContaEsgotada } from './conta-esgotada';
 import { caminhoDoTrabalho, gravarRespostaFinalDaSessao } from './trabalho-thread';
 import { MOTIVOS_DE_PEDIDO_A_CONDUCAO, MotivoDoPedidoAConducao } from './pedido-conducao';
 import { TaskCompleteFixado, taskCompleteFixadoDaFonte, taskCompleteFixadoDaSessao } from './codex-task-complete';
+import { paradaPedida } from './sessoes';
 
 interface PedidoDaConducao {
   motivo: MotivoDoPedidoAConducao;
@@ -430,6 +431,8 @@ export function reconciliarSessaoSemWatcher(carregado: ManifestoCarregado, threa
     return ignorada('sem sessão despachada e verificada que o watcher possa reconciliar');
   const dir = dirThread(carregado.raiz, threadId);
   let eventos = lerLedger(dir);
+  if (paradaPedida(dir, eventos, sessao.sessionId, sessao.despachadaEm))
+    return { thread: threadId, sessionId: sessao.sessionId, estado: 'parada', detalhe: 'parada pedida por sessions.stop' };
   if (eventos.some(e => e.tipo === 'phase_result' && e.sessionId === sessao.sessionId &&
       (e.despachoEm === undefined || e.despachoEm === sessao.despachadaEm)))
     return ignorada('sessão já possui phase_result');
@@ -479,6 +482,9 @@ export function reconciliarSessaoSemWatcher(carregado: ManifestoCarregado, threa
     return { thread: threadId, sessionId: sessao.sessionId, estado: 'acompanhada',
       detalhe: observado.ocupado ? 'observação ocupada; nova batida repetirá' : 'runtime ainda sem terminal' };
   } catch (erro) {
+    eventos = lerLedger(dir);
+    if (paradaPedida(dir, eventos, sessao.sessionId, sessao.despachadaEm))
+      return { thread: threadId, sessionId: sessao.sessionId, estado: 'parada', detalhe: 'parada pedida por sessions.stop' };
     // `observarSessao` diagnostica sua própria falha; a recomposição estrutural passa pelo mesmo
     // recibo. Só depois do limite a batida transforma a ausência persistente em parada.
     tentarRegistrarErroWatcher(carregado.raiz, threadId, sessao.sessionId, erro);
@@ -566,6 +572,8 @@ function observarSessaoResolvida(carregado: ManifestoCarregado, sessionId: strin
       esgotadoAte: string; erroEm: string } | null = null;
     const observado: ResultadoWatcher | null = comLockWatcher(pasta, () => {
     const eventos = lerLedger(dir), resultadoId = `codex:${chave}`;
+    if (paradaPedida(dir, eventos, sessionId, sessao.despachadaEm))
+      return { ...base, concluido: true, classificacao: 'parada_pedida' };
     const pronto = eventos.find(e => e.tipo === 'phase_result' && e.sensorResultId === resultadoId);
     if (pronto) return { ...base, concluido: true, classificacao: String(pronto.classificacao) };
     const registro = eventos.filter(e => e.tipo === 'session_sensor_registered' &&
@@ -723,6 +731,8 @@ function observarSessaoResolvida(carregado: ManifestoCarregado, sessionId: strin
     gravarAtomico(file, cursor);
     return comLockDeSessao(dir, () => {
       const atuais = lerLedger(dir);
+      if (paradaPedida(dir, atuais, sessionId, sessao.despachadaEm))
+        return { ...base, bytesLidos, concluido: true, classificacao: 'parada_pedida' };
       if (cresceu && cursor.crescimentoEm > cursor.heartbeatEm) {
         const heartbeatId = `${resultadoId}:heartbeat:${cursor.crescimentoEm}`;
         if (!atuais.some(e => e.sensorEventId === heartbeatId)) registrar(dir, thread.id, 'runtime_heartbeat', {

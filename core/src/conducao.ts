@@ -312,6 +312,30 @@ function tentarTrava(raiz: string, threadId: string): TravaDaConducao | null {
   return null;
 }
 
+export type ProtecaoDaParadaEntreCanais =
+  { ok: true; anterior: ConducaoAtual | null; protegida: boolean; liberar(): void } |
+  { ok: false; anterior: ConducaoAtual | null };
+
+/**
+ * Serializa a parada pedida por outro canal com a mesma trava usada pelo handoff. A trava fica
+ * retida ate o chamador registrar o fim, sem criar reserva nem trocar o dono da conducao.
+ */
+export function protegerParadaEntreCanais(raiz: string, threadId: string,
+  canal: CanalDeConducao): ProtecaoDaParadaEntreCanais {
+  const anterior = conducaoDaThread(raiz, threadId);
+  if (!anterior || anterior.canal === canal) {
+    return { ok: true, anterior, protegida: false, liberar: () => undefined };
+  }
+  const trava = tentarTrava(raiz, threadId);
+  if (trava === null) return { ok: false, anterior };
+  const atual = conducaoDaThread(raiz, threadId);
+  if (!atual || atual.canal === canal) {
+    trava.liberar();
+    return { ok: true, anterior: atual, protegida: false, liberar: () => undefined };
+  }
+  return { ok: true, anterior: atual, protegida: true, liberar: () => trava.liberar() };
+}
+
 /**
  * Prova de vida de um dono processo. No Linux, a trava do kernel: se ela esta livre, o dono nao
  * existe mais (morreu, ou a maquina reiniciou). Fora do Linux, sem kernel lock, vale a identidade do

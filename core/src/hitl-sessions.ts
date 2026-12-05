@@ -25,6 +25,8 @@ export const MARGEM_DE_ABERTURA_DA_PERMISSAO_MS = 5000;
 
 export interface IdentidadeSessao {
   sessionId: string; runtime: string; cwd: string; estado: string; instancia: string;
+  /** Identificador do turno ativo fornecido pelo controller, quando o runtime o expõe. */
+  turno?: string;
   /** Identificador nativo do prompt bloqueado; não é deduzido da idade da sessão. */
   bloqueio?: string;
   perguntaNativa?: PerguntaNativa;
