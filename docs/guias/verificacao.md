@@ -347,8 +347,11 @@ em [verify-mcp](../referencia/contratos/verify-mcp.md).
 
 Um pedido `conducao.acao-necessaria` permanece aberto até o resultado terminal correlacionado
 pelo `pedidoEventId`. A condução executa somente o primeiro pedido aberto e não passa para um
-pedido posterior enquanto o anterior estiver sem resultado com sucesso. Recusa transitória por
-outra condução, limite paralelo ou fila pesada não grava `phase_result` e conserva o pedido.
+pedido posterior enquanto o anterior estiver sem resultado com sucesso. Resultado `falhou` ou
+`recusado` interrompe o restante do mesmo despacho. Pedido de finalidade externa conhecida e
+`concurrency.lease-indeterminado` ficam abertos para a condução, sem `phase_result`. Recusa
+transitória por outra condução, limite paralelo ou fila pesada também não grava `phase_result` e
+conserva o pedido.
 
 Para `ork verify <thread>`, a barreira aceita somente um `verify_run` posterior ao pedido, com
 `commit` igual ao HEAD atual, `veredito` igual a `verdade sustentada` e `parcial` diferente de

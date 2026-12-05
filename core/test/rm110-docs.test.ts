@@ -15,6 +15,8 @@ test('RMD1: guia de verificação exige barreira e verify verde antes do CI', ()
   assert.match(texto, /verdade sustentada/);
   assert.match(texto, /preparo de CI vem depois desse verify verde/);
   assert.match(texto, /commit\s+exclusivo do bundle/);
+  assert.match(texto, /Resultado `falhou` ou\s+`recusado` interrompe o restante do mesmo despacho/);
+  assert.match(texto, /`concurrency\.lease-indeterminado` ficam abertos para a condução/);
 });
 
 test('RMD2: guia da Sentinela usa passoDaThread e não ultrapassa pedido anterior', () => {
@@ -58,6 +60,7 @@ test('RMD6: página RM-110 registra contrato, decisões, gate, fuso e limites', 
   const texto = raiz('docs/roadmap/RM-110-conducao-auto-ate-o-pr.md');
   assert.match(texto, /alvo é a versão 0\.6\.21.*tarde de 05\/12\/2026.*horário de Brasília/s);
   assert.match(texto, /D15:.*somente em `phase_result`/);
+  assert.match(texto, /D16:.*`pedido\.executar`.*verify, preparo de CI e publicação.*`phase\.run`/);
   assert.match(texto, /D26:.*recusa transitória sem `phase_result`/);
   assert.match(texto, /D27:.*`passoDaThread` segura o avanço/);
   assert.match(texto, /D28:.*`gate_passed`.*campo `evidencia`/);

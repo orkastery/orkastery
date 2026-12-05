@@ -64,7 +64,7 @@ O bundle de CI vem depois do verify verde e recebe commit exclusivo. A publicaç
 ### Decisões da entrega
 
 - **D15:** os campos públicos novos ficam somente em `phase_result`. Eventos nativos mantêm sua forma e são ligados por `provaEventId`.
-- **D16:** D15 e D16 são mudanças de contrato público e dependem de ratificação autenticada no ponto SHIP.
+- **D16:** `pedido.executar` identifica somente verify, preparo de CI e publicação; a forma Fase usa `phase.run`.
 - **D26:** condução ou reserva ainda ativa produz recusa transitória sem `phase_result`.
 - **D27:** `passoDaThread` segura o avanço pelo primeiro pedido anterior sem sucesso e informa o próximo passo e sua origem temporal.
 - **D28:** `gate_passed` liga o recibo ao pedido HITL pelo campo `evidencia` existente.
