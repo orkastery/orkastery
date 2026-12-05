@@ -4,17 +4,17 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.20",
-  "publicadoEm": "2026-12-05T10:34:16.160Z",
+  "publicadoEm": "2026-12-05T10:34:31.186Z",
   "threads": [
     {
       "id": "ork-issue326ite2",
       "nome": "rm113retomor",
       "modo": "#Auto",
-      "fase": "GO",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue326ite2-full",
-      "atualizadaEm": "2026-12-05T10:30:45.511Z",
+      "atualizadaEm": "2026-12-05T10:34:30.401Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -23,9 +23,9 @@
       "modelo": "opus",
       "esforco": "max",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-05T10:33:32.502Z",
-        "motivo": "sessão 01a2457a encerrada (completed)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
