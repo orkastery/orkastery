@@ -10,6 +10,8 @@ import { escolherDestinoAutomaticoDaFase } from '../src/phase';
 import { pedidoDeConducaoDaFase, pedidoDeConducaoDoExecutor } from '../src/conducao';
 import { THREAD_EN, THREAD_PT_BR } from '../src/locale-thread';
 import { tomadaVivaDoExecutor } from '../src/ship-publicar';
+import { evidenciaDaRatificacaoPublica, ratificacaoPublicaNosEventos } from '../src/gates';
+import { ALVO_RATIFICACAO_D15_D16 } from '../src/hitl-gates';
 
 const THREAD = 'ork-fixture';
 const evento = (tipo: string, extra: Record<string, unknown> = {}, segundo = 0): EventoLedger => ({
@@ -296,4 +298,15 @@ test('RMC50: publicação aceita processo executor e recusa sessão com a mesma 
   const sessao: any = { ...processo, dono: { tipo: 'sessao', sessionId: 'executor-3' } };
   assert.equal(tomadaVivaDoExecutor(processo as never, 'executor-3', 55), true);
   assert.equal(tomadaVivaDoExecutor(sessao as never, 'executor-3', 55), false);
+});
+
+test('RMC53: ratificação exige recibo provado e o gate liga a evidência ao pedido', () => {
+  const solicitado = evento('hitl_requested', { pedido: { classe: 'pergunta', id: 'ratificacao-1',
+    alvo: { tipo: 'gate', sobre: ALVO_RATIFICACAO_D15_D16 } } }, 1);
+  const aprovado = evento('human_gate', { pedidoId: 'ratificacao-1', sobre: ALVO_RATIFICACAO_D15_D16,
+    estado: 'aprovado', autorizadoPor: 'dono' }, 2);
+  assert.equal(ratificacaoPublicaNosEventos([solicitado, aprovado], ALVO_RATIFICACAO_D15_D16, () => false).aprovacao, null);
+  assert.equal(ratificacaoPublicaNosEventos([solicitado, aprovado], ALVO_RATIFICACAO_D15_D16, () => true).aprovacao, aprovado);
+  assert.equal(evidenciaDaRatificacaoPublica('ratificacao-1', ALVO_RATIFICACAO_D15_D16),
+    'pedido HITL ratificacao-1; alvo contrato-publico:D15,D16');
 });

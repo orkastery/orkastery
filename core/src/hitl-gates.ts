@@ -302,6 +302,59 @@ export function abrirPedidoGate(raiz: string, id: string, motivo = 'human.pendin
   return 'aberto' in preparado ? preparado.aberto : registrarPedidoHitl(raiz, preparado.novo);
 }
 
+export const ALVO_RATIFICACAO_D15_D16 = 'contrato-publico:D15,D16';
+
+/** Pedido de classe pública da RM-110. O núcleo registra a pergunta, mas nunca escolhe a resposta do dono. */
+export function abrirRatificacaoDoContratoPublico(raiz: string, id: string,
+  quando = new Date().toISOString()): PerguntaAoDono {
+  const t = lerThread(raiz, id), eventos = lerLedger(dirThread(raiz, id)), contexto = contextoHitlDosEventos(t, eventos);
+  const respondidos = new Set(eventos.filter((e) => e.tipo === 'human_gate').map((e) => String(e.pedidoId)));
+  const aberto = eventos.filter((e) => {
+    if (e.tipo !== 'hitl_requested') return false;
+    const alvo = alvoDoPedido(e.pedido as PedidoHitlQualquer);
+    return e.contexto === contexto && alvo?.tipo === 'gate' &&
+      alvo.sobre === ALVO_RATIFICACAO_D15_D16 && !respondidos.has(String((e.pedido as PedidoHitlQualquer).id)) &&
+      estadoDoPedido(e.pedido as PedidoHitlQualquer, quando) === 'aberto';
+  })
+    .at(-1)?.pedido as PerguntaAoDono | undefined;
+  if (aberto) return aberto;
+  const codigo = gerarCodigo(eventos.flatMap((e) => {
+    const valor = (e.pedido as { codigo?: unknown } | undefined)?.codigo;
+    return typeof valor === 'string' ? [valor] : [];
+  }));
+  const pedido: PerguntaAoDono = {
+    contrato: CONTRATO_HITL_V2,
+    classe: 'pergunta',
+    id: randomUUID(),
+    thread: id,
+    fase: t.faseAtual,
+    modo: exigirModoVivo(t.modo),
+    criadoEm: quando,
+    profundidade: profundidadeDoPedido(t.faseAtual, t.modo),
+    alvo: { tipo: 'gate', sobre: ALVO_RATIFICACAO_D15_D16 },
+    motivo: 'human.pending',
+    pergunta: 'Qual é o veredito sobre o contrato público D15 e D16?',
+    alternativas: [
+      { letra: 'a', texto: 'Ratificar D15 e D16', acao: 'aprovar',
+        consequencia: 'o SHIP pode aplicar os nomes públicos ao contrato implementado', recomendada: true,
+        porque: 'o contrato implementado e os testes focados já usam a forma proposta' },
+      { letra: 'b', texto: 'Recusar D15 e D16', acao: 'recusar',
+        consequencia: 'o SHIP permanece bloqueado até outra proposta pública' },
+      { letra: 'c', texto: 'Continuar aguardando', acao: 'esperar',
+        consequencia: 'nenhuma autorização é concedida e o pedido continua pendente' },
+    ],
+    corpo: ['D15 define o resultado público do pedido no phase_result.',
+      'D16 reserva pedido.executar para verify, preparo de CI e publicação.'],
+    tipoDeResposta: 'objetiva',
+    irreversivel: false,
+    codigo,
+    prazo: new Date(Date.parse(quando) + 60 * 60 * 1000).toISOString(),
+    acaoPadraoAoExpirar: 'esperar',
+    respostaAceita: { tipo: 'opcao', maxCaracteres: 100 },
+  };
+  return registrarPedidoHitl(raiz, pedido) as PerguntaAoDono;
+}
+
 /**
  * I-41 (GO-FIX 1, B3): o gate que ainda espera o dono, SEM escrever nada.
  *

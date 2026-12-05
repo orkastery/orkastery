@@ -19,7 +19,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { aprovacoesHumanas, reciboHumanoConfere, registrarGateBloqueado, registrarGateLiberado } from './gates';
+import { aprovacoesHumanas, evidenciaDaRatificacaoPublica, ratificacaoPublica, reciboHumanoConfere, registrarGateBloqueado,
+  registrarGateLiberado } from './gates';
 import { adquirirRegiao, esperandoPor, liberar, leasesColidentes, LEASE_MAIN_TREE } from './leases';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from './ledger';
 import { dirEstado, ManifestoCarregado } from './manifest';
@@ -45,7 +46,7 @@ import { guardaDaThread, MotivoDaGuarda } from './noctum-guarda';
 import { CONTRATO_DO_RECIBO_DE_PROVA } from './recibo-prova';
 import type { ResultadoPreflightEmpresa } from './rede-empresa-preflight';
 import { motivoDoPedido, PedidoHitlQualquer, validarPedidoHitl } from './hitl-contract';
-import { evidenciaDoPedidoSemScan, respostaBSemScanAindaVale } from './hitl-gates';
+import { ALVO_RATIFICACAO_D15_D16, evidenciaDoPedidoSemScan, respostaBSemScanAindaVale } from './hitl-gates';
 import { sinalDaCiParaFabrica } from './forja/produtor';
 import type { PortaDaFabricaNoShip } from './ship-fabrica';
 
@@ -716,6 +717,21 @@ export function ship(
       autorizacao.razao,
       textoDoCatalogo((m) => m.ship.autorizeNaEntrega(threadId))
     );
+  }
+
+  // RM-110: a proposta de contrato público é classe 2. A #TAG autoriza o fluxo, mas não substitui a ratificação do dono.
+  const ratificacao = ratificacaoPublica(raiz, threadId, ALVO_RATIFICACAO_D15_D16);
+  if (ratificacao.pedido && !ratificacao.aprovacao) {
+    const pedidoId = String((ratificacao.pedido.pedido as PedidoHitlQualquer).id);
+    return bloquear('human.pending', `ratificação pendente de ${ALVO_RATIFICACAO_D15_D16} no pedido HITL ${pedidoId}`,
+      `responda ao pedido HITL ${pedidoId} pelo ingresso autenticado`);
+  }
+  if (ratificacao.pedido && ratificacao.aprovacao && !r.dryRun) {
+    const pedidoId = String((ratificacao.pedido.pedido as PedidoHitlQualquer).id);
+    const evidencia = evidenciaDaRatificacaoPublica(pedidoId, ALVO_RATIFICACAO_D15_D16);
+    const jaRegistrada = lerLedger(dir).some((e) => e.tipo === TIPOS_DE_EVENTO.gateLiberado && e.gate === 'ship' && e.evidencia === evidencia);
+    if (!jaRegistrada) registrarGateLiberado(dir, threadId, { gate: 'ship', modo: thread.modo,
+      autorizadoPor: String(ratificacao.aprovacao.autorizadoPor), evidencia, tipoDeAutorizacao: 'ratificacao-contrato-publico' });
   }
 
   // 2. Policies do manifesto que valem no gate `ship`. RM-008 (fatia 3): a branch da thread
