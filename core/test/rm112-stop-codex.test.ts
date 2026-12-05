@@ -131,6 +131,29 @@ test('RM112-STOP C4: sessão Codex encerrada falha sem efeito colateral', () => 
   } finally { c.limpar(); }
 });
 
+test('RM112-STOP C5: roadmap, guias bilíngues e changelog descrevem o stop Codex', () => {
+  const raiz = path.resolve(__dirname, '../../..');
+  const ler = (arquivo: string) => fs.readFileSync(path.join(raiz, arquivo), 'utf8');
+  const pagina = ler('docs/roadmap/RM-112-parada-de-sessoes-codex.md');
+  const indice = ler('docs/roadmap/README.md');
+  const pt = ler('docs/referencia/cli.md'), en = ler('docs/referencia/cli.en.md');
+  const changelog = ler('CHANGELOG.md');
+  const comando = 'ork sessions stop <sessao> --por <responsavel> --motivo <razao> [--canal <canal>]';
+  assert.match(pagina, /Toda sessão Codex cujo último turno esteja interrompido sai da listagem padrão/);
+  assert.match(pagina, /Um novo `task_started` torna a sessão listável novamente/);
+  assert.match(pagina, /Fora de escopo:\*\* retomar sessão órfã/);
+  assert.doesNotMatch(pagina, /ork phase run --substituir|RM-113/);
+  assert.match(indice, /\[RM-112\]\(RM-112-parada-de-sessoes-codex\.md\)/);
+  for (const guia of [pt, en]) {
+    const linha = guia.split('\n').find(l => l.startsWith('| `ork sessions stop')) ?? '';
+    assert.match(linha, new RegExp(comando.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    for (const termo of ['claude-bg', 'Codex', '--por', '--motivo', '--canal']) assert.match(linha, new RegExp(termo));
+  }
+  const naoPublicado = changelog.slice(changelog.indexOf('## Não publicado'), changelog.indexOf('## [0.6.20]'));
+  assert.match(naoPublicado, /### Corrigido/);
+  assert.match(naoPublicado, /RM-112.*ork sessions stop/);
+});
+
 test('RM112-STOP C6: observador encerra a parada pedida sem bloqueio de runtime', () => {
   let observada = '', reconciliada = '';
   const c = cenario('codex', { duranteParada: ({ p, sessionId, threadId }) => {
