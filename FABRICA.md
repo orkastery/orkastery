@@ -7,6 +7,7 @@ Antes de pegar um item do roadmap: `ork roadmap reservas`.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | vps | ork-issue326ite2 | #Auto | GO | codex gpt-5.6-sol/xhigh | — | — | 05/12 15:09 | parada desde 08:48: sessão 01a245fc encerrada (completed) |
 | vps | ork-issue326ite3 | #Auto | GOAL | sem despacho | — | — | 05/12 15:09 | parada desde 15:09: nenhuma sessão despachada na fase GOAL |
+| vps | ork-issue326ite4 | #Auto | GOAL | sem despacho | — | — | 05/12 15:09 | parada desde 15:09: nenhuma sessão despachada na fase GOAL |
 | vps | ork-rm110autocdx | #Auto | GO | codex gpt-5.6-sol/xhigh | — | — | 05/12 15:09 | viva |
 
 Horários de Brasília.
