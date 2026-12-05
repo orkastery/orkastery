@@ -6,7 +6,7 @@ categoria: melhoria
 pai: null
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-05T03:54:25-03:00
+atualizado_em: 2026-12-05T12:25:19-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,12 +18,12 @@ estado:
 sdlc:
   thread: ork-issue326item
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 evidencias:
   codigo:
     commit: e78aa3f
-    pr: null
+    pr: 341
 ---
 
 # RM-112: Parada de sessões Codex pelo Ork
@@ -66,7 +66,7 @@ Toda sessão Codex cujo último turno esteja interrompido sai da listagem padrã
 
 ## Estado com evidências
 
-O item está em implementação. O estado não afirma merge, publicação ou implantação.
+A entrega está na `main` pelo PR #341 e sai na 0.6.21. O estado não afirma publicação ou implantação.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -76,7 +76,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Em desenvolvimento | — | 2026-12-05 | Manutenção do núcleo |
 | Documentação | Em revisão | — | 2026-12-05 | Manutenção do núcleo |
-| Código | Mesclado | commit `e78aa3f` | 2026-12-05 | Manutenção do núcleo |
+| Código | Mesclado | commit `e78aa3f` · PR #341 | 2026-12-05 | Manutenção do núcleo |
 | Testes | Em execução | — | 2026-12-05 | Manutenção do núcleo |
 | Deploy | Não implantado | — | 2026-12-05 | Manutenção do núcleo |
 | Exposição | Flag desligada | — | 2026-12-05 | Manutenção do núcleo |

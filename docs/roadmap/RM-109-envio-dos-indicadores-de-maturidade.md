@@ -6,7 +6,7 @@ categoria: melhoria
 pai: RM-090
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-04T21:46:09-03:00
+atualizado_em: 2026-12-05T12:24:39-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -94,13 +94,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-12-04 | Manutenção do núcleo |
-| Documentação | Em revisão | — | 2026-12-04 | Manutenção do núcleo |
-| Código | Mesclado | commit `0a442fc` · PR #335 | 2026-12-04 | Manutenção do núcleo |
-| Testes | Em execução | — | 2026-12-04 | Manutenção do núcleo |
-| Deploy | Produção | — | 2026-12-04 | Manutenção do núcleo |
-| Exposição | Flag desligada | — | 2026-12-04 | Manutenção do núcleo |
-| Habilitação | Pendente | — | 2026-12-04 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | — | 2026-12-05 | Manutenção do núcleo |
+| Documentação | Em revisão | — | 2026-12-05 | Manutenção do núcleo |
+| Código | Mesclado | commit `0a442fc` · PR #335 | 2026-12-05 | Manutenção do núcleo |
+| Testes | Em execução | — | 2026-12-05 | Manutenção do núcleo |
+| Deploy | Produção | — | 2026-12-05 | Manutenção do núcleo |
+| Exposição | Flag desligada | — | 2026-12-05 | Manutenção do núcleo |
+| Habilitação | Pendente | — | 2026-12-05 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
@@ -108,7 +108,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO da thread; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que habilitam a telemetria.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa as decisões registradas; o CHECK independente revisa o HEAD; nenhum resultado humano é presumido.
-- **Próxima ação, responsável e prazo:** acompanhar a candidata da 0.6.19 até o npm e a produção; responsável: condução do roadmap; prazo: 03/12/2026.
+- **Próxima ação, responsável e prazo:** manter o registro da entrega publicada na 0.6.19; responsável: condução do roadmap.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |

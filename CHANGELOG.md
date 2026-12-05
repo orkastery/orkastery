@@ -6,6 +6,12 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+## [0.6.21] - 2026-12-05
+
+A 0.6.21 inclui a parada de sessões Codex pelo Ork (RM-112).
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
 ### Corrigido
 
 - **Parada de sessões Codex pelo Ork (RM-112, alvo 0.6.21):** `ork sessions stop` aceita um despacho Codex com UUID completo, vínculo e controller comprovados, exige `--por` e `--motivo`, confirma `stopped`, registra a auditoria e retira da listagem padrão o rollout cujo último turno foi interrompido. O caminho `claude-bg` permanece compatível.
