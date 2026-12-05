@@ -67,7 +67,8 @@ function fixtureControlador(estadoExtra: Record<string, unknown>, rollout: strin
   if(!opcoes.semTrabalho) registrar(dir,t.id,'claim_added',{ts:new Date(BASE+1001).toISOString(),fase:'GO',sessionId:SID,
     fonte:'ork sessions event',claim:'fixture-work',arquivo:'fixture',alegacao:'trabalho sintetico'});
   return { ...p, t, cwd, dirEstado: dir, controlador, escrever, roll,
-    run: (ms: number) => observarSessao(p.carregado, SID, { agoraMs: BASE + ms, threadId: t.id }),
+    run: (ms: number, extra: Record<string, unknown> = {}) =>
+      observarSessao(p.carregado, SID, { agoraMs: BASE + ms, threadId: t.id, ...extra }),
     eventos: () => lerLedger(dir),
     limpar: () => { proprioControlador.encerrar(); proprioRuntime.encerrar(); p.limpar(); } };
 }
@@ -119,12 +120,19 @@ test('RMC47: task_complete autenticado conclui o turno mesmo com pedido aberto �
       detalhe: 'a sessão pediu verificação à condução', despacho: 'pedido-rmc47' });
     fs.appendFileSync(p.roll, fimTaskComplete.join(''));
     fs.utimesSync(p.roll, (BASE + 2600) / 1000, (BASE + 2600) / 1000);
-    assert.equal(p.run(3000).classificacao, 'fase_concluida');
-    const resultado = p.eventos().filter(e => e.tipo === 'phase_result').at(-1)!;
+    let efeitos = 0;
+    assert.equal(p.run(3000, { executorDoPedido: () => { efeitos++;
+      return { ok: true, detalhe: 'verify simulado pelo observador', provaEventId: 'verify-observador' }; } }).classificacao,
+    'fase_concluida');
+    const resultado = p.eventos().find(e => e.tipo === 'phase_result' && e.sensorResultId)!;
     assert.equal(resultado.ok, true);
     assert.equal(resultado.motivo, null);
     assert.equal(resultado.fonteVencedora, 'rollout');
     assert.equal((resultado.pedidoConducao as { estado?: string } | undefined)?.estado, 'aberto');
+    const executado = p.eventos().find(e => e.tipo === 'phase_result' && e.pedidoEventId)!;
+    assert.equal(efeitos, 1);
+    assert.equal((executado.pedidoConducao as any).executor.origem, 'sessions.watch');
+    assert.equal((executado.pedidoConducao as any).resultado.provaEventId, 'verify-observador');
   } finally { p.limpar(); }
 });
 
