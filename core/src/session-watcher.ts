@@ -836,7 +836,7 @@ function observarSessaoResolvida(carregado: ManifestoCarregado, sessionId: strin
     const episodio = contaParaReconciliar as { perfil: NonNullable<ReturnType<typeof perfilDoRegistro>>;
       falha: SinalDeFalhaDeConta; esgotadoAte: string; erroEm: string } | null;
     if (episodio) reconciliarContaEsgotada({ raiz: carregado.raiz, agoraMs: now, ...episodio });
-    if (observado?.concluido) executarPedidoAposObservacao(carregado, thread.id, opcoes);
+    if (observado?.classificacao === 'fase_concluida') executarPedidoAposObservacao(carregado, thread.id, opcoes);
     return observado ?? { ...base, ocupado: true };
   }
   catch (e) {
