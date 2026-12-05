@@ -8,9 +8,13 @@ import { passosDaBatida } from '../src/conducao-batida';
 import type { EventoLedger } from '../src/types';
 import type { PassoDoCondutor } from '../src/conducao-sentinela';
 import type { Thread } from '../src/types';
-import { projetoTemporario } from './apoio';
+import { projetoTemporario, runtimeFalso } from './apoio';
 import { dirThread, novaThread } from '../src/thread';
-import { registrar } from '../src/ledger';
+import { lerLedger, registrar, TIPOS_DE_EVENTO } from '../src/ledger';
+import { executarRetry, planejarRetry } from '../src/retry';
+import { hashDoPrompt } from '../src/phase';
+import { enfileirar, lerFilaDeRetomada } from '../src/ratelimit';
+import type { LeiturasDeProntidao } from '../src/runtime-escada';
 
 const raizDoRepo = path.resolve(__dirname, '../../..');
 const evento = (tipo: string, extra: Record<string, unknown> = {}): EventoLedger => ({
@@ -28,6 +32,52 @@ const despacho = (canal = 'cli') => evento('phase_dispatch', { fase: 'CHECK', se
 const liberacao = (motivo = 'sessao-encerrada') => evento('conducao_liberada', { ts: '2030-01-02T03:05:00.000Z', motivo,
   anterior: { sessao: 'sessao-ficticia-d', canal: 'cli' } });
 const orfa = (extras: EventoLedger[] = [], canal = 'cli') => [despacho(canal), ...extras, liberacao()];
+
+function semCanalHerdado<T>(fn: () => T): T {
+  const nomes = ['CLAUDECODE', 'ORK_CANAL', 'HERMES_HOME'] as const;
+  const antes = Object.fromEntries(nomes.map((nome) => [nome, process.env[nome]]));
+  for (const nome of nomes) delete process.env[nome];
+  try { return fn(); } finally {
+    for (const nome of nomes) {
+      const valor = antes[nome];
+      if (valor === undefined) delete process.env[nome]; else process.env[nome] = valor;
+    }
+  }
+}
+
+const prontida = (capaz: boolean): LeiturasDeProntidao => ({
+  perfis: () => ({ contrato: 'ork.runtime-profiles/v1', perfis: [] }),
+  capacidade: (_raiz, runtime) => ({ runtime, host: null, preparado: true, capaz,
+    motivo: capaz ? null : 'destino fictício indisponível' }),
+  worktree: () => ({ valida: true, motivo: null }),
+});
+
+function cenarioOrfao(nome: string, opcoes: { canal?: string; fase?: 'GOAL' | 'PLAN' | 'GO' | 'CHECK';
+    gate?: string | null; despachoAnterior?: boolean; resultadoPosterior?: boolean } = {}) {
+  const p = projetoTemporario(nome);
+  const t = novaThread(p.carregado, { nome: 'órfã fictícia', modo: 'auto' }).thread;
+  const dir = dirThread(p.dir, t.id);
+  const prompt = 'pedido sintético da RM-113\n';
+  const promptPath = path.join(dir, 'prompts', 'orfao.md');
+  fs.mkdirSync(path.dirname(promptPath), { recursive: true });
+  fs.writeFileSync(promptPath, prompt);
+  const promptSha256 = hashDoPrompt(prompt);
+  if (opcoes.despachoAnterior) {
+    registrar(dir, t.id, 'phase_dispatch', { fase: 'PLAN', sessionId: 'sessao-ficticia-anterior', canal: 'cli',
+      runtime: 'claude-bg', cwd: p.dir, promptPath, promptSha256, slug: 'sessao-anterior' });
+    registrar(dir, t.id, 'conducao_liberada', { motivo: 'sessao-encerrada',
+      anterior: { sessao: 'sessao-ficticia-anterior', canal: 'cli' } });
+  }
+  const fase = opcoes.fase ?? 'CHECK';
+  registrar(dir, t.id, 'phase_dispatch', { fase, sessionId: 'sessao-ficticia-d', canal: opcoes.canal ?? 'cli',
+    runtime: 'claude-bg', cwd: p.dir, promptPath, promptSha256, slug: 'sessao-ficticia', model: null, effort: 'medium' });
+  if (opcoes.gate) registrar(dir, t.id, 'gate_blocked', { fase, sessionId: 'sessao-ficticia-d',
+    gate: 'phase.dispatch', motivo: opcoes.gate, detalhe: `gate fictício ${opcoes.gate}` });
+  registrar(dir, t.id, 'conducao_liberada', { motivo: 'sessao-encerrada',
+    anterior: { sessao: 'sessao-ficticia-d', canal: opcoes.canal ?? 'cli' } });
+  if (opcoes.resultadoPosterior) registrar(dir, t.id, 'phase_result', { fase, sessionId: 'sessao-ficticia-d', ok: true });
+  return { p, t, dir, promptPath, promptSha256 };
+}
 
 test('RM113-P05: sessions.stop marca a sessão do último despacho como parada deliberada', () => {
   assert.equal(sessaoParadaDeProposito([
@@ -159,4 +209,203 @@ test('RM113-P15: sessao_morta natural prova o fim sem tornar a parada deliberada
 test('RM113-P15: liberação órfã da mesma sessão também prova o fim', () => {
   const eventos = [despacho(), evento('conducao_orfa_liberada', { motivo: 'sessao-orfa', anterior: { sessao: 'sessao-ficticia-d' } })];
   assert.equal(despachoOrfaoParaCanal(thread(), eventos, 'cli')?.fase, 'CHECK');
+});
+
+test('RM113-REPRO: retry plan escolhe D em vez do gate antigo de outra fase', () => {
+  const c = cenarioOrfao('rm113-repro-plan');
+  try {
+    registrar(c.dir, c.t.id, 'gate_blocked', { fase: 'PLAN', gate: 'verify', motivo: 'verify.failed', detalhe: 'gate antigo' });
+    const plano = semCanalHerdado(() => planejarRetry(c.p.carregado, c.t.id));
+    assert.deepEqual([plano.fase, plano.motivo], ['CHECK', 'runtime.unavailable']);
+  } finally { c.p.limpar(); }
+});
+
+test('RM113-REPRO: retry run usa o prompt do último D', () => {
+  const c = cenarioOrfao('rm113-repro-run');
+  try {
+    registrar(c.dir, c.t.id, 'gate_blocked', { fase: 'PLAN', gate: 'verify', motivo: 'verify.failed', detalhe: 'gate antigo' });
+    const r = semCanalHerdado(() => executarRetry(c.p.carregado, c.t.id,
+      { dryRun: true, prontidao: prontida(true) }));
+    assert.equal(r.redespacho?.ok, true, r.detalhe);
+    assert.equal(r.plano.fase, 'CHECK');
+  } finally { c.p.limpar(); }
+});
+
+test('RM113-P01: plano da órfã aponta para a fase do próprio D', () => {
+  const c = cenarioOrfao('rm113-p01-plano', { fase: 'GO' });
+  try { assert.equal(semCanalHerdado(() => planejarRetry(c.p.carregado, c.t.id)).fase, 'GO'); }
+  finally { c.p.limpar(); }
+});
+
+test('RM113-P01: execução redespacha o sha256 do próprio D', () => {
+  const c = cenarioOrfao('rm113-p01-sha');
+  try {
+    const r = semCanalHerdado(() => executarRetry(c.p.carregado, c.t.id,
+      { dryRun: true, prontidao: prontida(true) }));
+    assert.equal(r.redespacho?.ok, true, r.detalhe);
+    assert.equal(String(r.redespacho?.detalhe).includes(c.promptSha256.slice(0, 12)), false);
+    assert.equal(r.plano.fase, 'CHECK');
+  } finally { c.p.limpar(); }
+});
+
+test('RM113-P01: gate correlacionado mantém o alvo no mesmo D', () => {
+  const c = cenarioOrfao('rm113-p01-gate', { gate: 'verify.timeout' });
+  try {
+    const plano = semCanalHerdado(() => planejarRetry(c.p.carregado, c.t.id));
+    assert.deepEqual([plano.fase, plano.motivo], ['CHECK', 'verify.timeout']);
+  } finally { c.p.limpar(); }
+});
+
+test('RM113-P02: cota correlacionada ao D escolhe a política da conta', () => {
+  const c = cenarioOrfao('rm113-p02-cota', { gate: 'runtime.quota-exhausted' });
+  try { assert.equal(semCanalHerdado(() => planejarRetry(c.p.carregado, c.t.id)).motivo, 'runtime.quota-exhausted'); }
+  finally { c.p.limpar(); }
+});
+
+test('RM113-P02: gate de cota de outra sessão não muda o motivo de D', () => {
+  const eventos = orfa([evento('gate_blocked', { fase: 'CHECK', sessionId: 'outra-sessao', motivo: 'runtime.quota-exhausted' })]);
+  assert.equal(despachoOrfaoParaCanal(thread(), eventos, 'cli')?.motivo, 'runtime.unavailable');
+});
+
+test('RM113-P02: evidência de cota da mesma sessão permanece ligada ao perfil de D', () => {
+  const eventos = orfa([evento('runtime_quota_detected', { sessionId: 'sessao-ficticia-d', perfil: { id: 'perfil-ficticio' } })]);
+  assert.equal(despachoOrfaoParaCanal(thread(), eventos, 'cli')?.sessionId, 'sessao-ficticia-d');
+});
+
+test('RM113-P03: primeira falta cria um pedido e uma tentativa que não conta', () => {
+  const c = cenarioOrfao('rm113-p03-primeira');
+  try {
+    const r = semCanalHerdado(() => executarRetry(c.p.carregado, c.t.id, { prontidao: prontida(false) }));
+    const eventos = lerLedger(c.dir);
+    assert.equal(r.fila.length, 1);
+    assert.equal(r.fila[0].sessionId, 'sessao-ficticia-d');
+    assert.equal(eventos.filter((e) => e.tipo === TIPOS_DE_EVENTO.retryPlanejado).length, 1);
+    assert.deepEqual(eventos.filter((e) => e.tipo === TIPOS_DE_EVENTO.retryTentado).map((e) => e.conta), [false]);
+  } finally { c.p.limpar(); }
+});
+
+test('RM113-P03: repetição sem mudança não acrescenta pedido nem evento', () => {
+  const c = cenarioOrfao('rm113-p03-idempotente');
+  try {
+    semCanalHerdado(() => executarRetry(c.p.carregado, c.t.id, { prontidao: prontida(false) }));
+    const antes = { fila: lerFilaDeRetomada(c.p.dir).length, ledger: lerLedger(c.dir).length };
+    const r = semCanalHerdado(() => executarRetry(c.p.carregado, c.t.id, { prontidao: prontida(false) }));
+    assert.deepEqual({ fila: lerFilaDeRetomada(c.p.dir).length, ledger: lerLedger(c.dir).length }, antes);
+    assert.equal(r.fila.length, 1);
+  } finally { c.p.limpar(); }
+});
+
+test('RM113-P03: destino pronto redespacha sem criar pedido', () => {
+  const c = cenarioOrfao('rm113-p03-pronto');
+  try {
+    const r = semCanalHerdado(() => executarRetry(c.p.carregado, c.t.id,
+      { dryRun: true, prontidao: prontida(true) }));
+    assert.equal(r.redespacho?.ok, true, r.detalhe);
+    assert.equal(lerFilaDeRetomada(c.p.dir).length, 0);
+  } finally { c.p.limpar(); }
+});
+
+test('RM113-P03: gate comum sem sessionId preserva o plano anterior', () => {
+  const p = projetoTemporario('rm113-p03-comum');
+  try {
+    const t = novaThread(p.carregado, { nome: 'gate comum', modo: 'auto' }).thread;
+    registrar(dirThread(p.dir, t.id), t.id, 'gate_blocked', { fase: 'CHECK', gate: 'verify', motivo: 'verify.failed' });
+    assert.equal(semCanalHerdado(() => planejarRetry(p.carregado, t.id)).motivo, 'verify.failed');
+  } finally { p.limpar(); }
+});
+
+test('RM113-P06: retry plan resolve o último D antes do gate antigo', () => {
+  const c = cenarioOrfao('rm113-p06-plan');
+  try {
+    registrar(c.dir, c.t.id, 'gate_blocked', { fase: 'PLAN', motivo: 'claims.failed', gate: 'verify' });
+    const plano = semCanalHerdado(() => planejarRetry(c.p.carregado, c.t.id));
+    assert.deepEqual([plano.fase, plano.motivo], ['CHECK', 'runtime.unavailable']);
+  } finally { c.p.limpar(); }
+});
+
+test('RM113-P06: retry run resolve o último D antes do gate antigo', () => {
+  const c = cenarioOrfao('rm113-p06-run');
+  try {
+    registrar(c.dir, c.t.id, 'gate_blocked', { fase: 'PLAN', motivo: 'claims.failed', gate: 'verify' });
+    const r = semCanalHerdado(() => executarRetry(c.p.carregado, c.t.id,
+      { dryRun: true, prontidao: prontida(true) }));
+    assert.equal(r.plano.fase, 'CHECK');
+  } finally { c.p.limpar(); }
+});
+
+test('RM113-P06: canal inelegível recusa no plano com comando de assunção', () => {
+  const c = cenarioOrfao('rm113-p06-canal-plan', { canal: 'cli' });
+  try {
+    const plano = planejarRetry(c.p.carregado, c.t.id, { canal: 'claude-code' });
+    assert.equal(plano.bloqueio, 'conducao.canal-divergente');
+    assert.match(plano.razao, new RegExp(`ork conducao assumir ${c.t.id}`));
+  } finally { c.p.limpar(); }
+});
+
+test('RM113-P06: canal inelegível no run não cria tentativa', () => {
+  const c = cenarioOrfao('rm113-p06-canal-run', { canal: 'cli' });
+  try {
+    const r = executarRetry(c.p.carregado, c.t.id, { canal: 'claude-code' });
+    assert.equal(r.executada, false);
+    assert.equal(lerLedger(c.dir).some((e) => e.tipo === TIPOS_DE_EVENTO.retryTentado), false);
+  } finally { c.p.limpar(); }
+});
+
+test('RM113-P06: resultado do despacho posterior desativa a órfã', () => {
+  const c = cenarioOrfao('rm113-p06-resultado', { resultadoPosterior: true });
+  try { assert.equal(semCanalHerdado(() => planejarRetry(c.p.carregado, c.t.id)).motivo, null); }
+  finally { c.p.limpar(); }
+});
+
+test('RM113-P06: gate correlacionado ao último D aplica a política dele', () => {
+  const c = cenarioOrfao('rm113-p06-correlacionado', { gate: 'runtime.quota-exhausted' });
+  try { assert.equal(semCanalHerdado(() => planejarRetry(c.p.carregado, c.t.id)).motivo, 'runtime.quota-exhausted'); }
+  finally { c.p.limpar(); }
+});
+
+test('RM113-P06: último D substitui um despacho órfão anterior', () => {
+  const c = cenarioOrfao('rm113-p06-ultimo', { despachoAnterior: true });
+  try { assert.equal(semCanalHerdado(() => planejarRetry(c.p.carregado, c.t.id)).fase, 'CHECK'); }
+  finally { c.p.limpar(); }
+});
+
+test('RM113-P06: sem D o fallback continua no último gate comum', () => {
+  const p = projetoTemporario('rm113-p06-fallback');
+  try {
+    const t = novaThread(p.carregado, { nome: 'fallback fictício', modo: 'auto' }).thread;
+    registrar(dirThread(p.dir, t.id), t.id, 'gate_blocked', { fase: 'PLAN', motivo: 'claims.failed', gate: 'verify' });
+    assert.equal(semCanalHerdado(() => planejarRetry(p.carregado, t.id)).motivo, 'claims.failed');
+  } finally { p.limpar(); }
+});
+
+test('RM113-P08: duas chamadas sobre a mesma órfã produzem um único despacho', () => {
+  const runtime = runtimeFalso('rm113-p08');
+  const c = cenarioOrfao('rm113-p08');
+  try {
+    const primeira = semCanalHerdado(() => executarRetry(c.p.carregado, c.t.id, { prontidao: prontida(true) }));
+    const segunda = semCanalHerdado(() => executarRetry(c.p.carregado, c.t.id, { prontidao: prontida(true) }));
+    assert.equal(primeira.executada, true, primeira.detalhe);
+    assert.equal(segunda.executada, false);
+    assert.equal(lerLedger(c.dir).filter((e) => e.tipo === TIPOS_DE_EVENTO.faseDespachada && e.origem === 'retry.orfa').length, 1);
+  } finally { runtime.restaurar(); c.p.limpar(); }
+});
+
+test('RM113-P16: pedido novo guarda sessionId na fila existente', () => {
+  const p = projetoTemporario('rm113-p16-novo');
+  try {
+    const pedido = enfileirar(p.carregado, { thread: 'ork-fixture', fase: 'CHECK', sessionId: 'sessao-ficticia-d', slug: 'fixture',
+      promptPath: path.join(p.dir, 'prompt.md'), promptSha256: 'a'.repeat(64), cwd: p.dir, model: null, effort: null,
+      sinal: { resetEm: null, fonte: 'sem-horario', trecho: 'fixture' }, detalhe: 'fixture' });
+    assert.equal(pedido.sessionId, 'sessao-ficticia-d');
+  } finally { p.limpar(); }
+});
+
+test('RM113-P16: pedido legado sem sessionId continua legível', () => {
+  const p = projetoTemporario('rm113-p16-legado');
+  try {
+    enfileirar(p.carregado, { thread: 'ork-fixture', fase: 'CHECK', slug: 'fixture', promptPath: path.join(p.dir, 'prompt.md'),
+      promptSha256: 'a'.repeat(64), cwd: p.dir, model: null, effort: null,
+      sinal: { resetEm: null, fonte: 'sem-horario', trecho: 'fixture' }, detalhe: 'fixture' });
+    assert.equal(lerFilaDeRetomada(p.dir)[0].sessionId, undefined);
+  } finally { p.limpar(); }
 });

@@ -64,6 +64,8 @@ export function janelaPadraoMs(manifesto: Manifesto): number {
 export interface PedidoNovo {
   thread: string;
   fase: Fase;
+  /** RM-113: sessão do despacho órfão; ausente nos pedidos legados e nos gates comuns. */
+  sessionId?: string;
   slug: string;
   /** Caminho ABSOLUTO do prompt gravado; a fila guarda o relativo a raiz. */
   promptPath: string;
@@ -112,6 +114,7 @@ export function enfileirar(
     id: proximoIdSequencial(ids, 'R'),
     thread: novo.thread,
     fase: novo.fase,
+    ...(novo.sessionId ? { sessionId: novo.sessionId } : {}),
     slug: novo.slug,
     promptPath: path.isAbsolute(novo.promptPath)
       ? path.relative(raiz, novo.promptPath)

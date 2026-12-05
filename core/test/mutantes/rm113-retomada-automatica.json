@@ -65,6 +65,24 @@
       "nome": "^RM113-P05: a liberação produzida"
     },
     {
+      "id": "M08",
+      "descricao": "faz o gate antigo preceder o despacho órfão",
+      "modulo": "retry",
+      "de": "const motivo = opcoes.motivo ?? orfao?.motivo ?? (evento && evento.motivo);",
+      "para": "const motivo = opcoes.motivo ?? (ultimaReprovacao(raiz, threadId)?.motivo) ?? orfao?.motivo ?? (evento && evento.motivo);",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P06: retry plan"
+    },
+    {
+      "id": "M09",
+      "descricao": "remove sessionId do pedido novo",
+      "modulo": "ratelimit",
+      "de": "...(novo.sessionId ? { sessionId: novo.sessionId } : {}),",
+      "para": "...{},",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P16: pedido novo"
+    },
+    {
       "id": "M14",
       "descricao": "remove a entrada 0.6.22 da RM-113",
       "conteudo": "CHANGELOG.md",
@@ -81,6 +99,33 @@
       "para": "const cota = true || gate?.motivo === 'runtime.quota-exhausted' ||",
       "teste": "rm113-retomada-automatica",
       "nome": "^RM113-P15: liberação normal"
+    },
+    {
+      "id": "M17",
+      "descricao": "faz a falta de destino contar como tentativa",
+      "modulo": "retry",
+      "de": "registrarTentativa(false, detalhe, { conta: false, candidatoExcluido: true,",
+      "para": "registrarTentativa(false, detalhe, { conta: true, candidatoExcluido: true,",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P03: primeira falta"
+    },
+    {
+      "id": "M18",
+      "descricao": "remove a recusa do canal divergente",
+      "modulo": "retry",
+      "de": "if (orfao && !orfao.canalPermitido)",
+      "para": "if (false && orfao && !orfao.canalPermitido)",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P06: canal inelegível recusa"
+    },
+    {
+      "id": "M19",
+      "descricao": "permite que o despacho anterior vire o alvo do retry",
+      "modulo": "retry",
+      "de": "return despachoOrfaoParaCanal(thread, eventos, canal, humano);",
+      "para": "const ultimo = eventos.map((e) => e.tipo).lastIndexOf('phase_dispatch');\n    return despachoOrfaoParaCanal(thread, eventos.slice(0, ultimo), canal, humano);",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P06: último D"
     },
     {
       "id": "M20",
