@@ -23,8 +23,8 @@
       "id": "M03",
       "descricao": "remove a protecao visivel entre canais",
       "modulo": "sessoes",
-      "de": "const aviso = anterior && anterior.canal !== canal ?",
-      "para": "const aviso = false ?",
+      "de": "const aviso = protecao.protegida && anterior && anterior.canal !== canal &&",
+      "para": "const aviso = false && protecao.protegida && anterior && anterior.canal !== canal &&",
       "teste": "rm112-stop-codex",
       "nome": "^RM112-STOP C3: outro canal aplica proteção sem assumir condução$"
     },
