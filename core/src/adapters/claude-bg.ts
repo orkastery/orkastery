@@ -1019,8 +1019,9 @@ export interface SessaoNaConta { sessao: SessaoRuntime; perfil: PerfilDeDespacho
  * uma chave e procurada no ambiente do processo e em cada perfil claude-bg informado, sem repetir
  * diretorio efetivo. Consulta que falha nao vira "nao encontrada": vai para `falhas`.
  */
-export function acharSessaoNasContas(chave: string, perfis: readonly PerfilDeDespacho[]): { achadas: SessaoNaConta[]; falhas: string[] } {
-  const achadas: SessaoNaConta[] = [], falhas: string[] = [], vistos = new Set<string>();
+export function acharSessaoNasContas(chave: string, perfis: readonly PerfilDeDespacho[]):
+  { achadas: SessaoNaConta[]; falhas: string[]; ausencias: string[] } {
+  const achadas: SessaoNaConta[] = [], falhas: string[] = [], ausencias: string[] = [], vistos = new Set<string>();
   // GO-FIX (R5a): cada consulta pode custar dezenas de segundos sob carga. UUID completo e unico em
   // qualquer conta, entao a busca para na primeira que acha; prefixo ou nome consulta todas, para
   // recusar a chave ambigua.
@@ -1035,14 +1036,16 @@ export function acharSessaoNasContas(chave: string, perfis: readonly PerfilDeDes
     // RM-112: uma maquina que so tem Codex nao transforma a ausencia do executavel
     // `claude` em falha da busca. Falha real continua fechando o fallback no chamador.
     if (!consulta.ok) {
-      if (!consulta.ausente) falhas.push(`${perfil?.id ?? 'processo'}: ${consulta.detalhe}`);
+      const detalhe = `${perfil?.id ?? 'processo'}: ${consulta.detalhe}`;
+      if (consulta.ausente) ausencias.push(detalhe);
+      else falhas.push(detalhe);
       continue;
     }
     const sessao = acharSessao(chave, consulta.sessoes);
     if (sessao) achadas.push({ sessao, perfil, configDir, ambiente });
     if (sessao && unica) break;
   }
-  return { achadas, falhas };
+  return { achadas, falhas, ausencias };
 }
 
 /**

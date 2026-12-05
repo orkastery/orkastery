@@ -731,6 +731,8 @@ function observarSessaoResolvida(carregado: ManifestoCarregado, sessionId: strin
     gravarAtomico(file, cursor);
     return comLockDeSessao(dir, () => {
       const atuais = lerLedger(dir);
+      if (paradaPedida(dir, atuais, sessionId, sessao.despachadaEm))
+        return { ...base, bytesLidos, concluido: true, classificacao: 'parada_pedida' };
       if (cresceu && cursor.crescimentoEm > cursor.heartbeatEm) {
         const heartbeatId = `${resultadoId}:heartbeat:${cursor.crescimentoEm}`;
         if (!atuais.some(e => e.sensorEventId === heartbeatId)) registrar(dir, thread.id, 'runtime_heartbeat', {
