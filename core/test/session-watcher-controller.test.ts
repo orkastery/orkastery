@@ -279,7 +279,7 @@ test('worker real sobre app-server falso dá close observado e um único phase_r
   try {
     const prompt = 'FINALIZAR-SIMULADO agora';
     const vinculo = { thread: t.id, fase: 'GO', promptSha256: createHash('sha256').update(prompt).digest('hex') };
-    const r = sim.dispatch({ prompt, vinculo, cwd: p.dir, logDir: path.join(dir, 'sessoes') });
+    const r = sim.dispatch({ prompt, vinculo, cwd: p.dir, logDir: path.join(dir, 'sessoes'), esperaMs: 20000 });
     assert.equal(r.ok, true, r.erro);
     const despachadaEm = new Date().toISOString();
     t.sessoes.push({ sessionId: r.sessionId!, slug: t.slug, fase: 'GO', bloco: 'GO', runtime: 'codex',
