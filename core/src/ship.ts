@@ -269,9 +269,14 @@ export function entregaCarregaD15D16(raiz: string, shaPara: string, shaDe: strin
   const base = exec('git', ['merge-base', shaPara, shaDe], raiz);
   if (!base.ok) return false;
   const valor = /['"]pedido\.executar['"]/;
-  const anterior = exec('git', ['show', `${base.stdout.trim()}:core/src/types.ts`], raiz);
-  const ponta = exec('git', ['show', `${shaDe}:core/src/types.ts`], raiz);
-  return ponta.ok && valor.test(ponta.stdout) && (!anterior.ok || !valor.test(anterior.stdout));
+  const diff = exec('git', ['diff', '--unified=999999', '--no-renames', base.stdout.trim(), shaDe,
+    '--', 'core/src/types.ts'], raiz);
+  if (!diff.ok) return false;
+  const linhas = diff.stdout.split('\n');
+  const adicionada = linhas.some((linha) => linha.startsWith('+') && !linha.startsWith('+++') && valor.test(linha));
+  const anterior = linhas.some((linha) => (linha.startsWith(' ') || (linha.startsWith('-') && !linha.startsWith('---'))) &&
+    valor.test(linha));
+  return adicionada && !anterior;
 }
 
 /** Modos em que a propria #TAG do pedido autoriza o push antecipadamente (o `ork ship publicar` usa a mesma lista). */
