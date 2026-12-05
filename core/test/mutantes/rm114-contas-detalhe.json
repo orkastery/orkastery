@@ -130,6 +130,36 @@
       "para": "  codigo: Não iniciado",
       "teste": "rm114-contas-detalhe",
       "nome": "^RM114-ROADMAP caso 1:"
+    },
+    {
+      "id": "M14",
+      "claim": "C20",
+      "descricao": "troca a visao compartilhada do detalhe pelo store local",
+      "modulo": "index",
+      "de": "const visto = (0, runtime_profiles_1.lerPerfisComContas)(raiz);",
+      "para": "const visto = (0, runtime_profiles_1.lerPerfis)(raiz);",
+      "teste": "rm114-contas-detalhe",
+      "nome": "^RM114-SHARED:"
+    },
+    {
+      "id": "M15",
+      "claim": "C20",
+      "descricao": "afirma ausencia no texto com inventario inconclusivo",
+      "modulo": "index",
+      "de": "if (sessoes.length === 0 && inventario.ok)",
+      "para": "if (sessoes.length === 0)",
+      "teste": "rm114-contas-detalhe",
+      "nome": "^RM114-PARTIAL caso 1:"
+    },
+    {
+      "id": "M16",
+      "claim": "C20",
+      "descricao": "declara o inventario sempre conclusivo no JSON",
+      "modulo": "index",
+      "de": "estado: inventario.ok ? 'conclusivo' : 'inconclusivo',",
+      "para": "estado: 'conclusivo',",
+      "teste": "rm114-contas-detalhe",
+      "nome": "^RM114-PARTIAL caso 2:"
     }
   ]
 }

@@ -924,25 +924,9 @@ function comandoAccounts(args: Args): number {
     if (alvo !== undefined && perfis.length === 0) { console.error(ma.perfilAtivoNaoExiste(alvo)); return 1; }
     const inventario = inventariarSessoes(raiz, { global: true });
     let falhas = 0;
-    const resultados: Array<{ perfil: typeof perfis[number]; auth: ReturnType<typeof conferirAuthClaude> }> = [];
-    for (const p of perfis) {
-      const auth = conferir(perfilDeDespacho(p));
-      comLocale('pt-BR', () => {
-        // RM-067 (F3): sem conferencia (grok), o estado fica: so o login que o proprio CLI confere devolve o perfil.
-        if (auth.ok && !auth.semConferencia && (p.estado === 'sem-auth' || p.estado === 'provider-pago')) reativarPerfil(raiz, p.id);
-        if (!auth.ok && auth.transitorio) registrarConferenciaInconclusiva(raiz, p.id, auth.detalhe);
-        else if (!auth.ok) {
-          marcarFalhaDePerfil(raiz, p.id, auth.pago
-            ? { estado: 'provider-pago', esgotadoAte: null, motivo: 'cost.violation', detalhe: auth.detalhe }
-            : { estado: 'sem-auth', esgotadoAte: null, motivo: 'runtime.auth-missing', detalhe: auth.detalhe });
-        }
-      });
-      if (!auth.ok) falhas++;
-      resultados.push({ perfil: p, auth });
-    }
-    const visto = lerPerfisComContas(raiz);
-    const linhaDoResultado = ({ perfil: p, auth }: typeof resultados[number]): string => {
-      const atual = visto.perfis.find(x => x.id === p.id) ?? p;
+    type Resultado = { perfil: typeof perfis[number]; auth: ReturnType<typeof conferirAuthClaude> };
+    const resultados: Resultado[] = [];
+    const linhaDoResultado = ({ perfil: p, auth }: Resultado, atual: typeof perfis[number]): string => {
       const sessoes = inventario.sessoes.filter(s => s.viva && s.runtime === p.runtime && s.perfil === p.id);
       const cargas = [...new Set(sessoes.flatMap(s => s.vinculos.length
         ? s.vinculos.map(v => `${v.thread}:${v.fase}`) : [ma.sessaoSemVinculo(s.sessionId.slice(0, 8))]))];
@@ -959,6 +943,34 @@ function comandoAccounts(args: Args): number {
         : auth.transitorio ? ma.inconclusivaCheck(detalhe(auth))
         : auth.pago ? ma.pagoCheck(detalhe(auth)) : ma.semLoginCheck(detalhe(auth)))}; ${operacional}`;
     };
+    for (const p of perfis) {
+      const auth = conferir(perfilDeDespacho(p));
+      comLocale('pt-BR', () => {
+        // RM-067 (F3): sem conferencia (grok), o estado fica: so o login que o proprio CLI confere devolve o perfil.
+        if (auth.ok && !auth.semConferencia && (p.estado === 'sem-auth' || p.estado === 'provider-pago')) reativarPerfil(raiz, p.id);
+        if (!auth.ok && auth.transitorio) registrarConferenciaInconclusiva(raiz, p.id, auth.detalhe);
+        else if (!auth.ok) {
+          marcarFalhaDePerfil(raiz, p.id, auth.pago
+            ? { estado: 'provider-pago', esgotadoAte: null, motivo: 'cost.violation', detalhe: auth.detalhe }
+            : { estado: 'sem-auth', esgotadoAte: null, motivo: 'runtime.auth-missing', detalhe: auth.detalhe });
+        }
+      });
+      if (!auth.ok) falhas++;
+      const resultado = { perfil: p, auth };
+      resultados.push(resultado);
+      if (!comDetalhe) {
+        const atual = lerPerfis(raiz).perfis.find(x => x.id === p.id) ?? p;
+        console.log(linhaDoResultado(resultado, atual));
+      }
+    }
+    if (!comDetalhe) {
+      console.log('');
+      imprimir();
+      return falhas > 0 ? 1 : 0;
+    }
+    const visto = lerPerfisComContas(raiz);
+    const linhaDoDetalhe = (resultado: Resultado): string => linhaDoResultado(resultado,
+      visto.perfis.find(x => x.id === resultado.perfil.id) ?? resultado.perfil);
     const sessoesDoPerfil = (p: typeof perfis[number]) => inventario.sessoes
       .filter(s => s.viva && s.runtime === p.runtime && s.perfil === p.id)
       .sort((a, b) => a.sessionId.localeCompare(b.sessionId));
@@ -968,7 +980,7 @@ function comandoAccounts(args: Args): number {
     };
     if (jsonDoDetalhe) {
       if (falhas > 0) {
-        for (const resultado of resultados) console.error(linhaDoResultado(resultado));
+        for (const resultado of resultados) console.error(linhaDoDetalhe(resultado));
         return 1;
       }
       const documento = { perfis: resultados.map(({ perfil: p, auth }) => {
@@ -992,8 +1004,7 @@ function comandoAccounts(args: Args): number {
       return 0;
     }
     for (const resultado of resultados) {
-      console.log(linhaDoResultado(resultado));
-      if (!comDetalhe) continue;
+      console.log(linhaDoDetalhe(resultado));
       const sessoes = sessoesDoPerfil(resultado.perfil);
       console.log(ma.sessoesVivas(inventario.ok ? ma.inventarioConclusivo : ma.inventarioInconclusivo));
       if (sessoes.length === 0 && inventario.ok) console.log(ma.semSessoesVivas);

@@ -8,7 +8,7 @@ import * as claude from '../src/adapters/claude-bg';
 import * as codex from '../src/adapters/codex';
 import * as grok from '../src/adapters/grok';
 import { projetoTemporario } from './apoio';
-import { adicionarPerfil, marcarFalhaDePerfil } from '../src/runtime-profiles';
+import { adicionarPerfil, lerPerfis, marcarFalhaDePerfil, publicarEstadoDaConta } from '../src/runtime-profiles';
 import { InventarioDeSessoes } from '../src/sessoes-inventario';
 
 const RAIZ = path.resolve(__dirname, '../../..');
@@ -31,6 +31,7 @@ const THREAD_B = 'ork-rm114-alpha-b';
 const THREAD_CODEX = 'ork-rm114-beta';
 const VOLTA_STORE = '2099-02-03T04:05:06.000Z';
 const VOLTA_AUTH = '2099-01-02T03:04:05.000Z';
+const VOLTA_COMPARTILHADA = '2099-03-04T05:06:07.000Z';
 
 type Saida = { status: number; stdout: string; stderr: string; inventarios: number };
 
@@ -44,6 +45,10 @@ adicionarPerfil(p.dir, { id: 'vazia', runtime: 'claude-bg', dir: contaVazia });
 adicionarPerfil(p.dir, { id: 'beta', runtime: 'codex', dir: contaBeta });
 marcarFalhaDePerfil(p.dir, 'alpha', { estado: 'esgotado', esgotadoAte: VOLTA_STORE,
   motivo: 'runtime.quota-exhausted', detalhe: 'limite semanal' });
+const vaziaLocal = lerPerfis(p.dir).perfis.find(x => x.id === 'vazia')!;
+publicarEstadoDaConta({ ...vaziaLocal, estado: 'esgotado', esgotadoAte: VOLTA_COMPARTILHADA,
+  ultimaFalha: { motivo: 'runtime.quota-exhausted', em: '2026-12-05T10:00:00.000Z', detalhe: 'limite semanal' } },
+path.join(p.dir, 'outro-projeto'));
 
 const vinculo = (thread: string) => ({ raiz: p.dir, thread, fase: 'GO', origem: path.join(p.dir, thread, 'thread.json') });
 const inventario: InventarioDeSessoes = {
@@ -70,7 +75,8 @@ function ambiente(nome: 'LANG' | 'LC_ALL' | 'LC_MESSAGES' | 'TZ', valor: string 
   if (valor === undefined) delete process.env[nome]; else process.env[nome] = valor;
 }
 
-function executar(args: string[], opcoes: { lang?: string; tz?: string; authFalha?: boolean } = {}): Saida {
+function executar(args: string[], opcoes: { lang?: string; tz?: string; authFalha?: boolean;
+  inventario?: InventarioDeSessoes } = {}): Saida {
   const cwd = process.cwd();
   const antes = { LANG: process.env.LANG, LC_ALL: process.env.LC_ALL, LC_MESSAGES: process.env.LC_MESSAGES, TZ: process.env.TZ };
   let stdout = '', stderr = '', status = 1, inventarios = 0;
@@ -81,11 +87,12 @@ function executar(args: string[], opcoes: { lang?: string; tz?: string; authFalh
   ambiente('TZ', opcoes.tz);
   const log = mock.method(console, 'log', (...partes: unknown[]) => { stdout += `${partes.join(' ')}\n`; });
   const erro = mock.method(console, 'error', (...partes: unknown[]) => { stderr += `${partes.join(' ')}\n`; });
-  const fonte = mock.method(inventarioModulo, 'inventariarSessoes', () => inventario);
-  const authClaude = mock.method(claude, 'conferirAuth', () => opcoes.authFalha
+  const fonte = mock.method(inventarioModulo, 'inventariarSessoes', () => opcoes.inventario ?? inventario);
+  const authClaude = mock.method(claude, 'conferirAuth', (perfil: { id: string }) => opcoes.authFalha
     ? { ok: false, detalhe: 'claude auth status: loggedIn false' }
-    : { ok: true, detalhe: 'claude auth status: loggedIn (claude.ai)',
-      cota: { usada: 1, limite: 10, restante: 9, unidade: null, resetEm: VOLTA_AUTH, fonte: 'runtime' as const } });
+    : perfil.id === 'vazia' ? { ok: true, detalhe: 'claude auth status: loggedIn (claude.ai)' }
+    : { ok: true, detalhe: 'claude auth status: loggedIn (claude.ai)', cota: {
+      usada: 1, limite: 10, restante: 9, unidade: null, resetEm: VOLTA_AUTH, fonte: 'runtime' as const } });
   const authCodex = mock.method(codex, 'conferirAuth', () => ({ ok: true, detalhe: 'codex login status: Logged in using ChatGPT' }));
   const authGrok = mock.method(grok, 'conferirAuth', () => ({ ok: true, semConferencia: true,
     detalhe: 'o grok nao documenta conferencia de login; o despacho prova o login' }));
@@ -109,6 +116,11 @@ const jsonTokyo = executar(['accounts', 'check', '--detalhe', '--json'], { tz: '
 const perfilAusente = executar(['accounts', 'check', 'ausente', '--detalhe', '--json']);
 const posicaoExtra = executar(['accounts', 'check', 'alpha', 'extra', '--detalhe', '--json']);
 const authFalhou = executar(['accounts', 'check', 'alpha', '--detalhe', '--json'], { authFalha: true });
+const inventarioParcial: InventarioDeSessoes = { ...inventario, ok: false,
+  fontes: [{ origem: 'fixture', ok: false, detalhe: 'fonte parcial' }] };
+const detalheParcial = executar(['accounts', 'check', '--detalhe'], { inventario: inventarioParcial });
+const jsonParcialSaida = executar(['accounts', 'check', '--detalhe', '--json'],
+  { tz: 'UTC', inventario: inventarioParcial });
 const ajudaPt = executar(['help']);
 const ajudaEn = executar(['help'], { lang: 'en_US.UTF-8' });
 
@@ -117,15 +129,20 @@ const json = JSON.parse(jsonUtc.stdout) as { perfis: Array<{ perfil: string;
   horarioDeEsgotamento: { estado: string; valor: string | null };
   horarioDeVolta: { estado: string; valor: string | null } }> };
 const jsonJst = JSON.parse(jsonTokyo.stdout) as typeof json;
+const jsonParcial = JSON.parse(jsonParcialSaida.stdout) as typeof json;
 
 process.once('exit', () => p.limpar());
 
-test('RM114-DETAIL caso 1: a saida sem detalhe preserva resultados e tabela', () => {
+test('RM114-DETAIL caso 1: a saida sem detalhe preserva a fonte local e a tabela', () => {
   assert.equal(semDetalhe.status, 0, semDetalhe.stderr);
   assert.equal(detalhePt.status, 0, detalhePt.stderr);
-  const resultados = (s: string) => s.split('\n').filter(l => /^(alpha|beta|vazia) \(/.test(l));
+  const linhaVazia = semDetalhe.stdout.split('\n').find(l => l.startsWith('vazia ('));
+  assert.equal(linhaVazia, 'vazia (claude-bg): login de assinatura conferido; limite: nenhum limite observado; ' +
+    'cota: nao exposta pelo runtime; roda agora: nada; volta: sem prazo medido');
+  const linhaVaziaDetalhada = detalhePt.stdout.split('\n').find(l => l.startsWith('vazia (')) ?? '';
+  assert.match(linhaVaziaDetalhada, /limite: semanal/);
+  assert.doesNotMatch(linhaVaziaDetalhada, /volta: sem prazo medido/);
   const tabela = (s: string) => s.slice(s.indexOf('\n\n') + 2);
-  assert.deepEqual(resultados(detalhePt.stdout), resultados(semDetalhe.stdout));
   assert.equal(tabela(detalhePt.stdout), tabela(semDetalhe.stdout));
 });
 
@@ -186,6 +203,21 @@ test('RM114-SHARED: o horario usa a visao compartilhada posterior a autenticacao
   assert.equal(alpha.horarioDeVolta.estado, 'conhecido');
   assert.equal(alpha.horarioDeVolta.valor, '2099-02-03T04:05:06Z');
   assert.notEqual(alpha.horarioDeVolta.valor, VOLTA_AUTH);
+  const vazia = json.perfis.find(x => x.perfil === 'vazia')!;
+  assert.equal(vazia.horarioDeVolta.valor, '2099-03-04T05:06:07Z');
+});
+
+test('RM114-PARTIAL caso 1: texto inconclusivo preserva itens conhecidos sem afirmar ausencia', () => {
+  assert.equal(detalheParcial.status, 0, detalheParcial.stderr);
+  assert.match(detalheParcial.stdout, /sessoes vivas: inventario inconclusivo/);
+  assert.match(detalheParcial.stdout, new RegExp(`sessao ${SESSAO_A.slice(0, 8)}`));
+  assert.doesNotMatch(detalheParcial.stdout, /nenhuma sessao viva/);
+});
+
+test('RM114-PARTIAL caso 2: JSON inconclusivo preserva itens conhecidos e marca todos os perfis', () => {
+  assert.equal(jsonParcialSaida.status, 0, jsonParcialSaida.stderr);
+  assert.equal(jsonParcial.perfis.every(x => x.sessoesVivas.estado === 'inconclusivo'), true);
+  assert.equal(jsonParcial.perfis.find(x => x.perfil === 'alpha')!.sessoesVivas.itens[0].sessao, SESSAO_A);
 });
 
 test('RM114-ERROR caso 1: perfil inexistente com JSON sai 1 no stderr e deixa stdout vazio', () => {
@@ -282,9 +314,9 @@ test('RM114-INDEX: o indice contem uma unica entrada ligada a pagina RM-114', ()
 
 test('RM114-MUTANTES: a especificacao cobre M01 a M13 e as claims permanentes', () => {
   assert.equal(MUTANTES.contrato, 'ork.mutantes/v1');
-  assert.deepEqual(MUTANTES.mutantes.map(m => m.id), Array.from({ length: 13 }, (_, i) => `M${String(i + 1).padStart(2, '0')}`));
+  assert.deepEqual(MUTANTES.mutantes.map(m => m.id), Array.from({ length: 16 }, (_, i) => `M${String(i + 1).padStart(2, '0')}`));
   assert.deepEqual(MUTANTES.mutantes.map(m => m.claim),
-    ['C1', 'C3', 'C4', 'C5', 'C6', 'C7', 'C10', 'C17', 'C18', 'C13', 'C14', 'C15', 'C16']);
+    ['C1', 'C3', 'C4', 'C5', 'C6', 'C7', 'C10', 'C17', 'C18', 'C13', 'C14', 'C15', 'C16', 'C20', 'C20', 'C20']);
   for (const m of MUTANTES.mutantes) {
     assert.equal(m.teste === 'rm114-contas-detalhe' || (m.id === 'M10' && m.teste === 'locale-f2a-snapshot'), true, m.id);
     assert.match(m.nome, /^\^/);
