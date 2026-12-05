@@ -4,28 +4,28 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.21",
-  "publicadoEm": "2026-12-05T22:15:03.062Z",
+  "publicadoEm": "2026-12-05T22:18:42.557Z",
   "threads": [
     {
       "id": "ork-issue326ite2",
       "nome": "rm113retomor",
       "modo": "#Auto",
-      "fase": "GO",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue326ite2-full",
-      "atualizadaEm": "2026-12-05T21:58:14.465Z",
+      "atualizadaEm": "2026-12-05T22:18:42.060Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "xhigh",
+      "runtime": "claude-bg",
+      "modelo": "opus",
+      "esforco": "max",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-05T22:00:26.550Z",
-        "motivo": "sessão 01a24820 encerrada (completed)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
@@ -68,7 +68,7 @@
       "esforco": "max",
       "sessao": {
         "viva": false,
-        "desdeEm": "2026-12-05T22:00:57.153Z",
+        "desdeEm": "2026-12-05T22:15:49.304Z",
         "motivo": "sessão def4ce97 encerrada (done)"
       }
     },
@@ -90,7 +90,7 @@
       "esforco": "max",
       "sessao": {
         "viva": false,
-        "desdeEm": "2026-12-05T22:15:10.501Z",
+        "desdeEm": "2026-12-05T22:15:49.304Z",
         "motivo": "sessão d7b4f588 encerrada (done)"
       }
     }
