@@ -92,6 +92,15 @@
       "nome": "^RM113-P14:"
     },
     {
+      "id": "M15",
+      "descricao": "impede paraRetomar de aceitar o passo elegível",
+      "conteudo": "adapters/claude-code/mods/ork-sentinela/hooks/despacho.ts",
+      "de": "return chave !== null && !p.conduzida && p.modo === 'auto' && ID_DE_THREAD.test(p.thread) && !feitos.includes(chave)",
+      "para": "return false && chave !== null && !p.conduzida && p.modo === 'auto' && ID_DE_THREAD.test(p.thread) && !feitos.includes(chave)",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P18: paraRetomar"
+    },
+    {
       "id": "M16",
       "descricao": "escolhe cota sem evidência ligada ao despacho",
       "modulo": "conducao-sentinela",

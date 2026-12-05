@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import * as ts from 'typescript';
 import { sessaoParadaDeProposito } from '../src/conducao';
 import { despachoOrfaoParaCanal, statusDaSentinela } from '../src/conducao-sentinela';
 import { passosDaBatida } from '../src/conducao-batida';
@@ -17,6 +18,7 @@ import { enfileirar, lerFilaDeRetomada } from '../src/ratelimit';
 import type { LeiturasDeProntidao } from '../src/runtime-escada';
 
 const raizDoRepo = path.resolve(__dirname, '../../..');
+const sentinelaDir = path.join(raizDoRepo, 'adapters/claude-code/mods/ork-sentinela');
 const evento = (tipo: string, extra: Record<string, unknown> = {}): EventoLedger => ({
   tipo, ts: '2030-01-02T03:04:05.000Z', thread: 'ork-fixture', eventId: `evento-${tipo}`, ...extra,
 } as EventoLedger);
@@ -32,6 +34,16 @@ const despacho = (canal = 'cli') => evento('phase_dispatch', { fase: 'CHECK', se
 const liberacao = (motivo = 'sessao-encerrada') => evento('conducao_liberada', { ts: '2030-01-02T03:05:00.000Z', motivo,
   anterior: { sessao: 'sessao-ficticia-d', canal: 'cli' } });
 const orfa = (extras: EventoLedger[] = [], canal = 'cli') => [despacho(canal), ...extras, liberacao()];
+const saidaDoMod = (exitCode: number, stdout: unknown, stderr = '') =>
+  ({ exitCode, stdout: typeof stdout === 'string' ? stdout : JSON.stringify(stdout), stderr });
+const passoDoMod = (threadId: string, extra: Record<string, unknown> = {}) => ({
+  thread: threadId, modo: 'auto', faseAtual: 'CHECK', conduzida: false, acao: 'nada', fase: null, caso: null,
+  proximoPasso: null, porque: 'fixture', desdeEm: null, bloqueio: null, pedidoGuardado: true, ...extra,
+});
+const statusDoMod = (threads: unknown[], sessao = 'sessao-ficticia') => ({
+  contrato: 'ork.conducao-sentinela/v1', consultadoEm: '2030-01-02T03:05:00.000Z', maquina: 'fixture',
+  presenca: { sessao, ativa: true }, threads,
+});
 
 function semCanalHerdado<T>(fn: () => T): T {
   const nomes = ['CLAUDECODE', 'ORK_CANAL', 'HERMES_HOME'] as const;
@@ -77,6 +89,34 @@ function cenarioOrfao(nome: string, opcoes: { canal?: string; fase?: 'GOAL' | 'P
     anterior: { sessao: 'sessao-ficticia-d', canal: opcoes.canal ?? 'cli' } });
   if (opcoes.resultadoPosterior) registrar(dir, t.id, 'phase_result', { fase, sessionId: 'sessao-ficticia-d', ok: true });
   return { p, t, dir, promptPath, promptSha256 };
+}
+
+function carregarSentinelaFechada() {
+  const permitidos = new Set(['hooks/despacho.ts', 'hooks/register.ts', 'hooks/vigia.ts', 'hooks/alertas.ts']);
+  const cache = new Map<string, Record<string, any>>();
+  const resolver = (base: string): string => {
+    for (const ext of ['', '.ts']) if (fs.existsSync(base + ext) && fs.statSync(base + ext).isFile()) return base + ext;
+    throw new Error(`módulo fictício ausente: ${base}`);
+  };
+  const carregar = (rel: string): Record<string, any> => {
+    const arquivo = resolver(path.join(sentinelaDir, rel));
+    const relativo = path.relative(sentinelaDir, arquivo);
+    if (!permitidos.has(relativo)) throw new Error(`módulo fora do carregador fechado: ${relativo}`);
+    const visto = cache.get(arquivo);
+    if (visto) return visto;
+    const saidaTs = ts.transpileModule(fs.readFileSync(arquivo, 'utf8'), {
+      fileName: arquivo, compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    });
+    const modulo = { exports: {} as Record<string, any> };
+    cache.set(arquivo, modulo.exports);
+    const exigir = (id: string) => {
+      if (!id.startsWith('./')) throw new Error(`import fora do mod: ${id}`);
+      return carregar(path.relative(sentinelaDir, resolver(path.join(path.dirname(arquivo), id))));
+    };
+    new Function('exports', 'require', 'module', saidaTs.outputText)(modulo.exports, exigir, modulo);
+    return modulo.exports;
+  };
+  return { despacho: carregar('hooks/despacho.ts'), register: carregar('hooks/register.ts').register };
 }
 
 test('RM113-P05: sessions.stop marca a sessão do último despacho como parada deliberada', () => {
@@ -408,4 +448,76 @@ test('RM113-P16: pedido legado sem sessionId continua legível', () => {
       sinal: { resetEm: null, fonte: 'sem-horario', trecho: 'fixture' }, detalhe: 'fixture' });
     assert.equal(lerFilaDeRetomada(p.dir)[0].sessionId, undefined);
   } finally { p.limpar(); }
+});
+
+test('RM113-P18: paraRetomar aceita a órfã elegível uma única vez pela chave do bloqueio', () => {
+  const { despacho: d } = carregarSentinelaFechada();
+  const p = passoDoMod('ork-fixture', { acao: 'retomar',
+    bloqueio: { motivo: 'runtime.unavailable', em: '2030-01-02T03:05:00.000Z', deDespacho: false } });
+  const chave = d.chaveDaRetomada(p);
+  assert.equal(d.paraRetomar([p], []).length, 1);
+  assert.equal(d.paraRetomar([p], [chave]).length, 0);
+});
+
+test('RM113-P18: register consulta retry plan e chama retry run sem opções sem repetir a chave', async () => {
+  const { register } = carregarSentinelaFechada();
+  const handlers = new Map<string, (...args: any[]) => any>();
+  const on = (evento: string, opcoesOuHandler: unknown, talvezHandler?: (...args: any[]) => any) => {
+    handlers.set(evento, typeof opcoesOuHandler === 'function' ? opcoesOuHandler as (...args: any[]) => any : talvezHandler!);
+    const registro = { catch: () => registro };
+    return registro;
+  };
+  register(on);
+  const estados = new Map<string, unknown>();
+  const depois: Array<() => void> = [];
+  const processos: string[][] = [];
+  const consultas: string[] = [];
+  const p = passoDoMod('ork-fixture', { acao: 'retomar',
+    bloqueio: { motivo: 'runtime.unavailable', em: '2030-01-02T03:05:00.000Z', deDespacho: false } });
+  const $ = {
+    state: {
+      get: async (ref: { key: string }) => ({ value: estados.get(ref.key) }),
+      set: async (ref: { key: string }, valor: unknown) => { estados.set(ref.key, valor); },
+    },
+    command: { register: async () => undefined },
+    clock: {
+      now: async () => Date.parse('2030-01-02T03:05:00.000Z'),
+      every: () => ({ cancel: () => undefined }),
+      after: (_ms: number, fn: () => void) => { depois.push(fn); return { cancel: () => undefined }; },
+    },
+    session: { id: async () => 'sessao-ficticia' },
+    process: { run: async (argv: string[]) => {
+      processos.push(argv);
+      if (argv.slice(0, 4).join(' ') === 'ork conducao sentinela bater') return saidaDoMod(0, { ok: true });
+      if (argv.slice(0, 4).join(' ') === 'ork conducao sentinela status') return saidaDoMod(0, statusDoMod([p]));
+      if (argv.slice(0, 3).join(' ') === 'ork retry run') return saidaDoMod(0, 'Retomada executada.');
+      throw new Error(`processo fictício inesperado: ${argv.join(' ')}`);
+    } },
+    ork: {
+      papel: async () => 'dono',
+      ler: async (pedido: { consulta: string }) => {
+        consultas.push(pedido.consulta);
+        if (pedido.consulta === 'conducao.status') return { conducao: null };
+        if (pedido.consulta === 'retry.plan') return { automatica: true, bloqueio: null };
+        if (pedido.consulta === 'pulse') return { contrato: 'ork.pulse/v1', precisaDeHumanoAgora: [], paradoNoCondutor: [] };
+        throw new Error(`consulta fictícia inesperada: ${pedido.consulta}`);
+      },
+      retrato: async () => ({ retrato: { sections: { hitl: { items: [] } } } }),
+      faixa: async () => undefined,
+      mostrado: async () => undefined,
+    },
+    ui: { notify: async () => ({ isSent: true }), toast: () => undefined },
+  };
+  const inicio = handlers.get('session.start');
+  const comando = handlers.get('command.run');
+  assert.ok(inicio && comando);
+  await inicio!($, { isInteractive: true }, async (e: unknown) => e);
+  assert.equal(depois.length, 1);
+  depois.shift()!();
+  for (let i = 0; i < 12; i++) await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(consultas.filter((x) => x === 'retry.plan').length, 1);
+  assert.deepEqual(processos.filter((argv) => argv.slice(0, 3).join(' ') === 'ork retry run'), [['ork', 'retry', 'run', 'ork-fixture']]);
+  await comando!($, { args: '' });
+  assert.equal(consultas.filter((x) => x === 'retry.plan').length, 1);
+  assert.equal(processos.filter((argv) => argv.slice(0, 3).join(' ') === 'ork retry run').length, 1);
 });
