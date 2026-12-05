@@ -198,6 +198,24 @@ test('RM112-STOP C3: outro canal aplica proteção sem assumir condução', () =
     assert.equal(eventos.some(e => e.tipo === 'conducao_assumida'), false);
     assert.equal(eventos.filter(e => e.tipo === 'sessao_morta' && e.origem === 'sessions.stop').length, 0);
   } finally { c.limpar(); }
+
+  const pt = cenario('codex');
+  try {
+    const r = comLocale('pt-BR', () => pt.run('executor do GO', 'parada solicitada', 'hermes'));
+    assert.equal(r.codigo, 0, r.texto);
+    assert.equal(r.texto, `sessao Codex ${pt.sessionId} parada pelo controller vinculado\n` +
+      'aviso: parada protegida entre canais (codex -> hermes); a conducao anterior foi liberada, sem ser assumida pelo canal atual');
+    assert.equal(lerLedger(pt.dir).some(e => e.tipo === 'conducao_assumida'), false);
+  } finally { pt.limpar(); }
+
+  const en = cenario('codex');
+  try {
+    const r = comLocale('en', () => en.run('GO executor', 'requested stop', 'hermes'));
+    assert.equal(r.codigo, 0, r.texto);
+    assert.equal(r.texto, `Codex session ${en.sessionId} stopped through its linked controller\n` +
+      'warning: stop protected across channels (codex -> hermes); the previous conduction was released without being assumed by the current channel');
+    assert.equal(lerLedger(en.dir).some(e => e.tipo === 'conducao_assumida'), false);
+  } finally { en.limpar(); }
 });
 
 test('RM112-STOP C4: sessão Codex encerrada falha sem efeito colateral', () => {
@@ -258,6 +276,14 @@ test('RM112-STOP C6: observador encerra a parada pedida sem bloqueio de runtime'
     assert.equal(observada.classificacao, 'parada_pedida');
     const batida = reconciliarSessaoSemWatcher(c.p.carregado, c.t.id);
     assert.match(`${batida.estado}:${batida.detalhe}`, /^parada:parada pedida por sessions\.stop$/);
+    let consultasDepoisDaParada = 0;
+    sensor.lerSnapshotController = ((...args: Parameters<typeof lerOriginal>) => {
+      consultasDepoisDaParada++;
+      return lerOriginal(...args);
+    }) as typeof lerOriginal;
+    const repetida = observarSessao(c.p.carregado, c.sessionId, { threadId: c.t.id });
+    assert.equal(repetida.classificacao, 'parada_pedida');
+    assert.equal(consultasDepoisDaParada, 0);
     const eventos = lerLedger(c.dir);
     assert.equal(eventos.some(e => e.tipo === 'gate_blocked' || e.tipo === 'phase_result' ||
       e.motivo === 'runtime.unavailable'), false);
