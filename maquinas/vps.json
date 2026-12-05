@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.21",
-  "publicadoEm": "2026-12-05T23:00:06.036Z",
+  "publicadoEm": "2026-12-05T23:05:12.618Z",
   "threads": [
     {
       "id": "ork-issue326ite2",
@@ -32,22 +32,22 @@
       "id": "ork-issue326ite3",
       "nome": "rm114contas",
       "modo": "#Auto",
-      "fase": "GO",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue326ite3-full",
-      "atualizadaEm": "2026-12-05T22:41:45.764Z",
+      "atualizadaEm": "2026-12-05T23:05:11.878Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "xhigh",
+      "runtime": "claude-bg",
+      "modelo": "opus",
+      "esforco": "max",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-05T22:44:04.390Z",
-        "motivo": "sessão 01a2482d encerrada (completed)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
@@ -68,7 +68,7 @@
       "esforco": "max",
       "sessao": {
         "viva": false,
-        "desdeEm": "2026-12-05T22:46:08.902Z",
+        "desdeEm": "2026-12-05T23:01:06.172Z",
         "motivo": "sessão def4ce97 encerrada (done)"
       }
     },
@@ -90,7 +90,7 @@
       "esforco": "max",
       "sessao": {
         "viva": false,
-        "desdeEm": "2026-12-05T22:46:08.902Z",
+        "desdeEm": "2026-12-05T23:01:06.172Z",
         "motivo": "sessão d7b4f588 encerrada (done)"
       }
     }
