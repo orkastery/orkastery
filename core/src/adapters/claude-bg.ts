@@ -1032,7 +1032,12 @@ export function acharSessaoNasContas(chave: string, perfis: readonly PerfilDeDes
     if (vistos.has(configDir)) continue;
     vistos.add(configDir);
     const consulta = consultarSessoes(undefined, true, ambiente);
-    if (!consulta.ok) { falhas.push(`${perfil?.id ?? 'processo'}: ${consulta.detalhe}`); continue; }
+    // RM-112: uma maquina que so tem Codex nao transforma a ausencia do executavel
+    // `claude` em falha da busca. Falha real continua fechando o fallback no chamador.
+    if (!consulta.ok) {
+      if (!consulta.ausente) falhas.push(`${perfil?.id ?? 'processo'}: ${consulta.detalhe}`);
+      continue;
+    }
     const sessao = acharSessao(chave, consulta.sessoes);
     if (sessao) achadas.push({ sessao, perfil, configDir, ambiente });
     if (sessao && unica) break;

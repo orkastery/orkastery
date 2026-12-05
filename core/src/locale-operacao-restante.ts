@@ -48,6 +48,13 @@ export const OPERACAO_RESTANTE_PT_BR = {
       ausente: (chave: string, falhas: string) => `sessao "${chave}" nao encontrada no runtime${falhas ? `; contas sem resposta: ${falhas}` : ''}`,
       parada: (id: string, perfil: string | null) => `sessao ${id} parada${perfil ? ` (perfil ${perfil})` : ''}`,
     },
+    stopCodex: {
+      uso: 'uso: ork sessions stop <UUID Codex> --por <responsavel> --motivo <razao> [--canal <canal>]',
+      invalida: (detalhe: string) => `sessions.stop.codex recusado: ${detalhe}`,
+      parada: (id: string) => `sessao Codex ${id} parada pelo controller vinculado`,
+      outroCanal: (anterior: string, atual: string) =>
+        `aviso: parada protegida entre canais (${anterior} -> ${atual}); a conducao anterior foi liberada, sem ser assumida pelo canal atual`,
+    },
     limpeza: {
       nenhuma: (parcial: boolean) => `Nenhuma sessão fantasma${parcial ? ' nas contas que responderam' : ''}.`,
       falha: (detalhe: string) => `Falha: ${detalhe}`,
@@ -575,6 +582,13 @@ export const OPERACAO_RESTANTE_EN: typeof OPERACAO_RESTANTE_PT_BR = {
       ambigua: (key, accounts) => `session "${key}" found in more than one account: ${accounts}; use the full id`,
       ausente: (key, failures) => `session "${key}" not found in the runtime${failures ? `; accounts without a response: ${failures}` : ''}`,
       parada: (id, profile) => `session ${id} stopped${profile ? ` (profile ${profile})` : ''}`,
+    },
+    stopCodex: {
+      uso: 'usage: ork sessions stop <Codex UUID> --por <responsible> --motivo <reason> [--canal <channel>]',
+      invalida: (detail) => `sessions.stop.codex refused: ${detail}`,
+      parada: (id) => `Codex session ${id} stopped through its linked controller`,
+      outroCanal: (previous, current) =>
+        `warning: stop protected across channels (${previous} -> ${current}); the previous conduction was released without being assumed by the current channel`,
     },
     limpeza: {
       nenhuma: (partial) => `No ghost session${partial ? ' in the accounts that responded' : ''}.`,
