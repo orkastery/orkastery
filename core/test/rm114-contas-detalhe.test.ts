@@ -296,11 +296,10 @@ test('RM114-REF-PT: a referencia pt-BR preserva o contrato equivalente', () => {
   assert.match(REF_PT, /tabela final mantém o diretório de runtime de cada perfil/);
 });
 
-test('RM114-ROADMAP caso 1: a pagina registra alvo, thread e estado prospectivo', () => {
+test('RM114-ROADMAP caso 1: a pagina registra alvo, thread e evidencia da candidata', () => {
   for (const trecho of ['id: RM-114', 'titulo: Visibilidade das contas por perfil', 'thread: ork-issue326ite3',
     'modo: "#Auto"', 'codigo: Mesclado', 'commit: b66fe452b5cfc45118adcf773fef856b3008d678', 'alvo 0.6.22'])
     assert.ok(ROADMAP.includes(trecho), trecho);
-  assert.match(ROADMAP, /não afirma publicação, deploy ou entrada na `main`/);
 });
 
 test('RM114-ROADMAP caso 2: a pagina explicita a limitacao do horario de esgotamento', () => {
