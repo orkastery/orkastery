@@ -199,7 +199,7 @@ export function consultarRollouts(todas = false, casa = casaDoCodex()): {
             try {
               const e = JSON.parse(linha);
               if (e.type === 'event_msg' && e.payload?.type === 'task_started') state = 'unknown';
-              if (e.type === 'event_msg' && ['task_complete', 'task_aborted'].includes(e.payload?.type)) state = 'completed';
+              if (e.type === 'event_msg' && ['task_complete', 'task_aborted', 'turn_aborted'].includes(e.payload?.type)) state = 'completed';
             } catch { /* primeira/última linha do recorte pode estar parcial */ }
           }
           if (todas || state !== 'completed') sessoes.push({ sessionId: p.id, cwd: p.cwd, state, kind: 'codex-rollout', atividadeEm });
