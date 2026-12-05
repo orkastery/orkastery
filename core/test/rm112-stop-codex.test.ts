@@ -150,7 +150,9 @@ test('RM112-STOP C2: stop pela CLI registra por, canal e motivo e libera conduç
     assert.equal(eventos.some(e => e.tipo === 'retry_attempt'), false);
     assert.equal(conducaoDaThread(c.p.dir, c.t.id), null);
   } finally { c.limpar(); }
+});
 
+test('RM112-A5: ausência de claude preserva a orientação e não fabrica recusa Codex', () => {
   const ausente = projetoTemporario('rm112-stop-codex-ausente');
   const antigoPath = process.env.PATH, binVazio = dirTemporario('rm112-stop-codex-sem-claude');
   try {
@@ -166,7 +168,9 @@ test('RM112-STOP C2: stop pela CLI registra por, canal e motivo e libera conduç
     if (antigoPath === undefined) delete process.env.PATH; else process.env.PATH = antigoPath;
     fs.rmSync(binVazio, { recursive: true, force: true }); ausente.limpar();
   }
+});
 
+test('RM112-A8: falha real de claude-bg impede o fallback Codex', () => {
   const falha = cenario();
   try {
     const bin = process.env.PATH!;

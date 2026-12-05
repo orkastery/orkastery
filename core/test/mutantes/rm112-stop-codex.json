@@ -179,7 +179,7 @@
       "de": "motivo: falhas.length ? 'falha' : 'ausente' };",
       "para": "motivo: 'ausente' };",
       "teste": "rm112-stop-codex",
-      "nome": "^RM112-STOP C2: stop pela CLI registra por, canal e motivo e libera condução$"
+      "nome": "^RM112-A8: falha real de claude-bg impede o fallback Codex$"
     }
   ]
 }
