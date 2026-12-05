@@ -11,6 +11,16 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 - **Retomada nativa de thread órfã (RM-113, alvo 0.6.22):** o núcleo distingue uma parada
   deliberada antes de considerar a retomada automática do último despacho sem sessão viva.
 
+## [0.6.21] - 2026-12-05
+
+A 0.6.21 inclui a parada de sessões Codex pelo Ork (RM-112).
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
+### Corrigido
+
+- **Parada de sessões Codex pelo Ork (RM-112, alvo 0.6.21):** `ork sessions stop` aceita um despacho Codex com UUID completo, vínculo e controller comprovados, exige `--por` e `--motivo`, confirma `stopped`, registra a auditoria e retira da listagem padrão o rollout cujo último turno foi interrompido. O caminho `claude-bg` permanece compatível.
+
 ## [0.6.20] - 2026-12-04
 
 A 0.6.20 inclui a conclusão com evidência e a recuperação com destino pronto (RM-111).

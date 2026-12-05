@@ -92,7 +92,8 @@ export function controleDoController(dir: string, vinculo: VinculoController, se
       const s: EstadoController = salvo.terminal || salvo.processoEncerrado ? salvo : rpcController(dir, inicial.instancia, 'consultar', undefined, Math.min(12000, orcamentoMs));
       if (s.instancia !== inicial.instancia || s.sessionId !== sessionId || s.cwd !== cwd) return { ok: false, sessoes: [] };
       return { ok: true, sessoes: [{ sessionId, runtime: 'codex', cwd, instancia: s.instancia,
-        estado: s.estado, bloqueio: s.bloqueio, ...{ perguntaNativa: s.perguntaNativa, limitacao: s.limitacao } }] };
+        estado: s.estado, turno: s.turno, bloqueio: s.bloqueio,
+        ...{ perguntaNativa: s.perguntaNativa, limitacao: s.limitacao } }] };
     } catch { return { ok: false, sessoes: [] }; }
   };
   return { consultar,

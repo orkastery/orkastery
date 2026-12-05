@@ -22,7 +22,8 @@ export function controllerSimulado(raiz?: string,
 process.umask(0o022);const fs=require('fs'),rl=require('readline');let cwd,turn='turn-1',request=0,skillRoots=[];\nconst captura=${JSON.stringify(opcoes.capturarEnv ?? null)};\nif(captura)fs.appendFileSync(captura.arquivo,JSON.stringify({recebidas:captura.nomes.filter(n=>n in process.env),home:!!process.env.HOME})+'\\n');
 const sid=require('crypto').randomUUID(),opcoesCenario=JSON.parse(fs.readFileSync(process.env.CODEX_HOME+'/cenario.json','utf8')),cenario=opcoesCenario.cenario;
 const out=v=>process.stdout.write(JSON.stringify(v)+'\\n');
-const roll=process.env.CODEX_HOME+'/rollout.jsonl';
+const roll=cenario==='stop-codex'?process.env.CODEX_HOME+'/sessions/'+sid+'.jsonl':process.env.CODEX_HOME+'/rollout.jsonl';
+if(cenario==='stop-codex')fs.mkdirSync(process.env.CODEX_HOME+'/sessions',{recursive:true});
 const wroll=(v,nl)=>fs.appendFileSync(roll,JSON.stringify(v)+(nl===false?'':'\\n'));
 const fechar=()=>{if(cenario==='exit-nao-zero')process.exit(23);if(cenario==='close-signal')process.kill(process.pid,'SIGTERM');};
 const block=()=>{if(cenario==='never')return;const q={id:'marcador',question:'Marcador SIMULADO?',...(cenario==='long-options'?{options:[{label:'A',description:'D'.repeat(201)}]}:{})};const params={threadId:sid,turnId:turn,itemId:'item-'+request,isBlocking:cenario!=='nonblocking',questions:cenario==='multiple'?[q,{...q,id:'q2'}]:[cenario==='secret'?{...q,isSecret:true,question:'SEGREDO-NATIVO-SIMULADO'}:q]};if(cenario==='uncorrelated')delete params.threadId;out({method:cenario==='approval'?'item/commandExecution/requestApproval':'item/tool/requestUserInput',id:request,params});};
@@ -38,7 +39,7 @@ if(r.method==='skills/extraRoots/set')skillRoots=r.params.extraRoots;
 if(r.method==='skills/list')result={data:[{cwd:r.params.cwds[0],errors:[],skills:cenario==='skills-missing'?[]:[{name:'orkastery-bootstrap',path:skillRoots[0]+'/skills/core/orkastery-bootstrap/SKILL.md',enabled:true}]}]};
 if(r.method==='mcpServerStatus/list')result={data:cenario==='mcp-missing'?[]:[{name:'orkastery',tools:{ork_thread_status:{name:'ork_thread_status'},ork_observe:{name:'ork_observe'}}}]};
 if(r.method==='thread/start'){cwd=r.params.cwd;wroll({type:'session_meta',payload:{id:sid,cwd}});result={thread:{id:sid,cwd,path:roll},model:r.params.model??'modelo-SIMULADO'};}
-if(r.method==='thread/read')result={thread:{id:sid,cwd,path:process.env.CODEX_HOME+'/rollout.jsonl'}};
+if(r.method==='thread/read')result={thread:{id:sid,cwd,path:roll}};
 if(r.method==='turn/start'){result={turn:{id:turn}};out({method:'turn/started',params:{threadId:sid,turn:{id:turn}}});
 wroll({type:'event_msg',timestamp:new Date().toISOString(),payload:{type:'turn.started',turn_id:turn}});
 if(cenario==='crash-parcial'){wroll({type:'event_msg',timestamp:new Date().toISOString(),payload:{type:'item.completed',item:{type:'agent_message',text:'Concluido SIMULADO.'}}});fs.appendFileSync(roll,'{"type":"event_msg","payload":{"type":"turn.compl');process.exit(23);}
@@ -46,7 +47,7 @@ if(cenario==='sem-credito'||cenario==='sem-credito-commit')setTimeout(()=>{if(ce
 if(r.params.input[0].text.includes('FINALIZAR-SIMULADO'))setTimeout(()=>{wroll({type:'event_msg',timestamp:new Date().toISOString(),payload:{type:'item.completed',item:{type:'agent_message',text:'Concluido SIMULADO.'}}});wroll({type:'token_usage_record',payload:{turn_id:turn,turn_token_usage:{input_tokens:20,cached_input_tokens:10,output_tokens:4}}});wroll({type:'event_msg',timestamp:new Date().toISOString(),payload:{type:'turn.completed',turn_id:turn,usage:{input_tokens:20,cached_input_tokens:10,output_tokens:4}}});out({method:'turn/completed',params:{threadId:sid,turn:{id:turn,status:'completed'}}});setTimeout(fechar,60);},30);else setTimeout(block,30);}
 if(r.method==='review/start'){result={reviewThreadId:sid,turn:{id:turn}};out({method:'turn/started',params:{threadId:sid,turn:{id:turn}}});setTimeout(block,30);}
 if(r.id!==undefined)out({id:r.id,result});
-if(r.method==='turn/interrupt')out({method:'turn/completed',params:{threadId:sid,turn:{id:turn,status:'interrupted'}}});
+if(r.method==='turn/interrupt'){if(cenario==='stop-codex')wroll({type:'event_msg',timestamp:new Date().toISOString(),payload:{type:'turn_aborted',reason:'interrupted',turn_id:turn}});out({method:'turn/completed',params:{threadId:sid,turn:{id:turn,status:'interrupted'}}});}
 });` , { mode: 0o755 });
   if (opcoes.launcherExec) {
     fs.renameSync(path.join(bin, 'codex'), path.join(bin, 'runtime.cjs'));

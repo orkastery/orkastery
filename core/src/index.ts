@@ -1376,7 +1376,8 @@ function comandoSessions(args: Args): number {
     return r.codigo;
   }
   if (sub === 'stop') {
-    const r = pararSessao(chave, carregado ? raiz : null);
+    const r = pararSessao(chave, carregado ? raiz : null, { por: texto(args.opcoes.por),
+      motivo: texto(args.opcoes.motivo), canal: conducaoDoCli(args).canal });
     console.log(r.texto);
     return r.codigo;
   }
