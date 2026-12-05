@@ -786,6 +786,9 @@ Na retomada do último despacho órfão (RM-113), o pedido novo também pode lev
 despacho. Esse campo é aditivo e opcional: a leitura aceita as linhas antigas sem ele. Se nenhum
 destino estiver pronto, a primeira falta cria um pedido e uma tentativa com `conta: false`; outra
 chamada sobre a mesma órfã apenas encontra esse pedido, sem duplicar a fila nem a tentativa.
+Quando o destino de D volta a ficar pronto, o mesmo pedido é consumido depois do redespacho com o
+prompt e o perfil de D. A retomada causada por cota usa `conta: false` no perfil original e na
+rotação; a retomada sem evidência de cota conta o redespacho efetivo.
 
 ### Modelo inacessível na conta (RM-037)
 

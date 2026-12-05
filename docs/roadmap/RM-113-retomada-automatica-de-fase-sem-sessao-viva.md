@@ -41,7 +41,7 @@ evidencias:
 ## Problema e resultado
 
 - **Público e problema/oportunidade:** uma thread aberta podia ficar parada quando a sessão do último despacho terminava sem resultado final, mesmo quando o retry existente tinha destino pronto.
-- **Evidências e fonte:** os casos RM113-P01 a RM113-P18 e os mutantes M01 a M20 são as fontes de aceite. A baseline oficial separa regressão de dívida anterior.
+- **Evidências e fonte:** os casos RM113-P01 a RM113-P18 e os mutantes M01 a M23 são as fontes de aceite. A baseline oficial separa regressão de dívida anterior.
 - **Objetivo/OKR:** retomar o último despacho elegível com o mesmo prompt, o mesmo canal ou uma assunção explícita, sem criar sessão duplicada.
 - **Hipótese:** se o retry resolver primeiro o último despacho órfão e preservar sua sessão, canal e prompt, então a thread continua pelo ponto correto e as chamadas repetidas permanecem idempotentes.
 - **Métrica principal / linha de base / meta / janela / fonte:** claims da RM-113 verdes no mesmo HEAD, casos e mutantes correspondentes aprovados e verify oficial verde.
@@ -51,7 +51,7 @@ evidencias:
 
 - **Incluído:** classificação do último despacho órfão; correlação de cota e gate pela sessão; retomada pelo retry existente; regra por canal; integração com a batida e a Sentinela; fila idempotente; documentação bilíngue.
 - **Fora de escopo:** nova fila, novo comando público, mudança da ordem de fallback, troca da política de custo, publicação ou implantação durante GO.
-- **Entregáveis e critérios de aceite:** casos RM113-P01 a RM113-P18, mutantes M01 a M20, build e verify oficial verdes no mesmo HEAD.
+- **Entregáveis e critérios de aceite:** casos RM113-P01 a RM113-P18, mutantes M01 a M23, build e verify oficial verdes no mesmo HEAD.
 - **Piloto, medição e critérios de expansão/interrupção:** regressão contra a baseline, claim vermelha, retomada de parada deliberada ou cruzamento de canal sem assunção interrompem a entrega.
 
 ### Contrato da retomada
@@ -62,7 +62,7 @@ O canal da chamada precisa coincidir com o canal do despacho. Uma `conducao_assu
 
 ### Fila existente
 
-O pedido usa a fila durável já existente e recebe apenas o campo opcional `sessionId`. A primeira falta de destino cria um pedido e uma tentativa com `conta: false`. Outra chamada sobre a mesma órfã encontra esse pedido sem duplicar eventos. Pedidos antigos sem `sessionId` continuam legíveis.
+O pedido usa a fila durável já existente e recebe apenas o campo opcional `sessionId`. A primeira falta de destino cria um pedido e uma tentativa com `conta: false`. Outra chamada sobre a mesma órfã encontra esse pedido sem duplicar eventos. Quando o destino de D volta, o retry consome o mesmo pedido e redespacha o prompt de D. A retomada causada por cota usa `conta: false` no perfil de D e na rotação; sem evidência de cota, o redespacho efetivo conta. Pedidos antigos sem `sessionId` continuam legíveis.
 
 ## Plano e decisões
 
@@ -71,6 +71,7 @@ O pedido usa a fila durável já existente e recebe apenas o campo opcional `ses
 - **Dependências e bloqueios (ID, owner, próxima revisão):** RM-064 fornece a continuidade entre perfis; verify oficial e CHECK permanecem gates obrigatórios.
 - **Premissas / riscos / mitigação:** a sessão pode voltar ou o canal pode divergir entre leituras; a execução relê o estado e o contrato de condução antes de despachar.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** D6 e D7 estão no ledger da thread. As decisões autônomas do GO registram evidência, custo de reversão e critério reproduzível.
+- **Itens futuros com origem:** A56, regra adicional fora do GOAL, e A60, prova de concorrência em processos distintos, vieram do CHECK da rodada 1. A68, encerramento do bloqueio de cota depois de parada deliberada, e A69, corrida entre duas leituras de prontidão, vieram do CHECK da rodada 2. Cada item exige fatia própria antes de mudar comportamento.
 
 ## Estado com evidências
 

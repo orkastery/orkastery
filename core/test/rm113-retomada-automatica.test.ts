@@ -642,6 +642,8 @@ test('RM113-P10: a referência pt-BR explica a retomada órfã e os canais que a
   assert.match(texto, /### Retomada do último despacho órfão/);
   assert.match(texto, /A batida periódica do cron age como `cli`/);
   assert.match(texto, /O campo `sessionId` é opcional/);
+  assert.match(texto, /essa retomada usa\s+`conta: false`/);
+  assert.match(texto, /Sem evidência de cota,\s+o redespacho efetivo conta normalmente/);
   assert.match(guia, /a retomada do último despacho órfão que pertence ao canal da própria batida/);
 });
 
@@ -650,6 +652,8 @@ test('RM113-P11: a referência em inglês explica a retomada órfã e os canais 
   assert.match(texto, /### Resuming the last orphaned dispatch/);
   assert.match(texto, /The periodic cron beat acts as `cli`/);
   assert.match(texto, /The `sessionId` field is optional/);
+  assert.match(texto, /that resumption\s+uses `conta: false`/);
+  assert.match(texto, /Without quota\s+evidence, the effective redispatch counts normally/);
 });
 
 test('RM113-P17: o guia da fila preserva pedidos antigos e não duplica a órfã', () => {
@@ -657,6 +661,7 @@ test('RM113-P17: o guia da fila preserva pedidos antigos e não duplica a órfã
   assert.match(texto, /Na retomada do último despacho órfão \(RM-113\)/);
   assert.match(texto, /a leitura aceita as linhas antigas sem ele/);
   assert.match(texto, /sem duplicar a fila nem a tentativa/);
+  assert.match(texto, /A retomada causada por cota usa `conta: false` no perfil original e na\s+rotação/);
 });
 
 test('RM113-P12: a página do roadmap registra a fila existente com sessionId aditivo', () => {
@@ -665,6 +670,8 @@ test('RM113-P12: a página do roadmap registra a fila existente com sessionId ad
   assert.match(texto, /^id: RM-113$/m);
   assert.match(texto, /O pedido usa a fila durável já existente e recebe apenas o campo opcional `sessionId`\./);
   assert.match(texto, /Pedidos antigos sem `sessionId` continuam legíveis/);
+  assert.match(texto, /mutantes M01 a M23/);
+  assert.match(texto, /A retomada causada por cota usa `conta: false` no perfil de D e na rotação/);
   assert.doesNotMatch(texto, /segunda fila/);
 });
 

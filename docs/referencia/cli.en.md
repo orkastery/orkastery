@@ -490,6 +490,11 @@ change only returns the same request. The `sessionId` field is optional, so olde
 remain readable. The Sentinel bridge query identifies `claude-code` from the host environment,
 and `retry run` declares the same channel when it executes.
 
+When D's destination becomes ready again, retry consumes the same request and dispatches D's
+prompt through D's profile. If the orphan came from `runtime.quota-exhausted`, that resumption
+uses `conta: false`, including when the rotation policy selects another profile. Without quota
+evidence, the effective redispatch counts normally.
+
 ---
 
 ## Memory, handoff and recall

@@ -490,6 +490,11 @@ apenas devolve o mesmo pedido. O campo `sessionId` é opcional, portanto pedidos
 continuam legíveis. A consulta da ponte da Sentinela identifica `claude-code` pelo ambiente do
 host, e o `retry run` declara esse mesmo canal ao executar.
 
+Quando o destino de D volta a ficar pronto, o retry consome o mesmo pedido e redespacha com o
+prompt e o perfil de D. Se a órfã veio de `runtime.quota-exhausted`, essa retomada usa
+`conta: false`, inclusive quando a política escolhe outro perfil na rotação. Sem evidência de cota,
+o redespacho efetivo conta normalmente.
+
 ---
 
 ## Memória, handoff e recall
