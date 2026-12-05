@@ -1,0 +1,759 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-issue326item",
+  "branch": "ork/ork-issue326item-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C6",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "core/src/sessoes.ts",
+      "alegacao": "O stop distingue Codex de claude-bg, só controla a sessão Codex com vínculo único da thread e preserva o caminho existente do claude-bg.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C1:\"])'"
+      ],
+      "criadoEm": "2026-12-05T04:08:30.767Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "core/src/conducao.ts",
+      "alegacao": "A parada Codex confirmada registra autor, canal, motivo, mecanismo e prova, libera a condução e não grava tentativa de recuperação.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C2:\"])'"
+      ],
+      "criadoEm": "2026-12-05T04:08:30.863Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "A CLI encaminha autoria, motivo e canal ao stop Codex, mantém o uso claude-bg e devolve a recusa tipada sem efeito colateral.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C2:\"])'"
+      ],
+      "criadoEm": "2026-12-05T04:08:30.924Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-operacao-restante.ts",
+      "alegacao": "Toda mensagem nova de sessions stop tem formas equivalentes em pt-BR e inglês, inclusive a proteção entre canais e os erros tipados.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C3:\"])'"
+      ],
+      "criadoEm": "2026-12-05T04:08:30.986Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice do roadmap inclui RM-112 e aponta para a página canônica da parada de sessões Codex.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C5:\"])'"
+      ],
+      "criadoEm": "2026-12-05T04:08:31.106Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "O guia pt-BR documenta o contrato auditável do stop Codex sem alterar a promessa do stop claude-bg.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C5:\"])'"
+      ],
+      "criadoEm": "2026-12-05T04:08:31.164Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/cli.en.md",
+      "alegacao": "O guia inglês documenta o mesmo contrato do stop Codex exposto pelo guia pt-BR.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C5:\"])'"
+      ],
+      "criadoEm": "2026-12-05T04:08:31.220Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A seção Não publicado registra a correção do stop Codex sem prometer capacidade fora da RM-112.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C5:\"])'"
+      ],
+      "criadoEm": "2026-12-05T04:08:31.280Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm112-stop-codex.test.ts",
+      "alegacao": "Uma sessao Codex viva e vinculada recebe turn/interrupt pelo controller correto, o rollout grava turn_aborted em CODEX_HOME/sessions, o controller chega a stopped e a sessao sai da listagem ativa.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C1: sessão viva do Codex para pelo protocolo, grava turn_aborted e sai do inventário$\"])'"
+      ],
+      "criadoEm": "2026-12-05T05:06:39.315Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm112-stop-codex.test.ts",
+      "alegacao": "O stop Codex pela CLI compilada registra por, canal e motivo, libera a conducao e nao grava tentativa de recuperacao.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C2: stop pela CLI registra por, canal e motivo e libera condução$\"])'"
+      ],
+      "criadoEm": "2026-12-05T05:06:39.394Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm112-stop-codex.test.ts",
+      "alegacao": "O stop Codex vindo de outro canal aplica a protecao e o aviso do handoff, grava o rastro auditavel e nao registra conducao_assumida.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C3: outro canal aplica proteção sem assumir condução$\"])'"
+      ],
+      "criadoEm": "2026-12-05T05:06:39.457Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm112-stop-codex.test.ts",
+      "alegacao": "Parar uma sessao Codex encerrada devolve erro tipado sem alterar controller, ledger, conducao ou contadores.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C4: sessão Codex encerrada falha sem efeito colateral$\"])'"
+      ],
+      "criadoEm": "2026-12-05T05:06:39.509Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-112-parada-de-sessoes-codex.md",
+      "alegacao": "A pagina RM-112, o indice, os guias em pt-BR e ingles e o CHANGELOG Nao publicado descrevem o stop Codex sem promessa ausente.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C5: roadmap, guias bilíngues e changelog descrevem o stop Codex$\"])'"
+      ],
+      "criadoEm": "2026-12-05T05:06:39.572Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "core/src/adapters/codex.ts",
+      "alegacao": "O inventario Codex reconhece turn_aborted como terminal do rollout e preserva task_complete e task_aborted.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C1: sessão viva do Codex para pelo protocolo, grava turn_aborted e sai do inventário$\"])'"
+      ],
+      "criadoEm": "2026-12-05T05:06:39.647Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "core/test/controller-simulado.ts",
+      "alegacao": "O app-server falso tem cenario opt-in que grava o rollout sob CODEX_HOME/sessions e anexa turn_aborted ao receber turn/interrupt.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C1: sessão viva do Codex para pelo protocolo, grava turn_aborted e sai do inventário$\"])'"
+      ],
+      "criadoEm": "2026-12-05T05:06:39.719Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "core/src/session-watcher.ts",
+      "alegacao": "O observador reconhece sessao_morta de sessions.stop no mesmo despacho e encerra sem gate_blocked, phase_result ou retry_attempt.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C6: observador encerra a parada pedida sem bloqueio de runtime$\"])'"
+      ],
+      "criadoEm": "2026-12-05T05:06:39.783Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "core/src/sessoes.ts",
+      "alegacao": "O stop claude-bg preserva o caminho atual e a resolucao Codex so ocorre apos ausencia claude sem falha, UUID completo e vinculo unico de despacho.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C2: stop pela CLI registra por, canal e motivo e libera condução$\"])'"
+      ],
+      "criadoEm": "2026-12-05T05:06:39.848Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm112-stop-codex.test.ts",
+      "alegacao": "O caso documental confere pagina, indice, guias bilingues e CHANGELOG no mesmo contrato publico.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"1\",\"^RM112-STOP C5: roadmap, guias bilíngues e changelog descrevem o stop Codex$\"])'"
+      ],
+      "criadoEm": "2026-12-05T05:06:39.918Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm112-stop-codex.test.ts",
+      "alegacao": "O stop revalida sessao, instancia, cwd, estado e turno imediatamente antes de turn/interrupt.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-M10\",\"1\",\"^RM112-M10: revalida sessão, instância, cwd, estado e turno antes da parada$\"])'"
+      ],
+      "criadoEm": "2026-12-05T05:06:39.981Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-112-parada-de-sessoes-codex.md",
+      "alegacao": "A pagina RM-112 descreve a parada de sessao Codex vinculada e os dados de auditoria exigidos.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"node:fs\");const s=fs.readFileSync(\"docs/roadmap/RM-112-parada-de-sessoes-codex.md\",\"utf8\");if(!s.includes(\"ork sessions stop\")||!s.includes(\"Codex\")||!s.includes(\"--por\")||!s.includes(\"--motivo\")||!s.includes(\"--canal\"))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-05T05:07:40.117Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O indice do roadmap inclui RM-112 e aponta para a pagina canonica da parada Codex.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"node:fs\");const s=fs.readFileSync(\"docs/roadmap/README.md\",\"utf8\");if(!s.includes(\"RM-112-parada-de-sessoes-codex.md\"))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-05T05:07:40.192Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C31",
+      "thread": "ork-issue326item",
+      "fase": "PLAN",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A secao Nao publicado registra a correcao do stop Codex sem promessa fora da RM-112.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"node:fs\");const s=fs.readFileSync(\"CHANGELOG.md\",\"utf8\");if(!s.includes(\"Não publicado\")||!s.includes(\"RM-112\")||!s.includes(\"Codex\"))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-05T05:07:40.369Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-issue326item",
+      "fase": "GO",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "A linha do guia pt-BR para ork sessions stop documenta na mesma entrada o UUID Codex e os argumentos --por, --motivo e --canal, preservando claude-bg.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"node:fs\");const s=fs.readFileSync(\"docs/referencia/cli.md\",\"utf8\");const l=s.split(/\\r?\\n/).find(x=>/^\\|\\s*`ork sessions stop/.test(x));if(!l||![\"--por\",\"--motivo\",\"--canal\",\"claude-bg\",\"Codex\"].every(x=>l.includes(x)))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-05T06:10:49.784Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-issue326item",
+      "fase": "GO",
+      "arquivo": "docs/referencia/cli.en.md",
+      "alegacao": "A linha do guia inglês para ork sessions stop expõe o mesmo contrato Codex e claude-bg da linha pt-BR.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"node:fs\");const s=fs.readFileSync(\"docs/referencia/cli.en.md\",\"utf8\");const l=s.split(/\\r?\\n/).find(x=>/^\\|\\s*`ork sessions stop/.test(x));if(!l||![\"--por\",\"--motivo\",\"--canal\",\"claude-bg\",\"Codex\"].every(x=>l.includes(x)))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-05T06:10:49.851Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C36",
+      "thread": "ork-issue326item",
+      "fase": "GO",
+      "arquivo": "core/src/hitl-sessions.ts",
+      "alegacao": "A identidade nativa da sessão Codex transporta o turno corrente para que a parada revalide esse vínculo antes da interrupção.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-M10\",\"1\",\"^RM112-M10: revalida sessão, instância, cwd, estado e turno antes da parada$\"])'"
+      ],
+      "criadoEm": "2026-12-05T08:58:35.652Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C37",
+      "thread": "ork-issue326item",
+      "fase": "GO",
+      "arquivo": "core/src/adapters/codex-controller.ts",
+      "alegacao": "A consulta do controller Codex expõe o turno nativo corrente, e a parada recusa a interrupção quando esse turno muda.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-M10\",\"1\",\"^RM112-M10: revalida sessão, instância, cwd, estado e turno antes da parada$\"])'"
+      ],
+      "criadoEm": "2026-12-05T08:58:35.701Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C38",
+      "thread": "ork-issue326item",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm112-stop-codex.json",
+      "alegacao": "A especificação contém exatamente M01 a M20, incluindo as reproduções de produção, a corrida final do watcher e a falha real de claude-bg, e a execução agregada propaga qualquer falha.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-STOP\",\"6\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-M10\",\"1\",\"^RM112-M10: revalida sessão, instância, cwd, estado e turno antes da parada$\"]);const spec=require(\"./core/test/mutantes/rm112-stop-codex.json\");const esperado=Array.from({length:20},(_,i)=>\"M\"+String(i+1).padStart(2,\"0\"));const ids=spec.mutantes.map(m=>m.id);if(JSON.stringify(ids)!==JSON.stringify(esperado))process.exit(1);for(const id of esperado)run(\"node\",[\"core/scripts/mutante.cjs\",\"core/test/mutantes/rm112-stop-codex.json\",id])'"
+      ],
+      "criadoEm": "2026-12-05T08:58:35.756Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C40",
+      "thread": "ork-issue326item",
+      "fase": "GO",
+      "arquivo": "core/src/adapters/claude-bg.ts",
+      "alegacao": "A ausência de claude preserva a orientação original sem abrir uma recusa Codex, e uma falha real de claude-bg impede o fallback Codex.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const run=(b,a)=>{const r=spawnSync(b,a,{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)};run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build\"]);run(\"npm\",[\"--prefix\",\"core\",\"run\",\"build:test\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-A5\",\"1\",\"^RM112-A5:\"]);run(\"node\",[\"core/scripts/conferir-casos.cjs\",\"core/dist-test/test/rm112-stop-codex.test.js\",\"RM112-A8\",\"1\",\"^RM112-A8:\"])'"
+      ],
+      "criadoEm": "2026-12-05T11:18:49.782Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-issue326item",
+    "head": "0fbe7de5b264489f29cf78a217739dc302364086",
+    "verifyRun": "181f9a35-3d84-443d-b036-3928e0a7dfc4",
+    "claimsSha256": "815461d7eee87b27cd44905c67c17dd02b3969ee7f5763c61857fc7507c21d69"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "0fbe7de5b264489f29cf78a217739dc302364086",
+    "sha256": "0b8fdda5d1f3c6fa61bddf7b5f428f5022a7d5dacf5c5df0d8b223bc02fc926d"
+  }
+}

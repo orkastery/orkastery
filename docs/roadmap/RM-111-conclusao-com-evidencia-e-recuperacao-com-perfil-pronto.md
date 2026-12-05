@@ -6,13 +6,13 @@ categoria: melhoria
 pai: RM-064
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-04T21:46:09-03:00
+atualizado_em: 2026-12-05T12:24:39-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 sdlc:
@@ -34,7 +34,7 @@ evidencias:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -69,7 +69,7 @@ Sem candidato pronto, não há adaptador nem sessão. O pedido à condução lis
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** alvo 0.6.20; sem pontuação declarada; implementação por tarefas atômicas com claims e comandos reproduzíveis.
-- **Horizonte / alvo / previsão / confiança / marcos:** candidata para 0.6.20 dentro do corte da entrega; fora do corte, 0.6.21. Marcos: contrato de evidência, observadores, prontidão, referências, roadmap, casos e mutantes.
+- **Horizonte / alvo / previsão / confiança / marcos:** a entrega foi publicada na 0.6.20. Marcos: contrato de evidência, observadores, prontidão, referências, roadmap, casos e mutantes.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** RM-064 fornece os caminhos de continuidade entre perfis. O verify oficial e o CHECK da thread são gates obrigatórios.
 - **Premissas / riscos / mitigação:** a confiança pode mudar entre seleção e despacho; a segunda leitura fecha essa janela. Eventos antigos podem não trazer a identidade nativa; a compatibilidade exige vínculo estrito de sessão, fase, origem e intervalo.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** D1 a D4 e as decisões complementares estão no PLAN e no ledger da thread. O modo #Auto retira pausas, mas preserva os mesmos gates.
@@ -80,7 +80,7 @@ O consentimento por perfil do Codex tem alvo 0.6.22. Ele não é implementado, h
 
 ## Estado com evidências
 
-A entrega está na `main` pelo PR #338. A entrega sai na 0.6.20 e ainda depende dos gates da candidata. O estado não afirma publicação ou implantação.
+A entrega está na `main` pelo PR #338 e foi publicada na 0.6.20.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -88,13 +88,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-12-04 | Manutenção do núcleo |
-| Documentação | Em revisão | — | 2026-12-04 | Manutenção do núcleo |
-| Código | Mesclado | commit `271c75c` · PR #338 | 2026-12-04 | Manutenção do núcleo |
-| Testes | Em execução | — | 2026-12-04 | Manutenção do núcleo |
-| Deploy | Não implantado | — | 2026-12-04 | Manutenção do núcleo |
-| Exposição | Flag desligada | — | 2026-12-04 | Manutenção do núcleo |
-| Habilitação | Pendente | — | 2026-12-04 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | — | 2026-12-05 | Manutenção do núcleo |
+| Documentação | Em revisão | — | 2026-12-05 | Manutenção do núcleo |
+| Código | Mesclado | commit `271c75c` · PR #338 | 2026-12-05 | Manutenção do núcleo |
+| Testes | Em execução | — | 2026-12-05 | Manutenção do núcleo |
+| Deploy | Produção | — | 2026-12-05 | Manutenção do núcleo |
+| Exposição | Flag desligada | — | 2026-12-05 | Manutenção do núcleo |
+| Habilitação | Pendente | — | 2026-12-05 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
@@ -102,7 +102,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO da thread; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que conduzem fases e recuperações.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa o PLAN e registra decisões autônomas. O CHECK independente revisa o HEAD. Nenhum resultado humano é presumido.
-- **Próxima ação, responsável e prazo:** acompanhar a 0.6.20 até o npm e a produção; responsável: condução do roadmap; alvo: corte da 0.6.20.
+- **Próxima ação, responsável e prazo:** manter o registro da entrega publicada na 0.6.20; responsável: condução do roadmap.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
