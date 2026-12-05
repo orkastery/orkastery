@@ -109,6 +109,25 @@ test('RM-075: task_complete do rollout fixado fecha Codex mesmo com SESSION_STAT
   } finally { p.limpar(); }
 });
 
+test('RMC47: task_complete autenticado conclui o turno mesmo com pedido aberto à condução', () => {
+  const p = fixtureControlador({ estado: 'working' }, rolloutBase);
+  try {
+    assert.equal(p.run(2000).concluido, false);
+    const despachadaEm = p.t.sessoes[0].despachadaEm!;
+    registrar(p.dirEstado, p.t.id, 'gate_blocked', { fase: 'GO', sessionId: SID, despachoEm: despachadaEm,
+      origem: 'mcp.request_conduction', motivo: 'conducao.acao-necessaria', comando: `ork verify ${p.t.id}`,
+      detalhe: 'a sessão pediu verificação à condução', despacho: 'pedido-rmc47' });
+    fs.appendFileSync(p.roll, fimTaskComplete.join(''));
+    fs.utimesSync(p.roll, (BASE + 2600) / 1000, (BASE + 2600) / 1000);
+    assert.equal(p.run(3000).classificacao, 'fase_concluida');
+    const resultado = p.eventos().filter(e => e.tipo === 'phase_result').at(-1)!;
+    assert.equal(resultado.ok, true);
+    assert.equal(resultado.motivo, null);
+    assert.equal(resultado.fonteVencedora, 'rollout');
+    assert.equal((resultado.pedidoConducao as { estado?: string } | undefined)?.estado, 'aberto');
+  } finally { p.limpar(); }
+});
+
 test('RM-075: sem task_complete, pedido tipado à condução permanece condução.acao-necessaria', () => {
   const p = fixtureControlador({ estado: 'working' }, rolloutBase, { vivo: false });
   try {

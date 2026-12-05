@@ -12,6 +12,9 @@ import { THREAD_EN, THREAD_PT_BR } from '../src/locale-thread';
 import { tomadaVivaDoExecutor } from '../src/ship-publicar';
 import { evidenciaDaRatificacaoPublica, ratificacaoPublicaNosEventos } from '../src/gates';
 import { ALVO_RATIFICACAO_D15_D16 } from '../src/hitl-gates';
+import { fimDoTurno } from '../src/parado-no-condutor';
+import { baterSentinela, passoDaThread } from '../src/conducao-sentinela';
+import { projetoTemporario } from './apoio';
 
 const THREAD = 'ork-fixture';
 const evento = (tipo: string, extra: Record<string, unknown> = {}, segundo = 0): EventoLedger => ({
@@ -309,4 +312,103 @@ test('RMC53: ratificação exige recibo provado e o gate liga a evidência ao pe
   assert.equal(ratificacaoPublicaNosEventos([solicitado, aprovado], ALVO_RATIFICACAO_D15_D16, () => true).aprovacao, aprovado);
   assert.equal(evidenciaDaRatificacaoPublica('ratificacao-1', ALVO_RATIFICACAO_D15_D16),
     'pedido HITL ratificacao-1; alvo contrato-publico:D15,D16');
+});
+
+const HEAD_DO_PASSO = 'c'.repeat(40);
+const despachoDoPasso = evento('phase_dispatch', { eventId: 'despacho-passo', fase: 'GO', sessionId: 'sessao-1',
+  pausaAoFim: false }, 0);
+const threadDoPasso = { id: THREAD, modo: 'auto', status: 'aberta', faseAtual: 'GO',
+  fases: ['GO', 'CHECK'], sessoes: [] } as unknown as Thread;
+const estadoDoPasso = (concluido: boolean) => ({ thread: THREAD, branch: 'ork-fixture', head: HEAD_DO_PASSO,
+  comProduto: true, publicada: false, pr: null, prLidoEm: null, prNaoLido: null, conduzidaAgora: false,
+  donoDaConducao: null, espera: concluido ? { thread: THREAD, fase: 'GO', sessionId: 'sessao-1',
+    fimDoTurnoEm: evento('fim', {}, 8).ts, tipo: 'concluida', comProva: true } : null,
+  parado: null, resumo: null }) as never;
+const pedidoDoPasso = (id: string, comando: string, segundo: number) => evento('gate_blocked', { eventId: id,
+  origem: 'mcp.request_conduction', motivo: 'conducao.acao-necessaria', comando, despacho: 'despacho-passo',
+  fase: 'GO', sessionId: 'sessao-1' }, segundo);
+const resultadoDoPasso = (id: string, ok: boolean, segundo: number) => evento('phase_result', { eventId: `resultado-${id}`,
+  pedidoEventId: id, sessionId: 'sessao-1', fase: 'GO', pedidoConducao: { executor: { tipo: 'nucleo' },
+    resultado: { ok, motivo: ok ? null : 'verify.failed', detalhe: ok ? 'executado' : 'verificação reprovada' } } }, segundo);
+
+test('RMC28: forma Fase fica elegível depois da conclusão autenticada', () => {
+  const fase = pedidoDoPasso('pedido-fase-28', `ork phase run ${THREAD} CHECK`, 1);
+  const passo = passoDaThread(threadDoPasso, estadoDoPasso(true), [despachoDoPasso, fase], true);
+  assert.deepEqual([passo.acao, passo.fase], ['despachar', 'CHECK']);
+});
+
+test('RMC30: resultado efetivo com sucesso comprova pedido anterior', () => {
+  const verify = pedidoDoPasso('pedido-verify-30', `ork verify ${THREAD}`, 1);
+  const resultado = resultadoDoPasso('pedido-verify-30', true, 2);
+  const passo = passoDaThread(threadDoPasso, estadoDoPasso(true), [despachoDoPasso, verify, resultado], true);
+  assert.deepEqual([passo.acao, passo.fase], ['despachar', 'CHECK']);
+});
+
+test('RMC42: resultado efetivo sem sucesso mantém a barreira visível', () => {
+  const verify = pedidoDoPasso('pedido-verify-42', `ork verify ${THREAD}`, 1);
+  const resultado = resultadoDoPasso('pedido-verify-42', false, 2);
+  const passo = passoDaThread(threadDoPasso, estadoDoPasso(true), [despachoDoPasso, verify, resultado], true);
+  assert.deepEqual([passo.acao, passo.fase, passo.proximoPasso, passo.desdeEm],
+    ['avisar', null, `ork verify ${THREAD}`, verify.ts]);
+});
+
+test('RMC47: phase_result autenticado da sessão conclui turno que deixou pedido aberto', () => {
+  const verify = pedidoDoPasso('pedido-verify-47', `ork verify ${THREAD}`, 1);
+  const sessao = evento('phase_result', { fase: 'GO', sessionId: 'sessao-1', classificacao: 'fase_concluida',
+    estado: 'concluida', ok: true, pedidoConducao: { contrato: 'ork.pedido-conducao/v1', estado: 'aberto' } }, 2);
+  const fim = fimDoTurno([despachoDoPasso, verify, sessao], despachoDoPasso, 'auto');
+  assert.deepEqual([fim?.tipo, fim?.comProva], ['concluida', true]);
+});
+
+test('RMC48: resultado tardio do executor não conclui o turno de novo despacho', () => {
+  const resultado = resultadoDoPasso('pedido-antigo', true, 3);
+  const novo = evento('phase_dispatch', { eventId: 'despacho-novo', fase: 'CHECK', sessionId: 'sessao-2',
+    pausaAoFim: false }, 2);
+  assert.equal(fimDoTurno([despachoDoPasso, novo, resultado], novo, 'auto'), null);
+});
+
+test('RMC54: Sentinela segura pedido e verify vermelho, e libera CHECK depois da prova verde', (t) => {
+  const projeto = projetoTemporario('rmc54-sentinela');
+  t.after(() => projeto.limpar());
+  assert.equal(baterSentinela(projeto.dir, { sessao: 'sentinela-rmc54' }).presenca.ativa, true);
+  const verify = pedidoDoPasso('pedido-verify-54', `ork verify ${THREAD}`, 1);
+  const vermelho = evento('verify_run', { commit: HEAD_DO_PASSO, veredito: 'reprovado', parcial: false }, 2);
+  const fase = pedidoDoPasso('pedido-fase-54', `ork phase run ${THREAD} CHECK`, 3);
+  const segurou = passoDaThread(threadDoPasso, estadoDoPasso(true), [despachoDoPasso, verify, vermelho, fase], true);
+  assert.deepEqual([segurou.acao, segurou.proximoPasso], ['avisar', `ork verify ${THREAD}`]);
+  const verde = evento('verify_run', { commit: HEAD_DO_PASSO, veredito: 'verdade sustentada', parcial: false }, 4);
+  const liberou = passoDaThread(threadDoPasso, estadoDoPasso(true), [despachoDoPasso, verify, vermelho, fase, verde], true);
+  assert.deepEqual([liberou.acao, liberou.fase], ['despachar', 'CHECK']);
+});
+
+test('RMC57: forma Fase é transitória antes do fim autenticado e elegível depois', () => {
+  const fase = pedidoDoPasso('pedido-fase-57', `ork phase run ${THREAD} CHECK`, 1);
+  const antes = passoDaThread(threadDoPasso, estadoDoPasso(false), [despachoDoPasso, fase], true);
+  assert.deepEqual([antes.acao, antes.proximoPasso, antes.desdeEm], ['avisar', fase.comando, fase.ts]);
+  const depois = passoDaThread(threadDoPasso, estadoDoPasso(true), [despachoDoPasso, fase], true);
+  assert.deepEqual([depois.acao, depois.fase], ['despachar', 'CHECK']);
+});
+
+test('RMC58: forma Fase considera somente pedidos anteriores no mesmo despacho', () => {
+  const fase = pedidoDoPasso('pedido-fase-58', `ork phase run ${THREAD} CHECK`, 1);
+  const verifyPosterior = pedidoDoPasso('pedido-verify-58', `ork verify ${THREAD}`, 2);
+  const passo = passoDaThread(threadDoPasso, estadoDoPasso(true), [despachoDoPasso, fase, verifyPosterior], true);
+  assert.deepEqual([passo.acao, passo.fase], ['despachar', 'CHECK']);
+});
+
+test('RMC59: verify externo exige instante, HEAD, veredito e parcial reais', () => {
+  const verify = pedidoDoPasso('pedido-verify-59', `ork verify ${THREAD}`, 2);
+  const invalidos = [
+    evento('verify_run', { commit: HEAD_DO_PASSO, veredito: 'verdade sustentada', parcial: false }, 1),
+    evento('verify_run', { commit: 'd'.repeat(40), veredito: 'verdade sustentada', parcial: false }, 3),
+    evento('verify_run', { commit: HEAD_DO_PASSO, veredito: 'reprovado', parcial: false }, 3),
+    evento('verify_run', { commit: HEAD_DO_PASSO, veredito: 'verdade sustentada', parcial: true }, 3),
+  ];
+  for (const invalido of invalidos) {
+    const passo = passoDaThread(threadDoPasso, estadoDoPasso(true), [despachoDoPasso, verify, invalido], true);
+    assert.deepEqual([passo.acao, passo.proximoPasso, passo.desdeEm], ['avisar', verify.comando, verify.ts]);
+  }
+  const verde = evento('verify_run', { commit: HEAD_DO_PASSO, veredito: 'verdade sustentada', parcial: false }, 3);
+  const passo = passoDaThread(threadDoPasso, estadoDoPasso(true), [despachoDoPasso, verify, verde], true);
+  assert.deepEqual([passo.acao, passo.fase], ['despachar', 'CHECK']);
 });

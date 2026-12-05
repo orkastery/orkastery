@@ -29,6 +29,8 @@ import { CasoParado, entregasDoProjeto, EstadoDaEntrega, pendenciaDoDono } from 
 import { dirThread, lerThread, pedidoDaThread } from './thread';
 import { EventoLedger, Fase, Thread } from './types';
 import { msg } from './locale';
+import { lerComandoDeConducao, resultadoDoPedido } from './pedido-conducao';
+import { provaNativaDoPedido } from './executor-pedido-conducao';
 
 export { CANAL_DA_SENTINELA, CONTRATO_DA_SENTINELA, PRAZO_DA_PRESENCA_MS } from './conducao';
 
@@ -246,6 +248,82 @@ const ARTEFATO_DA_FASE: Partial<Record<Fase, string>> = { GOAL: 'goal.md', PLAN:
 const EVENTO_DA_FASE: Partial<Record<Fase, string>> = { SHIP: 'ship_done', MASTER: 'master_done' };
 const BLOQUEIOS: readonly string[] = [TIPOS_DE_EVENTO.gateBloqueado, TIPOS_DE_EVENTO.despachoFalhou];
 
+interface PedidoDaBarreira {
+  evento: EventoLedger;
+  eventId: string;
+  comando: string;
+  leitura: ReturnType<typeof lerComandoDeConducao>;
+}
+
+interface ImpedimentoDoPedido {
+  pedido: PedidoDaBarreira;
+  detalhe: string;
+}
+
+/** Pedidos do despacho corrente, na ordem append-only. */
+function pedidosDaBarreira(t: Thread, eventos: readonly EventoLedger[]): PedidoDaBarreira[] {
+  let inicio = -1;
+  for (let i = eventos.length - 1; i >= 0; i--) {
+    if (eventos[i].tipo === TIPOS_DE_EVENTO.faseDespachada) { inicio = i; break; }
+  }
+  const pedidos: PedidoDaBarreira[] = [];
+  for (const evento of eventos.slice(inicio + 1)) {
+    if (evento.tipo !== TIPOS_DE_EVENTO.gateBloqueado || evento.thread !== t.id ||
+        evento.origem !== 'mcp.request_conduction' || evento.motivo !== 'conducao.acao-necessaria') continue;
+    const eventId = typeof evento.eventId === 'string' ? evento.eventId : '';
+    const comando = typeof evento.comando === 'string' ? evento.comando : '';
+    if (!eventId || !comando) continue;
+    pedidos.push({ evento, eventId, comando, leitura: lerComandoDeConducao(comando, t.id) });
+  }
+  return pedidos;
+}
+
+/** Primeiro pedido que ainda não tem sucesso efetivo ou prova nativa no HEAD da leitura. */
+function primeiroImpedimento(eventos: readonly EventoLedger[], pedidos: readonly PedidoDaBarreira[],
+  head: string | null): ImpedimentoDoPedido | null {
+  for (const pedido of pedidos) {
+    const resultado = resultadoDoPedido(eventos, pedido.eventId);
+    if (resultado) {
+      const r = (resultado.pedidoConducao as { resultado?: { ok?: unknown; motivo?: unknown; detalhe?: unknown } } | undefined)?.resultado;
+      if (r?.ok === true) continue;
+      const motivo = typeof r?.motivo === 'string' && r.motivo ? r.motivo : 'resultado sem sucesso';
+      const detalhe = typeof r?.detalhe === 'string' && r.detalhe ? `: ${r.detalhe}` : '';
+      return { pedido, detalhe: `o pedido terminou com ${motivo}${detalhe}` };
+    }
+    if (!pedido.leitura.aceita) return { pedido, detalhe: `o pedido foi recusado: ${pedido.leitura.detalhe}` };
+    const aberto = { evento: pedido.evento, eventId: pedido.eventId, comando: pedido.comando,
+      despacho: String(pedido.evento.despacho ?? ''), fase: String(pedido.evento.fase ?? '') as Fase,
+      sessionId: String(pedido.evento.sessionId ?? ''), leitura: pedido.leitura };
+    if (head && provaNativaDoPedido(eventos, aberto, pedido.leitura.pedido, head)) continue;
+    return { pedido, detalhe: 'o pedido ainda não tem resultado efetivo nem prova nativa válida' };
+  }
+  return null;
+}
+
+/**
+ * A forma Fase avalia somente os pedidos anteriores a ela. Sem forma Fase em
+ * avaliação, todos os pedidos do despacho corrente precisam ter sucesso.
+ */
+function aplicarBarreiraDosPedidos(t: Thread, estado: EstadoDaEntrega, eventos: readonly EventoLedger[],
+  passo: PassoDoCondutor): PassoDoCondutor {
+  if (t.modo !== 'auto' || estado.conduzidaAgora) return passo;
+  const pedidos = pedidosDaBarreira(t, eventos);
+  if (!pedidos.length) return passo;
+  const indiceDaFase = pedidos.findIndex((p) => p.leitura.aceita && p.leitura.pedido.forma === 'fase' &&
+    (passo.acao !== 'despachar' || p.leitura.pedido.fase === passo.fase));
+  const formaFase = indiceDaFase >= 0 ? pedidos[indiceDaFase] : null;
+  const anteriores = formaFase ? pedidos.slice(0, indiceDaFase) : pedidos;
+  const impedimento = primeiroImpedimento(eventos, anteriores, estado.head ?? null);
+  if (impedimento) return { ...passo, acao: 'avisar', fase: null, proximoPasso: impedimento.pedido.comando,
+    desdeEm: impedimento.pedido.evento.ts,
+    porque: `barreira do pedido anterior: ${impedimento.detalhe}` };
+  if (formaFase && passo.acao !== 'despachar') {
+    return { ...passo, acao: 'avisar', fase: null, proximoPasso: formaFase.comando, desdeEm: formaFase.evento.ts,
+      porque: 'a forma Fase aguarda a conclusão autenticada do turno antes de ficar elegível' };
+  }
+  return passo;
+}
+
 /**
  * Por que a sessao do ultimo despacho ja fez a fase, quando fez: no #Auto ela roda o bloco inteiro, e o
  * artefato da fase gravado depois do despacho, o produto na branch (PLAN e GO) ou o evento da fase (SHIP e
@@ -301,46 +379,49 @@ export function passoDaThread(t: Thread, estado: EstadoDaEntrega, eventos: reado
     desdeEm: estado.parado?.desdeEm ?? espera?.fimDoTurnoEm ?? null,
     bloqueio: bloqueioDepoisDoDespacho(eventos), pedidoGuardado,
   };
-  const avisarOuNada = (porque: string): PassoDoCondutor => ({ ...base, acao: base.caso ? 'avisar' : 'nada', porque });
-  if (estado.conduzidaAgora) return { ...base, acao: 'nada', porque: 'conduzida agora: quem conduz segue' };
-  if (doDono) return avisarOuNada(`o passo e do dono (${doDono}): nada sai sozinho`);
-  // Como o cron: so o #Auto anda sem o dono. Nos outros modos o caso do nucleo vira aviso.
-  if (t.modo !== 'auto') return avisarOuNada(`modo ${t.modo}: so o #Auto e conduzido sem o dono`);
-  // Um despacho tentado depois do fim do turno falhou (a sessao nem abriu): quem decide o proximo passo e o retry plan,
-  // com a ordem de fallback do runtime, e nao um despacho repetido.
-  if (espera && base.bloqueio?.deDespacho && Date.parse(base.bloqueio.em) > Date.parse(espera.fimDoTurnoEm)) {
-    return { ...base, acao: 'retomar', desdeEm: base.bloqueio.em,
-      porque: `o despacho depois do fim do turno falhou (${base.bloqueio.motivo}): o retry plan diz se a retomada e automatica` };
-  }
-  if (espera?.tipo === 'check-sem-veredito') {
-    return { ...base, acao: 'despachar', fase: 'CHECK', desdeEm: espera.fimDoTurnoEm,
-      porque: 'CHECK em done sem exatamente um veredito: o passo do nucleo e redespachar o CHECK' };
-  }
-  if (espera?.tipo === 'concluida' && espera.comProva !== false) {
-    const rodou = espera.fase as Fase | null;
-    const i = rodou ? t.fases.indexOf(rodou) : -1;
-    if (i < 0 || i + 1 >= t.fases.length) return avisarOuNada(`fase ${rodou ?? '-'} concluida e nao ha fase depois dela no ciclo`);
-    // A prova mais adiantada que a sessao deixou depois da fase do resultado.
-    let maisAdiantada = -1;
-    let prova: string | null = null;
-    for (let k = i + 1; k < t.fases.length; k++) {
-      const feita = jaFeita(t.fases[k]);
-      if (feita) { maisAdiantada = k; prova = `${t.fases[k]}: ${feita}`; }
+  const decidir = (): PassoDoCondutor => {
+    const avisarOuNada = (porque: string): PassoDoCondutor => ({ ...base, acao: base.caso ? 'avisar' : 'nada', porque });
+    if (estado.conduzidaAgora) return { ...base, acao: 'nada', porque: 'conduzida agora: quem conduz segue' };
+    if (doDono) return avisarOuNada(`o passo e do dono (${doDono}): nada sai sozinho`);
+    // Como o cron: so o #Auto anda sem o dono. Nos outros modos o caso do nucleo vira aviso.
+    if (t.modo !== 'auto') return avisarOuNada(`modo ${t.modo}: so o #Auto e conduzido sem o dono`);
+    // Um despacho tentado depois do fim do turno falhou (a sessao nem abriu): quem decide o proximo passo e o retry plan,
+    // com a ordem de fallback do runtime, e nao um despacho repetido.
+    if (espera && base.bloqueio?.deDespacho && Date.parse(base.bloqueio.em) > Date.parse(espera.fimDoTurnoEm)) {
+      return { ...base, acao: 'retomar', desdeEm: base.bloqueio.em,
+        porque: `o despacho depois do fim do turno falhou (${base.bloqueio.motivo}): o retry plan diz se a retomada e automatica` };
     }
-    const proxima = t.fases[maisAdiantada >= 0 ? maisAdiantada + 1 : i + 1] ?? null;
-    if (!proxima) return avisarOuNada(`fase ${rodou} concluida, e a sessao do bloco ja fez ate o fim do ciclo (${prova})`);
-    if (maisAdiantada >= 0 && FASES_DA_ENTREGA.includes(proxima)) {
-      return avisarOuNada(`fase ${rodou} concluida, e a sessao do bloco ja passou do CHECK (${prova}): o passo e o da entrega`);
+    if (espera?.tipo === 'check-sem-veredito') {
+      return { ...base, acao: 'despachar', fase: 'CHECK', desdeEm: espera.fimDoTurnoEm,
+        porque: 'CHECK em done sem exatamente um veredito: o passo do nucleo e redespachar o CHECK' };
     }
-    return { ...base, acao: 'despachar', fase: proxima, desdeEm: espera.fimDoTurnoEm,
-      porque: prova ? `fase ${rodou} concluida, e a sessao do bloco ja fez ate ${prova}: a seguinte e ${proxima}`
-        : `fase ${rodou} concluida: a seguinte e ${proxima}` };
-  }
-  if (!espera && base.bloqueio) {
-    return { ...base, acao: 'retomar', desdeEm: base.bloqueio.em,
-      porque: `bloqueio ${base.bloqueio.motivo} depois do ultimo despacho: o retry plan diz se a retomada e automatica` };
-  }
-  return avisarOuNada(espera ? `fim do turno ${espera.tipo}: o passo e do dono ou da entrega` : 'nada a conduzir agora');
+    if (espera?.tipo === 'concluida' && espera.comProva !== false) {
+      const rodou = espera.fase as Fase | null;
+      const i = rodou ? t.fases.indexOf(rodou) : -1;
+      if (i < 0 || i + 1 >= t.fases.length) return avisarOuNada(`fase ${rodou ?? '-'} concluida e nao ha fase depois dela no ciclo`);
+      // A prova mais adiantada que a sessao deixou depois da fase do resultado.
+      let maisAdiantada = -1;
+      let prova: string | null = null;
+      for (let k = i + 1; k < t.fases.length; k++) {
+        const feita = jaFeita(t.fases[k]);
+        if (feita) { maisAdiantada = k; prova = `${t.fases[k]}: ${feita}`; }
+      }
+      const proxima = t.fases[maisAdiantada >= 0 ? maisAdiantada + 1 : i + 1] ?? null;
+      if (!proxima) return avisarOuNada(`fase ${rodou} concluida, e a sessao do bloco ja fez ate o fim do ciclo (${prova})`);
+      if (maisAdiantada >= 0 && FASES_DA_ENTREGA.includes(proxima)) {
+        return avisarOuNada(`fase ${rodou} concluida, e a sessao do bloco ja passou do CHECK (${prova}): o passo e o da entrega`);
+      }
+      return { ...base, acao: 'despachar', fase: proxima, desdeEm: espera.fimDoTurnoEm,
+        porque: prova ? `fase ${rodou} concluida, e a sessao do bloco ja fez ate ${prova}: a seguinte e ${proxima}`
+          : `fase ${rodou} concluida: a seguinte e ${proxima}` };
+    }
+    if (!espera && base.bloqueio) {
+      return { ...base, acao: 'retomar', desdeEm: base.bloqueio.em,
+        porque: `bloqueio ${base.bloqueio.motivo} depois do ultimo despacho: o retry plan diz se a retomada e automatica` };
+    }
+    return avisarOuNada(espera ? `fim do turno ${espera.tipo}: o passo e do dono ou da entrega` : 'nada a conduzir agora');
+  };
+  return aplicarBarreiraDosPedidos(t, estado, eventos, decidir());
 }
 
 function temPedidoGuardado(raiz: string, t: Thread): boolean {

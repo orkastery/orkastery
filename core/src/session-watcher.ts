@@ -751,7 +751,7 @@ function observarSessaoResolvida(carregado: ManifestoCarregado, sessionId: strin
       if (!terminal) terminal = { classificacao: 'gate_blocked', motivo: 'runtime.silencio',
         timestamp: new Date(now).toISOString(), turnId: null, fonte: 'processo ausente e arquivos estáveis',
         tokens: new ParserCodex().estado.tokens, duracaoMs: null };
-      if (pedido && (taskCompleteAutenticado || terminal.classificacao === 'fase_concluida' ||
+      if (pedido && !taskCompleteAutenticado && (terminal.classificacao === 'fase_concluida' ||
           terminal.classificacao === 'gate_blocked' && ['runtime.unavailable', 'runtime.silencio'].includes(terminal.motivo ?? ''))) {
         terminal = { ...terminal, classificacao: 'gate_blocked', motivo: pedido.motivo,
           fonte: `mcp.request_conduction: ${pedido.detalhe}` };
@@ -775,7 +775,7 @@ function observarSessaoResolvida(carregado: ManifestoCarregado, sessionId: strin
       const taskCompleteBloqueado = taskCompleteAutenticado && terminal.classificacao !== 'fase_concluida';
       const dados = { fase: sessao.fase, sessionId, despachoEm: sessao.despachadaEm, sensorResultId: resultadoId,
         classificacao: terminal.classificacao, motivo: terminal.motivo, runtime: 'codex', fonte: terminal.fonte,
-        fonteVencedora: pedido ? null : taskCompleteAutenticado ? 'rollout'
+        fonteVencedora: pedido && !taskCompleteAutenticado ? null : taskCompleteAutenticado ? 'rollout'
           : guardada.recuperouConfirmacao ? terminais[0]?.nome ?? null
           : incompleto || invalido || aberto || descorrelacionado ? null : terminais[0]?.nome ?? null,
         turnId: terminal.turnId, numeroTurno: terminal.numeroTurno ?? null,
