@@ -50,23 +50,27 @@ test('RMD4: guias bilíngues levam o Auto até o pull request sem transferir aut
 
 test('RMD5: changelog registra a condução Auto até o pull request', () => {
   const texto = raiz('CHANGELOG.md');
-  assert.match(texto, /Condução Auto até o pull request \(RM-110, alvo 0\.6\.21\)/);
+  assert.match(texto, /Condução Auto até o pull request \(RM-110, alvo 0\.6\.22\)/);
   assert.match(texto, /primeiro pedido aberto segura a progressão do despacho/);
-  assert.match(texto, /mudanças de contrato público aguardam ratificação autenticada no SHIP/);
-  assert.match(texto, /merge e tag ficam fora desse caminho automático/);
+  assert.match(texto, /publicação abre a ratificação autenticada.*sem bloquear o pull request/);
+  assert.match(texto, /registro da entrega recusa ausência, espera ou recusa antes de `ship_done`/);
+  assert.match(texto, /[Mm]erge e tag ficam fora desse caminho automático/);
 });
 
 test('RMD6: página RM-110 registra contrato, decisões, gate, fuso e limites', () => {
   const texto = raiz('docs/roadmap/RM-110-conducao-auto-ate-o-pr.md');
-  assert.match(texto, /alvo é a versão 0\.6\.21.*tarde de 05\/12\/2026.*horário de Brasília/s);
+  assert.match(texto, /alvo é a versão 0\.6\.22.*noite de 06\/12\/2026.*horário de Brasília/s);
   assert.match(texto, /D15:.*somente em `phase_result`/);
-  assert.match(texto, /D16:.*`pedido\.executar`.*verify, preparo de CI e publicação.*`phase\.run`/);
+  assert.match(texto, /D16:.*`pedido\.executar`.*verify, preparo de CI, publicação e a recusa terminal.*`phase\.run`/);
   assert.match(texto, /D26:.*recusa transitória sem `phase_result`/);
   assert.match(texto, /D27:.*`passoDaThread` segura o avanço/);
   assert.match(texto, /D28:.*`gate_passed`.*campo `evidencia`/);
   assert.match(texto, /D29:.*não gera aviso de artefato solto/);
   assert.match(texto, /alvo `contrato-publico:D15,D16`/);
+  assert.match(texto, /campo aditivo `escopoContratoPublico`/);
   assert.match(texto, /sessão filha não responde ao gate nem assume a identidade do dono/);
+  assert.match(texto, /publicação abre o pedido sem bloquear o pull request/);
+  assert.match(texto, /registro da entrega exige aprovação.*antes de `ship_done`/);
   assert.match(texto, /Merge, tag, release e publicação de pacote continuam recusados/);
 });
 

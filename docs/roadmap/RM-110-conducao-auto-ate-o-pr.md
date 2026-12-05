@@ -43,7 +43,7 @@ evidencias:
 - **Evidências e fonte:** os casos RMC e RMD, os mutantes declarados no plano, as claims da thread e o verify oficial no mesmo HEAD são as fontes de aceite.
 - **Objetivo/OKR:** consumir cada pedido elegível na ordem do ledger, impedir avanço quando o primeiro pedido ainda bloqueia e continuar por PLAN, GO e CHECK até a publicação do pull request.
 - **Hipótese:** se o núcleo usar a mesma projeção de pedido e o mesmo `passoDaThread` em todas as superfícies, então o bloco continua sem ultrapassar falha, gate ou autoridade humana.
-- **Métrica principal / linha de base / meta / janela / fonte:** claims substitutas verdes, casos e mutantes aprovados e verify oficial verde. O alvo é a versão 0.6.21, na janela da tarde de 05/12/2026, no horário de Brasília.
+- **Métrica principal / linha de base / meta / janela / fonte:** claims substitutas verdes, casos e mutantes aprovados e verify oficial verde. O alvo é a versão 0.6.22, na janela da noite de 06/12/2026, no horário de Brasília.
 - **Métricas de proteção:** nenhum pedido posterior ultrapassa o primeiro bloqueio; nenhuma sessão filha responde gate; publicação não executa merge, tag ou lançamento de pacote.
 
 ## Escopo e validação
@@ -64,7 +64,7 @@ O bundle de CI vem depois do verify verde e recebe commit exclusivo. A publicaç
 ### Decisões da entrega
 
 - **D15:** os campos públicos novos ficam somente em `phase_result`. Eventos nativos mantêm sua forma e são ligados por `provaEventId`.
-- **D16:** `pedido.executar` identifica somente verify, preparo de CI e publicação; a forma Fase usa `phase.run`.
+- **D16:** `pedido.executar` identifica verify, preparo de CI, publicação e a recusa terminal dos demais pedidos; a forma Fase usa `phase.run`.
 - **D26:** condução ou reserva ainda ativa produz recusa transitória sem `phase_result`.
 - **D27:** `passoDaThread` segura o avanço pelo primeiro pedido anterior sem sucesso e informa o próximo passo e sua origem temporal.
 - **D28:** `gate_passed` liga o recibo ao pedido HITL pelo campo `evidencia` existente.
@@ -72,12 +72,12 @@ O bundle de CI vem depois do verify verde e recebe commit exclusivo. A publicaç
 
 ### Gate de ratificação
 
-A condução abre um pedido com alvo `contrato-publico:D15,D16`. A sessão filha não responde ao gate nem assume a identidade do dono. O SHIP exige aprovação, recibo autenticado e vínculo do `gate_passed` com o pedido. Ausência, espera ou recusa bloqueiam qualquer push ou merge.
+A condução sinaliza o escopo no campo aditivo `escopoContratoPublico` e abre um pedido com alvo `contrato-publico:D15,D16`. A sessão filha não responde ao gate nem assume a identidade do dono. A publicação abre o pedido sem bloquear o pull request; o registro da entrega exige aprovação, recibo autenticado e vínculo do `gate_passed` com o pedido antes de `ship_done`. Ausência, espera ou recusa bloqueiam o registro da entrega.
 
 ## Plano e decisões
 
-- **Prioridade / método / pontuação / justificativa / data:** alvo 0.6.21; sem pontuação declarada; implementação em tarefas atômicas com claims e comandos reproduzíveis.
-- **Horizonte / alvo / previsão / confiança / marcos:** janela da tarde de 05/12/2026 no horário de Brasília. Marcos: contrato, executor, barreira, leitores, catálogos, documentação, verify e bundle.
+- **Prioridade / método / pontuação / justificativa / data:** alvo 0.6.22; sem pontuação declarada; implementação em tarefas atômicas com claims e comandos reproduzíveis.
+- **Horizonte / alvo / previsão / confiança / marcos:** janela da noite de 06/12/2026 no horário de Brasília. Marcos: contrato, executor, barreira, leitores, catálogos, documentação, verify e bundle.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** o gate de D15 e D16 bloqueia SHIP até a ratificação do dono. Verify e CHECK permanecem obrigatórios.
 - **Premissas / riscos / mitigação:** um pedido ou prova pode chegar depois do despacho; correlação por evento, ordem de ledger e leitura do HEAD atual impedem que uma prova antiga libere o passo.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** D15, D16 e D26 a D29 estão no GOAL, no PLAN e no ledger da thread. O modo #Auto remove pausas previstas, não verificações nem gates.
@@ -106,7 +106,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO da thread; A: Manutenção do núcleo; C: CHECK independente e dono no gate de contrato; I: pessoas que conduzem blocos Auto.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa o plano e registra decisões autônomas. O CHECK usa outra sessão. Somente o dono responde à ratificação pública.
-- **Próxima ação, responsável e prazo:** concluir as claims, obter verify oficial verde, preparar o bundle e entregar o HEAD ao CHECK; responsável: condução da thread; alvo: janela da versão 0.6.21.
+- **Próxima ação, responsável e prazo:** concluir as claims, obter verify oficial verde, preparar o bundle e entregar o HEAD ao CHECK; responsável: condução da thread; alvo: janela da versão 0.6.22.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
