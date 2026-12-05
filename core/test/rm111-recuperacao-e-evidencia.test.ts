@@ -445,11 +445,17 @@ test('RM111-P32 a referencia em ingles preserva o contrato de prontidao',()=>{
   assert.match(texto,/fictional-profile-a/);assert.match(texto,/conta: false/);
 });
 
-test('RM111-P35 Nao publicado registra evidencia e prontidao sem afirmar release',()=>{
+test('RM111-P35 a candidata registra evidencia e prontidao sem afirmar release',()=>{
   const changelog=fs.readFileSync(noRepositorio('CHANGELOG.md'),'utf8');
-  const naoPublicado=changelog.slice(changelog.indexOf('## Não publicado'),changelog.indexOf('## [0.6.19]'));
-  assert.match(naoPublicado,/RM-111/);assert.match(naoPublicado,/phase\.no-work-evidence/);
-  assert.match(naoPublicado,/nenhum candidato está pronto/);assert.doesNotMatch(naoPublicado,/lançad[ao]/i);
+  const recortar=(titulo:string)=>{const inicio=changelog.indexOf(titulo);
+    const fim=changelog.indexOf('\n## ',inicio+titulo.length);
+    return inicio<0?'':changelog.slice(inicio,fim<0?changelog.length:fim);};
+  const secoes=[recortar('## Não publicado'),recortar('## [0.6.20] - 2026-12-04')];
+  const itens=secoes.flatMap(secao=>secao.split('\n').filter(linha=>linha.startsWith('- ')&&linha.includes('RM-111')));
+  assert.equal(itens.length,1);
+  const publicacao=secoes.find(secao=>secao.split('\n').some(linha=>linha.startsWith('- ')&&linha.includes('RM-111')))??'';
+  assert.match(publicacao,/phase\.no-work-evidence/);assert.match(publicacao,/nenhum candidato está pronto/);
+  assert.doesNotMatch(publicacao,/lançad[ao]/i);
 });
 
 test('RM111-P33 a pagina do roadmap separa entrega atual de consentimento futuro',()=>{

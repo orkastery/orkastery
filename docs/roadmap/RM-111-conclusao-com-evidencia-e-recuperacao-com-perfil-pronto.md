@@ -6,7 +6,7 @@ categoria: melhoria
 pai: RM-064
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-04T15:11:09+00:00
+atualizado_em: 2026-12-04T21:46:09-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,11 +18,12 @@ estado:
 sdlc:
   thread: ork-rm111recuper
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 evidencias:
   codigo:
     commit: 271c75c
+    pr: 338
 ---
 
 # RM-111: Conclusão com evidência e recuperação com perfil pronto
@@ -79,7 +80,7 @@ O consentimento por perfil do Codex tem alvo 0.6.22. Ele não é implementado, h
 
 ## Estado com evidências
 
-A implementação está na branch da thread e ainda depende do fechamento dos casos, do verify oficial, do CHECK e dos gates de entrega. O estado não afirma merge, publicação ou implantação.
+A entrega está na `main` pelo PR #338. A entrega sai na 0.6.20 e ainda depende dos gates da candidata. O estado não afirma publicação ou implantação.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -89,7 +90,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Em desenvolvimento | — | 2026-12-04 | Manutenção do núcleo |
 | Documentação | Em revisão | — | 2026-12-04 | Manutenção do núcleo |
-| Código | Mesclado | commit `271c75c` | 2026-12-04 | Manutenção do núcleo |
+| Código | Mesclado | commit `271c75c` · PR #338 | 2026-12-04 | Manutenção do núcleo |
 | Testes | Em execução | — | 2026-12-04 | Manutenção do núcleo |
 | Deploy | Não implantado | — | 2026-12-04 | Manutenção do núcleo |
 | Exposição | Flag desligada | — | 2026-12-04 | Manutenção do núcleo |
@@ -101,7 +102,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO da thread; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que conduzem fases e recuperações.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa o PLAN e registra decisões autônomas. O CHECK independente revisa o HEAD. Nenhum resultado humano é presumido.
-- **Próxima ação, responsável e prazo:** fechar casos e mutantes, rodar verify oficial e produzir o parecer do CHECK; responsável: condução da thread; alvo: corte da 0.6.20.
+- **Próxima ação, responsável e prazo:** acompanhar a 0.6.20 até o npm e a produção; responsável: condução do roadmap; alvo: corte da 0.6.20.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
