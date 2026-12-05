@@ -105,8 +105,6 @@ function cenarioDeProducao(opcoes: { converterEmSessao?: boolean; canal?: 'cli' 
   };
   const interrompida = () => fs.existsSync(path.join(sim.runtimeHome, 'interrompido.json'));
   return { p, t, dir, sim, despacho, sessionId, controlador, despachadaEm, runCli, interrompida,
-    falharClaude: () => fs.writeFileSync(path.join(sim.dir, 'fake-bin', 'claude'),
-      `#!${process.execPath}\nprocess.exit(23);\n`, { mode: 0o755 }),
     limpar: () => {
       if (tomada.ok) tomada.liberar();
       try {
@@ -153,18 +151,34 @@ test('RM112-STOP C2: stop pela CLI registra por, canal e motivo e libera conduç
     assert.equal(conducaoDaThread(c.p.dir, c.t.id), null);
   } finally { c.limpar(); }
 
-  const ausente = cenarioDeProducao();
+  const ausente = projetoTemporario('rm112-stop-codex-ausente');
+  const antigoPath = process.env.PATH, binVazio = dirTemporario('rm112-stop-codex-sem-claude');
   try {
-    const r = ausente.runCli('cli', randomUUID());
+    const pathSemClaude = binVazio + path.delimiter + path.dirname(process.execPath);
+    process.env.PATH = pathSemClaude;
+    const r = spawnSync(process.execPath,
+      [path.resolve(__dirname, '../../dist/index.js'), 'sessions', 'stop', randomUUID(),
+        '--por', 'executor do GO', '--motivo', 'parada solicitada', '--canal', 'cli'],
+      { cwd: ausente.dir, encoding: 'utf8', env: { ...process.env, PATH: pathSemClaude } });
     assert.equal(r.status, 1); assert.match(r.stdout, /binário claude fora do PATH/);
     assert.doesNotMatch(r.stdout, /sessions\.stop\.codex recusado/);
-  } finally { ausente.limpar(); }
+  } finally {
+    if (antigoPath === undefined) delete process.env.PATH; else process.env.PATH = antigoPath;
+    fs.rmSync(binVazio, { recursive: true, force: true }); ausente.limpar();
+  }
 
-  const falha = cenarioDeProducao();
+  const falha = cenario();
   try {
-    falha.falharClaude();
-    const r = falha.runCli();
-    assert.equal(r.status, 1); assert.equal(falha.interrompida(), false);
+    const bin = process.env.PATH!;
+    const pathComFalha = bin + path.delimiter + path.dirname(process.execPath);
+    fs.writeFileSync(path.join(bin, 'claude'), `#!${process.execPath}\nprocess.exit(23);\n`, { mode: 0o755 });
+    const r = spawnSync(process.execPath,
+      [path.resolve(__dirname, '../../dist/index.js'), 'sessions', 'stop', falha.sessionId,
+        '--por', 'executor do GO', '--motivo', 'parada solicitada', '--canal', 'codex'],
+      { cwd: falha.p.dir, encoding: 'utf8', env: { ...process.env, PATH: pathComFalha } });
+    assert.equal(r.status, 1);
+    assert.match(r.stdout, /contas sem resposta/);
+    assert.doesNotMatch(r.stdout, /sessions\.stop\.codex recusado/);
     assert.doesNotMatch(r.stdout, /parada pelo controller vinculado/);
   } finally { falha.limpar(); }
 });
