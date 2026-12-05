@@ -266,7 +266,8 @@ test('RM114-DOC-EN: the English guide teaches detail and JSON without changing c
   assert.match(ajudaEn.stdout, /accounts check \[<id>\] \[--detalhe\] \[--json\]/);
   assert.match(README_EN, /live session/);
   assert.match(README_EN, /linked threads/);
-  assert.match(README_EN, /neither output exposes credentials, runtime directories or transcripts/);
+  assert.match(README_EN, /detail block and JSON expose no credentials or transcripts/);
+  assert.match(README_EN, /final table keeps each profile's runtime directory/);
 });
 
 test('RM114-DOC-PT: o guia pt-BR ensina o mesmo contrato de detalhe e JSON', () => {
@@ -274,14 +275,16 @@ test('RM114-DOC-PT: o guia pt-BR ensina o mesmo contrato de detalhe e JSON', () 
   assert.match(ajudaPt.stdout, /accounts check \[<id>\] \[--detalhe\] \[--json\]/);
   assert.match(README_PT, /sessão viva/);
   assert.match(README_PT, /threads vinculadas/);
-  assert.match(README_PT, /nenhuma saída expõe credenciais, diretórios de runtime ou transcrições/);
+  assert.match(README_PT, /bloco de detalhe e o JSON não expõem credenciais nem transcrições/);
+  assert.match(README_PT, /tabela final mantém o diretório de runtime de cada perfil/);
 });
 
 test('RM114-REF-EN: the English reference covers options, completeness, times and errors', () => {
   for (const trecho of ['--detalhe', '--json', 'live sessions', 'linked threads', 'partial inventory',
     'exhaustion time stays unknown', 'return time', 'exit 1', 'exits 2', 'text on stderr', 'empty stdout'])
     assert.ok(REF_EN.includes(trecho), trecho);
-  assert.match(REF_EN, /credential, runtime directory or transcript/);
+  assert.match(REF_EN, /detail block and JSON include no credential or transcript/);
+  assert.match(REF_EN, /final table keeps each profile's runtime directory/);
 });
 
 test('RM114-REF-PT: a referencia pt-BR preserva o contrato equivalente', () => {
@@ -289,7 +292,8 @@ test('RM114-REF-PT: a referencia pt-BR preserva o contrato equivalente', () => {
     'inventário parcial é dito como inconclusivo e nunca transforma lista vazia em ausência',
     'horário de esgotamento permanece desconhecido', 'horário de volta', 'saída 1', 'sai 2', 'stderr', 'stdout fica vazio'])
     assert.ok(REF_PT.includes(trecho), trecho);
-  assert.match(REF_PT, /credencial, diretório do runtime ou transcrição/);
+  assert.match(REF_PT, /bloco de detalhe e o JSON não incluem credencial nem transcrição/);
+  assert.match(REF_PT, /tabela final mantém o diretório de runtime de cada perfil/);
 });
 
 test('RM114-ROADMAP caso 1: a pagina registra alvo, thread e estado prospectivo', () => {

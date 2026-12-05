@@ -138,7 +138,7 @@ O modo afrouxa a PAUSA. O modo NUNCA afrouxa a VERIFICAÇÃO.
 
 - **Dois runtimes:** `claude-bg` (padrão) e `codex`, resolvidos por nome em `core/src/runtimes.ts`; `ork setup` escolhe runtime, modelo e esforço por bloco de cada modo.
 - **Contas por perfil:** `ork accounts add <id> --runtime R --dir D` roda o login do próprio CLI; o `ork` nunca lê, copia ou migra credencial.
-- **Visibilidade do perfil:** `ork accounts check --detalhe` lista cada sessão viva e suas threads vinculadas por perfil; acrescente `--json` para o documento estruturado aditivo. Horários desconhecidos permanecem explícitos, e nenhuma saída expõe credenciais, diretórios de runtime ou transcrições.
+- **Visibilidade do perfil:** `ork accounts check --detalhe` lista cada sessão viva e suas threads vinculadas por perfil; acrescente `--json` para o documento estruturado aditivo. Horários desconhecidos permanecem explícitos. O bloco de detalhe e o JSON não expõem credenciais nem transcrições; a tabela final mantém o diretório de runtime de cada perfil, como em `accounts list`.
 - **Rotação:** cota esgotada ou login perdido mandam o mesmo prompt para o próximo perfil ou para o fallback do bloco; rate limit curto espera a janela na fila.
 - **Só assinatura:** chave paga no ambiente da fábrica é `cost.violation`. Detalhe e responsabilidades em [SECURITY.md](SECURITY.md).
 
