@@ -19,6 +19,9 @@ const README_PT = fs.readFileSync(path.join(RAIZ, 'README.pt-BR.md'), 'utf8');
 const REF_EN = fs.readFileSync(path.join(RAIZ, 'docs/referencia/cli.en.md'), 'utf8');
 const REF_PT = fs.readFileSync(path.join(RAIZ, 'docs/referencia/cli.md'), 'utf8');
 const ROADMAP = fs.readFileSync(path.join(RAIZ, 'docs/roadmap/RM-114-visibilidade-das-contas-por-perfil.md'), 'utf8');
+const MUTANTES = JSON.parse(fs.readFileSync(path.join(RAIZ, 'core/test/mutantes/rm114-contas-detalhe.json'), 'utf8')) as {
+  contrato: string; mutantes: Array<{ id: string; claim: string; modulo?: string; conteudo?: string; de: string;
+    para: string; teste: string; nome: string }> };
 const SESSAO_A = '11111111-1111-4111-8111-111111111111';
 const SESSAO_B = '22222222-2222-4222-8222-222222222222';
 const SESSAO_CODEX = '33333333-3333-4333-8333-333333333333';
@@ -228,6 +231,7 @@ test('RM114-HELP: a ajuda documenta as duas flags no comando existente', () => {
 
 test('RM114-DOC-EN: the English guide teaches detail and JSON without changing credential safety', () => {
   for (const flag of ['--detalhe', '--json']) assert.match(README_EN, new RegExp(flag));
+  assert.match(ajudaEn.stdout, /accounts check \[<id>\] \[--detalhe\] \[--json\]/);
   assert.match(README_EN, /live session/);
   assert.match(README_EN, /linked threads/);
   assert.match(README_EN, /neither output exposes credentials, runtime directories or transcripts/);
@@ -235,6 +239,7 @@ test('RM114-DOC-EN: the English guide teaches detail and JSON without changing c
 
 test('RM114-DOC-PT: o guia pt-BR ensina o mesmo contrato de detalhe e JSON', () => {
   for (const flag of ['--detalhe', '--json']) assert.match(README_PT, new RegExp(flag));
+  assert.match(ajudaPt.stdout, /accounts check \[<id>\] \[--detalhe\] \[--json\]/);
   assert.match(README_PT, /sessão viva/);
   assert.match(README_PT, /threads vinculadas/);
   assert.match(README_PT, /nenhuma saída expõe credenciais, diretórios de runtime ou transcrições/);
@@ -248,7 +253,8 @@ test('RM114-REF-EN: the English reference covers options, completeness, times an
 });
 
 test('RM114-REF-PT: a referencia pt-BR preserva o contrato equivalente', () => {
-  for (const trecho of ['--detalhe', '--json', 'sessões vivas', 'threads vinculadas', 'inventário parcial',
+  for (const trecho of ['--detalhe', '--json', 'sessões vivas', 'threads vinculadas',
+    'inventário parcial é dito como inconclusivo e nunca transforma lista vazia em ausência',
     'horário de esgotamento permanece desconhecido', 'horário de volta', 'saída 1', 'sai 2', 'stderr', 'stdout fica vazio'])
     assert.ok(REF_PT.includes(trecho), trecho);
   assert.match(REF_PT, /credencial, diretório do runtime ou transcrição/);
@@ -272,4 +278,19 @@ test('RM114-INDEX: o indice contem uma unica entrada ligada a pagina RM-114', ()
   const linhas = indice.split('\n').filter(l => l.includes('[RM-114]'));
   assert.equal(linhas.length, 1);
   assert.match(linhas[0], /RM-114-visibilidade-das-contas-por-perfil\.md/);
+});
+
+test('RM114-MUTANTES: a especificacao cobre M01 a M13 e as claims permanentes', () => {
+  assert.equal(MUTANTES.contrato, 'ork.mutantes/v1');
+  assert.deepEqual(MUTANTES.mutantes.map(m => m.id), Array.from({ length: 13 }, (_, i) => `M${String(i + 1).padStart(2, '0')}`));
+  assert.deepEqual(MUTANTES.mutantes.map(m => m.claim),
+    ['C1', 'C3', 'C4', 'C5', 'C6', 'C7', 'C10', 'C17', 'C18', 'C13', 'C14', 'C15', 'C16']);
+  for (const m of MUTANTES.mutantes) {
+    assert.equal(m.teste === 'rm114-contas-detalhe' || (m.id === 'M10' && m.teste === 'locale-f2a-snapshot'), true, m.id);
+    assert.match(m.nome, /^\^/);
+    assert.notEqual(m.de, m.para);
+    const alvos = m.conteudo ? [path.join(RAIZ, m.conteudo)] : [
+      path.join(RAIZ, 'core/dist', `${m.modulo}.js`), path.join(RAIZ, 'core/dist-test/src', `${m.modulo}.js`)];
+    for (const alvo of alvos) assert.equal(fs.readFileSync(alvo, 'utf8').split(m.de).length - 1, 1, `${m.id}: ${alvo}`);
+  }
 });

@@ -1,0 +1,135 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M01",
+      "claim": "C1",
+      "descricao": "retira desconhecido do detalhe em pt-BR",
+      "modulo": "locale-accounts",
+      "de": "desconhecidoValor: 'desconhecido'",
+      "para": "desconhecidoValor: 'indisponivel'",
+      "teste": "rm114-contas-detalhe",
+      "nome": "^RM114-LOCALE caso 1:"
+    },
+    {
+      "id": "M02",
+      "claim": "C3",
+      "descricao": "inclui sessao encerrada no detalhe",
+      "modulo": "index",
+      "de": ".filter(s => s.viva && s.runtime === p.runtime && s.perfil === p.id)\n            .sort((a, b) => a.sessionId.localeCompare(b.sessionId));",
+      "para": ".filter(s => s.runtime === p.runtime && s.perfil === p.id)\n            .sort((a, b) => a.sessionId.localeCompare(b.sessionId));",
+      "teste": "rm114-contas-detalhe",
+      "nome": "^RM114-DETAIL caso 4:"
+    },
+    {
+      "id": "M03",
+      "claim": "C4",
+      "descricao": "muda a flag publica derivada pelo guia pt-BR",
+      "modulo": "locale-ajuda",
+      "de": "accounts check [<id>] [--detalhe] [--json] Confere o login de cada perfil e marca o store",
+      "para": "accounts check [<id>] [--details] [--json] Confere o login de cada perfil e marca o store",
+      "teste": "rm114-contas-detalhe",
+      "nome": "^RM114-DOC-PT:"
+    },
+    {
+      "id": "M04",
+      "claim": "C5",
+      "descricao": "retira JSON da ajuda pt-BR",
+      "modulo": "locale-ajuda",
+      "de": "accounts check [<id>] [--detalhe] [--json] Confere o login de cada perfil e marca o store",
+      "para": "accounts check [<id>] [--detalhe] Confere o login de cada perfil e marca o store",
+      "teste": "rm114-contas-detalhe",
+      "nome": "^RM114-HELP:"
+    },
+    {
+      "id": "M05",
+      "claim": "C6",
+      "descricao": "retira a completude do inventario da referencia pt-BR",
+      "conteudo": "docs/referencia/cli.md",
+      "de": "inventário parcial é dito como inconclusivo e nunca transforma lista vazia em ausência",
+      "para": "inventário parcial é omitido",
+      "teste": "rm114-contas-detalhe",
+      "nome": "^RM114-REF-PT:"
+    },
+    {
+      "id": "M06",
+      "claim": "C7",
+      "descricao": "muda a flag publica derivada pelo guia ingles",
+      "modulo": "locale-ajuda",
+      "de": "accounts check [<id>] [--detalhe] [--json] Checks the login of each profile and marks the store",
+      "para": "accounts check [<id>] [--detail] [--json] Checks the login of each profile and marks the store",
+      "teste": "rm114-contas-detalhe",
+      "nome": "^RM114-DOC-EN:"
+    },
+    {
+      "id": "M07",
+      "claim": "C10",
+      "descricao": "retira RM-114 do indice do roadmap",
+      "conteudo": "docs/roadmap/README.md",
+      "de": "[RM-114](RM-114-visibilidade-das-contas-por-perfil.md)",
+      "para": "[RM-999](RM-114-visibilidade-das-contas-por-perfil.md)",
+      "teste": "rm114-contas-detalhe",
+      "nome": "^RM114-INDEX:"
+    },
+    {
+      "id": "M08",
+      "claim": "C17",
+      "descricao": "retira da referencia inglesa o destino dos erros",
+      "conteudo": "docs/referencia/cli.en.md",
+      "de": "with the text on stderr and an empty stdout",
+      "para": "without a documented output destination",
+      "teste": "rm114-contas-detalhe",
+      "nome": "^RM114-REF-EN:"
+    },
+    {
+      "id": "M09",
+      "claim": "C18",
+      "descricao": "retira do changelog a limitacao do horario de esgotamento",
+      "conteudo": "CHANGELOG.md",
+      "de": "; nesta versão, o horário de esgotamento não é informado.",
+      "para": ".",
+      "teste": "rm114-contas-detalhe",
+      "nome": "^RM114-CHANGELOG:"
+    },
+    {
+      "id": "M10",
+      "claim": "C13",
+      "descricao": "volta a linha pt-BR da ajuda antes da RM-114",
+      "modulo": "locale-ajuda",
+      "de": "accounts check [<id>] [--detalhe] [--json] Confere o login de cada perfil e marca o store",
+      "para": "accounts check [<id>]                     Confere o login de cada perfil e marca o store",
+      "teste": "locale-f2a-snapshot",
+      "nome": "^locale pt-BR F2a:"
+    },
+    {
+      "id": "M11",
+      "claim": "C14",
+      "descricao": "trunca o id da sessao no JSON",
+      "modulo": "index",
+      "de": "sessao: s.sessionId,\n                                threads: [...new Set(s.vinculos.map(v => v.thread))].sort(),",
+      "para": "sessao: s.sessionId.slice(0, 8),\n                                threads: [...new Set(s.vinculos.map(v => v.thread))].sort(),",
+      "teste": "rm114-contas-detalhe",
+      "nome": "^RM114-JSON caso 2:"
+    },
+    {
+      "id": "M12",
+      "claim": "C15",
+      "descricao": "acrescenta uma segunda leitura do inventario",
+      "modulo": "index",
+      "de": "const inventario = (0, sessoes_inventario_1.inventariarSessoes)(raiz, { global: true });",
+      "para": "const inventario = [(0, sessoes_inventario_1.inventariarSessoes)(raiz, { global: true }), (0, sessoes_inventario_1.inventariarSessoes)(raiz, { global: true })][0];",
+      "teste": "rm114-contas-detalhe",
+      "nome": "^RM114-ISOLATION caso 2:"
+    },
+    {
+      "id": "M13",
+      "claim": "C16",
+      "descricao": "retira o estado prospectivo da pagina RM-114",
+      "conteudo": "docs/roadmap/RM-114-visibilidade-das-contas-por-perfil.md",
+      "de": "  codigo: Mesclado",
+      "para": "  codigo: Não iniciado",
+      "teste": "rm114-contas-detalhe",
+      "nome": "^RM114-ROADMAP caso 1:"
+    }
+  ]
+}
