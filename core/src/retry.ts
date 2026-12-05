@@ -90,6 +90,7 @@ import { RETRY_PT_BR } from './locale-retry';
 import { prepararPromptDeRetomada } from './retomada-checkpoint';
 import { taskCompleteFixadoDaSessao } from './codex-task-complete';
 import { exigirSessaoDespachada } from './session-events';
+import { resultadoDoPedido } from './pedido-conducao';
 
 /** RM-061 (F2b, D3): `porque` e `correcao` de cada motivo tem a fonte no catalogo pt-BR; o `--json` nao muda. */
 const TEXTOS_DA_POLITICA = RETRY_PT_BR.politica;
@@ -355,7 +356,22 @@ export function ultimaReprovacao(raiz: string, threadId: string): EventoLedger |
   const eventos = lerLedger(dirThread(raiz, threadId));
   for (let i = eventos.length - 1; i >= 0; i--) {
     const e = eventos[i];
-    if (e.tipo === TIPOS_DE_EVENTO.gateBloqueado && typeof e.motivo === 'string') return e;
+    if (e.tipo !== TIPOS_DE_EVENTO.gateBloqueado || typeof e.motivo !== 'string') continue;
+    if (e.origem === 'mcp.request_conduction' && e.motivo === 'conducao.acao-necessaria' &&
+        typeof e.eventId === 'string') {
+      const resultado = resultadoDoPedido(eventos, e.eventId);
+      if (resultado) {
+        const leitura = (resultado.pedidoConducao as { resultado?: { ok?: unknown; motivo?: unknown; detalhe?: unknown } } | undefined)
+          ?.resultado;
+        if (leitura?.ok === true) continue;
+        const motivo = typeof leitura?.motivo === 'string' && leitura.motivo in POLITICA_DE_RETRY
+          ? leitura.motivo as MotivoGate : 'policy.violation';
+        return { ...e, ts: resultado.ts, motivo,
+          detalhe: typeof leitura?.detalhe === 'string' ? leitura.detalhe : 'resultado inválido do executor da condução',
+          resultadoEventId: resultado.eventId };
+      }
+    }
+    return e;
   }
   return null;
 }

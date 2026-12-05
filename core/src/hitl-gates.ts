@@ -27,6 +27,7 @@ import { Canal, conferirCanalSelecionado } from './hitl-canais';
 import { NativeAnswer, NativeContext, authenticateNative, nativeContextSchema, nativeSignature } from './hitl-native';
 import { exigirModoVivo } from './modos';
 import { ErroDoCatalogo, msg } from './locale';
+import { resultadoDoPedido } from './pedido-conducao';
 
 export interface RespostaHumana {
   resposta: string;
@@ -390,13 +391,17 @@ export function prepararPedidoGate(raiz: string, id: string, motivo = 'human.pen
     const despacho = eventos.filter(e => e.tipo === 'phase_dispatch' && e.fase === t.faseAtual).at(-1);
     const falhaDeExecucao = ['runtime.unavailable', 'runtime.silencio', 'runtime.rate-limited', 'artifact.missing'];
     const doDespacho = (e: EventoLedger) => !e.sessionId || !despacho?.sessionId || e.sessionId === despacho.sessionId;
+    const doExecutorDaConducao = (e: EventoLedger): boolean => typeof e.pedidoEventId === 'string' &&
+      resultadoDoPedido(eventos, e.pedidoEventId) === e;
     const conclusao = (e: EventoLedger) => e.tipo === 'phase_result' &&
+      !doExecutorDaConducao(e) &&
       !(e.classificacao === 'gate_blocked' && falhaDeExecucao.includes(String(e.motivo)));
     if (!eventos.some(e => e.fase === t.faseAtual && doDespacho(e) && (conclusao(e) ||
       e.tipo === 'gate_blocked' && e.motivo === 'human.pending'))) throw new Error('a conclusão da fase precisa estar registrada antes da pausa');
     // D18: `human.pending` sem conclusão provada (falta de prova do ork, ou `failed` depois do
     // Stop) leva o diagnóstico ao pedido, que não se apresenta como fase concluída.
-    const resultado = eventos.filter(e => e.tipo === 'phase_result' && e.fase === t.faseAtual && doDespacho(e)).at(-1);
+    const resultado = eventos.filter(e => e.tipo === 'phase_result' && e.fase === t.faseAtual && doDespacho(e) &&
+      !doExecutorDaConducao(e)).at(-1);
     if (resultado?.motivo === 'human.pending') semConclusao = diagnosticoSemConclusao(resultado);
     else if (PARECERES_QUE_PEDEM_REVISAO.includes(String(resultado?.motivo ?? ''))) parecerNegativo = String(resultado?.motivo);
   } else if (!(MOTIVOS_DE_ESCALACAO_HUMANA as readonly string[]).includes(motivo) ||

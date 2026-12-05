@@ -64,6 +64,7 @@ import { duracaoCurta, duracaoRelativa, formatarHora, legendaDoFuso, localizarTe
 import { conducaoDaThread } from './conducao';
 import { linhaDeConducao } from './conducao-texto';
 import { msg, textoDoCatalogo } from './locale';
+import { resultadoDoPedido } from './pedido-conducao';
 
 
 /** Limite de atencao padrao, em minutos: parada mais velha que isso e destacada. */
@@ -341,7 +342,22 @@ function impedimentosAbertos(
   // ele ja e pausa humana, e `claims.unverifiable` avisa mas nao bloqueia.
   eventos.forEach((e, i) => {
     if (e.tipo !== TIPOS_DE_EVENTO.gateBloqueado && e.tipo !== 'phase_wait') return;
-    const motivo = e.motivo as MotivoGate;
+    let observado = e;
+    if (e.tipo === TIPOS_DE_EVENTO.gateBloqueado && e.origem === 'mcp.request_conduction' &&
+        e.motivo === 'conducao.acao-necessaria' && typeof e.eventId === 'string') {
+      const resultado = resultadoDoPedido(eventos, e.eventId);
+      if (resultado) {
+        const leitura = (resultado.pedidoConducao as { resultado?: { ok?: unknown; motivo?: unknown; detalhe?: unknown } } | undefined)
+          ?.resultado;
+        if (leitura?.ok === true) return;
+        observado = { ...e, ts: resultado.ts,
+          motivo: typeof leitura?.motivo === 'string' && leitura.motivo in DESCRICAO_DO_MOTIVO
+            ? leitura.motivo : 'policy.violation',
+          detalhe: typeof leitura?.detalhe === 'string' ? leitura.detalhe : 'resultado inválido do executor da condução',
+          resultadoEventId: resultado.eventId };
+      }
+    }
+    const motivo = observado.motivo as MotivoGate;
     if (motivo === 'human.pending' || motivo === 'claims.unverifiable' || ehImpedimentoDoDono(motivo)) return;
     if (!(motivo in DESCRICAO_DO_MOTIVO)) return;
     // Lease e rate limit ja tem fila propria em disco, que e a fonte mais fresca.
@@ -351,7 +367,7 @@ function impedimentosAbertos(
       .slice(i + 1)
       .some((p) => EVENTOS_QUE_DESTRAVAM.includes(p.tipo) || ehAprovacaoHumana(p));
     if (resolvido) return;
-    const fase = faseDoEvento(thread, e);
+    const fase = faseDoEvento(thread, observado);
     saida.push(
       parada(
         {
@@ -360,14 +376,15 @@ function impedimentosAbertos(
           fase,
           bloco: blocoDaFase(thread, fase).bloco,
           pausaSobre: '',
-          detalhe: typeof e.detalhe === 'string' && e.detalhe !== ''
-            ? e.detalhe
+          detalhe: typeof observado.detalhe === 'string' && observado.detalhe !== ''
+            ? observado.detalhe
             : textoDoCatalogo((m) => m.pulse.motivos[motivo]),
-          evidencia: `ledger ${e.tipo} (gate ${String(e.gate ?? '?')})`,
-          correcao: typeof e.correcao === 'string' && e.correcao !== ''
-            ? e.correcao
+          evidencia: `ledger ${e.tipo} (gate ${String(e.gate ?? '?')})` +
+            (observado.resultadoEventId ? `, resultado ${String(observado.resultadoEventId)}` : ''),
+          correcao: observado.resultadoEventId ? `ork retry plan ${thread.id} --motivo ${motivo}`
+            : typeof e.correcao === 'string' && e.correcao !== '' ? e.correcao
             : `ork retry plan ${thread.id} --motivo ${motivo}`,
-          desdeEm: e.ts,
+          desdeEm: observado.ts,
           sessaoViva: null,
           fonte: 'ledger',
         },

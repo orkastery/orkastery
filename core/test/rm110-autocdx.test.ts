@@ -11,11 +11,16 @@ import { pedidoDeConducaoDaFase, pedidoDeConducaoDoExecutor } from '../src/condu
 import { THREAD_EN, THREAD_PT_BR } from '../src/locale-thread';
 import { tomadaVivaDoExecutor } from '../src/ship-publicar';
 import { evidenciaDaRatificacaoPublica, ratificacaoPublicaNosEventos } from '../src/gates';
-import { ALVO_RATIFICACAO_D15_D16 } from '../src/hitl-gates';
+import { ALVO_RATIFICACAO_D15_D16, prepararPedidoGate } from '../src/hitl-gates';
 import { fimDoTurno } from '../src/parado-no-condutor';
 import { baterSentinela, passoDaThread } from '../src/conducao-sentinela';
 import { podeExecutarPedidoAutomatico } from '../src/conducao-batida';
 import { projetoTemporario } from './apoio';
+import { dirThread, gravarThread, novaThread } from '../src/thread';
+import { registrar } from '../src/ledger';
+import { planejarRetry } from '../src/retry';
+import { montarPulse } from '../src/pulse';
+import { montarMonitor } from '../src/orquestracao';
 
 const THREAD = 'ork-fixture';
 const evento = (tipo: string, extra: Record<string, unknown> = {}, segundo = 0): EventoLedger => ({
@@ -393,6 +398,71 @@ test('RMC30: resultado efetivo com sucesso comprova pedido anterior', () => {
   const resultado = resultadoDoPasso('pedido-verify-30', true, 2);
   const passo = passoDaThread(threadDoPasso, estadoDoPasso(true), [despachoDoPasso, verify, resultado], true);
   assert.deepEqual([passo.acao, passo.fase], ['despachar', 'CHECK']);
+});
+
+const pedidoRealDeConducao = (raiz: string, thread: string, comando: string, fase = 'GO') =>
+  registrar(dirThread(raiz, thread), thread, 'gate_blocked', { fase, gate: 'phase.dispatch',
+    motivo: 'conducao.acao-necessaria', detalhe: 'efeito externo pendente', correcao: comando, comando,
+    origem: 'mcp.request_conduction', despacho: 'despacho-rmc', sessionId: 'sessao-rmc' });
+const resultadoRealDoPedido = (raiz: string, thread: string, pedidoEventId: string, ok: boolean,
+  motivo: string | null = null, detalhe = 'efeito reconciliado', fase = 'GO') =>
+  registrar(dirThread(raiz, thread), thread, 'phase_result', { fase, sessionId: 'sessao-rmc', pedidoEventId,
+    pedidoConducao: { contrato: 'ork.pedido-conducao/v1', estado: ok ? 'executado' : 'falhou',
+      executor: { tipo: 'nucleo', origem: 'conducao.batida', operacao: 'pedido.executar' },
+      resultado: { ok, transitorio: false, motivo, detalhe, provaEventId: null } } });
+
+test('RMC31: retry resolve o resultado pelo pedido original', (t) => {
+  const p = projetoTemporario('rmc31-retry');
+  t.after(p.limpar);
+  const thread = novaThread(p.carregado, { nome: 'retry correlacionado', modo: 'auto' }).thread;
+  const pedido = pedidoRealDeConducao(p.dir, thread.id, `ork verify ${thread.id}`);
+  assert.equal(planejarRetry(p.carregado, thread.id).motivo, 'conducao.acao-necessaria');
+  resultadoRealDoPedido(p.dir, thread.id, String(pedido.eventId), false, 'verify.failed', 'verificação reprovada');
+  assert.equal(planejarRetry(p.carregado, thread.id).motivo, 'verify.failed');
+  resultadoRealDoPedido(p.dir, thread.id, String(pedido.eventId), true);
+  assert.equal(planejarRetry(p.carregado, thread.id).motivo, null);
+});
+
+test('RMC32: pulse não passa pedido que já recebeu resultado terminal', (t) => {
+  const p = projetoTemporario('rmc32-pulse');
+  t.after(p.limpar);
+  const thread = novaThread(p.carregado, { nome: 'pulse correlacionado', modo: 'auto' }).thread;
+  const pedido = pedidoRealDeConducao(p.dir, thread.id, `ork verify ${thread.id}`);
+  const ler = () => montarPulse(p.carregado, { semForja: true,
+    consulta: { ok: true, sessoes: [], detalhe: '' } });
+  assert.ok(ler().acoesAutomaticas.some(i => i.thread === thread.id && i.motivo === 'conducao.acao-necessaria'));
+  resultadoRealDoPedido(p.dir, thread.id, String(pedido.eventId), true);
+  assert.equal(ler().acoesAutomaticas.some(i => i.thread === thread.id && i.motivo === 'conducao.acao-necessaria'), false);
+});
+
+test('RMC33: monitor troca pedido terminal falho pelo motivo tipado do resultado', (t) => {
+  const p = projetoTemporario('rmc33-monitor');
+  t.after(p.limpar);
+  const thread = novaThread(p.carregado, { nome: 'monitor correlacionado', modo: 'auto' }).thread;
+  const pedido = pedidoRealDeConducao(p.dir, thread.id, `ork verify ${thread.id}`);
+  assert.ok(montarMonitor(p.carregado, { semRuntime: true }).linhas.find(l => l.thread === thread.id)?.paradas
+    .some(x => x.motivo === 'conducao.acao-necessaria'));
+  resultadoRealDoPedido(p.dir, thread.id, String(pedido.eventId), false, 'verify.failed', 'verificação reprovada');
+  const parada = montarMonitor(p.carregado, { semRuntime: true }).linhas.find(l => l.thread === thread.id)?.paradas[0];
+  assert.deepEqual([parada?.motivo, parada?.detalhe], ['verify.failed', 'verificação reprovada']);
+});
+
+test('RMC34: resultado do executor não se apresenta como conclusão da sessão no HITL', (t) => {
+  const p = projetoTemporario('rmc34-hitl');
+  t.after(p.limpar);
+  const thread = novaThread(p.carregado, { nome: 'HITL correlacionado', modo: 'classic' }).thread;
+  thread.faseAtual = 'PLAN';
+  thread.blocos = [{ fases: ['GOAL', 'PLAN'], pausa: true, pausaSobre: 'plano', slugFases: 'f12' },
+    { fases: ['GO'], pausa: true, pausaSobre: 'implementação', slugFases: 'go' },
+    { fases: ['CHECK', 'SHIP', 'MASTER'], pausa: false, pausaSobre: '', slugFases: 'f456' }];
+  gravarThread(p.dir, thread);
+  const dir = dirThread(p.dir, thread.id);
+  registrar(dir, thread.id, 'phase_dispatch', { fase: 'PLAN', sessionId: 'sessao-rmc', runtime: 'codex' });
+  const pedido = pedidoRealDeConducao(p.dir, thread.id, `ork verify ${thread.id}`, 'PLAN');
+  resultadoRealDoPedido(p.dir, thread.id, String(pedido.eventId), true, null, 'efeito reconciliado', 'PLAN');
+  assert.throws(() => prepararPedidoGate(p.dir, thread.id), /conclusão da fase precisa estar registrada/);
+  registrar(dir, thread.id, 'phase_result', { fase: 'PLAN', sessionId: 'sessao-rmc', classificacao: 'fase_concluida', ok: true });
+  assert.ok('novo' in prepararPedidoGate(p.dir, thread.id));
 });
 
 test('RMC42: resultado efetivo sem sucesso mantém a barreira visível', () => {
