@@ -20,7 +20,7 @@ import type { ManifestoCarregado } from './manifest';
 import { orientarSessao, type IdentidadeNativaDaSessao, type OrientacaoDaSessao } from './sessao-orientacao';
 import { comLockDeSessao, exigirSessaoDespachada, resolverSessao } from './session-events';
 import { controleNativo, type ControleSessao, type IdentidadeSessao } from './hitl-sessions';
-import { conducaoDaThread } from './conducao';
+import { conducaoDaThread, protegerParadaEntreCanais } from './conducao';
 import type { CanalDeConducao, EventoLedger } from './types';
 
 export function textoDoInventario(r: InventarioDeSessoes): string {
@@ -75,7 +75,7 @@ function localizarSessao(chave: string, raiz?: string | null): LocalizacaoDaSess
     const contas = r.achadas.map(a => `${a.perfil?.id ?? 'processo'} (${a.sessao.sessionId})`).join(', ');
     return { texto: m.ambigua(chave, contas), codigo: 1, motivo: 'ambigua' };
   }
-  return { texto: m.ausente(chave, falhas.join('; ')), codigo: 1,
+  return { texto: m.ausente(chave, [...falhas, ...r.ausencias].join('; ')), codigo: 1,
     motivo: falhas.length ? 'falha' : 'ausente' };
 }
 
@@ -133,7 +133,7 @@ export function paradaPedida(dir: string, eventos: readonly EventoLedger[], sess
 
 const mesmaSessao = (a: IdentidadeSessao, b: IdentidadeSessao): boolean =>
   a.sessionId === b.sessionId && a.runtime === b.runtime && a.cwd === b.cwd &&
-  a.instancia === b.instancia && a.estado === b.estado && a.bloqueio === b.bloqueio;
+  a.instancia === b.instancia && a.estado === b.estado && a.turno === b.turno && a.bloqueio === b.bloqueio;
 
 export interface DependenciasDaParada {
   /** Fronteira de teste: a CLI de produto nunca fornece outro controle. */
@@ -141,15 +141,17 @@ export interface DependenciasDaParada {
 }
 
 function pararCodex(chave: string, raiz: string, opcoes: OpcoesDaParada,
-  dependencias: DependenciasDaParada): { texto: string; codigo: number } {
+  dependencias: DependenciasDaParada): { texto: string; codigo: number } | null {
   const m = msg().operacao.restante.sessions.stopCodex;
-  if (!UUID_COMPLETO.test(chave)) return { texto: msg().operacao.restante.sessions.localizar.ausente(chave, ''), codigo: 1 };
   let resolvida: ReturnType<typeof resolverSessao>;
   try { resolvida = resolverSessao(raiz, chave); }
-  catch (e) { return { texto: m.invalida((e as Error).message), codigo: 1 }; }
+  catch (e) {
+    if ((e as Error).message.includes('sessão desconhecida;')) return null;
+    return { texto: m.invalida(m.detalhes.vinculoNaoResolvido), codigo: 1 };
+  }
   const sessao = exigirSessaoDespachada(resolvida.sessao, chave);
   if (sessao.runtime !== 'codex' || !sessao.verificada || !sessao.controlador) {
-    return { texto: m.invalida('a sessão não é um despacho Codex verificado com controller'), codigo: 1 };
+    return { texto: m.invalida(m.detalhes.despachoNaoVerificado), codigo: 1 };
   }
   const por = opcoes.por?.trim() ?? '', motivo = opcoes.motivo?.trim() ?? '';
   if (!por || !motivo) return { texto: m.uso, codigo: 2 };
@@ -161,28 +163,32 @@ function pararCodex(chave: string, raiz: string, opcoes: OpcoesDaParada,
     e.controlador === sessao.controlador && typeof e.cwd === 'string' && path.resolve(String(e.cwd)) === cwd);
   if (despachos.length !== 1 || !eventos.some(e => e.tipo === 'phase_dispatch_verified' &&
       e.sessionId === chave && e.encontrada === true)) {
-    return { texto: m.invalida('vínculo único de thread, despacho e controller não comprovado'), codigo: 1 };
+    return { texto: m.invalida(m.detalhes.vinculoNaoComprovado), codigo: 1 };
   }
   const despacho = despachos[0], despachoEm = sessao.despachadaEm;
+  const protecao = protegerParadaEntreCanais(raiz, thread.id, canal);
+  if (!protecao.ok) {
+    return { texto: m.invalida(m.detalhes.conducaoOcupada(protecao.anterior?.canal ?? null, canal)), codigo: 3 };
+  }
   let controle;
   try { controle = dependencias.controleCodex ?? controleNativo('codex', raiz, thread.id, chave); }
-  catch (e) { return { texto: m.invalida((e as Error).message), codigo: 1 }; }
+  catch { protecao.liberar(); return { texto: m.invalida(m.detalhes.controllerIndisponivel), codigo: 1 }; }
   const observar = (): IdentidadeSessao | null => {
     const r = controle.consultar();
-    if (!r.ok) throw new Error('runtime.unavailable: consulta do controller falhou');
+    if (!r.ok) throw new Error(m.detalhes.consultaFalhou);
     const achadas = r.sessoes.filter(s => s.sessionId === chave);
-    if (achadas.length !== 1) throw new Error('runtime.unavailable: identidade Codex única não comprovada');
+    if (achadas.length !== 1) throw new Error(m.detalhes.identidadeUnica);
     return achadas[0];
   };
   try {
     const antes = observar()!;
-    if (TERMINAIS_CODEX.includes(antes.estado)) return { texto: m.invalida('a sessão Codex já está encerrada'), codigo: 1 };
-    if (antes.runtime !== 'codex' || path.resolve(antes.cwd) !== cwd || !antes.instancia) {
-      return { texto: m.invalida('identidade, instância ou cwd divergente'), codigo: 1 };
+    if (TERMINAIS_CODEX.includes(antes.estado)) return { texto: m.invalida(m.detalhes.jaEncerrada), codigo: 1 };
+    if (antes.runtime !== 'codex' || path.resolve(antes.cwd) !== cwd || !antes.instancia || !antes.turno) {
+      return { texto: m.invalida(m.detalhes.identidadeDivergente), codigo: 1 };
     }
     const revalidada = observar()!;
-    if (!mesmaSessao(antes, revalidada)) return { texto: m.invalida('sessão, instância, cwd, estado ou turno mudou antes da parada'), codigo: 1 };
-    const anterior = conducaoDaThread(raiz, thread.id);
+    if (!mesmaSessao(antes, revalidada)) return { texto: m.invalida(m.detalhes.identidadeMudou), codigo: 1 };
+    const anterior = protecao.anterior;
     const intencao: IntencaoDeParada = { contrato: 'ork.session-stop-intent/v1', thread: thread.id,
       fase: sessao.fase, sessionId: chave, despachoEm, origem: 'sessions.stop', por, canal, motivo,
       criadoEm: new Date().toISOString() };
@@ -194,12 +200,12 @@ function pararCodex(chave: string, raiz: string, opcoes: OpcoesDaParada,
     let parou = false;
     try { parou = controle.parar(revalidada); }
     finally { if (!parou) fs.rmSync(arquivo, { force: true }); }
-    if (!parou) return { texto: m.invalida('turn/interrupt não confirmou o estado stopped'), codigo: 1 };
+    if (!parou) return { texto: m.invalida(m.detalhes.interrupcaoNaoConfirmada), codigo: 1 };
     const depois = observar()!;
     if (depois.estado !== 'stopped' || depois.instancia !== antes.instancia ||
         path.resolve(depois.cwd) !== cwd || depois.runtime !== 'codex') {
       fs.rmSync(arquivo, { force: true });
-      return { texto: m.invalida('consulta posterior não confirmou stopped na mesma instância'), codigo: 1 };
+      return { texto: m.invalida(m.detalhes.paradaNaoConfirmada), codigo: 1 };
     }
     comLockDeSessao(dir, () => {
       const atuais = lerLedger(dir);
@@ -215,11 +221,14 @@ function pararCodex(chave: string, raiz: string, opcoes: OpcoesDaParada,
       }
       fs.rmSync(arquivo, { force: true });
     });
-    const aviso = anterior && anterior.canal !== canal ? `\n${m.outroCanal(anterior.canal, canal)}` : '';
+    const aviso = protecao.protegida && anterior && anterior.canal !== canal &&
+      conducaoDaThread(raiz, thread.id) === null ? `\n${m.outroCanal(anterior.canal, canal)}` : '';
     return { texto: m.parada(chave) + aviso, codigo: 0 };
   } catch (e) {
-    return { texto: m.invalida((e as Error).message), codigo: 1 };
-  }
+    const detalhe = Object.values(m.detalhes).includes((e as Error).message as never)
+      ? (e as Error).message : m.detalhes.controllerIndisponivel;
+    return { texto: m.invalida(detalhe), codigo: 1 };
+  } finally { protecao.liberar(); }
 }
 
 /** Para claude-bg pelo caminho existente; só depois de ausência limpa tenta um UUID Codex vinculado. */
@@ -227,7 +236,8 @@ export function pararSessao(chave: string, raiz?: string | null, opcoes: OpcoesD
   dependencias: DependenciasDaParada = {}): { texto: string; codigo: number } {
   const l = localizarSessao(chave, raiz);
   if (!('achada' in l)) {
-    if (l.motivo === 'ausente' && raiz) return pararCodex(chave, raiz, opcoes, dependencias);
+    if (l.motivo === 'ausente' && raiz && UUID_COMPLETO.test(chave))
+      return pararCodex(chave, raiz, opcoes, dependencias) ?? { texto: l.texto, codigo: l.codigo };
     return { texto: l.texto, codigo: l.codigo };
   }
   const { sessao, perfil, ambiente } = l.achada;

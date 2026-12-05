@@ -51,6 +51,21 @@ export const OPERACAO_RESTANTE_PT_BR = {
     stopCodex: {
       uso: 'uso: ork sessions stop <UUID Codex> --por <responsavel> --motivo <razao> [--canal <canal>]',
       invalida: (detalhe: string) => `sessions.stop.codex recusado: ${detalhe}`,
+      detalhes: {
+        vinculoNaoResolvido: 'o vínculo da sessão Codex não pôde ser resolvido',
+        despachoNaoVerificado: 'a sessão não é um despacho Codex verificado com controller',
+        vinculoNaoComprovado: 'vínculo único de thread, despacho e controller não comprovado',
+        controllerIndisponivel: 'controller vinculado indisponível',
+        consultaFalhou: 'consulta do controller falhou',
+        identidadeUnica: 'identidade Codex única não comprovada',
+        jaEncerrada: 'a sessão Codex já está encerrada',
+        identidadeDivergente: 'identidade, instância, cwd ou turno divergente',
+        identidadeMudou: 'sessão, instância, cwd, estado ou turno mudou antes da parada',
+        interrupcaoNaoConfirmada: 'turn/interrupt não confirmou o estado stopped',
+        paradaNaoConfirmada: 'consulta posterior não confirmou stopped na mesma instância',
+        conducaoOcupada: (anterior: string | null, atual: string) =>
+          `a condução do canal ${anterior ?? 'atual'} está com um processo local vivo; o canal ${atual} não pode pará-la`,
+      },
       parada: (id: string) => `sessao Codex ${id} parada pelo controller vinculado`,
       outroCanal: (anterior: string, atual: string) =>
         `aviso: parada protegida entre canais (${anterior} -> ${atual}); a conducao anterior foi liberada, sem ser assumida pelo canal atual`,
@@ -586,6 +601,21 @@ export const OPERACAO_RESTANTE_EN: typeof OPERACAO_RESTANTE_PT_BR = {
     stopCodex: {
       uso: 'usage: ork sessions stop <Codex UUID> --por <responsible> --motivo <reason> [--canal <channel>]',
       invalida: (detail) => `sessions.stop.codex refused: ${detail}`,
+      detalhes: {
+        vinculoNaoResolvido: 'the Codex session binding could not be resolved',
+        despachoNaoVerificado: 'the session is not a verified Codex dispatch with a controller',
+        vinculoNaoComprovado: 'a unique thread, dispatch, and controller binding was not proven',
+        controllerIndisponivel: 'the linked controller is unavailable',
+        consultaFalhou: 'the controller query failed',
+        identidadeUnica: 'a unique Codex identity was not proven',
+        jaEncerrada: 'the Codex session is already closed',
+        identidadeDivergente: 'identity, instance, cwd, or turn differs from the dispatch',
+        identidadeMudou: 'session, instance, cwd, state, or turn changed before the stop',
+        interrupcaoNaoConfirmada: 'turn/interrupt did not confirm the stopped state',
+        paradaNaoConfirmada: 'the follow-up query did not confirm stopped for the same instance',
+        conducaoOcupada: (previous, current) =>
+          `the ${previous ?? 'current'} channel conduction is held by a live local process; the ${current} channel cannot stop it`,
+      },
       parada: (id) => `Codex session ${id} stopped through its linked controller`,
       outroCanal: (previous, current) =>
         `warning: stop protected across channels (${previous} -> ${current}); the previous conduction was released without being assumed by the current channel`,
