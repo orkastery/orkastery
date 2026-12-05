@@ -44,7 +44,8 @@ import {
 import { enderecoDoRemotoDaRaiz, forjaDaEntrega, mergeDaEntrega } from './entrega-pr';
 
 import { guardaDaThread, MotivoDaGuarda } from './noctum-guarda';
-import { MODOS_QUE_AUTORIZAM_PUSH } from './ship';
+import { entregaCarregaD15D16, MODOS_QUE_AUTORIZAM_PUSH } from './ship';
+import { abrirRatificacaoDoContratoPublico } from './hitl-gates';
 import { estadoDoArtefato, vereditoDoParecer } from './session-watcher-claude';
 import { dirThread, lerThread, listarIds } from './thread';
 import { Claim, ConducaoAtual, EventoLedger, MotivoGate, Thread } from './types';
@@ -595,6 +596,9 @@ export function publicarEntrega(carregado: ManifestoCarregado, threadId: string,
   if (!f.comProduto) {
     return recusar('artifact.missing', textoDoCatalogo((m) => p(m).semProduto(f.branch, base)), textoDoCatalogo((m) => p(m).semProdutoCorrecao));
   }
+  const abrirRatificacaoSePublicada = (): void => {
+    if (!dryRun && baseRef && entregaCarregaD15D16(raiz, baseRef, head)) abrirRatificacaoDoContratoPublico(raiz, t.id);
+  };
   // 5 a 7. O CHECK, o verify e o bundle no HEAD.
   if (f.check.estado === 'pendente') return recusar('artifact.missing', f.check.texto, textoDoCatalogo((m) => p(m).checkCorrecao(t.id)));
   if (f.verify.estado === 'pendente') return recusar('verify.failed', f.verify.texto, textoDoCatalogo((m) => p(m).verifyCorrecao(t.id)));
@@ -637,10 +641,12 @@ export function publicarEntrega(carregado: ManifestoCarregado, threadId: string,
   r.pushVerificado = noRemoto;
   // A2 da revisao: o PR mesclado no HEAD ja e a entrega, com ou sem a branch no remoto (o GitHub pode te-la apagado).
   if (mesclado && !aberto) {
+    abrirRatificacaoSePublicada();
     return { ...r, acao: 'ja-publicada', pr: { numero: mesclado.numero, url: mesclado.url, criado: false, head: mesclado.head },
       detalhe: textoDoCatalogo((m) => p(m).jaMesclado(mesclado.numero, noGitlab)), correcao: textoDoCatalogo((m) => p(m).registreAEntrega(t.id)) };
   }
   if (noRemoto && aberto) {
+    abrirRatificacaoSePublicada();
     return { ...r, acao: 'ja-publicada', pr: { numero: aberto.numero, url: aberto.url, criado: false, head: aberto.head },
       detalhe: textoDoCatalogo((m) => p(m).jaPublicada(aberto.numero, noGitlab)) };
   }
@@ -726,6 +732,7 @@ export function publicarEntrega(carregado: ManifestoCarregado, threadId: string,
     }
   }
   r.pr = pr;
+  if (pr) abrirRatificacaoSePublicada();
 
   // A evidencia: so com efeito (push ou PR novo), com a prova.
   if (pushFeito || pr?.criado || erroDoPr) {
