@@ -18,6 +18,7 @@ const README_EN = fs.readFileSync(path.join(RAIZ, 'README.md'), 'utf8');
 const README_PT = fs.readFileSync(path.join(RAIZ, 'README.pt-BR.md'), 'utf8');
 const REF_EN = fs.readFileSync(path.join(RAIZ, 'docs/referencia/cli.en.md'), 'utf8');
 const REF_PT = fs.readFileSync(path.join(RAIZ, 'docs/referencia/cli.md'), 'utf8');
+const ROADMAP = fs.readFileSync(path.join(RAIZ, 'docs/roadmap/RM-114-visibilidade-das-contas-por-perfil.md'), 'utf8');
 const SESSAO_A = '11111111-1111-4111-8111-111111111111';
 const SESSAO_B = '22222222-2222-4222-8222-222222222222';
 const SESSAO_CODEX = '33333333-3333-4333-8333-333333333333';
@@ -251,4 +252,24 @@ test('RM114-REF-PT: a referencia pt-BR preserva o contrato equivalente', () => {
     'horário de esgotamento permanece desconhecido', 'horário de volta', 'saída 1', 'sai 2', 'stderr', 'stdout fica vazio'])
     assert.ok(REF_PT.includes(trecho), trecho);
   assert.match(REF_PT, /credencial, diretório do runtime ou transcrição/);
+});
+
+test('RM114-ROADMAP caso 1: a pagina registra alvo, thread e estado prospectivo', () => {
+  for (const trecho of ['id: RM-114', 'titulo: Visibilidade das contas por perfil', 'thread: ork-issue326ite3',
+    'modo: "#Auto"', 'codigo: Mesclado', 'commit: b66fe452b5cfc45118adcf773fef856b3008d678', 'alvo 0.6.22'])
+    assert.ok(ROADMAP.includes(trecho), trecho);
+  assert.match(ROADMAP, /não afirma publicação, deploy ou entrada na `main`/);
+});
+
+test('RM114-ROADMAP caso 2: a pagina explicita a limitacao do horario de esgotamento', () => {
+  assert.match(ROADMAP, /Na versão 0\.6\.22, o horário de esgotamento permanece desconhecido/);
+  for (const secao of ['Problema e resultado', 'Escopo e validação', 'Plano e decisões', 'Estado com evidências',
+    'Responsabilidades e histórico']) assert.match(ROADMAP, new RegExp(`## ${secao}`));
+});
+
+test('RM114-INDEX: o indice contem uma unica entrada ligada a pagina RM-114', () => {
+  const indice = fs.readFileSync(path.join(RAIZ, 'docs/roadmap/README.md'), 'utf8');
+  const linhas = indice.split('\n').filter(l => l.includes('[RM-114]'));
+  assert.equal(linhas.length, 1);
+  assert.match(linhas[0], /RM-114-visibilidade-das-contas-por-perfil\.md/);
 });
