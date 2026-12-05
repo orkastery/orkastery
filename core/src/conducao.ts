@@ -353,6 +353,18 @@ export interface PedidoDeConducao {
   consultarSessao?: ConsultaDeSessao;
 }
 
+type BaseDoPedidoDoExecutor = Pick<PedidoDeConducao, 'canal' | 'correlacao' | 'identidade' | 'prazoMs'>;
+
+/** A forma Fase conserva no lease a operação, a fase e a identidade do prompt despachado. */
+export function pedidoDeConducaoDaFase(base: BaseDoPedidoDoExecutor & { fase: Fase; promptSha256: string }): PedidoDeConducao {
+  return { ...base, operacao: 'phase.run', fase: base.fase, promptSha256: base.promptSha256 };
+}
+
+/** Operações sem fase usam a tomada estreita do executor, sem fingir fase ou prompt. */
+export function pedidoDeConducaoDoExecutor(base: BaseDoPedidoDoExecutor): PedidoDeConducao {
+  return { ...base, operacao: 'pedido.executar', fase: null, promptSha256: null };
+}
+
 /**
  * Resposta de uma consulta ao runtime sobre UMA sessao. `naConta`: a consulta foi feita na conta da sessao (a do perfil
  * dela); so assim a ausencia na lista prova que ela acabou.

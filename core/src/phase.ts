@@ -21,7 +21,8 @@ import { baseDoArtefato, fonteGrokDoDespacho } from './session-watcher-grok';
 import { ManifestoCarregado, exigirManifesto } from './manifest';
 import { grafoLigado } from './mcp-grafo';
 import { PedidoDeDespacho, ResultadoDeDespacho, resolverRuntime, runtimeConhecido } from './runtimes';
-import { configDoBloco, fallbackDoBloco, lerSetup, limitesDoBloco } from './setup';
+import { alvosDaOrdemDeFallback, configDoBloco, fallbackDoBloco, lerSetup, limitesDoBloco } from './setup';
+import { DestinoDoDegrau, prontidaoDoDestino } from './runtime-escada';
 import { definicaoDoModo } from './modos';
 import { registrarGateBloqueado } from './gates';
 import { avaliarPolicies, avisos, bloqueantes, motivoDominante, ViolacaoDePolicy } from './policies';
@@ -68,7 +69,7 @@ import { publicarEmSegundoPlano } from './fabrica-publicar';
 import {
   ambienteDaConducao, canalDoProcesso, ConducaoOcupada, ConducaoTomada, conducaoDaThread, dormir, ErroDeConducao, esperarConducaoLivre,
   MARGEM_DO_PRAZO_MS, PedidoDeConducao, PRAZO_DE_SESSAO_PADRAO_MS, recusaDeConducao, RecusaDeConducao, registrarConducaoDaSessao,
-  registrarRecusa, tomarConducao,
+  registrarRecusa, tomarConducao, pedidoDeConducaoDaFase,
 } from './conducao';
 
 /** I-33 (D4): a sessao da thread guarda o perfil que despachou; ausente, o ambiente do processo. */
@@ -459,6 +460,43 @@ export function resolverDespacho(
     opcoes.effort ??
     (opcoes.model !== undefined ? 'high' : doBloco?.effort ?? manifesto.runtime.effort);
   return { runtime, model, effort };
+}
+
+export interface DestinoAutomaticoDaFase {
+  runtime: string;
+  model: string;
+  effort: string;
+}
+
+/**
+ * CHECK comum fica no destino do bloco. Quando a thread exige validação cruzada e esse destino executou GO,
+ * percorre a ordem declarada e escolhe o primeiro destino utilizável que também não executou GO.
+ */
+export function escolherDestinoAutomaticoDaFase(thread: Thread, fase: Fase, principal: DestinoAutomaticoDaFase,
+  fallback: readonly DestinoAutomaticoDaFase[], utilizavel: (destino: DestinoAutomaticoDaFase) => boolean = () => true):
+  DestinoAutomaticoDaFase | null {
+  if (fase !== 'CHECK' || thread.exigeRuntimeDiferente !== true) return principal;
+  const runtimesDoGo = new Set(thread.sessoes.filter((s) => s.fase === 'GO').map((s) => s.runtime));
+  if (!runtimesDoGo.has(principal.runtime)) return principal;
+  return fallback.find((destino) => !runtimesDoGo.has(destino.runtime) && utilizavel(destino)) ?? null;
+}
+
+/** Fotografia do setup usada pelo executor de pedidos, sem alterar a configuração guardada do bloco. */
+export function destinoAutomaticoDaFase(carregado: ManifestoCarregado, thread: Thread, fase: Fase):
+  DestinoAutomaticoDaFase | null {
+  const setup = lerSetup(carregado.raiz);
+  const doBloco = configDoBloco(setup, thread.modo, fase);
+  const principal = {
+    runtime: doBloco?.runtime ?? carregado.manifesto.runtime.adapter,
+    model: doBloco?.model ?? carregado.manifesto.runtime.model,
+    effort: doBloco?.effort ?? carregado.manifesto.runtime.effort,
+  };
+  const fallback = alvosDaOrdemDeFallback(fallbackDoBloco(setup, thread.modo, fase), principal.runtime)
+    .map((destino) => ({ runtime: destino.runtime, model: destino.model, effort: destino.effort ?? principal.effort }));
+  return escolherDestinoAutomaticoDaFase(thread, fase, principal, fallback, (destino) => {
+    const candidato: DestinoDoDegrau = { ...destino, perfil: null };
+    return prontidaoDoDestino(carregado.raiz, thread, candidato).pronto;
+  });
 }
 
 /**
@@ -954,8 +992,8 @@ function rodarFaseSobLock(
   const identidade = tomadaPrevia ? { ...novaIdentidadeDeDespacho(thread.id, fase), dispatchId: tomadaPrevia.identidade }
     : novaIdentidadeDeDespacho(thread.id, fase);
   const canal = opcoes.canal ?? canalDoProcesso();
-  const pedidoDeConducao: PedidoDeConducao = { canal, correlacao: opcoes.correlacao ?? null, operacao: 'phase.run', fase,
-    promptSha256: sha, identidade: identidade.dispatchId, prazoMs: prazoDaSessao(limites) };
+  const pedidoDeConducao: PedidoDeConducao = pedidoDeConducaoDaFase({ canal, correlacao: opcoes.correlacao ?? null, fase,
+    promptSha256: sha, identidade: identidade.dispatchId, prazoMs: prazoDaSessao(limites) });
   const ocupadaPor = (ocupada: ConducaoOcupada, gravarNoLedger: boolean): ResultadoRun => {
     const base = { thread, slug, promptPath, promptSha256: sha, comando: [] as string[], verificada: false,
       pausaAoFim: pausaNaThread(thread, fase), dryRun: opcoes.dryRun === true, runtime, model, effort, violacoes: [] as ViolacaoDePolicy[] };

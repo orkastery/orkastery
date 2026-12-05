@@ -3,9 +3,12 @@ import { test } from 'node:test';
 import {
   dadosDoResultadoDoPedido, lerComandoDeConducao, pedidosAbertosDeConducao, resultadoDoPedido,
 } from '../src/pedido-conducao';
-import { EventoLedger } from '../src/types';
-import { executarPrimeiroPedido, provaNativaDoPedido } from '../src/executor-pedido-conducao';
+import { EventoLedger, Thread } from '../src/types';
+import { executarFormaDeFase, executarPrimeiroPedido, provaNativaDoPedido } from '../src/executor-pedido-conducao';
 import { verifyRunSustentado } from '../src/verify';
+import { escolherDestinoAutomaticoDaFase } from '../src/phase';
+import { pedidoDeConducaoDaFase, pedidoDeConducaoDoExecutor } from '../src/conducao';
+import { THREAD_EN, THREAD_PT_BR } from '../src/locale-thread';
 
 const THREAD = 'ork-fixture';
 const evento = (tipo: string, extra: Record<string, unknown> = {}, segundo = 0): EventoLedger => ({
@@ -166,4 +169,81 @@ test('RMC60: phase_dispatch nativo é reconciliado antes da divergência', () =>
     executar: () => { efeitos++; return { ok: true, detalhe: 'não deveria' }; } });
   assert.equal(r.estado, 'resultado'); assert.equal(efeitos, 0);
   assert.equal((r.estado === 'resultado' && (r.resultado as any).pedidoConducao.resultado.provaEventId), 'despacho-check');
+});
+
+const threadDaFase = (extra: Partial<Thread> = {}) => ({ id: THREAD, modo: 'auto', sessoes: [], ...extra }) as Thread;
+const formaFase = (fase: 'PLAN' | 'GO' | 'CHECK') => ({ forma: 'fase' as const, fase, operacao: 'phase.run' as const });
+const carregadoMinimo = { raiz: '/estado-de-teste' } as never;
+const portasDaFase = (thread: Thread, observar: (fase: string, prompt: string, runtime: string) => void = () => undefined) => ({
+  lerThread: () => thread,
+  lerPedido: () => ({ texto: 'pedido guardado', sha256: 'b'.repeat(64) }),
+  escolherDestino: () => ({ runtime: 'codex', model: 'modelo', effort: 'high' }),
+  despachar: (_carregado: any, _thread: string, opcoes: any) => {
+    observar(opcoes.fase, opcoes.prompt, opcoes.runtime);
+    return { bloqueado: false, motivo: null, sessionId: 'sessao-nova' };
+  },
+  prova: () => 'despacho-novo',
+});
+
+test('RMC13: a forma de fase usa o pedido guardado sem reconstruir comando', () => {
+  let visto: string[] = [];
+  const efeito = executarFormaDeFase(carregadoMinimo, formaFase('PLAN'), pedidosAbertosDeConducao([
+    { ...pedido, comando: `ork phase run ${THREAD} PLAN` },
+  ], THREAD)[0], portasDaFase(threadDaFase(), (fase, prompt, runtime) => { visto = [fase, prompt, runtime]; }));
+  assert.deepEqual(visto, ['PLAN', 'pedido guardado', 'codex']);
+  assert.deepEqual([efeito.ok, efeito.provaEventId], [true, 'despacho-novo']);
+});
+
+test('RMC14: CHECK comum conserva o destino configurado do bloco', () => {
+  const principal = { runtime: 'claude-bg', model: 'modelo-a', effort: 'high' };
+  assert.equal(escolherDestinoAutomaticoDaFase(threadDaFase(), 'CHECK', principal, [], () => false), principal);
+});
+
+test('RMC15: CHECK cruzado escolhe o primeiro fallback utilizável que não executou GO', () => {
+  const thread = threadDaFase({ exigeRuntimeDiferente: true,
+    sessoes: [{ fase: 'GO', runtime: 'claude-bg' } as never] });
+  const principal = { runtime: 'claude-bg', model: 'modelo-a', effort: 'high' };
+  const fallback = [{ runtime: 'codex', model: 'modelo-b', effort: 'high' },
+    { runtime: 'grok', model: 'modelo-c', effort: 'high' }];
+  assert.equal(escolherDestinoAutomaticoDaFase(thread, 'CHECK', principal, fallback, (d) => d.runtime === 'grok'), fallback[1]);
+});
+
+for (const [numero, fase] of [[16, 'PLAN'], [17, 'GO'], [18, 'CHECK']] as const) {
+  test(`RMC${numero}: a fase ${fase} chega intacta ao despacho`, () => {
+    let recebida = '';
+    const p = { ...pedido, comando: `ork phase run ${THREAD} ${fase}` };
+    const efeito = executarFormaDeFase(carregadoMinimo, formaFase(fase), pedidosAbertosDeConducao([p], THREAD)[0],
+      portasDaFase(threadDaFase(), (f) => { recebida = f; }));
+    assert.equal(recebida, fase); assert.equal(efeito.ok, true);
+  });
+}
+
+test('RMC19: CHECK cruzado sem fallback utilizável é recusado sem despacho', () => {
+  const thread = threadDaFase({ exigeRuntimeDiferente: true, sessoes: [{ fase: 'GO', runtime: 'claude-bg' } as never] });
+  const portas = { ...portasDaFase(thread), escolherDestino: () => null,
+    despachar: () => { throw Error('não deveria despachar'); } };
+  const p = { ...pedido, comando: `ork phase run ${THREAD} CHECK` };
+  const efeito = executarFormaDeFase(carregadoMinimo, formaFase('CHECK'), pedidosAbertosDeConducao([p], THREAD)[0], portas);
+  assert.deepEqual([efeito.ok, efeito.motivo], [false, 'runtime.autoconferencia']);
+});
+
+test('RMC23: recusa do despacho vira falha tipada do pedido', () => {
+  const portas = { ...portasDaFase(threadDaFase()), despachar: () =>
+    ({ bloqueado: true, motivo: 'policy.violation' as const, sessionId: null, erro: 'policy recusou' }) };
+  const p = { ...pedido, comando: `ork phase run ${THREAD} GO` };
+  const efeito = executarFormaDeFase(carregadoMinimo, formaFase('GO'), pedidosAbertosDeConducao([p], THREAD)[0], portas);
+  assert.deepEqual([efeito.ok, efeito.motivo, efeito.detalhe], [false, 'policy.violation', 'policy recusou']);
+});
+
+test('RMC49: Fase conserva operação, fase e prompt; o executor genérico não os inventa', () => {
+  const base = { canal: 'codex' as const, correlacao: 'pedido-1', identidade: 'identidade-1', prazoMs: 1000 };
+  const fase = pedidoDeConducaoDaFase({ ...base, fase: 'GO', promptSha256: 'a'.repeat(64) });
+  const generico = pedidoDeConducaoDoExecutor(base);
+  assert.deepEqual([fase.operacao, fase.fase, fase.promptSha256], ['phase.run', 'GO', 'a'.repeat(64)]);
+  assert.deepEqual([generico.operacao, generico.fase, generico.promptSha256], ['pedido.executar', null, null]);
+});
+
+test('RMC55: pedido.executar tem nome nos dois idiomas e nas superfícies do lease', () => {
+  assert.equal(THREAD_PT_BR.operacoes['pedido.executar'], 'execução de pedido da condução');
+  assert.equal(THREAD_EN.operacoes['pedido.executar'], 'conduction request execution');
 });

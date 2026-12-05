@@ -3,8 +3,10 @@ import { lerLedger, registrar } from './ledger';
 import {
   dadosDoResultadoDoPedido, FormaAutomaticaDoPedido, PedidoAbertoDeConducao, pedidosAbertosDeConducao,
 } from './pedido-conducao';
-import { dirThread, lerThread } from './thread';
-import { EventoLedger, Fase, MotivoGate, OperacaoDeConducao } from './types';
+import { ManifestoCarregado } from './manifest';
+import { destinoAutomaticoDaFase, DestinoAutomaticoDaFase, OpcoesRun, ResultadoRun, rodarFase } from './phase';
+import { dirThread, lerThread, pedidoDaThread } from './thread';
+import { CanalDeConducao, EventoLedger, Fase, MotivoGate, OperacaoDeConducao, Thread } from './types';
 import { verifyRunSustentado } from './verify';
 
 export interface EfeitoDoPedido {
@@ -49,6 +51,55 @@ export function provaNativaDoPedido(eventos: readonly EventoLedger[], pedido: Pe
 
 function operacao(forma: FormaAutomaticaDoPedido): OperacaoDeConducao {
   return forma.forma === 'fase' ? 'phase.run' : 'pedido.executar';
+}
+
+type ResultadoMinimoDoDespacho = Pick<ResultadoRun, 'bloqueado' | 'motivo' | 'erro' | 'sessionId' | 'idempotente'>;
+
+export interface PortasDaFaseDoPedido {
+  lerThread: (raiz: string, threadId: string) => Thread;
+  lerPedido: typeof pedidoDaThread;
+  escolherDestino: (carregado: ManifestoCarregado, thread: Thread, fase: Fase) => DestinoAutomaticoDaFase | null;
+  despachar: (carregado: ManifestoCarregado, threadId: string, opcoes: OpcoesRun) => ResultadoMinimoDoDespacho;
+  prova: (raiz: string, threadId: string, sessionId: string | null) => string | null;
+}
+
+const canalDoPedido = (pedido: PedidoAbertoDeConducao): CanalDeConducao => {
+  const host = String((pedido.evento.pedidoConducao as { host?: unknown } | undefined)?.host ?? 'mcp');
+  return host === 'claude-code' || host === 'codex' || host === 'grok' ? host : 'mcp';
+};
+
+const portasPadraoDaFase = (): PortasDaFaseDoPedido => ({
+  lerThread,
+  lerPedido: pedidoDaThread,
+  escolherDestino: destinoAutomaticoDaFase,
+  despachar: rodarFase,
+  prova: (raiz, threadId, sessionId) => {
+    const evento = [...lerLedger(dirThread(raiz, threadId))].reverse()
+      .find((e) => e.tipo === 'phase_dispatch' && (!sessionId || e.sessionId === sessionId));
+    return evento?.eventId ? String(evento.eventId) : null;
+  },
+});
+
+/** Executa a forma Fase com o pedido imutável da thread e deixa o lease a cargo de `rodarFase`. */
+export function executarFormaDeFase(carregado: ManifestoCarregado, forma: Extract<FormaAutomaticaDoPedido, { forma: 'fase' }>,
+  pedido: PedidoAbertoDeConducao, portas: Partial<PortasDaFaseDoPedido> = {}): EfeitoDoPedido {
+  const p = { ...portasPadraoDaFase(), ...portas };
+  const thread = p.lerThread(carregado.raiz, pedido.evento.thread);
+  const guardado = p.lerPedido(carregado.raiz, thread);
+  if (!guardado) return { ok: false, motivo: 'policy.violation', detalhe: 'a thread não tem pedido guardado' };
+  const destino = p.escolherDestino(carregado, thread, forma.fase);
+  if (!destino) return { ok: false, motivo: 'runtime.autoconferencia',
+    detalhe: 'o CHECK exige destino diferente do GO e nenhum fallback utilizável foi encontrado' };
+  const resultado = p.despachar(carregado, thread.id, { fase: forma.fase, prompt: guardado.texto, ...destino,
+    canal: canalDoPedido(pedido), correlacao: pedido.eventId, baselinePeloDespacho: false });
+  if (resultado.bloqueado || !resultado.sessionId) {
+    const motivo = resultado.motivo;
+    return { ok: false,
+      motivo: motivo && !['concurrency.limite', 'baseline.pendente'].includes(motivo) ? motivo as MotivoGate : 'runtime.unavailable',
+      detalhe: resultado.erro ?? `despacho recusado (${motivo ?? 'sem sessão'})` };
+  }
+  return { ok: true, detalhe: resultado.idempotente ? 'o despacho já estava em andamento' : 'fase despachada',
+    provaEventId: p.prova(carregado.raiz, thread.id, resultado.sessionId) };
 }
 
 /**

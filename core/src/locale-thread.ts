@@ -55,6 +55,7 @@ export const THREAD_PT_BR = {
   quemReserva: (por: string) => `reserva de ${por}`,
   operacoes: {
     'phase.run': 'despacho de fase',
+    'pedido.executar': 'execução de pedido da condução',
     'retry.run': 'retomada de fase',
     verify: 'ork verify',
     baseline: 'ork verify --baseline',
@@ -270,6 +271,7 @@ export const THREAD_EN: typeof THREAD_PT_BR = {
   quemReserva: (por) => `reserved by ${por}`,
   operacoes: {
     'phase.run': 'phase dispatch',
+    'pedido.executar': 'conduction request execution',
     'retry.run': 'phase retry',
     verify: 'ork verify',
     baseline: 'ork verify --baseline',
