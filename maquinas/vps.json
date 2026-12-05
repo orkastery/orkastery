@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.20",
-  "publicadoEm": "2026-12-05T11:39:31.616Z",
+  "publicadoEm": "2026-12-05T11:58:58.286Z",
   "threads": [
     {
       "id": "ork-issue326ite2",
@@ -14,7 +14,29 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue326ite2-full",
-      "atualizadaEm": "2026-12-05T11:34:42.699Z",
+      "atualizadaEm": "2026-12-05T11:46:18.184Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": "codex",
+      "modelo": "gpt-5.6-sol",
+      "esforco": "xhigh",
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-05T11:48:29.541Z",
+        "motivo": "sessão 01a245fc encerrada (completed)"
+      }
+    },
+    {
+      "id": "ork-issue326item",
+      "nome": "rm112stopcdx",
+      "modo": "#Auto",
+      "fase": "GO",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-issue326item-full",
+      "atualizadaEm": "2026-12-05T11:58:57.639Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -26,28 +48,6 @@
         "viva": true,
         "desdeEm": null,
         "motivo": null
-      }
-    },
-    {
-      "id": "ork-issue326item",
-      "nome": "rm112stopcdx",
-      "modo": "#Auto",
-      "fase": "GO",
-      "status": "aberta",
-      "roadmap": null,
-      "branch": "ork/ork-issue326item-full",
-      "atualizadaEm": "2026-12-05T11:18:49.798Z",
-      "entregue": null,
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "xhigh",
-      "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-05T11:20:34.969Z",
-        "motivo": "sessão 01a24550 encerrada (completed)"
       }
     },
     {
@@ -67,9 +67,9 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-05T11:55:31.371Z",
+        "motivo": "sessão 01a24600 encerrada (completed)"
       }
     },
     {
@@ -90,7 +90,7 @@
       "esforco": null,
       "sessao": {
         "viva": false,
-        "desdeEm": "2026-12-05T10:34:49.217Z",
+        "desdeEm": "2026-12-05T11:57:15.520Z",
         "motivo": "nenhuma sessão despachada na fase GOAL"
       }
     }
