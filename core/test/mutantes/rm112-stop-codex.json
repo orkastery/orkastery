@@ -1,0 +1,149 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M01",
+      "descricao": "remove o envio de turn/interrupt",
+      "modulo": "sessoes",
+      "de": "parou = controle.parar(revalidada);",
+      "para": "parou = false;",
+      "teste": "rm112-stop-codex",
+      "nome": "^RM112-STOP C1: sessão viva do Codex para pelo protocolo, grava turn_aborted e sai do inventário$"
+    },
+    {
+      "id": "M02",
+      "descricao": "omite por da auditoria da parada",
+      "modulo": "sessoes",
+      "de": "runtime: 'codex', por, canal, motivo, mecanismo: 'codex.controller/turn/interrupt'",
+      "para": "runtime: 'codex', por: '', canal, motivo, mecanismo: 'codex.controller/turn/interrupt'",
+      "teste": "rm112-stop-codex",
+      "nome": "^RM112-STOP C2: stop pela CLI registra por, canal e motivo e libera condução$"
+    },
+    {
+      "id": "M03",
+      "descricao": "remove a protecao visivel entre canais",
+      "modulo": "sessoes",
+      "de": "const aviso = anterior && anterior.canal !== canal ?",
+      "para": "const aviso = false ?",
+      "teste": "rm112-stop-codex",
+      "nome": "^RM112-STOP C3: outro canal aplica proteção sem assumir condução$"
+    },
+    {
+      "id": "M04",
+      "descricao": "trata uma sessao terminal como ativa",
+      "modulo": "sessoes",
+      "de": "if (TERMINAIS_CODEX.includes(antes.estado))",
+      "para": "if (false)",
+      "teste": "rm112-stop-codex",
+      "nome": "^RM112-STOP C4: sessão Codex encerrada falha sem efeito colateral$"
+    },
+    {
+      "id": "M05",
+      "descricao": "remove o contrato da listagem da pagina RM-112",
+      "conteudo": "docs/roadmap/RM-112-parada-de-sessoes-codex.md",
+      "de": "Toda sessão Codex cujo último turno esteja interrompido sai da listagem padrão.",
+      "para": "Uma sessão interrompida permanece na listagem padrão.",
+      "teste": "rm112-stop-codex",
+      "nome": "^RM112-STOP C5: roadmap, guias bilíngues e changelog descrevem o stop Codex$"
+    },
+    {
+      "id": "M06",
+      "descricao": "recusa o unico vinculo valido",
+      "modulo": "sessoes",
+      "de": "if (despachos.length !== 1 ||",
+      "para": "if (despachos.length !== 2 ||",
+      "teste": "rm112-stop-codex",
+      "nome": "^RM112-STOP C1: sessão viva do Codex para pelo protocolo, grava turn_aborted e sai do inventário$"
+    },
+    {
+      "id": "M07",
+      "descricao": "deixa de registrar sessao_morta depois da parada",
+      "modulo": "sessoes",
+      "de": "(0, ledger_1.registrar)(dir, thread.id, 'sessao_morta', { fase: sessao.fase, sessionId: chave, despachoEm,",
+      "para": "(0, ledger_1.registrar)(dir, thread.id, 'runtime_heartbeat', { fase: sessao.fase, sessionId: chave, despachoEm,",
+      "teste": "rm112-stop-codex",
+      "nome": "^RM112-STOP C2: stop pela CLI registra por, canal e motivo e libera condução$"
+    },
+    {
+      "id": "M08",
+      "descricao": "interrompe o transporte de por pela CLI compilada",
+      "modulo": "index",
+      "de": "{ por: texto(args.opcoes.por),\n            motivo: texto(args.opcoes.motivo), canal: conducaoDoCli(args).canal }",
+      "para": "{ por: undefined,\n            motivo: texto(args.opcoes.motivo), canal: conducaoDoCli(args).canal }",
+      "teste": "rm112-stop-codex",
+      "nome": "^RM112-STOP C2: stop pela CLI registra por, canal e motivo e libera condução$"
+    },
+    {
+      "id": "M09",
+      "descricao": "remove a mensagem localizada da protecao entre canais",
+      "modulo": "locale-operacao-restante",
+      "de": "`aviso: parada protegida entre canais (${anterior} -> ${atual}); a conducao anterior foi liberada, sem ser assumida pelo canal atual`",
+      "para": "`aviso: parada entre canais (${anterior} -> ${atual})`",
+      "teste": "rm112-stop-codex",
+      "nome": "^RM112-STOP C3: outro canal aplica proteção sem assumir condução$"
+    },
+    {
+      "id": "M10",
+      "descricao": "remove a revalidacao imediatamente anterior a parada",
+      "modulo": "sessoes",
+      "de": "if (!mesmaSessao(antes, revalidada))",
+      "para": "if (false && !mesmaSessao(antes, revalidada))",
+      "teste": "rm112-stop-codex",
+      "nome": "^RM112-M10: revalida sessão, instância, cwd, estado e turno antes da parada$"
+    },
+    {
+      "id": "M11",
+      "descricao": "remove RM-112 do indice do roadmap",
+      "conteudo": "docs/roadmap/README.md",
+      "de": "[RM-112](RM-112-parada-de-sessoes-codex.md)",
+      "para": "[RM-999](RM-112-parada-de-sessoes-codex.md)",
+      "teste": "rm112-stop-codex",
+      "nome": "^RM112-STOP C5: roadmap, guias bilíngues e changelog descrevem o stop Codex$"
+    },
+    {
+      "id": "M12",
+      "descricao": "remove Codex da linha do guia pt-BR",
+      "conteudo": "docs/referencia/cli.md",
+      "de": "ou um despacho Codex com UUID completo, vínculo e controller comprovados. Codex exige",
+      "para": "ou um despacho de outro runtime com vínculo comprovado. Outro runtime exige",
+      "teste": "rm112-stop-codex",
+      "nome": "^RM112-STOP C5: roadmap, guias bilíngues e changelog descrevem o stop Codex$"
+    },
+    {
+      "id": "M13",
+      "descricao": "remove Codex da linha do guia em ingles",
+      "conteudo": "docs/referencia/cli.en.md",
+      "de": "or a Codex dispatch with a full UUID, proven binding, and proven controller. Codex requires",
+      "para": "or another runtime dispatch with a proven binding. Another runtime requires",
+      "teste": "rm112-stop-codex",
+      "nome": "^RM112-STOP C5: roadmap, guias bilíngues e changelog descrevem o stop Codex$"
+    },
+    {
+      "id": "M14",
+      "descricao": "remove RM-112 da correcao nao publicada",
+      "conteudo": "CHANGELOG.md",
+      "de": "Parada de sessões Codex pelo Ork (RM-112, alvo 0.6.21)",
+      "para": "Parada de sessões Codex pelo Ork (RM-999, alvo futuro)",
+      "teste": "rm112-stop-codex",
+      "nome": "^RM112-STOP C5: roadmap, guias bilíngues e changelog descrevem o stop Codex$"
+    },
+    {
+      "id": "M15",
+      "descricao": "remove turn_aborted da lista terminal do inventario",
+      "modulo": "adapters/codex",
+      "de": "['task_complete', 'task_aborted', 'turn_aborted']",
+      "para": "['task_complete', 'task_aborted']",
+      "teste": "rm112-stop-codex",
+      "nome": "^RM112-STOP C1: sessão viva do Codex para pelo protocolo, grava turn_aborted e sai do inventário$"
+    },
+    {
+      "id": "M16",
+      "descricao": "remove a procura da parada pedida no observador",
+      "modulo": "session-watcher",
+      "de": "if ((0, sessoes_1.paradaPedida)(dir, eventos, sessionId, sessao.despachadaEm))\n                return { ...base, concluido: true, classificacao: 'parada_pedida' };",
+      "para": "if (false)\n                return { ...base, concluido: true, classificacao: 'parada_pedida' };",
+      "teste": "rm112-stop-codex",
+      "nome": "^RM112-STOP C6: observador encerra a parada pedida sem bloqueio de runtime$"
+    }
+  ]
+}

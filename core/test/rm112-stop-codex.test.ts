@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import { createHash, randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { dirTemporario, projetoTemporario } from './apoio';
 import { consultarRollouts } from '../src/adapters/codex';
@@ -92,6 +93,11 @@ test('RM112-STOP C2: stop pela CLI registra por, canal e motivo e libera conduç
   try {
     const semAuditoria = c.run(undefined, undefined);
     assert.equal(semAuditoria.codigo, 2); assert.match(semAuditoria.texto, /--por.*--motivo/);
+    const cli = spawnSync(process.execPath, [path.resolve(__dirname, '../../dist/index.js'), 'sessions', 'stop', c.sessionId,
+      '--por', 'executor do GO', '--motivo', 'parada solicitada', '--canal', 'codex'],
+    { cwd: c.p.dir, encoding: 'utf8', env: { ...process.env, PATH: process.env.PATH ?? '' } });
+    assert.equal(cli.status, 1, cli.stderr);
+    assert.doesNotMatch(cli.stderr, /uso: ork sessions stop/);
     const r = c.run('executor do GO', 'parada solicitada');
     assert.equal(r.codigo, 0, r.texto);
     assert.match(r.texto, /parada pelo controller vinculado/);
@@ -139,6 +145,7 @@ test('RM112-STOP C5: roadmap, guias bilíngues e changelog descrevem o stop Code
   const pt = ler('docs/referencia/cli.md'), en = ler('docs/referencia/cli.en.md');
   const changelog = ler('CHANGELOG.md');
   const comando = 'ork sessions stop <sessao> --por <responsavel> --motivo <razao> [--canal <canal>]';
+  assert.match(pagina, /ork sessions stop/);
   assert.match(pagina, /Toda sessão Codex cujo último turno esteja interrompido sai da listagem padrão/);
   assert.match(pagina, /Um novo `task_started` torna a sessão listável novamente/);
   assert.match(pagina, /Fora de escopo:\*\* retomar sessão órfã/);
