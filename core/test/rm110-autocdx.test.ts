@@ -607,10 +607,16 @@ test('RMC53: ratificação exige recibo provado e o gate liga a evidência ao pe
     const eventos = () => lerLedger(dirThread(prAprovado.dir, thread.id));
     const pedido = eventos().find((e) => e.tipo === 'hitl_requested' &&
       (e.pedido as any)?.alvo?.sobre === ALVO_RATIFICACAO_D15_D16)!;
-    responder(prAprovado.dir, thread.id, String((pedido.pedido as any).id), 'a');
-    const registro = registrarEntregaPorPr(prAprovado.carregado, thread.id, { publicar: false });
+    const pedidoId = String((pedido.pedido as any).id);
+    const registro = comCredencialSimulada(() => {
+      const base = { resposta: 'a', origem: 'telegram' as const, por: 'telegram:42',
+        mensagem: `telegram:-7:${randomUUID()}`, recebidoEm: new Date().toISOString() };
+      responderGate(prAprovado.dir, thread.id, pedidoId, { ...base,
+        prova: assinaturaDaResposta(thread.id, pedidoId, base, CHAVE_SIMULADA) });
+      return registrarEntregaPorPr(prAprovado.carregado, thread.id, { publicar: false });
+    });
     assert.equal(registro.acao, 'registrou', registro.motivo);
-    const evidencia = evidenciaDaRatificacaoPublica(String((pedido.pedido as any).id), ALVO_RATIFICACAO_D15_D16);
+    const evidencia = evidenciaDaRatificacaoPublica(pedidoId, ALVO_RATIFICACAO_D15_D16);
     assert.ok(eventos().some((e) => e.tipo === 'gate_passed' && e.evidencia === evidencia));
     assert.equal(eventos().filter((e) => e.tipo === 'ship_done').length, 1);
   } finally { prAprovado.limpar(); }
