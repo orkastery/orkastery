@@ -4,11 +4,12 @@ import {
   dadosDoResultadoDoPedido, lerComandoDeConducao, pedidosAbertosDeConducao, resultadoDoPedido,
 } from '../src/pedido-conducao';
 import { EventoLedger, Thread } from '../src/types';
-import { executarFormaDeFase, executarPrimeiroPedido, provaNativaDoPedido } from '../src/executor-pedido-conducao';
+import { executarFormaDeFase, executarFormaPublicar, executarPrimeiroPedido, provaNativaDoPedido } from '../src/executor-pedido-conducao';
 import { verifyRunSustentado } from '../src/verify';
 import { escolherDestinoAutomaticoDaFase } from '../src/phase';
 import { pedidoDeConducaoDaFase, pedidoDeConducaoDoExecutor } from '../src/conducao';
 import { THREAD_EN, THREAD_PT_BR } from '../src/locale-thread';
+import { tomadaVivaDoExecutor } from '../src/ship-publicar';
 
 const THREAD = 'ork-fixture';
 const evento = (tipo: string, extra: Record<string, unknown> = {}, segundo = 0): EventoLedger => ({
@@ -246,4 +247,53 @@ test('RMC49: Fase conserva operação, fase e prompt; o executor genérico não 
 test('RMC55: pedido.executar tem nome nos dois idiomas e nas superfícies do lease', () => {
   assert.equal(THREAD_PT_BR.operacoes['pedido.executar'], 'execução de pedido da condução');
   assert.equal(THREAD_EN.operacoes['pedido.executar'], 'conduction request execution');
+});
+
+const pedidoDePublicacao = () => pedidosAbertosDeConducao([
+  { ...pedido, comando: `ork ship publicar ${THREAD}` },
+], THREAD)[0];
+
+test('RMC20: publicação toma pedido.executar e libera a tomada ao terminar', () => {
+  let liberou = false, identidadeVista = '';
+  const efeito = executarFormaPublicar(carregadoMinimo, pedidoDePublicacao(), {
+    conduzida: () => null,
+    tomar: (_raiz, _thread, _pedidoDoLease) => ({ ok: true, reentrada: false, identidade: 'executor-1',
+      renovar: () => undefined, converterEmSessao: () => undefined, liberar: () => { liberou = true; },
+      devolver: () => undefined, sucessaoAindaVale: () => true }),
+    publicar: (_carregado, _thread, identidade) => { identidadeVista = identidade;
+      return { acao: 'publicou', detalhe: 'PR aberto' } as never; },
+    prova: () => 'publicacao-1',
+  });
+  assert.deepEqual([efeito.ok, efeito.provaEventId, identidadeVista, liberou], [true, 'publicacao-1', 'executor-1', true]);
+});
+
+test('RMC24: a forma publicar fecha o pedido com operação pedido.executar', () => {
+  const p = { ...pedido, comando: `ork ship publicar ${THREAD}` };
+  const r = executarPrimeiroPedido([p], THREAD, { origem: 'conducao.batida', head: 'a'.repeat(40), faseAtual: 'GO',
+    executar: (_forma, aberto) => executarFormaPublicar(carregadoMinimo, aberto, {
+      conduzida: () => null,
+      tomar: () => ({ ok: true, reentrada: false, identidade: 'executor-2', renovar: () => undefined,
+        converterEmSessao: () => undefined, liberar: () => undefined, devolver: () => undefined, sucessaoAindaVale: () => true }),
+      publicar: () => ({ acao: 'ja-publicada', detalhe: 'PR existente' }) as never,
+      prova: () => null,
+    }) });
+  assert.equal(r.estado, 'resultado');
+  assert.equal(r.estado === 'resultado' && (r.resultado as any).pedidoConducao.executor.operacao, 'pedido.executar');
+});
+
+test('RMC27: publicação nativa posterior é reconciliada sem repetir efeito', () => {
+  const p = { ...pedido, comando: `ork ship publicar ${THREAD}` };
+  const publicada = evento('ship_published', { eventId: 'publicacao-nativa' }, 2);
+  let efeitos = 0;
+  const r = executarPrimeiroPedido([p, publicada], THREAD, { origem: 'conducao.batida', head: 'a'.repeat(40), faseAtual: 'GO',
+    executar: () => { efeitos++; return { ok: true, detalhe: 'não deveria' }; } });
+  assert.equal(r.estado, 'resultado'); assert.equal(efeitos, 0);
+  assert.equal(r.estado === 'resultado' && (r.resultado as any).pedidoConducao.resultado.provaEventId, 'publicacao-nativa');
+});
+
+test('RMC50: publicação aceita processo executor e recusa sessão com a mesma identidade', () => {
+  const processo: any = { identidade: 'executor-3', operacao: 'pedido.executar', dono: { tipo: 'processo', pid: 55 } };
+  const sessao: any = { ...processo, dono: { tipo: 'sessao', sessionId: 'executor-3' } };
+  assert.equal(tomadaVivaDoExecutor(processo as never, 'executor-3', 55), true);
+  assert.equal(tomadaVivaDoExecutor(sessao as never, 'executor-3', 55), false);
 });

@@ -510,6 +510,15 @@ export interface OpcoesDaPublicacao {
   doArco?: string;
   /** Injeção hermética da análise; nunca vem da CLI. */
   preflightEmpresa?: ResultadoPreflightEmpresa | null;
+  /** Identidade da tomada `pedido.executar`; só o executor local vivo pode publicar enquanto conduz. */
+  identidadeDoExecutor?: string;
+}
+
+/** Exceção estreita à recusa por condução: a tomada viva deste processo, criada pelo executor do pedido. */
+export function tomadaVivaDoExecutor(conducao: ConducaoAtual | null, identidade: string | undefined,
+  pid = process.pid): boolean {
+  return !!conducao && !!identidade && conducao.identidade === identidade && conducao.operacao === 'pedido.executar' &&
+    conducao.dono.tipo === 'processo' && conducao.dono.pid === pid;
 }
 
 export function corpoComPreflightEmpresa(corpo: string, preflight: ResultadoPreflightEmpresa | null,
@@ -570,7 +579,7 @@ export function publicarEntrega(carregado: ManifestoCarregado, threadId: string,
       textoDoCatalogo((m) => p(m).modoSemPushCorrecao(comando)));
   }
   // 3. Ninguem conduz a thread agora: a branch pode mudar no meio da publicacao.
-  if (f.conducao) {
+  if (f.conducao && !tomadaVivaDoExecutor(f.conducao, opcoes.identidadeDoExecutor)) {
     const sessao = f.conducao.sessao ? f.conducao.sessao.slice(0, 8) : f.conducao.canal;
     return recusar('conducao.em-andamento', textoDoCatalogo((m) => p(m).conduzida(sessao, f.conducao?.fase ?? '-')),
       textoDoCatalogo((m) => p(m).conduzidaCorrecao(t.id)));

@@ -18,7 +18,7 @@ import { comLocale } from '../src/locale';
 import { ManifestoCarregado } from '../src/manifest';
 import { ExecutorDoGh } from '../src/parado-no-condutor';
 import { shaNoRemoto } from '../src/ship';
-import { comandoDoDono, linhasDaPublicacao, pistaDeEntrega, Publicacao, publicarEntrega, tituloDoPr } from '../src/ship-publicar';
+import { comandoDoDono, linhasDaPublicacao, pistaDeEntrega, Publicacao, publicarEntrega, tomadaVivaDoExecutor, tituloDoPr } from '../src/ship-publicar';
 import { dirThread, novaThread } from '../src/thread';
 import { Modo } from '../src/types';
 import { exec } from '../src/util';
@@ -124,6 +124,14 @@ const publicados = (p: ProjetoDeTeste, id: string) => lerLedger(dirThread(p.dir,
 /** O ambiente do git com a hora do autor e do commit fixada (segundos da epoca). */
 const comHora = (segundos: number): NodeJS.ProcessEnv =>
   ({ ...process.env, GIT_AUTHOR_DATE: `@${segundos} +0000`, GIT_COMMITTER_DATE: `@${segundos} +0000` });
+
+test('publicar: só a tomada pedido.executar do processo local atravessa a guarda de condução', () => {
+  const base: any = { identidade: 'executor-1', operacao: 'pedido.executar', dono: { tipo: 'processo', pid: 321 } };
+  assert.equal(tomadaVivaDoExecutor(base as never, 'executor-1', 321), true);
+  assert.equal(tomadaVivaDoExecutor({ ...base, dono: { tipo: 'sessao', sessionId: 'executor-1' } } as never, 'executor-1', 321), false);
+  assert.equal(tomadaVivaDoExecutor({ ...base, operacao: 'phase.run' } as never, 'executor-1', 321), false);
+  assert.equal(tomadaVivaDoExecutor(base as never, 'outra', 321), false);
+});
 
 /** Commit com a hora fixada: o CHECK cai antes ou depois dele sem depender do relogio do teste. */
 function commitarEm(dir: string, arquivo: string, conteudo: string, mensagem: string, segundos: number): string {

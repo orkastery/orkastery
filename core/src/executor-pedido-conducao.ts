@@ -5,6 +5,8 @@ import {
 } from './pedido-conducao';
 import { ManifestoCarregado } from './manifest';
 import { destinoAutomaticoDaFase, DestinoAutomaticoDaFase, OpcoesRun, ResultadoRun, rodarFase } from './phase';
+import { conducaoDaThread, pedidoDeConducaoDoExecutor, PRAZO_DA_RESERVA_MS, tomarConducao, TomadaDeConducao } from './conducao';
+import { Publicacao, publicarEntrega } from './ship-publicar';
 import { dirThread, lerThread, pedidoDaThread } from './thread';
 import { CanalDeConducao, EventoLedger, Fase, MotivoGate, OperacaoDeConducao, Thread } from './types';
 import { verifyRunSustentado } from './verify';
@@ -14,6 +16,7 @@ export interface EfeitoDoPedido {
   detalhe: string;
   motivo?: MotivoGate | null;
   provaEventId?: string | null;
+  transitorio?: MotivoTransitorioDoPedido;
 }
 
 export type MotivoTransitorioDoPedido = MotivoGate | 'concurrency.limite' | 'fila-pesada.ocupada';
@@ -102,6 +105,42 @@ export function executarFormaDeFase(carregado: ManifestoCarregado, forma: Extrac
     provaEventId: p.prova(carregado.raiz, thread.id, resultado.sessionId) };
 }
 
+export interface PortasDaPublicacaoDoPedido {
+  conduzida: typeof conducaoDaThread;
+  tomar: (raiz: string, threadId: string, pedido: Parameters<typeof tomarConducao>[2]) => TomadaDeConducao;
+  publicar: (carregado: ManifestoCarregado, threadId: string, identidade: string) => Publicacao;
+  prova: (raiz: string, threadId: string, depoisDe: string) => string | null;
+}
+
+const portasPadraoDaPublicacao = (): PortasDaPublicacaoDoPedido => ({
+  conduzida: conducaoDaThread,
+  tomar: tomarConducao,
+  publicar: (carregado, threadId, identidade) => publicarEntrega(carregado, threadId, { identidadeDoExecutor: identidade }),
+  prova: (raiz, threadId, depoisDe) => {
+    const evento = [...lerLedger(dirThread(raiz, threadId))].reverse()
+      .find((e) => e.tipo === 'ship_published' && Date.parse(e.ts) > Date.parse(depoisDe));
+    return evento?.eventId ? String(evento.eventId) : null;
+  },
+});
+
+/** Publica somente dentro da tomada `pedido.executar`; sessão ou reserva já presente permanece intacta. */
+export function executarFormaPublicar(carregado: ManifestoCarregado, pedido: PedidoAbertoDeConducao,
+  portas: Partial<PortasDaPublicacaoDoPedido> = {}): EfeitoDoPedido {
+  const p = { ...portasPadraoDaPublicacao(), ...portas }, threadId = pedido.evento.thread;
+  if (p.conduzida(carregado.raiz, threadId)) {
+    return { ok: false, detalhe: 'a thread já tem condução viva', transitorio: 'conducao.em-andamento' };
+  }
+  const tomada = p.tomar(carregado.raiz, threadId, pedidoDeConducaoDoExecutor({ canal: canalDoPedido(pedido),
+    correlacao: pedido.eventId, prazoMs: PRAZO_DA_RESERVA_MS }));
+  if (!tomada.ok) return { ok: false, detalhe: 'a condução ficou ocupada', transitorio: 'conducao.em-andamento' };
+  try {
+    const publicacao = p.publicar(carregado, threadId, tomada.identidade);
+    if (publicacao.acao === 'recusada') return { ok: false, motivo: publicacao.motivo ?? 'runtime.unavailable', detalhe: publicacao.detalhe };
+    return { ok: true, detalhe: publicacao.detalhe,
+      provaEventId: p.prova(carregado.raiz, threadId, pedido.evento.ts) };
+  } finally { tomada.liberar(); }
+}
+
 /**
  * Consome no máximo o primeiro pedido aberto. A função é síncrona por desenho da batida;
  * efeitos demorados continuam sob os contratos de condução e fila que o chamador fornece.
@@ -136,6 +175,7 @@ export function executarPrimeiroPedido(eventos: readonly EventoLedger[], threadI
   let efeito: EfeitoDoPedido;
   try { efeito = opcoes.executar(forma, pedido); }
   catch (e) { efeito = { ok: false, motivo: 'runtime.unavailable', detalhe: (e as Error).message }; }
+  if (efeito.transitorio) return { estado: 'transitorio', pedido, motivo: efeito.transitorio };
   return { estado: 'resultado', pedido, resultado: gravar(dadosDoResultadoDoPedido(pedido, {
     estado: efeito.ok ? 'executado' : 'falhou', origem: opcoes.origem, operacao: operacao(forma), ok: efeito.ok,
     motivo: efeito.ok ? null : efeito.motivo ?? 'runtime.unavailable', detalhe: efeito.detalhe,
