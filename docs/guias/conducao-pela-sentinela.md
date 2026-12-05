@@ -66,6 +66,17 @@ A Sentinela não decide a fase sozinha: segue o `threads[].acao` do núcleo. No 
 
 Recusa que passa (outro condutor, projeto sem vaga, pedido aberto, falha) não queima o turno: a Sentinela tenta de novo depois de 3 min, e a mesma recusa seguida dobra a espera até 30 min. Só o despacho feito, ou o pedido repetido de quem já conduz, fica de vez.
 
+### A barreira dos pedidos
+
+Sentinela, batida e Noctum usam `passoDaThread`. Antes de devolver `despachar`, essa função lê os
+pedidos do despacho corrente na ordem do ledger. Verify, preparo de CI ou publicação sem resultado
+com sucesso devolvem `avisar`, com `proximoPasso` e `desdeEm` do primeiro pedido que ainda bloqueia.
+
+A forma Fase considera somente pedidos anteriores a ela. Ela fica transitória até o fim autenticado
+do turno e não despacha a fase seguinte enquanto uma barreira anterior estiver aberta ou reprovada.
+O resultado tardio do executor encerra o pedido pelo `pedidoEventId`, mas não se apresenta como novo
+fim da sessão.
+
 Se o seu condutor externo despacha pela última linha do ledger, ele pode repetir uma fase que a sessão do bloco já fez. Ler `threads[].acao` do mesmo status evita isso; a troca é sua.
 
 ## Como conferir

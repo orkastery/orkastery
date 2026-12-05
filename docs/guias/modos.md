@@ -90,6 +90,15 @@ Uma sessão, o ciclo inteiro, nenhuma pausa programada. É aqui que a regra cent
 retórica e vira código: **o `#Auto` ainda para**, e para pelas mesmas coisas que parariam o
 `#Classic`.
 
+Auto sem pausa concede ao núcleo a execução das formas fechadas da condução: PLAN, GO, CHECK,
+verify, preparo de CI e publicação até o PR. Essa autoridade não aprova gate, não responde pelo
+dono e não permite SHIP, MASTER, merge ou tag pela forma Fase. Auto com pausa também não executa
+o pedido automaticamente.
+
+Claims, verify e policies mantêm o mesmo rigor de qualquer modo. Pedido anterior sem resultado
+com sucesso é barreira, policy `block` para o ciclo e escalada tipada chama o dono. Contrato público
+continua dependente da ratificação humana que o SHIP confere por recibo autenticado.
+
 ### `#Fast`: só a GO, 0 pausas
 
 ```text

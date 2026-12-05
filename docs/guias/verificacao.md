@@ -343,6 +343,18 @@ sem veredito e lease perdida são falhas tipadas e nunca viram verde. A fila esp
 O contrato completo está
 em [verify-mcp](../referencia/contratos/verify-mcp.md).
 
+### Barreira dos pedidos da condução
+
+Um pedido `conducao.acao-necessaria` permanece aberto até o resultado terminal correlacionado
+pelo `pedidoEventId`. A condução executa somente o primeiro pedido aberto e não passa para um
+pedido posterior enquanto o anterior estiver sem resultado com sucesso. Recusa transitória por
+outra condução, limite paralelo ou fila pesada não grava `phase_result` e conserva o pedido.
+
+Para `ork verify <thread>`, a barreira aceita somente um `verify_run` posterior ao pedido, com
+`commit` igual ao HEAD atual, `veredito` igual a `verdade sustentada` e `parcial` diferente de
+`true`. O preparo de CI vem depois desse verify verde. O pedido de CI só termina quando o commit
+exclusivo do bundle aparece no ledger. Um preparo sem esse commit continua sendo barreira.
+
 A baseline (`ork verify <thread> --baseline`, e a que o `ork phase run` grava no despacho codex) roda pelo
 mesmo executor: o mesmo prazo de cada comando e a mesma medida do steal. Só o término normal do próprio comando
 (`causa: exit`, com código de saída de 1 a 123) vale como "já falhava". Um comando sem veredito na baseline
