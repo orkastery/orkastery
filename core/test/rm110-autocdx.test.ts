@@ -287,6 +287,11 @@ test('RMC46: rota de produção commita só o bundle, prova o HEAD e chega ao PR
   const ci = { ...pedido, eventId: 'pedido-ci-46', comando: `ork ci prepare ${THREAD}` };
   const publicar = evento('gate_blocked', { ...pedido, eventId: 'pedido-publicar-46',
     comando: `ork ship publicar ${THREAD}` }, 5);
+  const preparoSemCommit = evento('ci_bundle_prepared', { eventId: 'preparo-ci-46',
+    arquivo: `.ork-ci/${THREAD}.json` }, 2);
+  const pedidoCi = pedidosAbertosDeConducao([ci], THREAD)[0];
+  assert.equal(provaNativaDoPedido([ci, preparoSemCommit], pedidoCi,
+    { forma: 'ci', operacao: 'pedido.executar' }, 'a'.repeat(40)), null);
   const eventos: EventoLedger[] = [ci];
   const headAntes = 'a'.repeat(40), headDepois = 'b'.repeat(40);
   let head = headAntes, sobTomada = false, preparouSobre = '', pr = false;

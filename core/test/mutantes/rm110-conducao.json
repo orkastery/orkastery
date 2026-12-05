@@ -41,8 +41,8 @@
       "id": "M30",
       "descricao": "reabre pedido que já tem resultado",
       "modulo": "pedido-conducao",
-      "de": "|| resultadoDoPedido(eventos, eventId))",
-      "para": "|| false)",
+      "de": "const resultado = resultadoDoPedido(eventos, eventId);",
+      "para": "const resultado = null;",
       "teste": "rm110-autocdx",
       "nome": "^RMC21:"
     },
