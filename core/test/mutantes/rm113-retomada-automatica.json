@@ -189,6 +189,24 @@
       "para": "if (pedidoExistente)",
       "teste": "rm113-retomada-automatica",
       "nome": "^RM113-P03: pedido aguardando"
+    },
+    {
+      "id": "M22",
+      "descricao": "faz a retomada da órfã por cota contar no perfil de D",
+      "modulo": "retry",
+      "de": "plano.motivo === 'runtime.quota-exhausted' || (!r.ok && r.destinoNaoPronto)",
+      "para": "false || (!r.ok && r.destinoNaoPronto)",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P03: pedido aguardando"
+    },
+    {
+      "id": "M23",
+      "descricao": "faz a rotação da órfã por cota contar como tentativa",
+      "modulo": "retry",
+      "de": "registrarTentativa(ultimo.ok, ultimo.detalhe, orfao && motivo === 'runtime.quota-exhausted' ? { conta: false } : {});",
+      "para": "registrarTentativa(ultimo.ok, ultimo.detalhe);",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P02: rotação da órfã"
     }
   ]
 }

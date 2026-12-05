@@ -12,7 +12,7 @@ import type { Thread } from '../src/types';
 import { projetoTemporario, runtimeFalso, runtimePorConta } from './apoio';
 import { dirThread, novaThread } from '../src/thread';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from '../src/ledger';
-import { executarRetry, planejarRetry } from '../src/retry';
+import { executarRetry, planejarRetry, tentativasFeitas } from '../src/retry';
 import { hashDoPrompt } from '../src/phase';
 import { enfileirar, lerFilaDeRetomada } from '../src/ratelimit';
 import type { LeiturasDeProntidao } from '../src/runtime-escada';
@@ -365,6 +365,28 @@ test('RM113-P02: evidência de cota da mesma sessão permanece ligada ao perfil 
   assert.equal(despachoOrfaoParaCanal(thread(), eventos, 'cli')?.sessionId, 'sessao-ficticia-d');
 });
 
+test('RM113-P02: rotação da órfã por cota preserva o prompt de D e não conta tentativa', () => {
+  const runtime = runtimePorConta('rm113-p02-rotacao');
+  const c = cenarioOrfao('rm113-p02-rotacao', {
+    gate: 'runtime.quota-exhausted',
+    perfil: (raiz, id) => runtime.conta(raiz, id, { falha: 'Error: Your workspace is out of credits' }),
+  });
+  try {
+    runtime.conta(c.p.dir, 'perfil-ficticio-novo');
+    const r = semCanalHerdado(() => executarRetry(c.p.carregado, c.t.id));
+    const eventos = lerLedger(c.dir);
+    const d = eventos.find((e) => e.tipo === TIPOS_DE_EVENTO.faseDespachada);
+    const retomada = eventos.find((e) => e.tipo === TIPOS_DE_EVENTO.faseDespachada && e.origem === 'retry.rotacao');
+    const tentativa = eventos.filter((e) => e.tipo === TIPOS_DE_EVENTO.retryTentado).at(-1);
+    assert.equal(r.executada, true, r.detalhe);
+    assert.equal((retomada?.perfil as { id?: string } | undefined)?.id, 'perfil-ficticio-novo');
+    assert.equal(retomada?.promptSha256, d?.promptSha256);
+    assert.equal(path.resolve(c.p.dir, String(retomada?.promptPath)), path.resolve(c.p.dir, String(d?.promptPath)));
+    assert.equal(tentativa?.conta, false);
+    assert.equal(tentativasFeitas(c.p.dir, c.t.id, 'CHECK', 'runtime.quota-exhausted'), 0);
+  } finally { runtime.restaurar(); c.p.limpar(); }
+});
+
 test('RM113-P03: primeira falta cria um pedido e uma tentativa que não conta', () => {
   const c = cenarioOrfao('rm113-p03-primeira');
   try {
@@ -426,7 +448,8 @@ test('RM113-P03: pedido aguardando é consumido quando o perfil de D volta', () 
     assert.equal(redespachos[0].promptSha256, d?.promptSha256);
     assert.equal(path.resolve(c.p.dir, String(redespachos[0].promptPath)), path.resolve(c.p.dir, String(d?.promptPath)));
     assert.equal((redespachos[0].perfil as { id?: string } | undefined)?.id, 'perfil-ficticio-d');
-    assert.deepEqual(eventos.filter((e) => e.tipo === TIPOS_DE_EVENTO.retryTentado).map((e) => e.conta), [false, undefined]);
+    assert.deepEqual(eventos.filter((e) => e.tipo === TIPOS_DE_EVENTO.retryTentado).map((e) => e.conta), [false, false]);
+    assert.equal(tentativasFeitas(c.p.dir, c.t.id, 'CHECK', 'runtime.quota-exhausted'), 0);
   } finally { runtime.restaurar(); c.p.limpar(); }
 });
 

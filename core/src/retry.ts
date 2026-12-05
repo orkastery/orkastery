@@ -1900,7 +1900,7 @@ export function executarRetry(
         { cwd: efetivo.cwd, leituras: opcoes.prontidao }),
     });
     registrarTentativa(r.ok, r.detalhe, { sessionId: orfao.sessionId,
-      ...(!r.ok && r.destinoNaoPronto ? { conta: false } : {}) });
+      ...(plano.motivo === 'runtime.quota-exhausted' || (!r.ok && r.destinoNaoPronto) ? { conta: false } : {}) });
     let pedidoRetomado = pedidoExistente;
     if (r.ok && pedidoExistente && !opcoes.dryRun) {
       registrar(dir, thread.id, TIPOS_DE_EVENTO.rateLimitRetomado, {
@@ -2262,7 +2262,8 @@ function rotacionarConta(carregado: ManifestoCarregado, thread: Thread, plano: P
       atual = { runtime: alvo.runtime, perfil: alvo.perfil };
       continue;
     }
-    registrarTentativa(ultimo.ok, ultimo.detalhe);
+    registrarTentativa(ultimo.ok, ultimo.detalhe,
+      orfao && motivo === 'runtime.quota-exhausted' ? { conta: false } : {});
     tentativas += 1;
     if (ultimo.ok || opcoes.dryRun) return { ...vazio, executada: ultimo.ok, redespacho: ultimo, detalhe: ultimo.detalhe };
     // So a recusa da CONTA no redespacho (nada rodou) continua a rotacao; outra falha para aqui.
