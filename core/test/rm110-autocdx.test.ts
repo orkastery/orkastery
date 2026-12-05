@@ -21,6 +21,7 @@ import { registrar } from '../src/ledger';
 import { planejarRetry } from '../src/retry';
 import { montarPulse } from '../src/pulse';
 import { montarMonitor } from '../src/orquestracao';
+import { politicasFilhoCodex, TOOLS_DONO_CODEX, TOOLS_FILHO_CODEX } from '../src/mcp-install';
 
 const THREAD = 'ork-fixture';
 const evento = (tipo: string, extra: Record<string, unknown> = {}, segundo = 0): EventoLedger => ({
@@ -162,6 +163,25 @@ test('RMC35: somente Auto executa pedido automaticamente', () => {
 
 test('RMC36: pausa do bloco impede execução automática mesmo em Auto', () => {
   assert.equal(podeExecutarPedidoAutomatico(threadPorModo('auto', true)), false);
+});
+
+test('RMC37: sessão filha não herda despacho, gate nem ação do dono', () => {
+  const politica = politicasFilhoCodex({
+    enabled_tools: [...TOOLS_FILHO_CODEX, ...TOOLS_DONO_CODEX],
+    tools: {
+      ork_phase_run: { approval_mode: 'auto' },
+      ork_request_decision: { approval_mode: 'prompt' },
+      ork_thread_new: { approval_mode: 'writes' },
+    },
+  });
+  const tools = politica.tools as Record<string, unknown>;
+  const habilitadas = politica.enabled_tools as string[];
+  for (const nome of TOOLS_DONO_CODEX) {
+    assert.equal((TOOLS_FILHO_CODEX as readonly string[]).includes(nome), false);
+    assert.equal(nome in tools, false);
+    assert.equal(habilitadas.includes(nome), false);
+  }
+  for (const nome of TOOLS_FILHO_CODEX) assert.ok(nome in tools);
 });
 
 test('RMC52: duas recusas por condução viva não gravam resultado nem executam efeito', () => {

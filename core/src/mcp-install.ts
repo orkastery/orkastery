@@ -90,10 +90,14 @@ export function politicasFilhoCodex(entrada:Record<string,unknown>) {
     const tool=objeto(raw);
     if(tool.approval_mode!==undefined && !['auto','prompt','writes','approve'].includes(String(tool.approval_mode)))
       throw Error('mcp.permissions.conflict: politica de ferramenta invalida');
-    if(tool.approval_mode!=='approve') tools[nome]={...tool};
+    // Política do dono não atravessa o limite da sessão filha, nem quando usa um modo
+    // diferente de approve. A filha recebe somente o conjunto explícito abaixo.
+    if(!(TOOLS_DONO_CODEX as readonly string[]).includes(nome) && tool.approval_mode!=='approve') tools[nome]={...tool};
   }
+  const habilitadas = Array.isArray(entrada.enabled_tools)
+    ? entrada.enabled_tools.filter(nome => !(TOOLS_DONO_CODEX as readonly string[]).includes(String(nome))) : undefined;
   return {
-    ...(entrada.enabled_tools!==undefined?{enabled_tools:entrada.enabled_tools}:{}),
+    ...(habilitadas!==undefined?{enabled_tools:habilitadas}:{}),
     ...(entrada.disabled_tools!==undefined?{disabled_tools:entrada.disabled_tools}:{}),
     tools:{...tools,...grants},
   };
