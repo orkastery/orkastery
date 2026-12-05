@@ -6,6 +6,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 
 const guia = (nome: string) => fs.readFileSync(path.resolve(__dirname, `../../../docs/guias/${nome}`), 'utf8');
+const raiz = (nome: string) => fs.readFileSync(path.resolve(__dirname, `../../../${nome}`), 'utf8');
 
 test('RMD1: guia de verificação exige barreira e verify verde antes do CI', () => {
   const texto = guia('verificacao.md');
@@ -30,6 +31,27 @@ test('RMD3: guia de modos separa autonomia, verificação e gates', () => {
   assert.match(texto, /não aprova gate, não responde pelo\s+dono/);
   assert.match(texto, /Claims, verify e policies mantêm o mesmo rigor/);
   assert.match(texto, /ratificação humana.*recibo autenticado/);
+});
+
+test('RMD4: guias bilíngues levam o Auto até o pull request sem transferir autoridade', () => {
+  const ingles = guia('orchestration-experience.md');
+  const portugues = guia('orchestration-experience.pt-BR.md');
+  assert.match(ingles, /Continue in Auto mode through the pull request/);
+  assert.match(ingles, /first open request.*before advancing/);
+  assert.match(ingles, /does not authorize the child session to answer a gate or act as the owner/);
+  assert.match(ingles, /merge and tag remain outside this automatic path/);
+  assert.match(portugues, /Continuar no modo Auto até o pull request/);
+  assert.match(portugues, /Antes de avançar.*primeiro pedido aberto/s);
+  assert.match(portugues, /não autoriza a sessão filha a responder gate nem a agir como o dono/);
+  assert.match(portugues, /merge e tag continuam fora desse caminho automático/);
+});
+
+test('RMD5: changelog registra a condução Auto até o pull request', () => {
+  const texto = raiz('CHANGELOG.md');
+  assert.match(texto, /Condução Auto até o pull request \(RM-110, alvo 0\.6\.21\)/);
+  assert.match(texto, /primeiro pedido aberto segura a progressão do despacho/);
+  assert.match(texto, /mudanças de contrato público aguardam ratificação autenticada no SHIP/);
+  assert.match(texto, /merge e tag ficam fora desse caminho automático/);
 });
 
 test('RMD7: prompt canônico ensina as formas exatas e concentra D15 no phase_result', () => {
