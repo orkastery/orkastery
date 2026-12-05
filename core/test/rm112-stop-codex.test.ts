@@ -162,7 +162,7 @@ test('RM112-A5: ausência de claude preserva a orientação e não fabrica recus
       [path.resolve(__dirname, '../../dist/index.js'), 'sessions', 'stop', randomUUID(),
         '--por', 'executor do GO', '--motivo', 'parada solicitada', '--canal', 'cli'],
       { cwd: ausente.dir, encoding: 'utf8', env: { ...process.env, PATH: pathSemClaude } });
-    assert.equal(r.status, 1); assert.match(r.stdout, /binário claude fora do PATH/);
+    assert.equal(r.status, 1); assert.match(r.stdout, /binário `claude` fora do PATH/);
     assert.doesNotMatch(r.stdout, /sessions\.stop\.codex recusado/);
   } finally {
     if (antigoPath === undefined) delete process.env.PATH; else process.env.PATH = antigoPath;
