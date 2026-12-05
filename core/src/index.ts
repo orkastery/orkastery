@@ -145,7 +145,7 @@ import {
   textoDoMaster,
 } from './master';
 import { carregarManifesto, configDeEmbedding, DIR_ESTADO, diretorioDoProjeto, exigirManifesto, ManifestoCarregado } from './manifest';
-import { formatarDataHora, formatarDataHoraRotulada, fusoDoManifesto, legendaDoFuso, localizarTextoRotulado,
+import { formatarDataHora, formatarDataHoraRotulada, fusoDoManifesto, isoComFuso, legendaDoFuso, localizarTextoRotulado,
   registrarFonteDoFuso } from './horario';
 import { gravarEtapa, lerOnboarding, resetarOnboarding, textoDaPauta, validarPedidoDeEtapa } from './onboarding';
 import { resolverExperiencia } from './experiencia';
@@ -853,11 +853,9 @@ function comandoAccounts(args: Args): number {
   // RM-061 (F3b, D3): o texto pelo catalogo; o que se grava (store de perfis, registro de contas) roda no escopo pt-BR,
   // e o id, o runtime, o diretorio, o motivo tipado e o detalhe que o CLI do runtime devolve saem como vieram.
   const ma = msg().accounts;
-  const imprimir = () => {
-    const store = lerPerfis(raiz);
+  const imprimir = (visto = lerPerfisComContas(raiz), store = lerPerfis(raiz)) => {
     if (args.opcoes.json === true) { console.log(JSON.stringify(store, null, 2)); return; }
     // I-49: a tabela mostra o que o despacho enxerga, com o que outra fabrica viu na mesma conta.
-    const visto = lerPerfisComContas(raiz);
     console.log(visto.perfis.length === 0 ? ma.semPerfis : tabela([...ma.colunas], linhasDePerfis(visto)));
     // I-35: a tabela mostra horario do dono; o fuso sai uma vez, no fim da mensagem.
     if (perfisComHorario(store)) console.log(legendaDoFuso());
@@ -912,12 +910,21 @@ function comandoAccounts(args: Args): number {
     return 0;
   }
   if (sub === 'check') {
+    const detalhePedido = Object.prototype.hasOwnProperty.call(args.opcoes, 'detalhe');
+    const comDetalhe = args.opcoes.detalhe === true;
+    const jsonDoDetalhe = comDetalhe && args.opcoes.json === true;
+    if ((detalhePedido && !comDetalhe) || (comDetalhe && args.posicionais.length > 3) ||
+      (comDetalhe && Object.prototype.hasOwnProperty.call(args.opcoes, 'json') && args.opcoes.json !== true)) {
+      console.error(ma.usoCheckDetalhe);
+      return 2;
+    }
     const alvo = args.posicionais[2];
     const expirados = new Set(comLocale('pt-BR', () => expirarPerfisVencidos(raiz)).map(p => p.id));
     const perfis = lerPerfis(raiz).perfis.filter(p => p.estado !== 'desativado' && (alvo === undefined || p.id === alvo));
     if (alvo !== undefined && perfis.length === 0) { console.error(ma.perfilAtivoNaoExiste(alvo)); return 1; }
     const inventario = inventariarSessoes(raiz, { global: true });
     let falhas = 0;
+    const resultados: Array<{ perfil: typeof perfis[number]; auth: ReturnType<typeof conferirAuthClaude> }> = [];
     for (const p of perfis) {
       const auth = conferir(perfilDeDespacho(p));
       comLocale('pt-BR', () => {
@@ -931,7 +938,11 @@ function comandoAccounts(args: Args): number {
         }
       });
       if (!auth.ok) falhas++;
-      const atual = lerPerfis(raiz).perfis.find(x => x.id === p.id) ?? p;
+      resultados.push({ perfil: p, auth });
+    }
+    const visto = lerPerfisComContas(raiz);
+    const linhaDoResultado = ({ perfil: p, auth }: typeof resultados[number]): string => {
+      const atual = visto.perfis.find(x => x.id === p.id) ?? p;
       const sessoes = inventario.sessoes.filter(s => s.viva && s.runtime === p.runtime && s.perfil === p.id);
       const cargas = [...new Set(sessoes.flatMap(s => s.vinculos.length
         ? s.vinculos.map(v => `${v.thread}:${v.fase}`) : [ma.sessaoSemVinculo(s.sessionId.slice(0, 8))]))];
@@ -944,12 +955,59 @@ function comandoAccounts(args: Args): number {
         volta ? ma.voltaEm(formatarDataHoraRotulada(volta)) : ma.voltaSemMedida,
         ...(expirados.has(p.id) ? [ma.marcaExpirada] : []),
       ].join('; ');
-      console.log(`${ma.resultadoCheck(p.id, p.runtime, auth.semConferencia ? ma.semConferenciaCheck(detalhe(auth)) : auth.ok ? ma.conferido
+      return `${ma.resultadoCheck(p.id, p.runtime, auth.semConferencia ? ma.semConferenciaCheck(detalhe(auth)) : auth.ok ? ma.conferido
         : auth.transitorio ? ma.inconclusivaCheck(detalhe(auth))
-        : auth.pago ? ma.pagoCheck(detalhe(auth)) : ma.semLoginCheck(detalhe(auth)))}; ${operacional}`);
+        : auth.pago ? ma.pagoCheck(detalhe(auth)) : ma.semLoginCheck(detalhe(auth)))}; ${operacional}`;
+    };
+    const sessoesDoPerfil = (p: typeof perfis[number]) => inventario.sessoes
+      .filter(s => s.viva && s.runtime === p.runtime && s.perfil === p.id)
+      .sort((a, b) => a.sessionId.localeCompare(b.sessionId));
+    const voltaDoPerfil = (p: typeof perfis[number], auth: typeof resultados[number]['auth']): string | null => {
+      const atual = visto.perfis.find(x => x.id === p.id) ?? p;
+      return atual.esgotadoAte ?? auth.cota?.resetEm ?? null;
+    };
+    if (jsonDoDetalhe) {
+      if (falhas > 0) {
+        for (const resultado of resultados) console.error(linhaDoResultado(resultado));
+        return 1;
+      }
+      const documento = { perfis: resultados.map(({ perfil: p, auth }) => {
+        const volta = voltaDoPerfil(p, auth);
+        return {
+          perfil: p.id,
+          sessoesVivas: {
+            estado: inventario.ok ? 'conclusivo' : 'inconclusivo',
+            itens: sessoesDoPerfil(p).map(s => ({
+              sessao: s.sessionId,
+              threads: [...new Set(s.vinculos.map(v => v.thread))].sort(),
+            })),
+          },
+          horarioDeEsgotamento: { estado: 'desconhecido', valor: null },
+          horarioDeVolta: volta === null
+            ? { estado: 'desconhecido', valor: null }
+            : { estado: 'conhecido', valor: isoComFuso(volta) },
+        };
+      }).sort((a, b) => a.perfil.localeCompare(b.perfil)) };
+      console.log(JSON.stringify(documento, null, 2));
+      return 0;
+    }
+    for (const resultado of resultados) {
+      console.log(linhaDoResultado(resultado));
+      if (!comDetalhe) continue;
+      const sessoes = sessoesDoPerfil(resultado.perfil);
+      console.log(ma.sessoesVivas(inventario.ok ? ma.inventarioConclusivo : ma.inventarioInconclusivo));
+      if (sessoes.length === 0 && inventario.ok) console.log(ma.semSessoesVivas);
+      for (const sessao of sessoes) {
+        console.log(ma.sessaoViva(sessao.sessionId.slice(0, 8)));
+        const threads = [...new Set(sessao.vinculos.map(v => v.thread))].sort();
+        console.log(threads.length ? ma.threadsDaSessao(threads.join(', ')) : ma.sessaoSemThreads);
+      }
+      console.log(ma.horarioDeEsgotamento(ma.desconhecidoValor));
+      const volta = voltaDoPerfil(resultado.perfil, resultado.auth);
+      console.log(ma.horarioDeVolta(volta === null ? ma.desconhecidoValor : formatarDataHoraRotulada(volta)));
     }
     console.log('');
-    imprimir();
+    imprimir(visto);
     return falhas > 0 ? 1 : 0;
   }
   if (sub === 'esgotamentos') {

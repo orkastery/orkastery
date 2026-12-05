@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Adicionado
+
+- **Visibilidade das contas por perfil (RM-114, alvo 0.6.22):** `ork accounts check --detalhe` mostra as sessões vivas e as threads vinculadas de cada perfil, com saída JSON aditiva; nesta versão, o horário de esgotamento não é informado.
+
 ## [0.6.21] - 2026-12-05
 
 A 0.6.21 inclui a parada de sessões Codex pelo Ork (RM-112).
