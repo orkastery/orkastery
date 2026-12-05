@@ -1,0 +1,981 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-issue326ite2",
+  "branch": "ork/ork-issue326ite2-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C10",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/cli.en.md",
+      "alegacao": "The English recovery guide describes the same orphan phase resume contract as the pt-BR guide and the core.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P11 1"
+      ],
+      "criadoEm": "2026-12-05T04:56:22.441Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice do roadmap inclui a página RM-113 sincronizada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P13 1"
+      ],
+      "criadoEm": "2026-12-05T04:56:22.604Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/src/conducao-batida.ts",
+      "alegacao": "Batidas repetidas sem perfil pronto mantêm um único pedido e não chamam adaptador, abrem sessão, contam tentativa ou repetem retry_planejado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P03 2"
+      ],
+      "criadoEm": "2026-12-05T05:46:29.569Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/src/sessoes.ts",
+      "alegacao": "Sessão viva, consulta inconclusiva e parada deliberada por ork sessions stop não são retomadas como órfãs.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P05 3"
+      ],
+      "criadoEm": "2026-12-05T05:46:29.847Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/src/retry.ts",
+      "alegacao": "O retry usa fase, sessão, prompt e sha do phase_dispatch órfão, ignora gate antigo de outra fase e só cruza canal após conducao_assumida posterior.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P06 3",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P07 2"
+      ],
+      "criadoEm": "2026-12-05T05:46:29.941Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "O guia pt-BR descreve o contrato executado de retomada da órfã, incluindo prontidão, parada deliberada, canal e ausência de efeitos repetidos.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P10 1"
+      ],
+      "criadoEm": "2026-12-05T05:46:30.098Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm113-retomada-automatica.test.ts",
+      "alegacao": "Os casos RM-113 usam somente runtime, relógio, perfis, projeto, Sentinela e adaptador injetados, sem sessão ou configuração real.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P09 1"
+      ],
+      "criadoEm": "2026-12-05T05:46:30.229Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/test/mutantes/rm113-retomada-automatica.json",
+      "alegacao": "Mutantes M08 e M09 desfazem o alvo fixo do retry e a idempotência sem perfil, e ambos morrem em T3.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const {spawnSync}=require(\"node:child_process\"); for (const id of [\"M08\",\"M09\"]) { const r=spawnSync(process.execPath,[\"core/scripts/mutante.cjs\",\"core/test/mutantes/rm113-retomada-automatica.json\",id],{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}}); if (r.status!==0) process.exit(r.status??1); }'"
+      ],
+      "criadoEm": "2026-12-05T05:46:30.662Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/src/conducao.ts",
+      "alegacao": "A parada deliberada grava parada-deliberada na liberação, e sessao_morta com origem sessions.stop da mesma sessão também exclui a classificação como órfã.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P05 4"
+      ],
+      "criadoEm": "2026-12-05T07:13:30.014Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/src/types.ts",
+      "alegacao": "PedidoDeRetomada aceita sessionId opcional e aditivo, preserva a leitura dos pedidos antigos e permite correlacionar a chave ao phase_dispatch órfão.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P16 2"
+      ],
+      "criadoEm": "2026-12-05T07:13:30.225Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/src/retry.ts",
+      "alegacao": "retry plan e retry run sem motivo, fase ou alvo explícitos derivam o mesmo phase_dispatch órfão e ignoram gate antigo de outra fase.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P06 4"
+      ],
+      "criadoEm": "2026-12-05T07:13:30.432Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/src/conducao-sentinela.ts",
+      "alegacao": "A classificação da órfã independe de cota; evidência de cota ligada ao despacho escolhe runtime.quota-exhausted e, sem ela, escolhe runtime.unavailable.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P15 4",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P04 3"
+      ],
+      "criadoEm": "2026-12-05T07:13:30.541Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/verificacao.md",
+      "alegacao": "O guia da fila documenta sessionId opcional, a fonte de cota ligada ao despacho e o motivo e a contagem usados quando a órfã não tem evidência de cota.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P17 1"
+      ],
+      "criadoEm": "2026-12-05T07:13:30.656Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C35",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/test/mutantes/rm113-retomada-automatica.json",
+      "alegacao": "M07 altera o registro da parada deliberada e M14 altera a entrada inicial do CHANGELOG; ambos morrem nos casos de T1.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const {spawnSync}=require(\"node:child_process\"); for (const id of [\"M07\",\"M14\"]) { const r=spawnSync(process.execPath,[\"core/scripts/mutante.cjs\",\"core/test/mutantes/rm113-retomada-automatica.json\",id],{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}}); if (r.status!==0) process.exit(r.status??1); }'"
+      ],
+      "criadoEm": "2026-12-05T07:13:30.765Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C36",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/test/mutantes/rm113-retomada-automatica.json",
+      "alegacao": "M15, M16 e M17 desfazem paraRetomar, a escolha do motivo da órfã e a contagem da falta de destino; todos morrem nos casos correspondentes.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC node -e 'const {spawnSync}=require(\"node:child_process\"); for (const id of [\"M15\",\"M16\",\"M17\"]) { const r=spawnSync(process.execPath,[\"core/scripts/mutante.cjs\",\"core/test/mutantes/rm113-retomada-automatica.json\",id],{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}}); if (r.status!==0) process.exit(r.status??1); }'"
+      ],
+      "criadoEm": "2026-12-05T07:13:30.875Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C37",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/src/conducao-batida.ts",
+      "alegacao": "A batida recebe da classificação as formas reais da órfã e o canal do próprio despacho, sem executar o retry de ponta a ponta antes de o resolvedor existir.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P15 4"
+      ],
+      "criadoEm": "2026-12-05T07:13:31.049Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C38",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-113-retomada-automatica-de-fase-sem-sessao-viva.md",
+      "alegacao": "A página RM-113 descreve o campo sessionId aditivo no pedido existente e a retomada pelo retry existente, sem criar segunda fila.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P12 1"
+      ],
+      "criadoEm": "2026-12-05T07:13:31.244Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C39",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/src/retry.ts",
+      "alegacao": "retry plan e retry run sem opções usam somente o último phase_dispatch; com D inelegível ao canal recusam com conducao.canal-divergente, sem cair em gate de outra fase, e respeitam apenas gate posterior correlacionado a D.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P06 7"
+      ],
+      "criadoEm": "2026-12-05T08:11:22.424Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C40",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/src/conducao-sentinela.ts",
+      "alegacao": "A órfã fica com a batida do canal de D; o status da Sentinela omite a retomada de outro canal e publica bloqueio estável para a órfã do próprio canal, com assunção posterior como única exceção.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P04 5",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P07 2"
+      ],
+      "criadoEm": "2026-12-05T08:11:22.487Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C41",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm113-retomada-automatica.test.ts",
+      "alegacao": "O teste hermético transpila despacho.ts e register.ts, usa um $ falso e prova que a Sentinela consulta retry plan e chama retry run sem opções uma única vez para um passo elegível.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P18 2"
+      ],
+      "criadoEm": "2026-12-05T08:11:22.556Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C42",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/src/retry.ts",
+      "alegacao": "A deduplicação e conta false da falta de destino valem somente para o pedido da órfã com sessionId de D; a primeira batida registra contagens exatas, as repetidas não acrescentam eventos e o gate comum preserva a política anterior.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P03 4"
+      ],
+      "criadoEm": "2026-12-05T08:11:22.609Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C43",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A seção Não publicado registra a candidata RM-113 para 0.6.22 sem afirmar publicação.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P14 1"
+      ],
+      "criadoEm": "2026-12-05T08:11:22.661Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C44",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/test/mutantes/rm113-retomada-automatica.json",
+      "alegacao": "M01 a M06 desfazem abertura da thread, ausência de resultado, prova de fim, prova de vida, canal e exclusão da parada deliberada; todos morrem em T2.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC node -e 'const {spawnSync}=require(\"node:child_process\"); for (const id of [\"M01\",\"M02\",\"M03\",\"M04\",\"M05\",\"M06\"]) { const r=spawnSync(process.execPath,[\"core/scripts/mutante.cjs\",\"core/test/mutantes/rm113-retomada-automatica.json\",id],{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}}); if (r.status!==0) process.exit(r.status??1); }'"
+      ],
+      "criadoEm": "2026-12-05T08:11:22.715Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C45",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/test/mutantes/rm113-retomada-automatica.json",
+      "alegacao": "M10 e M11 alteram os guias pt-BR e inglês da RM-113, e ambos morrem em T5.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const {spawnSync}=require(\"node:child_process\"); for (const id of [\"M10\",\"M11\"]) { const r=spawnSync(process.execPath,[\"core/scripts/mutante.cjs\",\"core/test/mutantes/rm113-retomada-automatica.json\",id],{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}}); if (r.status!==0) process.exit(r.status??1); }'"
+      ],
+      "criadoEm": "2026-12-05T08:11:22.782Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C46",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/test/mutantes/rm113-retomada-automatica.json",
+      "alegacao": "M12 e M13 alteram a página e o índice do roadmap da RM-113, e ambos morrem em T6.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const {spawnSync}=require(\"node:child_process\"); for (const id of [\"M12\",\"M13\"]) { const r=spawnSync(process.execPath,[\"core/scripts/mutante.cjs\",\"core/test/mutantes/rm113-retomada-automatica.json\",id],{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}}); if (r.status!==0) process.exit(r.status??1); }'"
+      ],
+      "criadoEm": "2026-12-05T08:11:22.840Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C47",
+      "thread": "ork-issue326ite2",
+      "fase": "PLAN",
+      "arquivo": "core/test/mutantes/rm113-retomada-automatica.json",
+      "alegacao": "M18 remove a recusa do canal, M19 escolhe um despacho que não é o último e M20 entrega à Sentinela a órfã de outro canal; todos morrem nos casos correspondentes.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC node -e 'const {spawnSync}=require(\"node:child_process\"); for (const id of [\"M18\",\"M19\",\"M20\"]) { const r=spawnSync(process.execPath,[\"core/scripts/mutante.cjs\",\"core/test/mutantes/rm113-retomada-automatica.json\",id],{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}}); if (r.status!==0) process.exit(r.status??1); }'"
+      ],
+      "criadoEm": "2026-12-05T08:11:22.898Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C48",
+      "thread": "ork-issue326ite2",
+      "fase": "GO",
+      "arquivo": "core/src/ratelimit.ts",
+      "alegacao": "A fila existente grava sessionId no pedido da órfã e continua lendo pedidos legados sem esse campo.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P16 2"
+      ],
+      "criadoEm": "2026-12-05T09:48:33.408Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C49",
+      "thread": "ork-issue326ite2",
+      "fase": "GO",
+      "arquivo": "docs/guias/conducao-pela-sentinela.md",
+      "alegacao": "O guia da Sentinela explica que a batida conserva a retomada por cota e a órfã do próprio canal, e que a batida periódica do cron age como cli.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P10 1"
+      ],
+      "criadoEm": "2026-12-05T09:58:30.111Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C50",
+      "thread": "ork-issue326ite2",
+      "fase": "GO",
+      "arquivo": "core/src/retry.ts",
+      "alegacao": "Quando o pedido correlacionado da órfã aguarda e o perfil de D volta a ficar pronto, o retry consome o mesmo pedido e cria um único phase_dispatch com origem retry.orfa, prompt e perfil de D, sem criar outro pedido.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P03 5"
+      ],
+      "criadoEm": "2026-12-05T11:46:05.628Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C51",
+      "thread": "ork-issue326ite2",
+      "fase": "GO",
+      "arquivo": "core/src/retry.ts",
+      "alegacao": "O plano da órfã sem gate correlacionado não herda o detalhe de gate antigo de outra fase, e o redespacho retry.orfa preserva o caminho e o sha256 do prompt de D.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P06 8"
+      ],
+      "criadoEm": "2026-12-05T11:46:10.189Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C52",
+      "thread": "ork-issue326ite2",
+      "fase": "GO",
+      "arquivo": "core/test/rm113-retomada-automatica.test.ts",
+      "alegacao": "O caso P05 prova que uma sessão viva de D não entra no passo de retomada da batida e não produz motivo no retry sem opções.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P05 10"
+      ],
+      "criadoEm": "2026-12-05T11:46:14.250Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C53",
+      "thread": "ork-issue326ite2",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm113-retomada-automatica.json",
+      "alegacao": "O mutante M21 restaura o retorno antecipado diante do pedido da órfã e morre no caso encadeado P03.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm113-retomada-automatica.json M21"
+      ],
+      "criadoEm": "2026-12-05T11:46:18.184Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C55",
+      "thread": "ork-issue326ite2",
+      "fase": "GO",
+      "arquivo": "core/src/retry.ts",
+      "alegacao": "Na retomada de órfã por runtime.quota-exhausted, o redespacho no perfil de D e a rotação para outro perfil preservam o prompt de D, registram conta: false e mantêm tentativasFeitas em zero.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P03 5",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P02 4"
+      ],
+      "criadoEm": "2026-12-05T21:40:32.262Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C56",
+      "thread": "ork-issue326ite2",
+      "fase": "GO",
+      "arquivo": "core/src/retry.ts",
+      "alegacao": "O retry sem opções planeja a fase do próprio D e, fora do dry-run, redespacha com o caminho e o sha256 do prompt de D; um gate correlacionado mantém D como alvo; e uma segunda chamada, em sequência e no mesmo processo, sobre a mesma órfã não executa e deixa um único phase_dispatch com origem retry.orfa.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P01 3",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P08 1"
+      ],
+      "criadoEm": "2026-12-05T21:40:32.342Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C57",
+      "thread": "ork-issue326ite2",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm113-retomada-automatica.json",
+      "alegacao": "M22 e M23 retiram conta: false dos dois caminhos de retomada da órfã por cota, e ambos morrem nos casos correspondentes.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm113-retomada-automatica.json M22",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm113-retomada-automatica.json M23"
+      ],
+      "criadoEm": "2026-12-05T21:40:32.461Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C58",
+      "thread": "ork-issue326ite2",
+      "fase": "GO",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "As referências pt-BR e inglesa, o guia de verificação e a página RM-113 documentam o consumo do pedido, o prompt de D e a contagem distinta da retomada com e sem cota.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P10 1",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P11 1",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P17 1",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RM113-P12 1"
+      ],
+      "criadoEm": "2026-12-05T21:40:32.537Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [
+    {
+      "id": "C54",
+      "reason": "artifact-not-in-checkout"
+    }
+  ],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-issue326ite2",
+    "head": "05c19e0d55b88df6f4213bb6841e958894576633",
+    "verifyRun": "e2e79769-9169-4703-9509-e90f220cee50",
+    "claimsSha256": "a4fd4b8c5e53e80211abdc1b5c893d3877cc6ea3fa18d6544dc5d5ee0d764a37"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "05c19e0d55b88df6f4213bb6841e958894576633",
+    "sha256": "d987dacb8e69dd53ada2be35afa2054fee5c5ceadf4b9354f6acfd2600eb4cb3"
+  }
+}
