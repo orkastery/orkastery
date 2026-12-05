@@ -16,6 +16,8 @@ const CLI_COMPILADA = path.resolve(__dirname, '../src/index.js');
 const CHANGELOG = fs.readFileSync(path.join(RAIZ, 'CHANGELOG.md'), 'utf8');
 const README_EN = fs.readFileSync(path.join(RAIZ, 'README.md'), 'utf8');
 const README_PT = fs.readFileSync(path.join(RAIZ, 'README.pt-BR.md'), 'utf8');
+const REF_EN = fs.readFileSync(path.join(RAIZ, 'docs/referencia/cli.en.md'), 'utf8');
+const REF_PT = fs.readFileSync(path.join(RAIZ, 'docs/referencia/cli.md'), 'utf8');
 const SESSAO_A = '11111111-1111-4111-8111-111111111111';
 const SESSAO_B = '22222222-2222-4222-8222-222222222222';
 const SESSAO_CODEX = '33333333-3333-4333-8333-333333333333';
@@ -235,4 +237,18 @@ test('RM114-DOC-PT: o guia pt-BR ensina o mesmo contrato de detalhe e JSON', () 
   assert.match(README_PT, /sessão viva/);
   assert.match(README_PT, /threads vinculadas/);
   assert.match(README_PT, /nenhuma saída expõe credenciais, diretórios de runtime ou transcrições/);
+});
+
+test('RM114-REF-EN: the English reference covers options, completeness, times and errors', () => {
+  for (const trecho of ['--detalhe', '--json', 'live sessions', 'linked threads', 'partial inventory',
+    'exhaustion time stays unknown', 'return time', 'exit 1', 'exits 2', 'text on stderr', 'empty stdout'])
+    assert.ok(REF_EN.includes(trecho), trecho);
+  assert.match(REF_EN, /credential, runtime directory or transcript/);
+});
+
+test('RM114-REF-PT: a referencia pt-BR preserva o contrato equivalente', () => {
+  for (const trecho of ['--detalhe', '--json', 'sessões vivas', 'threads vinculadas', 'inventário parcial',
+    'horário de esgotamento permanece desconhecido', 'horário de volta', 'saída 1', 'sai 2', 'stderr', 'stdout fica vazio'])
+    assert.ok(REF_PT.includes(trecho), trecho);
+  assert.match(REF_PT, /credencial, diretório do runtime ou transcrição/);
 });
