@@ -28,7 +28,10 @@ import { politicasFilhoCodex, TOOLS_DONO_CODEX, TOOLS_FILHO_CODEX } from '../src
 import { CONDUCAO_EN, CONDUCAO_PT_BR } from '../src/locale-conducao';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { ship } from '../src/ship';
+import { entregaCarregaD15D16, ship } from '../src/ship';
+import { registrarEntregaPorPr } from '../src/entrega-pr';
+import { exec } from '../src/util';
+import { branchDaWorktree } from '../src/worktree';
 import { CHAVE_SIMULADA, comCredencialSimulada } from './hitl-simulado';
 
 const THREAD = 'ork-fixture';
@@ -547,6 +550,70 @@ test('RMC53: ratificação exige recibo provado e o gate liga a evidência ao pe
     assert.ok(lerLedger(dirThread(projeto.dir, rota.id)).some((e) => e.tipo === 'hitl_requested' &&
       (e.pedido as any)?.alvo?.sobre === ALVO_RATIFICACAO_D15_D16));
   } finally { projeto.limpar(); }
+
+  const expiracao = projetoTemporario('rmc53-ratificacao-expirada');
+  try {
+    const thread = novaThread(expiracao.carregado, { nome: 'ratificação renovada', modo: 'auto' }).thread;
+    const primeiro = abrirRatificacaoDoContratoPublico(expiracao.dir, thread.id, '2026-12-05T10:00:00.000Z');
+    const renovado = abrirRatificacaoDoContratoPublico(expiracao.dir, thread.id, '2026-12-05T12:00:00.000Z');
+    assert.notEqual(renovado.id, primeiro.id, 'pedido vencido sem resposta abre outro no mesmo contexto');
+  } finally { expiracao.limpar(); }
+
+  const prepararPrDoContrato = (p: ReturnType<typeof projetoTemporario>, nome: string) => {
+    const thread = novaThread(p.carregado, { nome, modo: 'auto', criarWorktree: true }).thread;
+    const branch = branchDaWorktree(thread);
+    const baseAntes = shaDaBranch(p.dir, 'main');
+    commitar(thread.worktree!, 'core/src/types.ts', "export type Operacao = 'pedido.executar';\n", 'feat: contrato pedido.executar');
+    const head = shaDaBranch(p.dir, branch);
+    assert.equal(entregaCarregaD15D16(p.dir, baseAntes, head), true, 'o head do PR introduz pedido.executar');
+    const merge = exec('git', ['merge', '--no-ff', '-q', '-m', `ship(${thread.id}): contrato público`, branch], p.dir);
+    assert.equal(merge.ok, true, merge.stderr);
+    const push = exec('git', ['push', '-q', 'origin', 'main'], p.dir);
+    assert.equal(push.ok, true, push.stderr);
+    return thread;
+  };
+  const responder = (raiz: string, thread: string, pedidoId: string, resposta: 'a' | 'b') => comCredencialSimulada(() => {
+    const base = { resposta, origem: 'telegram' as const, por: 'telegram:42',
+      mensagem: `telegram:-7:${randomUUID()}`, recebidoEm: new Date().toISOString() };
+    return responderGate(raiz, thread, pedidoId, { ...base,
+      prova: assinaturaDaResposta(thread, pedidoId, base, CHAVE_SIMULADA) });
+  });
+
+  const prRecusado = projetoTemporario('rmc53-pr-recusado', true);
+  try {
+    const thread = prepararPrDoContrato(prRecusado, 'registro por PR recusado');
+    const ausencia = registrarEntregaPorPr(prRecusado.carregado, thread.id, { publicar: false });
+    assert.deepEqual([ausencia.acao, ausencia.codigo], ['recusada', 'human.pending']);
+    const eventos = () => lerLedger(dirThread(prRecusado.dir, thread.id));
+    const pedidos = () => eventos().filter((e) => e.tipo === 'hitl_requested' &&
+      (e.pedido as any)?.alvo?.sobre === ALVO_RATIFICACAO_D15_D16);
+    assert.equal(pedidos().length, 1, 'ausência abre o pedido nominal');
+    assert.equal(registrarEntregaPorPr(prRecusado.carregado, thread.id, { publicar: false }).codigo, 'human.pending');
+    assert.equal(pedidos().length, 1, 'espera reaproveita o pedido aberto');
+    responder(prRecusado.dir, thread.id, String((pedidos()[0].pedido as any).id), 'b');
+    assert.equal(registrarEntregaPorPr(prRecusado.carregado, thread.id, { publicar: false }).codigo, 'human.pending');
+    assert.equal(eventos().some((e) => e.tipo === 'ship_done'), false, 'recusa não grava ship_done');
+
+    const outra = novaThread(prRecusado.carregado, { nome: 'reescrita fora do escopo', modo: 'auto', criarWorktree: true }).thread;
+    commitar(outra.worktree!, 'core/src/types.ts', "export type Operacao = 'pedido.executar' | 'novo.valor';\n", 'feat: outro valor');
+    assert.equal(entregaCarregaD15D16(prRecusado.dir, shaDaBranch(prRecusado.dir, 'main'),
+      shaDaBranch(prRecusado.dir, branchDaWorktree(outra))), false, 'reescrever valor já presente não reabre D15 e D16');
+  } finally { prRecusado.limpar(); }
+
+  const prAprovado = projetoTemporario('rmc53-pr-aprovado', true);
+  try {
+    const thread = prepararPrDoContrato(prAprovado, 'registro por PR aprovado');
+    assert.equal(registrarEntregaPorPr(prAprovado.carregado, thread.id, { publicar: false }).codigo, 'human.pending');
+    const eventos = () => lerLedger(dirThread(prAprovado.dir, thread.id));
+    const pedido = eventos().find((e) => e.tipo === 'hitl_requested' &&
+      (e.pedido as any)?.alvo?.sobre === ALVO_RATIFICACAO_D15_D16)!;
+    responder(prAprovado.dir, thread.id, String((pedido.pedido as any).id), 'a');
+    const registro = registrarEntregaPorPr(prAprovado.carregado, thread.id, { publicar: false });
+    assert.equal(registro.acao, 'registrou', registro.motivo);
+    const evidencia = evidenciaDaRatificacaoPublica(String((pedido.pedido as any).id), ALVO_RATIFICACAO_D15_D16);
+    assert.ok(eventos().some((e) => e.tipo === 'gate_passed' && e.evidencia === evidencia));
+    assert.equal(eventos().filter((e) => e.tipo === 'ship_done').length, 1);
+  } finally { prAprovado.limpar(); }
 });
 
 const HEAD_DO_PASSO = 'c'.repeat(40);

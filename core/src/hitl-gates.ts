@@ -329,11 +329,15 @@ export function abrirRatificacaoDoContratoPublico(raiz: string, id: string,
   quando = new Date().toISOString()): PerguntaAoDono {
   const t = lerThread(raiz, id), eventos = lerLedger(dirThread(raiz, id)), contexto = contextoHitlDosEventos(t, eventos);
   sinalizarEscopoRatificacaoDoContratoPublico(raiz, id);
+  const respondidos = new Set(eventos.filter((e) => e.tipo === 'human_gate' && typeof e.pedidoId === 'string')
+    .map((e) => String(e.pedidoId)));
   const existente = eventos.filter((e) => {
     if (e.tipo !== 'hitl_requested') return false;
-    const alvo = alvoDoPedido(e.pedido as PedidoHitlQualquer);
+    const pedido = e.pedido as PedidoHitlQualquer;
+    const alvo = alvoDoPedido(pedido);
     return e.contexto === contexto && alvo?.tipo === 'gate' &&
-      alvo.sobre === ALVO_RATIFICACAO_D15_D16;
+      alvo.sobre === ALVO_RATIFICACAO_D15_D16 &&
+      (respondidos.has(String(pedido.id)) || estadoDoPedido(pedido, quando) === 'aberto');
   })
     .at(-1)?.pedido as PerguntaAoDono | undefined;
   if (existente) return existente;
@@ -362,8 +366,8 @@ export function abrirRatificacaoDoContratoPublico(raiz: string, id: string,
       { letra: 'c', texto: 'Continuar aguardando', acao: 'esperar',
         consequencia: 'nenhuma autorização é concedida e o pedido continua pendente' },
     ],
-    corpo: ['D15 usa phase.run na forma Fase e pedido.executar em verify, preparo de CI e publicação.',
-      'D16 reserva pedido.executar para verify, preparo de CI e publicação.'],
+    corpo: ['D15 usa phase.run na forma Fase e pedido.executar em verify, preparo de CI, publicação e recusa terminal dos demais pedidos.',
+      'D16 reserva pedido.executar para verify, preparo de CI, publicação e recusa terminal dos demais pedidos.'],
     tipoDeResposta: 'objetiva',
     irreversivel: false,
     codigo,

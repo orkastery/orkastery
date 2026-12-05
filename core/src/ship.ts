@@ -264,12 +264,14 @@ function contratosDaEntrega(raiz: string, shaPara: string, shaDe: string): strin
   return diff.ok ? contratosTocados(diff.stdout.split('\n').map((l) => l.trim()).filter(Boolean)) : [];
 }
 
-/** O escopo D15/D16 nasce somente na entrega que acrescenta o valor público pedido.executar. */
-function entregaCarregaD15D16(raiz: string, shaPara: string, shaDe: string): boolean {
+/** O escopo D15/D16 nasce somente na entrega que introduz o valor público pedido.executar. */
+export function entregaCarregaD15D16(raiz: string, shaPara: string, shaDe: string): boolean {
   const base = exec('git', ['merge-base', shaPara, shaDe], raiz);
   if (!base.ok) return false;
-  const diff = exec('git', ['diff', '--unified=0', '--no-renames', base.stdout.trim(), shaDe, '--', 'core/src/types.ts'], raiz);
-  return diff.ok && diff.stdout.split('\n').some((linha) => /^\+[^+].*['"]pedido\.executar['"]/.test(linha));
+  const valor = /['"]pedido\.executar['"]/;
+  const anterior = exec('git', ['show', `${base.stdout.trim()}:core/src/types.ts`], raiz);
+  const ponta = exec('git', ['show', `${shaDe}:core/src/types.ts`], raiz);
+  return ponta.ok && valor.test(ponta.stdout) && (!anterior.ok || !valor.test(anterior.stdout));
 }
 
 /** Modos em que a propria #TAG do pedido autoriza o push antecipadamente (o `ork ship publicar` usa a mesma lista). */
