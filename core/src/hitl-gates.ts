@@ -28,6 +28,7 @@ import { NativeAnswer, NativeContext, authenticateNative, nativeContextSchema, n
 import { exigirModoVivo } from './modos';
 import { ErroDoCatalogo, msg } from './locale';
 import { resultadoDoPedido } from './pedido-conducao';
+import { registrarGateBloqueado } from './gates';
 
 export interface RespostaHumana {
   resposta: string;
@@ -304,21 +305,38 @@ export function abrirPedidoGate(raiz: string, id: string, motivo = 'human.pendin
 }
 
 export const ALVO_RATIFICACAO_D15_D16 = 'contrato-publico:D15,D16';
+export const CAMPO_ESCOPO_RATIFICACAO_PUBLICA = 'escopoContratoPublico';
+
+export function escopoRatificacaoDoContratoPublico(eventos: readonly EventoLedger[]): boolean {
+  return eventos.some((e) => e.tipo === 'gate_blocked' && e.gate === 'ship' &&
+    e[CAMPO_ESCOPO_RATIFICACAO_PUBLICA] === ALVO_RATIFICACAO_D15_D16);
+}
+
+/** Sinal durável e estreito: outras entregas continuam sem o gate específico da RM-110. */
+export function sinalizarEscopoRatificacaoDoContratoPublico(raiz: string, id: string): EventoLedger {
+  const t = lerThread(raiz, id), dir = dirThread(raiz, id), eventos = lerLedger(dir);
+  const existente = eventos.find((e) => e.tipo === 'gate_blocked' && e.gate === 'ship' &&
+    e[CAMPO_ESCOPO_RATIFICACAO_PUBLICA] === ALVO_RATIFICACAO_D15_D16);
+  if (existente) return existente;
+  return registrarGateBloqueado(dir, id, { gate: 'ship', motivo: 'human.pending', modo: t.modo,
+    detalhe: `a entrega carrega ${ALVO_RATIFICACAO_D15_D16}`,
+    correcao: `abra o pedido nominal ${ALVO_RATIFICACAO_D15_D16} pela condução`,
+    [CAMPO_ESCOPO_RATIFICACAO_PUBLICA]: ALVO_RATIFICACAO_D15_D16 });
+}
 
 /** Pedido de classe pública da RM-110. O núcleo registra a pergunta, mas nunca escolhe a resposta do dono. */
 export function abrirRatificacaoDoContratoPublico(raiz: string, id: string,
   quando = new Date().toISOString()): PerguntaAoDono {
   const t = lerThread(raiz, id), eventos = lerLedger(dirThread(raiz, id)), contexto = contextoHitlDosEventos(t, eventos);
-  const respondidos = new Set(eventos.filter((e) => e.tipo === 'human_gate').map((e) => String(e.pedidoId)));
-  const aberto = eventos.filter((e) => {
+  sinalizarEscopoRatificacaoDoContratoPublico(raiz, id);
+  const existente = eventos.filter((e) => {
     if (e.tipo !== 'hitl_requested') return false;
     const alvo = alvoDoPedido(e.pedido as PedidoHitlQualquer);
     return e.contexto === contexto && alvo?.tipo === 'gate' &&
-      alvo.sobre === ALVO_RATIFICACAO_D15_D16 && !respondidos.has(String((e.pedido as PedidoHitlQualquer).id)) &&
-      estadoDoPedido(e.pedido as PedidoHitlQualquer, quando) === 'aberto';
+      alvo.sobre === ALVO_RATIFICACAO_D15_D16;
   })
     .at(-1)?.pedido as PerguntaAoDono | undefined;
-  if (aberto) return aberto;
+  if (existente) return existente;
   const codigo = gerarCodigo(eventos.flatMap((e) => {
     const valor = (e.pedido as { codigo?: unknown } | undefined)?.codigo;
     return typeof valor === 'string' ? [valor] : [];
@@ -344,7 +362,7 @@ export function abrirRatificacaoDoContratoPublico(raiz: string, id: string,
       { letra: 'c', texto: 'Continuar aguardando', acao: 'esperar',
         consequencia: 'nenhuma autorização é concedida e o pedido continua pendente' },
     ],
-    corpo: ['D15 define o resultado público do pedido no phase_result.',
+    corpo: ['D15 usa phase.run na forma Fase e pedido.executar em verify, preparo de CI e publicação.',
       'D16 reserva pedido.executar para verify, preparo de CI e publicação.'],
     tipoDeResposta: 'objetiva',
     irreversivel: false,

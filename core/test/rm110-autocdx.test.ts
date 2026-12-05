@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
+import { randomUUID } from 'node:crypto';
 import {
   dadosDoResultadoDoPedido, lerComandoDeConducao, pedidosAbertosDeConducao, resultadoDoPedido,
 } from '../src/pedido-conducao';
@@ -12,11 +13,12 @@ import { pedidoDeConducaoDaFase, pedidoDeConducaoDoExecutor } from '../src/condu
 import { THREAD_EN, THREAD_PT_BR } from '../src/locale-thread';
 import { tomadaVivaDoExecutor } from '../src/ship-publicar';
 import { evidenciaDaRatificacaoPublica, ratificacaoPublicaNosEventos } from '../src/gates';
-import { ALVO_RATIFICACAO_D15_D16, prepararPedidoGate } from '../src/hitl-gates';
+import { abrirRatificacaoDoContratoPublico, ALVO_RATIFICACAO_D15_D16, assinaturaDaResposta, prepararPedidoGate,
+  responderGate, sinalizarEscopoRatificacaoDoContratoPublico } from '../src/hitl-gates';
 import { fimDoTurno } from '../src/parado-no-condutor';
 import { baterSentinela, passoDaThread } from '../src/conducao-sentinela';
 import { podeExecutarPedidoAutomatico } from '../src/conducao-batida';
-import { projetoTemporario } from './apoio';
+import { commitar, projetoTemporario, shaDaBranch } from './apoio';
 import { dirThread, gravarThread, novaThread } from '../src/thread';
 import { lerLedger, registrar } from '../src/ledger';
 import { planejarRetry } from '../src/retry';
@@ -26,6 +28,8 @@ import { politicasFilhoCodex, TOOLS_DONO_CODEX, TOOLS_FILHO_CODEX } from '../src
 import { CONDUCAO_EN, CONDUCAO_PT_BR } from '../src/locale-conducao';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { ship } from '../src/ship';
+import { CHAVE_SIMULADA, comCredencialSimulada } from './hitl-simulado';
 
 const THREAD = 'ork-fixture';
 const evento = (tipo: string, extra: Record<string, unknown> = {}, segundo = 0): EventoLedger => ({
@@ -501,6 +505,43 @@ test('RMC53: ratificação exige recibo provado e o gate liga a evidência ao pe
   assert.equal(ratificacaoPublicaNosEventos([solicitado, aprovado], ALVO_RATIFICACAO_D15_D16, () => true).aprovacao, aprovado);
   assert.equal(evidenciaDaRatificacaoPublica('ratificacao-1', ALVO_RATIFICACAO_D15_D16),
     'pedido HITL ratificacao-1; alvo contrato-publico:D15,D16');
+
+  const projeto = projetoTemporario('rmc53-ship-real', true);
+  try {
+    const entrega = (nome: string) => {
+      const thread = novaThread(projeto.carregado, { nome, modo: 'auto', criarWorktree: true }).thread;
+      commitar(thread.worktree!, 'entrega.md', `# ${nome}\n`, `feat: ${nome}`);
+      return thread;
+    };
+    const semPedido = entrega('escopo sem pedido');
+    sinalizarEscopoRatificacaoDoContratoPublico(projeto.dir, semPedido.id);
+    const mainAntes = shaDaBranch(projeto.dir, 'main');
+    const ausente = ship(projeto.carregado, semPedido.id, { para: 'main' });
+    assert.deepEqual([ausente.ok, ausente.motivo, shaDaBranch(projeto.dir, 'main')], [false, 'human.pending', mainAntes]);
+    assert.match(ausente.detalhe, /pedido nominal ausente/);
+
+    const esperando = entrega('ratificação esperando');
+    const pedidoEsperando = abrirRatificacaoDoContratoPublico(projeto.dir, esperando.id);
+    const espera = ship(projeto.carregado, esperando.id, { para: 'main' });
+    assert.equal(espera.motivo, 'human.pending'); assert.match(espera.detalhe, new RegExp(pedidoEsperando.id));
+
+    const recusada = entrega('ratificação recusada');
+    const pedidoRecusado = abrirRatificacaoDoContratoPublico(projeto.dir, recusada.id);
+    comCredencialSimulada(() => {
+      const base = { resposta: 'b', origem: 'telegram' as const, por: 'telegram:42',
+        mensagem: `telegram:-7:${randomUUID()}`, recebidoEm: new Date().toISOString() };
+      responderGate(projeto.dir, recusada.id, pedidoRecusado.id,
+        { ...base, prova: assinaturaDaResposta(recusada.id, pedidoRecusado.id, base, CHAVE_SIMULADA) });
+    });
+    assert.equal(ship(projeto.carregado, recusada.id, { para: 'main' }).motivo, 'human.pending');
+
+    const rota = entrega('rota de ratificação');
+    commitar(rota.worktree!, 'core/src/types.ts', "export type Operacao = 'pedido.executar';\n", 'feat: contrato pedido.executar');
+    const abertoPeloShip = ship(projeto.carregado, rota.id, { para: 'main' });
+    assert.equal(abertoPeloShip.motivo, 'human.pending');
+    assert.ok(lerLedger(dirThread(projeto.dir, rota.id)).some((e) => e.tipo === 'hitl_requested' &&
+      (e.pedido as any)?.alvo?.sobre === ALVO_RATIFICACAO_D15_D16));
+  } finally { projeto.limpar(); }
 });
 
 const HEAD_DO_PASSO = 'c'.repeat(40);
