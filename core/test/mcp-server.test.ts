@@ -117,7 +117,11 @@ test('pedido à condução é estreito, correlacionado ao despacho e idempotente
   const client=new Client({name:'request-conduction-fixture',version:'1'});const [ct,st]=InMemoryTransport.createLinkedPair();
   try {
     await server.connect(st);await client.connect(ct);
-    const names=(await client.listTools()).tools.map(x=>x.name);assert.ok(names.includes('ork_request_conduction'));
+    const tools=await client.listTools();const names=tools.tools.map(x=>x.name);assert.ok(names.includes('ork_request_conduction'));
+    const descricao=tools.tools.find(x=>x.name==='ork_request_conduction')?.description??'';
+    assert.match(descricao,/ork phase run <thread> PLAN\|GO\|CHECK/);
+    assert.match(descricao,/ork verify <thread>/);assert.match(descricao,/ork ci prepare <thread>/);
+    assert.match(descricao,/ork ship publicar <thread>/);assert.match(descricao,/não leva --prompt nem --esperar/);
     const args={threadId:t.id,motivo:'conducao.acao-necessaria',detalhe:'o sandbox nao grava o recibo oficial',
       comando:`ork verify ${t.id}`};
     const primeiro=await call(client,'ork_request_conduction',args);assert.equal(primeiro.error,false,primeiro.text);

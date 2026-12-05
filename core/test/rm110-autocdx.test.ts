@@ -69,7 +69,8 @@ test('RMC9: pedido fica aberto até phase_result terminal do executor', () => {
 });
 
 test('RMC41: comandos aproximados não entram na gramática', () => {
-  for (const comando of [`ork  verify ${THREAD}`, `ork ci prepare ${THREAD} extra`, `ork phase run ${THREAD} GO `]) {
+  for (const comando of [`ork  verify ${THREAD}`, `ork ci prepare ${THREAD} extra`, `ork phase run ${THREAD} GO `,
+    `ork phase run ${THREAD} GO --prompt texto`, `ork phase run ${THREAD} GO --esperar`]) {
     assert.equal(lerComandoDeConducao(comando, THREAD).aceita, false);
   }
 });
