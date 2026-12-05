@@ -782,6 +782,11 @@ voltou, porque o prazo que liberou a fila pode ter sido o do fallback. Sem nenhu
 à fila com o próximo prazo posterior ao instante da retomada (ou a janela padrão declarada), e a
 tentativa conta no limite: nada vence de novo na mesma chamada.
 
+Na retomada do último despacho órfão (RM-113), o pedido novo também pode levar o `sessionId` do
+despacho. Esse campo é aditivo e opcional: a leitura aceita as linhas antigas sem ele. Se nenhum
+destino estiver pronto, a primeira falta cria um pedido e uma tentativa com `conta: false`; outra
+chamada sobre a mesma órfã apenas encontra esse pedido, sem duplicar a fila nem a tentativa.
+
 ### Modelo inacessível na conta (RM-037)
 
 Quando a transcrição da sessão traz `model_not_found` ("There's an issue with the selected model"),

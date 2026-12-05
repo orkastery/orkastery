@@ -15,7 +15,7 @@
  *  - `despachar`: a fase seguinte que o nucleo calcula (`passosDoCondutor`, o mesmo passo da Sentinela), so com o pedido
  *    guardado na criacao da thread, e a retomada pelo retry com o prompt gravado (F3) quando o plano e automatico. A
  *    fase que precisa de LLM sai como sessao de fundo pelo `ork phase run`, nunca por cron LLM. Com a Sentinela ligada
- *    nesta maquina, o despacho comum e dela; a retomada por cota continua na batida da maquina.
+ *    nesta maquina, o despacho comum e dela; a retomada por cota e a orfa do canal da batida continuam na batida.
  *
  * Nada aqui faz tag nem publicacao. Autorizacao ausente, vencida, de outra maquina ou sem a acao, check pendente ou
  * vermelho, PR em rascunho e trabalho na thread recusam com motivo tipado, e cada recusa vira item da fila do pulse
@@ -133,7 +133,8 @@ export interface OpcoesDaBatida extends OpcoesDaDeteccao {
   /** Os testes trocam o despacho e a retomada; sem eles, o `rodarFase` e o `executarRetry` do nucleo. */
   despachar?: (carregado: ManifestoCarregado, thread: string, fase: Fase, prompt: string, canal: CanalDeConducao, correlacao: string) =>
     { ok: boolean; detalhe: string; sessionId: string | null };
-  retomar?: (carregado: ManifestoCarregado, thread: string) => { automatica: boolean; ok: boolean; detalhe: string };
+  retomar?: (carregado: ManifestoCarregado, thread: string, canal: CanalDeConducao) =>
+    { automatica: boolean; ok: boolean; detalhe: string };
 }
 
 /**
@@ -448,7 +449,7 @@ function despacharPassos(ctx: ContextoDaBatida, passos: PassoDoCondutor[], opcoe
       continue;
     }
     const retomar = opcoes.retomar ?? retomadaPeloNucleo;
-    const r = retomar(carregado, p.thread);
+    const r = retomar(carregado, p.thread, ctx.canal);
     // O plano que não é automático já é item do dono no pulse (o bloqueio, com o `retry plan`): a batida só o deixa.
     if (!r.automatica) continue;
     anotar(ctx, r.ok ? item('feita', null, r.detalhe) : item('dono', 'retomada-recusada', r.detalhe));
@@ -470,11 +471,12 @@ function despachoPeloNucleo(carregado: ManifestoCarregado, thread: string, fase:
 }
 
 /** A retomada pelo retry do nucleo, so com o plano automatico e sem bloqueio (a mesma regra da Sentinela). */
-function retomadaPeloNucleo(carregado: ManifestoCarregado, thread: string): { automatica: boolean; ok: boolean; detalhe: string } {
+function retomadaPeloNucleo(carregado: ManifestoCarregado, thread: string, canal: CanalDeConducao):
+  { automatica: boolean; ok: boolean; detalhe: string } {
   try {
-    const plano = planejarRetry(carregado, thread);
+    const plano = planejarRetry(carregado, thread, { canal });
     if (!plano.automatica || plano.bloqueio) return { automatica: false, ok: false, detalhe: `o retry plan não é automático: ${plano.razao}`.slice(0, 300) };
-    const r = executarRetry(carregado, thread);
+    const r = executarRetry(carregado, thread, { canal });
     return { automatica: true, ok: r.executada, detalhe: r.detalhe.slice(0, 300) };
   } catch (e) { return { automatica: true, ok: false, detalhe: (e as Error).message.slice(0, 300) }; }
 }

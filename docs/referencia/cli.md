@@ -468,6 +468,28 @@ o pedido informa os dois motivos e não inicia `runtime-ficticio`.
 `--parcial` e **recusado** se a rodada tiver qualquer correção de tipo B: parcial depois de
 tipo B não é CHECK.
 
+### Retomada do último despacho órfão
+
+Quando o último `phase_dispatch` de uma thread aberta fica sem sessão viva e sem `phase_result`
+posterior da mesma sessão, `ork retry plan` resolve esse despacho antes de um gate antigo. Um
+`gate_blocked` só muda o motivo quando pertence à sessão do despacho. Cota correlacionada usa
+`runtime.quota-exhausted`; sem ela, o motivo é `runtime.unavailable`. Uma parada deliberada por
+`ork sessions stop` nunca cria essa retomada.
+
+O canal que chama o retry precisa ser o canal do despacho. Uma `conducao_assumida` posterior só
+autoriza a troca quando foi registrada pelo mesmo canal da chamada. Caso contrário, o plano
+recusa com `conducao.canal-divergente`, usando o catálogo da condução e o comando de
+`ork conducao assumir`. A batida repassa seu canal ao plano e à execução. Com a Sentinela ativa,
+a batida conserva a órfã do próprio canal; a Sentinela só recebe a órfã de `claude-code`.
+A batida periódica do cron age como `cli`. Uma órfã de `hermes` volta pelo `#OrkRetomar` desse
+canal ou depois de assunção explícita.
+
+Se nenhum destino estiver pronto, a primeira execução cria um único pedido na fila com o
+`sessionId` do despacho e registra uma tentativa que não conta no limite. Repetir sem mudança
+apenas devolve o mesmo pedido. O campo `sessionId` é opcional, portanto pedidos antigos da fila
+continuam legíveis. A consulta da ponte da Sentinela identifica `claude-code` pelo ambiente do
+host, e o `retry run` declara esse mesmo canal ao executar.
+
 ---
 
 ## Memória, handoff e recall

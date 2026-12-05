@@ -57,6 +57,13 @@ function semCanalHerdado<T>(fn: () => T): T {
   }
 }
 
+function noCanalClaudeCode<T>(fn: () => T): T {
+  return semCanalHerdado(() => {
+    process.env.CLAUDECODE = '1';
+    return fn();
+  });
+}
+
 const prontida = (capaz: boolean): LeiturasDeProntidao => ({
   perfis: () => ({ contrato: 'ork.runtime-profiles/v1', perfis: [] }),
   capacidade: (_raiz, runtime) => ({ runtime, host: null, preparado: true, capaz,
@@ -230,6 +237,15 @@ test('RM113-P07: só a assunção posterior feita pelo canal da chamada cruza o 
   const eventos = orfa([evento('conducao_assumida', { canal: 'hermes' }), evento('conducao_assumida', { canal: 'claude-code' })]);
   assert.equal(despachoOrfaoParaCanal(thread(), eventos, 'claude-code')?.canalPermitido, true);
   assert.equal(despachoOrfaoParaCanal(thread(), orfa([evento('conducao_assumida', { canal: 'hermes' })]), 'claude-code')?.canalPermitido, false);
+});
+
+test('RM113-P07: plano sem opções reconhece o canal da Sentinela pelo ambiente', () => {
+  const { p, t } = cenarioOrfao('rm113-p07-sentinela', { canal: 'claude-code' });
+  try {
+    const plano = noCanalClaudeCode(() => planejarRetry(p.carregado, t.id));
+    assert.equal(plano.bloqueio, null);
+    assert.equal(plano.motivo, 'runtime.unavailable');
+  } finally { p.limpar(); }
 });
 
 test('RM113-P15: liberação normal sem evidência de cota escolhe runtime.unavailable', () => {
@@ -520,4 +536,27 @@ test('RM113-P18: register consulta retry plan e chama retry run sem opções sem
   await comando!($, { args: '' });
   assert.equal(consultas.filter((x) => x === 'retry.plan').length, 1);
   assert.equal(processos.filter((argv) => argv.slice(0, 3).join(' ') === 'ork retry run').length, 1);
+});
+
+test('RM113-P10: a referência pt-BR explica a retomada órfã e os canais que agem', () => {
+  const texto = fs.readFileSync(path.join(raizDoRepo, 'docs/referencia/cli.md'), 'utf8');
+  const guia = fs.readFileSync(path.join(raizDoRepo, 'docs/guias/conducao-pela-sentinela.md'), 'utf8');
+  assert.match(texto, /### Retomada do último despacho órfão/);
+  assert.match(texto, /A batida periódica do cron age como `cli`/);
+  assert.match(texto, /O campo `sessionId` é opcional/);
+  assert.match(guia, /a retomada do último despacho órfão que pertence ao canal da própria batida/);
+});
+
+test('RM113-P11: a referência em inglês explica a retomada órfã e os canais que agem', () => {
+  const texto = fs.readFileSync(path.join(raizDoRepo, 'docs/referencia/cli.en.md'), 'utf8');
+  assert.match(texto, /### Resuming the last orphaned dispatch/);
+  assert.match(texto, /The periodic cron beat acts as `cli`/);
+  assert.match(texto, /The `sessionId` field is optional/);
+});
+
+test('RM113-P17: o guia da fila preserva pedidos antigos e não duplica a órfã', () => {
+  const texto = fs.readFileSync(path.join(raizDoRepo, 'docs/guias/verificacao.md'), 'utf8');
+  assert.match(texto, /Na retomada do último despacho órfão \(RM-113\)/);
+  assert.match(texto, /a leitura aceita as linhas antigas sem ele/);
+  assert.match(texto, /sem duplicar a fila nem a tentativa/);
 });

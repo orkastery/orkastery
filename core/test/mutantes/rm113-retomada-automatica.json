@@ -83,6 +83,24 @@
       "nome": "^RM113-P16: pedido novo"
     },
     {
+      "id": "M10",
+      "descricao": "troca o canal da batida periódica na referência pt-BR",
+      "conteudo": "docs/referencia/cli.md",
+      "de": "A batida periódica do cron age como `cli`.",
+      "para": "A batida periódica do cron age como `hermes`.",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P10:"
+    },
+    {
+      "id": "M11",
+      "descricao": "troca o canal da batida periódica na referência em inglês",
+      "conteudo": "docs/referencia/cli.en.md",
+      "de": "The periodic cron beat acts as `cli`.",
+      "para": "The periodic cron beat acts as `hermes`.",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P11:"
+    },
+    {
       "id": "M14",
       "descricao": "remove a entrada 0.6.22 da RM-113",
       "conteudo": "CHANGELOG.md",
