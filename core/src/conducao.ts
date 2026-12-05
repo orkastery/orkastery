@@ -518,6 +518,16 @@ function liberarComProva(raiz: string, threadId: string, lease: Lease, tipo: str
   });
 }
 
+/** RM-113: uma parada pedida nunca vira candidata a retomada automática. */
+export function sessaoParadaDeProposito(eventos: readonly EventoLedger[], sessionId: string, depoisDe = -1): boolean {
+  return eventos.some((e, i) => i > depoisDe && (
+    (e.tipo === 'sessao_morta' && e.sessionId === sessionId && e.origem === 'sessions.stop') ||
+    ((e.tipo === TIPOS_DE_EVENTO.conducaoLiberada || e.tipo === TIPOS_DE_EVENTO.conducaoOrfaLiberada) &&
+      e.motivo === 'parada-deliberada' &&
+      ((e.anterior as { sessao?: unknown } | null | undefined)?.sessao === sessionId || e.sessionId === sessionId))
+  ));
+}
+
 /**
  * Com a trava do kernel na mao: o lease que estiver ai ainda vale? Dono processo nao vale (a trava
  * estava livre, entao ele morreu). Dono sessao vale ate a prova de fim. Reserva vale no prazo, e para
@@ -1025,6 +1035,7 @@ export function assumirConducao(raiz: string, threadId: string,
     const anterior = lease ? conducaoDoLease(lease) : null;
     let mecanismo = 'nenhum: nao havia conducao em andamento';
     let prova = 'lease exec ausente';
+    let paradaDeliberada = false;
     if (lease && anterior?.dono.tipo === 'sessao') {
       const dono = anterior.dono;
       const morte = morteLocalDoCodex(raiz, threadId, lease);
@@ -1045,6 +1056,7 @@ export function assumirConducao(raiz: string, threadId: string,
             return { ok: false, thread: threadId, anterior, mecanismo: `parar ${dono.runtime}`,
               detalhe: `runtime.unavailable: o runtime ${dono.runtime} nao confirmou o encerramento; a conducao segue com a sessao ${dono.sessionId.slice(0, 8)}` };
           }
+          paradaDeliberada = true;
           const depois = ctl.consultar();
           const ainda = depois.ok ? depois.sessoes.find((x) => x.sessionId === dono.sessionId) : s;
           if (!depois.ok || (ainda && !TERMINAIS.includes(ainda.estado))) {
@@ -1062,7 +1074,11 @@ export function assumirConducao(raiz: string, threadId: string,
       mecanismo = `reserva de ${anterior.dono.por} substituida`;
       prova = `reserva do canal ${anterior.canal}`;
     }
-    if (lease) { try { fs.unlinkSync(caminhoLease(raiz, lease.nome)); } catch { /* ja saiu */ } }
+    if (lease && paradaDeliberada) {
+      liberarComProva(raiz, threadId, lease, TIPOS_DE_EVENTO.conducaoLiberada, {
+        motivo: 'parada-deliberada', prova,
+      });
+    } else if (lease) { try { fs.unlinkSync(caminhoLease(raiz, lease.nome)); } catch { /* ja saiu */ } }
     const reserva: Lease = {
       nome: nomeDaConducao(threadId), thread: threadId, motivo: `reserva de ${por} ao assumir: ${motivo}`, pid: process.pid,
       adquiridoEm: agora(), expiraEm: new Date(Date.now() + PRAZO_DA_RESERVA_MS).toISOString(),

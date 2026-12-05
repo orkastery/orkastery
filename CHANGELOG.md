@@ -6,6 +6,11 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Alterado
+
+- **Retomada nativa de thread órfã (RM-113, alvo 0.6.22):** o núcleo distingue uma parada
+  deliberada antes de considerar a retomada automática do último despacho sem sessão viva.
+
 ## [0.6.20] - 2026-12-04
 
 A 0.6.20 inclui a conclusão com evidência e a recuperação com destino pronto (RM-111).

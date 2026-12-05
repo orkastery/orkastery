@@ -1,0 +1,23 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M07",
+      "descricao": "troca a liberação deliberada por encerramento comum",
+      "modulo": "conducao",
+      "de": "e.motivo === 'parada-deliberada' &&",
+      "para": "e.motivo === 'sessao-encerrada' &&",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P05: a liberação produzida"
+    },
+    {
+      "id": "M14",
+      "descricao": "remove a entrada 0.6.22 da RM-113",
+      "conteudo": "CHANGELOG.md",
+      "de": "- **Retomada nativa de thread órfã (RM-113, alvo 0.6.22):** o núcleo distingue uma parada\n  deliberada antes de considerar a retomada automática do último despacho sem sessão viva.",
+      "para": "- Retomada automática sem entrada da RM-113.",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P14:"
+    }
+  ]
+}
