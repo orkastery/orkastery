@@ -1,0 +1,1545 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm110autocdx",
+  "branch": "ork/ork-rm110autocdx-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C26",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/conducao-batida.ts",
+      "alegacao": "PLAN, GO e CHECK avançam pela próxima fase nativa; a sessão recebe a identidade do phase_dispatch e reentra no verify depois que o executor libera.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 8 '^(RMC16:|RMC17:|RMC18:|RMC19:|RMC28:|RMC29:|RMC42:|RMC43:)'"
+      ],
+      "criadoEm": "2026-12-04T17:16:30.275Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/ship-publicar.ts",
+      "alegacao": "ork ship publicar aceita a tomada identificada do executor e é a rota automática até PR aberto ou reutilizado com CI em curso.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 2 '^(RMC24:|RMC27:)'"
+      ],
+      "criadoEm": "2026-12-04T17:16:30.383Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/pedido-conducao.ts",
+      "alegacao": "O executor aceita somente PLAN, GO, CHECK, verify, preparo de CI e ork ship publicar nas formas exatas.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 2 '^(RMC1:|RMC6:)'"
+      ],
+      "criadoEm": "2026-12-04T17:16:30.456Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/pedido-conducao.ts",
+      "alegacao": "SHIP, MASTER, opções, escopos e formas proibidas recebem recusa tipada sem efeito.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 5 '^(RMC2:|RMC3:|RMC4:|RMC5:|RMC41:)'"
+      ],
+      "criadoEm": "2026-12-04T17:16:30.538Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/executor-pedido-conducao.ts",
+      "alegacao": "Replay, concorrência e retomada após queda produzem no máximo um efeito por pedido e reconciliam efeito provado.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 5 '^(RMC21:|RMC25:|RMC26:|RMC27:|RMC29:)'"
+      ],
+      "criadoEm": "2026-12-04T17:16:30.602Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C31",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/pedido-conducao.ts",
+      "alegacao": "phase_result correlaciona o resultado pelo pedidoEventId e carrega executor, estado, motivo, transitoriedade e prova nativa na forma de D15.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 5 '^(RMC7:|RMC8:|RMC9:|RMC30:|RMC45:)'"
+      ],
+      "criadoEm": "2026-12-04T17:16:30.674Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/conducao-batida.ts",
+      "alegacao": "Só Auto sem pausa executa o pedido; Auto com pausa, Maestro, Fast, Classic e autorização durável sem tag Auto não executam.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 2 '^(RMC35:|RMC36:)'"
+      ],
+      "criadoEm": "2026-12-04T17:16:30.728Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/executor-pedido-conducao.ts",
+      "alegacao": "Limite paralelo, fila pesada e condução de outra identidade preservam o pedido aberto como recusa transitória.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 3 '^(RMC10:|RMC11:|RMC12:)'"
+      ],
+      "criadoEm": "2026-12-04T17:16:30.779Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/mcp-install.ts",
+      "alegacao": "A lista de ferramentas da sessão filha permanece sem despacho de fase, aprovação de gate ou ação do dono.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC37:'"
+      ],
+      "criadoEm": "2026-12-04T17:16:30.831Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C35",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/pulse.ts",
+      "alegacao": "Sentinela, retry, pulse, monitor e fluxo tratam o mesmo resultado correlacionado; pedido destinado ao condutor externo permanece aberto e bloqueia os posteriores.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 7 '^(RMC31:|RMC32:|RMC33:|RMC34:|RMC38:|RMC39:|RMC44:)'"
+      ],
+      "criadoEm": "2026-12-04T17:16:30.891Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C36",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "Roadmap, índice, changelog, guias e prompts versionados descrevem a mesma fronteira da RM-110 nos idiomas existentes.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-docs.test.js RMD 8 '^(RMD1:|RMD2:|RMD3:|RMD4:|RMD5:|RMD6:|RMD7:|RMD8:)'"
+      ],
+      "criadoEm": "2026-12-04T17:16:30.955Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C37",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/phase.ts",
+      "alegacao": "CHECK comum usa a configuração do bloco e CHECK cruzado usa o primeiro fallback utilizável que não executou GO.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 2 '^(RMC14:|RMC15:)'"
+      ],
+      "criadoEm": "2026-12-04T17:16:31.010Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C38",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/mcp-server.ts",
+      "alegacao": "A fase usa o pedido guardado, e a ferramenta e o prompt ensinam a forma exata sem --prompt nem --esperar.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC13:'",
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-docs.test.js RMD 1 '^RMD7:'"
+      ],
+      "criadoEm": "2026-12-04T17:16:31.072Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C39",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/ci.ts",
+      "alegacao": "O preparo de CI exige verify verde do HEAD, commita somente o bundle por caminho guardado e libera a publicação depois da prova do novo HEAD.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 3 '^(RMC20:|RMC22:|RMC46:)'"
+      ],
+      "criadoEm": "2026-12-04T17:16:31.133Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C40",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/parado-no-condutor.ts",
+      "alegacao": "Um turno Codex autenticado com pedidos de verify e CI aceita a fase CHECK, e o resultado tardio do executor não altera fimDoTurno nem conducaoAgora do despacho seguinte.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 2 '^(RMC47:|RMC48:)'"
+      ],
+      "criadoEm": "2026-12-04T18:11:55.046Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C41",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/conducao.ts",
+      "alegacao": "A forma Fase conserva operação phase.run, fase e promptSha256 no lease; pedido.executar fica restrito a verify, CI e publicação.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC49:'"
+      ],
+      "criadoEm": "2026-12-04T18:11:55.410Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C42",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/ship-publicar.ts",
+      "alegacao": "A publicação aceita somente a tomada pedido.executar viva do processo e recusa a sessão que apresenta o dispatchId convertido.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC50:'"
+      ],
+      "criadoEm": "2026-12-04T18:11:55.565Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C43",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/pedido-conducao.ts",
+      "alegacao": "D15 usa phase_result com o sessionId solicitante e concentra pedidoEventId e pedidoConducao; eventos nativos são ligados somente por provaEventId.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC51:'"
+      ],
+      "criadoEm": "2026-12-04T18:11:55.864Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C44",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/executor-pedido-conducao.ts",
+      "alegacao": "O executor preserva a condução viva e a reserva de quem assumiu, mantém o pedido aberto e nunca consome a reserva.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC52:'"
+      ],
+      "criadoEm": "2026-12-04T18:11:56.176Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C45",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/ship.ts",
+      "alegacao": "SHIP bloqueia D15 e D16 sem ratificação do dono no gate correlacionado e aceita somente a resposta aprovada com recibo autenticado.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC53:'"
+      ],
+      "criadoEm": "2026-12-04T18:11:56.351Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C46",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/types.ts",
+      "alegacao": "Os tipos públicos limitam D15 ao phase_result e pedido.executar às operações previstas.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC51:'"
+      ],
+      "criadoEm": "2026-12-04T19:17:25.596Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C47",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/fluxo-do-item.ts",
+      "alegacao": "O fluxo do item resolve o resultado correlacionado sem ultrapassar pedido aberto do mesmo despacho.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC44:'"
+      ],
+      "criadoEm": "2026-12-04T19:17:25.699Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C48",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm071-f1-lacunas.test.ts",
+      "alegacao": "A suíte de lacunas preserva as recusas públicas afetadas pelo contrato de condução.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm071-f1-lacunas.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:17:25.797Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C49",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm110-autocdx.test.ts",
+      "alegacao": "A suíte focada prova os casos RMC da condução automática, excluído o fallback opcional RMC40.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 56 '^(RMC(?:[1-9]|[12][0-9]|3[0-9]|4[1-9]|5[0-7]):)'"
+      ],
+      "criadoEm": "2026-12-04T19:17:25.942Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C51",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/prompts.ts",
+      "alegacao": "O prompt canônico ensina gramática, D15 e o fecho de GO sem ampliar autoridade.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/prompts.test.js core/dist-test/test/locale-prompts.test.js && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-docs.test.js RMD 2 '^(RMD7:|RMD8:)'"
+      ],
+      "criadoEm": "2026-12-04T19:17:26.107Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C52",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-prompts.ts",
+      "alegacao": "Os prompts em todos os idiomas existentes mantêm o mesmo contrato da RM-110.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/locale-prompts.test.js core/dist-test/test/locale-f3b-snapshot.test.js core/dist-test/test/locale-f3c-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:17:26.203Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C53",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/test/fixtures/locale-f3b-pt-BR.json",
+      "alegacao": "O retrato F3b em pt-BR acompanha o prompt canônico da condução.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/locale-f3b-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:17:26.333Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C54",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/test/fixtures/locale-f3c-pt-BR.json",
+      "alegacao": "O retrato F3c em pt-BR acompanha o prompt canônico da condução.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/locale-f3c-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:17:26.416Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C55",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm110-docs.test.ts",
+      "alegacao": "A suíte documental prova RMD1 a RMD8 sem omitir caso nem aceitar caso pulado.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-docs.test.js RMD 8 '^(RMD1:|RMD2:|RMD3:|RMD4:|RMD5:|RMD6:|RMD7:|RMD8:)'"
+      ],
+      "criadoEm": "2026-12-04T19:17:26.507Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C56",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "O executor reconhece somente verify verde correlacionado ao HEAD do pedido.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC22:'"
+      ],
+      "criadoEm": "2026-12-04T19:17:26.589Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C57",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/ledger.ts",
+      "alegacao": "Resultado do executor não gera aviso de artefato de fase solto e não recebe classificação de sessão.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC56:'"
+      ],
+      "criadoEm": "2026-12-04T19:17:26.683Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C58",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-thread.ts",
+      "alegacao": "pedido.executar tem nome em pt-BR e inglês e aparece definido em quem conduz e no motivo do lease.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC55:' && node --test core/dist-test/test/locale-thread.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:17:26.789Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C59",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/test/ship-publicar.test.ts",
+      "alegacao": "A suíte de publicação recusa lease de sessão e aceita somente a tomada viva do executor.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/ship-publicar.test.js core/dist-test/test/ship-publicar-gitlab.test.js && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC50:'"
+      ],
+      "criadoEm": "2026-12-04T19:17:26.987Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C60",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/hitl-gates.ts",
+      "alegacao": "O gate de ratificação usa o pedido HITL correlacionado sem resposta ou aprovação pela sessão filha.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC53:' && node --test core/dist-test/test/hitl-gates.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:17:27.147Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C61",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/gates.ts",
+      "alegacao": "gate_passed liga a ratificação ao id do pedido HITL dentro de evidencia.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC53:'"
+      ],
+      "criadoEm": "2026-12-04T19:17:27.260Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C62",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/test/ship.test.ts",
+      "alegacao": "A suíte de SHIP prova bloqueio sem ratificação e aceitação somente com recibo autenticado.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/ship.test.js core/dist-test/test/hitl-aprovacao-provada.test.js && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC53:'"
+      ],
+      "criadoEm": "2026-12-04T19:17:27.392Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C63",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/session-watcher.ts",
+      "alegacao": "task_complete autenticado conclui o turno com pedidos, sem converter ausência de task_complete em conclusão.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/session-watcher.test.js core/dist-test/test/session-watcher-controller.test.js && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC47:'"
+      ],
+      "criadoEm": "2026-12-04T19:17:27.510Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C64",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/conducao-sentinela.ts",
+      "alegacao": "passoDaThread segura a fase com verify, CI ou publicação sem sucesso e avalia a forma Fase sem o próprio pedido.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 2 '^(RMC54:|RMC57:)' && node --test core/dist-test/test/conducao-sentinela.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:17:27.612Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C65",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/test/session-watcher-controller.test.ts",
+      "alegacao": "A suíte do controlador prova a conclusão autenticada do turno e a ordem dos pedidos.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/session-watcher-controller.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:17:27.700Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C66",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm063-conducao-batida.test.ts",
+      "alegacao": "A suíte da batida prova duas batidas sem tomar a condução da sessão viva.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm063-conducao-batida.test.js && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC52:'"
+      ],
+      "criadoEm": "2026-12-04T19:17:27.800Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C67",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/retry.ts",
+      "alegacao": "Retry lê o resultado correlacionado e não transforma pedido aberto em resultado terminal.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC31:' && node --test core/dist-test/test/retry.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:17:27.898Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C68",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/orquestracao.ts",
+      "alegacao": "O monitor apresenta o estado correlacionado sem ultrapassar pedido aberto do despacho.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC33:' && node --test core/dist-test/test/orquestracao.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:17:28.003Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C69",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-conducao.ts",
+      "alegacao": "Os catálogos da condução descrevem pedido, resultado e barreira sem estado inventado.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 2 '^(RMC38:|RMC39:)'"
+      ],
+      "criadoEm": "2026-12-04T19:17:28.106Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C70",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/test/locale-f3d-casos-conducao.ts",
+      "alegacao": "Os casos de catálogo F3d cobrem os estados novos da condução automática.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/locale-f3d-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:17:28.197Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C71",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/test/fixtures/locale-f3d-pt-BR.json",
+      "alegacao": "O retrato F3d em pt-BR acompanha os estados da condução automática.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/locale-f3d-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:17:28.311Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C72",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/test/fixtures/locale-f2b-pt-BR.json",
+      "alegacao": "O retrato F2b em pt-BR acompanha a apresentação da condução automática.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/locale-f2b-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-04T19:17:28.402Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C73",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/test/mutantes/rm110-conducao.json",
+      "alegacao": "O catálogo de mutantes contém a prova exclusiva de C26 a C45 e o laço propaga qualquer falha.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node -e 'const {spawnSync}=require(\"node:child_process\");const ids=Array.from({length:20},(_,i)=>\"M\"+(i+26));for(const id of ids){const r=spawnSync(process.execPath,[\"core/scripts/mutante.cjs\",\"core/test/mutantes/rm110-conducao.json\",id],{stdio:\"inherit\",env:{...process.env,TZ:\"America/Sao_Paulo\"}});if(r.status!==0)process.exit(r.status===null?1:r.status)}'"
+      ],
+      "criadoEm": "2026-12-04T19:17:28.485Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C74",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/verificacao.md",
+      "alegacao": "O guia de verificação descreve a barreira dos pedidos e o verify verde antes do CI.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-docs.test.js RMD 1 '^RMD1:'"
+      ],
+      "criadoEm": "2026-12-04T19:17:28.589Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C75",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/conducao-pela-sentinela.md",
+      "alegacao": "O guia da Sentinela usa passoDaThread e não despacha fase com pedido anterior sem sucesso.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-docs.test.js RMD 1 '^RMD2:'"
+      ],
+      "criadoEm": "2026-12-04T19:17:28.682Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C76",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/modos.md",
+      "alegacao": "O guia de modos mantém a autoridade de Auto separada da verificação e dos gates.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-docs.test.js RMD 1 '^RMD3:'"
+      ],
+      "criadoEm": "2026-12-04T19:17:28.808Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C77",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/orchestration-experience.md",
+      "alegacao": "O guia em inglês descreve a continuidade automática até o PR com as mesmas barreiras.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-docs.test.js RMD 1 '^RMD4:'"
+      ],
+      "criadoEm": "2026-12-04T19:17:28.932Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C78",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/orchestration-experience.pt-BR.md",
+      "alegacao": "O guia em pt-BR descreve a continuidade automática até o PR com as mesmas barreiras.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-docs.test.js RMD 1 '^RMD4:'"
+      ],
+      "criadoEm": "2026-12-04T19:17:29.053Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C79",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A seção não publicada registra a RM-110 sem prometer capacidade além do código.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-docs.test.js RMD 1 '^RMD5:'"
+      ],
+      "criadoEm": "2026-12-04T19:17:29.308Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C80",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-110-conducao-auto-ate-o-pr.md",
+      "alegacao": "A página RM-110 registra contrato, gate, fuso e limites da automação até o PR.",
+      "negativa": false,
+      "verificar": [
+        "TZ=America/Sao_Paulo npm --prefix core run build:test && TZ=America/Sao_Paulo node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-docs.test.js RMD 1 '^RMD6:'"
+      ],
+      "criadoEm": "2026-12-04T19:17:29.447Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C81",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/conducao-sentinela.ts",
+      "alegacao": "A forma Fase considera somente pedidos anteriores, aceita verify_run nativo posterior ao pedido no mesmo HEAD com ok true e avisa enquanto uma barreira não tem sucesso.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 2 '^(RMC58:|RMC59:)' && node --test core/dist-test/test/conducao-sentinela.test.js"
+      ],
+      "criadoEm": "2026-12-05T00:21:28.831Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C82",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/src/executor-pedido-conducao.ts",
+      "alegacao": "O executor reconcilia phase_dispatch nativo posterior ao pedido Fase antes de avaliar divergência e não repete o despacho.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC60:'"
+      ],
+      "criadoEm": "2026-12-05T00:21:29.112Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C83",
+      "thread": "ork-rm110autocdx",
+      "fase": "PLAN",
+      "arquivo": "core/test/mutantes/rm110-conducao.json",
+      "alegacao": "O catálogo liga M57, M58 e M64 às claims C57, C58 e C64, e o laço de T11 propaga a falha de qualquer mutante.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node -e 'const {spawnSync}=require(\"node:child_process\");for(const id of [\"M57\",\"M58\",\"M64\"]){const r=spawnSync(process.execPath,[\"core/scripts/mutante.cjs\",\"core/test/mutantes/rm110-conducao.json\",id],{stdio:\"inherit\",env:{...process.env,TZ:\"America/Sao_Paulo\"}});if(r.status!==0)process.exit(r.status===null?1:r.status)}'"
+      ],
+      "criadoEm": "2026-12-05T00:21:29.217Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C84",
+      "thread": "ork-rm110autocdx",
+      "fase": "GO",
+      "arquivo": "core/src/conducao-sentinela.ts",
+      "alegacao": "A forma Fase considera somente pedidos anteriores; verify_run posterior com commit igual à ponta atual da worktree, veredito verdade sustentada e parcial diferente de true comprova o verify externo; a barreira avisa com o pedido sem sucesso.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 2 '^(RMC58:|RMC59:)' && node --test core/dist-test/test/conducao-sentinela.test.js"
+      ],
+      "criadoEm": "2026-12-05T01:39:07.158Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [
+    {
+      "id": "C50",
+      "reason": "local-integration-required"
+    }
+  ],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-rm110autocdx",
+    "head": "b0c045bf0c8a4202284ef72ccb361463cdbd4d92",
+    "verifyRun": "ef12c762-adc1-46dc-9534-0f3ef557a36e",
+    "claimsSha256": "70468705e722951b1499beeb1c7bfefb44e3f5ba63e19c7fc5ba6767981e88d5"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "b0c045bf0c8a4202284ef72ccb361463cdbd4d92",
+    "sha256": "a720eed305740ff7db724606164bd720470063d20b4970e18c04580d62b16bf5"
+  }
+}
