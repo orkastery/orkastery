@@ -98,6 +98,15 @@ test('RM-071 F1: ensaio, duplicata legada e tipo fora do catálogo recebem exclu
     x.tipoOriginal === 'gate_blocked'), true);
 });
 
+test('RM-071 F1: resultado do executor é fato correlacionado e não uma nova espera', () => {
+  const eventos = fixture();
+  eventos.push({ ts: '2026-11-23T15:00:00.000Z', thread: 'ork-fixture-a', tipo: 'phase_result',
+    pedidoEventId: 'pedido-fixture', pedidoConducao: { executor: { tipo: 'nucleo' } } });
+  const resultado = derivar(eventos);
+  assert.equal(resultado.exclusoes.some((x) => x.codigo === 'resultado_de_pedido_correlacionado'), true);
+  assert.equal(resultado.lacunas.some((x) => x.tipoOriginal === 'phase_result'), false);
+});
+
 test('RM-071 F1: fecho de dono correlacionado pela sessão é consumido em ordem temporal', () => {
   const resultado = derivar();
   assert.equal(resultado.exclusoes.some((x) => x.codigo === 'fecho_dono_consumido' &&

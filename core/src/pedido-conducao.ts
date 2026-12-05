@@ -5,7 +5,7 @@
 import { registrarGateBloqueado } from './gates';
 import { lerLedger } from './ledger';
 import { dirThread, lerThread } from './thread';
-import { MotivoGate } from './types';
+import { EventoLedger, Fase, MotivoGate, OperacaoDeConducao } from './types';
 
 export const MOTIVOS_DE_PEDIDO_A_CONDUCAO = [
   'concurrency.lease-indeterminado',
@@ -20,6 +20,105 @@ export interface EntradaDoPedidoAConducao {
   detalhe: string;
   comando: string;
   host: 'claude-code' | 'codex' | 'grok';
+}
+
+export type FormaAutomaticaDoPedido =
+  | { forma: 'fase'; fase: Extract<Fase, 'PLAN' | 'GO' | 'CHECK'>; operacao: 'phase.run' }
+  | { forma: 'verify'; operacao: 'pedido.executar' }
+  | { forma: 'ci'; operacao: 'pedido.executar' }
+  | { forma: 'publicar'; operacao: 'pedido.executar' };
+
+export type LeituraDoComandoDeConducao =
+  | { aceita: true; pedido: FormaAutomaticaDoPedido }
+  | { aceita: false; motivo: 'policy.violation'; detalhe: string };
+
+/**
+ * A gramática automática é deliberadamente menor que a gramática do CLI. O texto nunca
+ * chega a um shell: só estas quatro formas exatas viram uma operação do núcleo.
+ */
+export function lerComandoDeConducao(comando: string, threadId: string): LeituraDoComandoDeConducao {
+  const partes = comando.split(' ');
+  const recusar = (detalhe: string): LeituraDoComandoDeConducao =>
+    ({ aceita: false, motivo: 'policy.violation', detalhe });
+  if (partes.length === 5 && partes[0] === 'ork' && partes[1] === 'phase' && partes[2] === 'run' &&
+      partes[3] === threadId && ['PLAN', 'GO', 'CHECK'].includes(partes[4])) {
+    return { aceita: true, pedido: { forma: 'fase', fase: partes[4] as Extract<Fase, 'PLAN' | 'GO' | 'CHECK'>,
+      operacao: 'phase.run' } };
+  }
+  if (partes.length === 3 && partes[0] === 'ork' && partes[1] === 'verify' && partes[2] === threadId) {
+    return { aceita: true, pedido: { forma: 'verify', operacao: 'pedido.executar' } };
+  }
+  if (partes.length === 4 && partes[0] === 'ork' && partes[1] === 'ci' && partes[2] === 'prepare' && partes[3] === threadId) {
+    return { aceita: true, pedido: { forma: 'ci', operacao: 'pedido.executar' } };
+  }
+  if (partes.length === 4 && partes[0] === 'ork' && partes[1] === 'ship' && partes[2] === 'publicar' && partes[3] === threadId) {
+    return { aceita: true, pedido: { forma: 'publicar', operacao: 'pedido.executar' } };
+  }
+  if (partes[0] !== 'ork') return recusar('o comando não começa com ork');
+  if (partes.includes('SHIP') || partes.includes('MASTER') || partes[1] === 'ship' && partes[2] !== 'publicar') {
+    return recusar('SHIP, MASTER, merge, tag e release não são formas automáticas');
+  }
+  if (partes.some((p) => p.startsWith('-'))) return recusar('a forma automática não aceita opções');
+  if (partes.some((p) => p.startsWith('ork-') && p !== threadId)) return recusar('o pedido aponta para outra thread');
+  return recusar('o comando não corresponde a uma forma automática exata');
+}
+
+export interface PedidoAbertoDeConducao {
+  evento: EventoLedger;
+  eventId: string;
+  comando: string;
+  despacho: string;
+  fase: Fase;
+  sessionId: string;
+  leitura: LeituraDoComandoDeConducao;
+}
+
+const texto = (valor: unknown): string => typeof valor === 'string' ? valor : '';
+
+export function resultadoDoPedido(eventos: readonly EventoLedger[], pedidoEventId: string): EventoLedger | null {
+  return [...eventos].reverse().find((e) => e.tipo === 'phase_result' && e.pedidoEventId === pedidoEventId &&
+    (e.pedidoConducao as { executor?: { tipo?: unknown } } | undefined)?.executor?.tipo === 'nucleo') ?? null;
+}
+
+/** Primeiro pedido ainda sem resultado, na ordem append-only do ledger. */
+export function pedidosAbertosDeConducao(eventos: readonly EventoLedger[], threadId: string,
+  despacho?: string): PedidoAbertoDeConducao[] {
+  const pedidos: PedidoAbertoDeConducao[] = [];
+  for (const evento of eventos) {
+    if (evento.tipo !== 'gate_blocked' || evento.thread !== threadId || evento.origem !== 'mcp.request_conduction' ||
+        evento.motivo !== 'conducao.acao-necessaria') continue;
+    const eventId = texto(evento.eventId), comando = texto(evento.comando), doDespacho = texto(evento.despacho);
+    if (!eventId || !comando || !doDespacho || despacho && doDespacho !== despacho || resultadoDoPedido(eventos, eventId)) continue;
+    pedidos.push({ evento, eventId, comando, despacho: doDespacho, fase: texto(evento.fase) as Fase,
+      sessionId: texto(evento.sessionId), leitura: lerComandoDeConducao(comando, threadId) });
+  }
+  return pedidos;
+}
+
+export interface ResultadoDoPedidoDeConducao {
+  pedidoEventId: string;
+  sessionId: string;
+  fase: Fase;
+  pedidoConducao: {
+    contrato: 'ork.pedido-conducao/v1';
+    estado: 'executado' | 'falhou' | 'recusado';
+    executor: { tipo: 'nucleo'; origem: 'sessions.watch' | 'conducao.batida'; operacao: OperacaoDeConducao };
+    resultado: { ok: boolean; transitorio: boolean; motivo: MotivoGate | null; detalhe: string; provaEventId: string | null };
+  };
+}
+
+/** D15 mora só no phase_result; o evento nativo entra apenas por provaEventId. */
+export function dadosDoResultadoDoPedido(pedido: PedidoAbertoDeConducao, entrada: {
+  estado: 'executado' | 'falhou' | 'recusado'; origem: 'sessions.watch' | 'conducao.batida';
+  operacao: OperacaoDeConducao; ok: boolean; motivo?: MotivoGate | null; detalhe: string; provaEventId?: string | null;
+}): ResultadoDoPedidoDeConducao {
+  return {
+    pedidoEventId: pedido.eventId, sessionId: pedido.sessionId, fase: pedido.fase,
+    pedidoConducao: { contrato: 'ork.pedido-conducao/v1', estado: entrada.estado,
+      executor: { tipo: 'nucleo', origem: entrada.origem, operacao: entrada.operacao },
+      resultado: { ok: entrada.ok, transitorio: false, motivo: entrada.motivo ?? null,
+        detalhe: entrada.detalhe.slice(0, 400), provaEventId: entrada.provaEventId ?? null } },
+  };
 }
 
 function comandoSeguro(comando: string): boolean {

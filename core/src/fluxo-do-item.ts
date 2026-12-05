@@ -708,6 +708,11 @@ function processarRestante(eventos: readonly EventoLedger[], consumidos: Set<Eve
   const gates = eventos.filter((e) => e.tipo === 'gate_blocked');
   for (const e of eventos) {
     if (consumidos.has(e)) continue;
+    if (e.tipo === 'phase_result' &&
+        (e.pedidoConducao as { executor?: { tipo?: unknown } } | undefined)?.executor?.tipo === 'nucleo') {
+      adicionarExclusao(destinos, e, 'resultado_de_pedido_correlacionado', 'ciclo', inicio, fim);
+      continue;
+    }
     if (e.tipo === 'ledger_corrupted') {
       consumidos.add(e);
       destinos.lacunas.push({ id: idDoDestino('lacuna', e.thread || 'global', String(e.linha ?? chaveEstavel(e))),
