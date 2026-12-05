@@ -146,7 +146,7 @@ test('RM112-STOP C2: stop pela CLI registra por, canal e motivo e libera conduç
     const r = c.runCli();
     assert.equal(r.status, 0, r.stdout + r.stderr);
     const eventos = lerLedger(c.dir), morte = eventos.find(e => e.tipo === 'sessao_morta' && e.origem === 'sessions.stop')!;
-    assert.equal(morte.por, 'executor do GO'); assert.equal(morte.canal, 'codex');
+    assert.equal(morte.por, 'executor do GO'); assert.equal(morte.canal, 'cli');
     assert.equal(morte.motivo, 'parada solicitada'); assert.equal(morte.mecanismo, 'codex.controller/turn/interrupt');
     assert.equal((morte.prova as { posterior: string }).posterior, 'stopped');
     assert.equal(eventos.some(e => e.tipo === 'retry_attempt'), false);
