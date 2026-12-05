@@ -101,6 +101,24 @@
       "nome": "^RM113-P11:"
     },
     {
+      "id": "M12",
+      "descricao": "troca a fila existente por uma segunda fila na página do roadmap",
+      "conteudo": "docs/roadmap/RM-113-retomada-automatica-de-fase-sem-sessao-viva.md",
+      "de": "O pedido usa a fila durável já existente e recebe apenas o campo opcional `sessionId`.",
+      "para": "O pedido cria uma segunda fila e não preserva `sessionId`.",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P12:"
+    },
+    {
+      "id": "M13",
+      "descricao": "troca o link da RM-113 no índice do roadmap",
+      "conteudo": "docs/roadmap/README.md",
+      "de": "[RM-113](RM-113-retomada-automatica-de-fase-sem-sessao-viva.md)",
+      "para": "[RM-999](RM-999-item-inexistente.md)",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P13:"
+    },
+    {
       "id": "M14",
       "descricao": "remove a entrada 0.6.22 da RM-113",
       "conteudo": "CHANGELOG.md",

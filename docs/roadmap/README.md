@@ -139,5 +139,6 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-108](RM-108-resposta-otlp-de-sucesso-nao-bloqueia-envios.md) | Resposta OTLP de sucesso não bloqueia envios | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-02 |
 | [RM-109](RM-109-envio-dos-indicadores-de-maturidade.md) | Envio dos indicadores de maturidade | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-04 |
 | [RM-111](RM-111-conclusao-com-evidencia-e-recuperacao-com-perfil-pronto.md) | Conclusão com evidência e recuperação com perfil pronto | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-04 |
+| [RM-113](RM-113-retomada-automatica-de-fase-sem-sessao-viva.md) | Retomada automática de fase sem sessão viva | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-05 |
 
 <!-- ork-docs:indice:fim -->

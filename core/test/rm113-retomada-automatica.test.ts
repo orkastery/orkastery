@@ -560,3 +560,18 @@ test('RM113-P17: o guia da fila preserva pedidos antigos e não duplica a órfã
   assert.match(texto, /a leitura aceita as linhas antigas sem ele/);
   assert.match(texto, /sem duplicar a fila nem a tentativa/);
 });
+
+test('RM113-P12: a página do roadmap registra a fila existente com sessionId aditivo', () => {
+  const texto = fs.readFileSync(path.join(raizDoRepo,
+    'docs/roadmap/RM-113-retomada-automatica-de-fase-sem-sessao-viva.md'), 'utf8');
+  assert.match(texto, /^id: RM-113$/m);
+  assert.match(texto, /O pedido usa a fila durável já existente e recebe apenas o campo opcional `sessionId`\./);
+  assert.match(texto, /Pedidos antigos sem `sessionId` continuam legíveis/);
+  assert.doesNotMatch(texto, /segunda fila/);
+});
+
+test('RM113-P13: o índice inclui a página RM-113 sincronizada', () => {
+  const texto = fs.readFileSync(path.join(raizDoRepo, 'docs/roadmap/README.md'), 'utf8');
+  assert.match(texto, /\[RM-113\]\(RM-113-retomada-automatica-de-fase-sem-sessao-viva\.md\)/);
+  assert.match(texto, /Retomada automática de fase sem sessão viva/);
+});
