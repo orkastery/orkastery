@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.21",
-  "publicadoEm": "2026-12-05T19:00:08.420Z",
+  "publicadoEm": "2026-12-05T19:01:38.762Z",
   "threads": [
     {
       "id": "ork-issue326ite2",
@@ -32,11 +32,11 @@
       "id": "ork-issue326ite3",
       "nome": "rm114contas",
       "modo": "#Auto",
-      "fase": "GOAL",
+      "fase": "PLAN",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue326ite3-full",
-      "atualizadaEm": "2026-12-05T18:59:48.857Z",
+      "atualizadaEm": "2026-12-05T19:01:38.113Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
