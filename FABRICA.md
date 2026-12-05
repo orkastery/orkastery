@@ -5,8 +5,8 @@ Antes de pegar um item do roadmap: `ork roadmap reservas`.
 
 | Máquina | Thread | Modo | Fase | Runtime | Item | Espera você | Publicado | Sessão |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| vps | ork-issue326ite2 | #Auto | CHECK | claude-bg opus/max | — | — | 05/12 05:57 | viva |
-| vps | ork-issue326item | #Auto | GO | codex gpt-5.6-sol/xhigh | — | — | 05/12 05:57 | viva |
-| vps | ork-rm110autocdx | #Auto | CHECK | claude-bg opus/max | — | — | 05/12 05:57 | viva |
+| vps | ork-issue326ite2 | #Auto | CHECK | claude-bg opus/max | — | — | 05/12 06:00 | viva |
+| vps | ork-issue326item | #Auto | GO | codex gpt-5.6-sol/xhigh | — | — | 05/12 06:00 | viva |
+| vps | ork-rm110autocdx | #Auto | CHECK | claude-bg opus/max | — | — | 05/12 06:00 | viva |
 
 Horários de Brasília.
