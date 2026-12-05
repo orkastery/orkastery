@@ -468,7 +468,7 @@ export function planejarRetry(
   const canal = opcoes.canal ?? canalDoProcesso();
   const orfao = opcoes.motivo || opcoes.fase ? null : despachoOrfaoDoRetry(raiz, thread, canal);
   if (orfao && !orfao.canalPermitido) return planoDeCanalDivergente(raiz, thread, orfao, limite, effortBase, canal);
-  const evento = orfao?.gate ?? (opcoes.motivo ? null : ultimaReprovacao(raiz, threadId));
+  const evento = orfao ? orfao.gate : (opcoes.motivo ? null : ultimaReprovacao(raiz, threadId));
   const motivo = opcoes.motivo ?? (orfao?.motivo as MotivoGate | undefined) ?? (evento && (evento.motivo as MotivoGate));
   if (!motivo) {
     return {
@@ -1762,8 +1762,25 @@ export function executarRetry(
     detalhe: plano.razao,
   };
 
-  // RM-113: o pedido correlacionado já representa esta mesma falta. Sem mudança de estado, a repetição é leitura pura.
-  if (pedidoExistente) return { ...vazio, fila: [pedidoExistente],
+  const alvoDaOrfa = orfao?.canalPermitido ? (() => {
+    const d = orfao.despacho;
+    let perfil: PerfilDeDespacho | null = null;
+    try { perfil = perfilDoEvento(d); } catch { perfil = null; }
+    const runtime = typeof d.runtime === 'string' ? d.runtime : carregado.manifesto.runtime.adapter;
+    const model = typeof d.model === 'string' ? d.model : null;
+    const effort = typeof d.effort === 'string' ? d.effort : plano.effort;
+    const cwd = typeof d.cwd === 'string' ? d.cwd : thread.worktree ?? raiz;
+    return { d, perfil, runtime, model, effort, cwd,
+      destino: { runtime, perfil: perfil?.id ?? null, model, effort } };
+  })() : null;
+
+  // RM-113: o pedido correlacionado representa esta mesma falta. Enquanto o destino de D continua indisponível,
+  // a repetição é leitura pura. Quando ele volta, o retry segue pelo próprio D e consome o pedido após o redespacho.
+  const prontaDoPedido = pedidoExistente && alvoDaOrfa
+    ? prontidaoDoDestino(raiz, thread, alvoDaOrfa.destino,
+      { cwd: alvoDaOrfa.cwd, leituras: opcoes.prontidao })
+    : null;
+  if (pedidoExistente && prontaDoPedido?.pronto !== true) return { ...vazio, fila: [pedidoExistente],
     detalhe: textoDoCatalogo((m) => m.retry.naFila(1, pedidoExistente.liberaEm)) };
 
   registrar(dir, threadId, TIPOS_DE_EVENTO.retryPlanejado, {
@@ -1848,20 +1865,19 @@ export function executarRetry(
   };
 
   // RM-113: sem gate correlacionado, a prova de fim de D é suficiente. O destino original é relido; falta de
-  // prontidão vira um único pedido ligado à sessão e não entra na escada geral de runtime.unavailable.
-  if (orfao?.canalPermitido && plano.motivo === 'runtime.unavailable') {
-    const d = orfao.despacho;
-    let perfil: PerfilDeDespacho | null = null;
-    try { perfil = perfilDoEvento(d); } catch { perfil = null; }
-    const runtime = typeof d.runtime === 'string' ? d.runtime : carregado.manifesto.runtime.adapter;
-    const model = typeof d.model === 'string' ? d.model : null;
-    const effort = typeof d.effort === 'string' ? d.effort : plano.effort;
-    const cwd = typeof d.cwd === 'string' ? d.cwd : thread.worktree ?? raiz;
-    const destino = { runtime, perfil: perfil?.id ?? null, model, effort };
+  // prontidão vira um único pedido ligado à sessão e não entra na escada geral de runtime.unavailable. Um pedido
+  // correlacionado de cota que já existe também volta por D, sem passar pelo consumidor manual da fila.
+  if (orfao?.canalPermitido && alvoDaOrfa && (plano.motivo === 'runtime.unavailable' || pedidoExistente)) {
+    const { d, perfil, runtime, model, effort, cwd, destino } = alvoDaOrfa;
     const pronta = prontidaoDoDestino(raiz, thread, destino, { cwd, leituras: opcoes.prontidao });
     if (!pronta.pronto) {
       const detalhe = `${pronta.codigo}: ${pronta.motivo}`;
       if (opcoes.dryRun) return { ...vazio, detalhe };
+      if (pedidoExistente) {
+        registrarTentativa(false, detalhe, { conta: false, candidatoExcluido: true,
+          codigoProntidao: pronta.codigo, para: pronta.destino });
+        return { ...vazio, fila: [pedidoExistente], detalhe };
+      }
       const pedido = enfileirar(carregado, {
         thread: thread.id, fase: orfao.fase, sessionId: orfao.sessionId,
         slug: typeof d.slug === 'string' ? d.slug : slugDaSessao(thread, orfao.fase),
@@ -1885,7 +1901,22 @@ export function executarRetry(
     });
     registrarTentativa(r.ok, r.detalhe, { sessionId: orfao.sessionId,
       ...(!r.ok && r.destinoNaoPronto ? { conta: false } : {}) });
-    return { ...vazio, executada: r.ok, redespacho: r, detalhe: r.detalhe };
+    let pedidoRetomado = pedidoExistente;
+    if (r.ok && pedidoExistente && !opcoes.dryRun) {
+      registrar(dir, thread.id, TIPOS_DE_EVENTO.rateLimitRetomado, {
+        fase: orfao.fase, pedido: pedidoExistente.id, playbook: 'mesma-sessao', slug: pedidoExistente.slug,
+        sessionId: r.sessionId, runtime, ...(r.perfil ? { perfil: r.perfil.id } : {}),
+        promptSha256: pedidoExistente.promptSha256, esperouAte: pedidoExistente.liberaEm,
+        janelaEstimada: pedidoExistente.janelaEstimada, modo: thread.modo,
+        autorizadoPor: `politica de retry do bloco B3 (bloco sem pausa no modo ${thread.modo})`,
+        evidencia: `mesmo prompt sha256 ${pedidoExistente.promptSha256}`,
+        razao: 'destino do despacho órfão voltou a ficar pronto',
+      });
+      pedidoRetomado = gravarPedido(raiz, { ...pedidoExistente, estado: 'retomado',
+        tentativas: pedidoExistente.tentativas + 1, detalhe: r.detalhe });
+    }
+    return { ...vazio, executada: r.ok, redespacho: r,
+      fila: pedidoRetomado ? [pedidoRetomado] : [], detalhe: r.detalhe };
   }
 
   // I-36 (T6): conducao em andamento nao e fila de rate limit. Nada e redespachado; o registro diz

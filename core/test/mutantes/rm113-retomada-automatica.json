@@ -180,6 +180,15 @@
       "para": "canal: 'cli' }).map(passoDeQuemAge)",
       "teste": "rm113-retomada-automatica",
       "nome": "^RM113-P04: o status da Sentinela"
+    },
+    {
+      "id": "M21",
+      "descricao": "restaura o retorno antecipado para o pedido da órfã",
+      "modulo": "retry",
+      "de": "if (pedidoExistente && prontaDoPedido?.pronto !== true)",
+      "para": "if (pedidoExistente)",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P03: pedido aguardando"
     }
   ]
 }

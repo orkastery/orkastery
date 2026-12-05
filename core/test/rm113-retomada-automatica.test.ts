@@ -4,18 +4,19 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as ts from 'typescript';
 import { sessaoParadaDeProposito } from '../src/conducao';
-import { despachoOrfaoParaCanal, statusDaSentinela } from '../src/conducao-sentinela';
+import { despachoOrfaoParaCanal, passosDoCondutor, statusDaSentinela } from '../src/conducao-sentinela';
 import { passosDaBatida } from '../src/conducao-batida';
 import type { EventoLedger } from '../src/types';
 import type { PassoDoCondutor } from '../src/conducao-sentinela';
 import type { Thread } from '../src/types';
-import { projetoTemporario, runtimeFalso } from './apoio';
+import { projetoTemporario, runtimeFalso, runtimePorConta } from './apoio';
 import { dirThread, novaThread } from '../src/thread';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from '../src/ledger';
 import { executarRetry, planejarRetry } from '../src/retry';
 import { hashDoPrompt } from '../src/phase';
 import { enfileirar, lerFilaDeRetomada } from '../src/ratelimit';
 import type { LeiturasDeProntidao } from '../src/runtime-escada';
+import { reativarPerfil } from '../src/runtime-profiles';
 
 const raizDoRepo = path.resolve(__dirname, '../../..');
 const sentinelaDir = path.join(raizDoRepo, 'adapters/claude-code/mods/ork-sentinela');
@@ -71,8 +72,20 @@ const prontida = (capaz: boolean): LeiturasDeProntidao => ({
   worktree: () => ({ valida: true, motivo: null }),
 });
 
+const prontidaoDoPerfil = (dir: string, estado: 'ativo' | 'esgotado'): LeiturasDeProntidao => ({
+  perfis: () => ({ contrato: 'ork.runtime-profiles/v1', perfis: [{
+    id: 'perfil-ficticio-d', runtime: 'claude-bg', configDir: path.join(dir, 'perfil-ficticio-d'), estado,
+    esgotadoAte: estado === 'esgotado' ? '2099-01-01T00:00:00.000Z' : null,
+    ultimaFalha: null, ultimoUso: null, criadoEm: '2030-01-02T03:00:00.000Z',
+  }] }),
+  capacidade: (_raiz, runtime) => ({ runtime, host: null, preparado: true, capaz: true, motivo: null }),
+  worktree: () => ({ valida: true, motivo: null }),
+  confianca: () => true,
+});
+
 function cenarioOrfao(nome: string, opcoes: { canal?: string; fase?: 'GOAL' | 'PLAN' | 'GO' | 'CHECK';
-    gate?: string | null; despachoAnterior?: boolean; resultadoPosterior?: boolean } = {}) {
+    gate?: string | null; despachoAnterior?: boolean; resultadoPosterior?: boolean;
+    perfil?: (raiz: string, id: string) => string } = {}) {
   const p = projetoTemporario(nome);
   const t = novaThread(p.carregado, { nome: 'órfã fictícia', modo: 'auto' }).thread;
   const dir = dirThread(p.dir, t.id);
@@ -88,8 +101,10 @@ function cenarioOrfao(nome: string, opcoes: { canal?: string; fase?: 'GOAL' | 'P
       anterior: { sessao: 'sessao-ficticia-anterior', canal: 'cli' } });
   }
   const fase = opcoes.fase ?? 'CHECK';
+  const dirDoPerfil = opcoes.perfil?.(p.dir, 'perfil-ficticio-d') ?? null;
   registrar(dir, t.id, 'phase_dispatch', { fase, sessionId: 'sessao-ficticia-d', canal: opcoes.canal ?? 'cli',
-    runtime: 'claude-bg', cwd: p.dir, promptPath, promptSha256, slug: 'sessao-ficticia', model: null, effort: 'medium' });
+    runtime: 'claude-bg', cwd: p.dir, promptPath, promptSha256, slug: 'sessao-ficticia', model: null, effort: 'medium',
+    ...(dirDoPerfil ? { perfil: { id: 'perfil-ficticio-d', runtime: 'claude-bg', configDir: dirDoPerfil } } : {}) });
   if (opcoes.gate) registrar(dir, t.id, 'gate_blocked', { fase, sessionId: 'sessao-ficticia-d',
     gate: 'phase.dispatch', motivo: opcoes.gate, detalhe: `gate fictício ${opcoes.gate}` });
   registrar(dir, t.id, 'conducao_liberada', { motivo: 'sessao-encerrada',
@@ -174,6 +189,23 @@ test('RM113-P05: liberação de outra sessão não prova o fim de D', () => {
 test('RM113-P05: observação inconclusiva sem prova de fim não cria órfã', () => {
   const eventos = [despacho(), evento('session_watcher_observed', { sessionId: 'sessao-ficticia-d', estado: 'desconhecido' })];
   assert.equal(despachoOrfaoParaCanal(thread(), eventos, 'cli'), null);
+});
+
+test('RM113-P05: sessão viva não entra no passo da batida nem no retry sem opções', () => {
+  const p = projetoTemporario('rm113-p05-viva');
+  try {
+    const t = novaThread(p.carregado, { nome: 'sessão fictícia viva', modo: 'auto' }).thread;
+    const dir = dirThread(p.dir, t.id);
+    const promptPath = path.join(dir, 'prompts', 'viva.md');
+    fs.mkdirSync(path.dirname(promptPath), { recursive: true });
+    fs.writeFileSync(promptPath, 'pedido sintético da sessão viva\n');
+    registrar(dir, t.id, 'phase_dispatch', { fase: 'CHECK', sessionId: 'sessao-ficticia-d', canal: 'cli',
+      runtime: 'claude-bg', cwd: p.dir, promptPath, promptSha256: hashDoPrompt('pedido sintético da sessão viva\n') });
+    registrar(dir, t.id, 'session_sensor_registered', { sessionId: 'sessao-ficticia-d', estado: 'working' });
+    const passo = passosDoCondutor(p.carregado, { canal: 'cli' }).find((x) => x.thread === t.id);
+    assert.notEqual(passo?.acao, 'retomar');
+    assert.equal(semCanalHerdado(() => planejarRetry(p.carregado, t.id)).motivo, null);
+  } finally { p.limpar(); }
 });
 
 test('RM113-P09: os casos usam somente identificadores fictícios e relógio injetado', () => {
@@ -273,6 +305,7 @@ test('RM113-REPRO: retry plan escolhe D em vez do gate antigo de outra fase', ()
     registrar(c.dir, c.t.id, 'gate_blocked', { fase: 'PLAN', gate: 'verify', motivo: 'verify.failed', detalhe: 'gate antigo' });
     const plano = semCanalHerdado(() => planejarRetry(c.p.carregado, c.t.id));
     assert.deepEqual([plano.fase, plano.motivo], ['CHECK', 'runtime.unavailable']);
+    assert.equal(plano.detalhe, '');
   } finally { c.p.limpar(); }
 });
 
@@ -294,14 +327,18 @@ test('RM113-P01: plano da órfã aponta para a fase do próprio D', () => {
 });
 
 test('RM113-P01: execução redespacha o sha256 do próprio D', () => {
+  const runtime = runtimeFalso('rm113-p01-sha');
   const c = cenarioOrfao('rm113-p01-sha');
   try {
+    const d = lerLedger(c.dir).find((e) => e.tipo === TIPOS_DE_EVENTO.faseDespachada);
     const r = semCanalHerdado(() => executarRetry(c.p.carregado, c.t.id,
-      { dryRun: true, prontidao: prontida(true) }));
+      { prontidao: prontida(true) }));
+    const redespacho = lerLedger(c.dir).find((e) => e.tipo === TIPOS_DE_EVENTO.faseDespachada && e.origem === 'retry.orfa');
     assert.equal(r.redespacho?.ok, true, r.detalhe);
-    assert.equal(String(r.redespacho?.detalhe).includes(c.promptSha256.slice(0, 12)), false);
+    assert.equal(redespacho?.promptSha256, d?.promptSha256);
+    assert.equal(path.resolve(c.p.dir, String(redespacho?.promptPath)), path.resolve(c.p.dir, String(d?.promptPath)));
     assert.equal(r.plano.fase, 'CHECK');
-  } finally { c.p.limpar(); }
+  } finally { runtime.restaurar(); c.p.limpar(); }
 });
 
 test('RM113-P01: gate correlacionado mantém o alvo no mesmo D', () => {
@@ -361,6 +398,38 @@ test('RM113-P03: destino pronto redespacha sem criar pedido', () => {
   } finally { c.p.limpar(); }
 });
 
+test('RM113-P03: pedido aguardando é consumido quando o perfil de D volta', () => {
+  const runtime = runtimePorConta('rm113-p03-pedido-pronto');
+  const c = cenarioOrfao('rm113-p03-pedido-pronto', {
+    gate: 'runtime.quota-exhausted', perfil: (raiz, id) => runtime.conta(raiz, id),
+  });
+  try {
+    const primeira = semCanalHerdado(() => executarRetry(c.p.carregado, c.t.id,
+      { prontidao: prontidaoDoPerfil(c.p.dir, 'esgotado') }));
+    const antesDaRepeticao = { fila: lerFilaDeRetomada(c.p.dir), ledger: lerLedger(c.dir).length };
+    const segunda = semCanalHerdado(() => executarRetry(c.p.carregado, c.t.id,
+      { prontidao: prontidaoDoPerfil(c.p.dir, 'esgotado') }));
+    assert.equal(primeira.fila.length, 1);
+    assert.equal(segunda.executada, false);
+    assert.deepEqual({ fila: lerFilaDeRetomada(c.p.dir), ledger: lerLedger(c.dir).length }, antesDaRepeticao);
+
+    reativarPerfil(c.p.dir, 'perfil-ficticio-d');
+    const terceira = semCanalHerdado(() => executarRetry(c.p.carregado, c.t.id,
+      { prontidao: prontidaoDoPerfil(c.p.dir, 'ativo') }));
+    const fila = lerFilaDeRetomada(c.p.dir);
+    const eventos = lerLedger(c.dir);
+    const redespachos = eventos.filter((e) => e.tipo === TIPOS_DE_EVENTO.faseDespachada && e.origem === 'retry.orfa');
+    assert.equal(terceira.executada, true, terceira.detalhe);
+    assert.deepEqual(fila.map((p) => [p.id, p.estado]), [[primeira.fila[0].id, 'retomado']]);
+    assert.equal(redespachos.length, 1);
+    const d = eventos.find((e) => e.tipo === TIPOS_DE_EVENTO.faseDespachada && e.origem !== 'retry.orfa');
+    assert.equal(redespachos[0].promptSha256, d?.promptSha256);
+    assert.equal(path.resolve(c.p.dir, String(redespachos[0].promptPath)), path.resolve(c.p.dir, String(d?.promptPath)));
+    assert.equal((redespachos[0].perfil as { id?: string } | undefined)?.id, 'perfil-ficticio-d');
+    assert.deepEqual(eventos.filter((e) => e.tipo === TIPOS_DE_EVENTO.retryTentado).map((e) => e.conta), [false, undefined]);
+  } finally { runtime.restaurar(); c.p.limpar(); }
+});
+
 test('RM113-P03: gate comum sem sessionId preserva o plano anterior', () => {
   const p = projetoTemporario('rm113-p03-comum');
   try {
@@ -373,20 +442,26 @@ test('RM113-P03: gate comum sem sessionId preserva o plano anterior', () => {
 test('RM113-P06: retry plan resolve o último D antes do gate antigo', () => {
   const c = cenarioOrfao('rm113-p06-plan');
   try {
-    registrar(c.dir, c.t.id, 'gate_blocked', { fase: 'PLAN', motivo: 'claims.failed', gate: 'verify' });
+    registrar(c.dir, c.t.id, 'gate_blocked', { fase: 'PLAN', motivo: 'claims.failed', gate: 'verify', detalhe: 'gate antigo' });
     const plano = semCanalHerdado(() => planejarRetry(c.p.carregado, c.t.id));
     assert.deepEqual([plano.fase, plano.motivo], ['CHECK', 'runtime.unavailable']);
+    assert.equal(plano.detalhe, '');
   } finally { c.p.limpar(); }
 });
 
 test('RM113-P06: retry run resolve o último D antes do gate antigo', () => {
+  const runtime = runtimeFalso('rm113-p06-run');
   const c = cenarioOrfao('rm113-p06-run');
   try {
+    const d = lerLedger(c.dir).find((e) => e.tipo === TIPOS_DE_EVENTO.faseDespachada);
     registrar(c.dir, c.t.id, 'gate_blocked', { fase: 'PLAN', motivo: 'claims.failed', gate: 'verify' });
     const r = semCanalHerdado(() => executarRetry(c.p.carregado, c.t.id,
-      { dryRun: true, prontidao: prontida(true) }));
+      { prontidao: prontida(true) }));
+    const redespacho = lerLedger(c.dir).find((e) => e.tipo === TIPOS_DE_EVENTO.faseDespachada && e.origem === 'retry.orfa');
     assert.equal(r.plano.fase, 'CHECK');
-  } finally { c.p.limpar(); }
+    assert.equal(redespacho?.promptSha256, d?.promptSha256);
+    assert.equal(path.resolve(c.p.dir, String(redespacho?.promptPath)), path.resolve(c.p.dir, String(d?.promptPath)));
+  } finally { runtime.restaurar(); c.p.limpar(); }
 });
 
 test('RM113-P06: canal inelegível recusa no plano com comando de assunção', () => {
