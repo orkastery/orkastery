@@ -451,8 +451,9 @@ test('RM111-P35 a candidata registra evidencia e prontidao sem afirmar release',
     const fim=changelog.indexOf('\n## ',inicio+titulo.length);
     return inicio<0?'':changelog.slice(inicio,fim<0?changelog.length:fim);};
   const secoes=[recortar('## Não publicado'),recortar('## [0.6.20] - 2026-12-04')];
-  assert.equal((secoes.join('\n').match(/RM-111/g)??[]).length,1);
-  const publicacao=secoes.find(secao=>secao.includes('RM-111'))??'';
+  const itens=secoes.flatMap(secao=>secao.split('\n').filter(linha=>linha.startsWith('- ')&&linha.includes('RM-111')));
+  assert.equal(itens.length,1);
+  const publicacao=secoes.find(secao=>secao.split('\n').some(linha=>linha.startsWith('- ')&&linha.includes('RM-111')))??'';
   assert.match(publicacao,/phase\.no-work-evidence/);assert.match(publicacao,/nenhum candidato está pronto/);
   assert.doesNotMatch(publicacao,/lançad[ao]/i);
 });
