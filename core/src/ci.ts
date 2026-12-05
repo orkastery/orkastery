@@ -579,6 +579,28 @@ export function conferirCaminhoDoBundle(destino: string, nome: string): void {
   if (statArquivo.nlink !== 1) recusarCaminhoDoBundle(relativo, 'vinculos');
 }
 
+/** Fotografia dos bytes que o preparo substitui, para o executor restaurar uma falha de commit. */
+export function bytesAnterioresDoBundle(destino: string, threadId: string): Buffer | null {
+  const nome = arquivoDoBundle(threadId);
+  conferirCaminhoDoBundle(destino, nome);
+  const arquivo = path.join(destino, DIR_DO_BUNDLE, nome);
+  return fs.existsSync(arquivo) ? fs.readFileSync(arquivo) : null;
+}
+
+/** Restaura o arquivo regular anterior, ou a ausência anterior, depois de uma falha sem mudança de HEAD. */
+export function restaurarBytesDoBundle(destino: string, threadId: string, anteriores: Buffer | null): void {
+  const nome = arquivoDoBundle(threadId);
+  conferirCaminhoDoBundle(destino, nome);
+  const arquivo = path.join(destino, DIR_DO_BUNDLE, nome);
+  if (anteriores !== null) {
+    escreverBundleSeguro(destino, nome, anteriores.toString('utf8'));
+    return;
+  }
+  if (!fs.existsSync(arquivo)) return;
+  conferirCaminhoDoBundle(destino, nome);
+  fs.unlinkSync(arquivo);
+}
+
 /** Escrita portatil relativa a pasta aberta, com a identidade conferida antes e depois da troca. */
 function escreverBundleSeguro(destino: string, nome: string, texto: string, antesDoRename?: () => void): string {
   conferirCaminhoDoBundle(destino, nome);

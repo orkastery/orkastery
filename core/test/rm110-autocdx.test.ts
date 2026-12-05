@@ -4,7 +4,8 @@ import {
   dadosDoResultadoDoPedido, lerComandoDeConducao, pedidosAbertosDeConducao, resultadoDoPedido,
 } from '../src/pedido-conducao';
 import { EventoLedger, Thread } from '../src/types';
-import { executarFormaDeFase, executarFormaPublicar, executarPrimeiroPedido, provaNativaDoPedido } from '../src/executor-pedido-conducao';
+import { executarFormaDeFase, executarFormaDoPedido, executarFormaPublicar, executarPrimeiroPedido,
+  provaNativaDoPedido } from '../src/executor-pedido-conducao';
 import { verifyRunSustentado } from '../src/verify';
 import { escolherDestinoAutomaticoDaFase } from '../src/phase';
 import { pedidoDeConducaoDaFase, pedidoDeConducaoDoExecutor } from '../src/conducao';
@@ -145,13 +146,40 @@ test('RMC43: forma Fase inelegível permanece aberta sem efeito', () => {
   assert.deepEqual([r.estado, efeitos, r.estado === 'transitorio' && r.motivo], ['transitorio', 0, 'conducao.em-andamento']);
 });
 
-test('RMC44: primeiro pedido aberto impede ultrapassar pedido posterior', () => {
+test('RMC44: pedido externo, lease indeterminado e resultado sem sucesso param fila e fase posterior', () => {
   const fasePosterior = evento('gate_blocked', { ...pedido, eventId: 'pedido-2',
-    comando: `ork phase run ${THREAD} CHECK` }, 2);
-  let forma = '';
-  const r = executarPrimeiroPedido([pedido, fasePosterior], THREAD, { origem: 'conducao.batida', head: 'a'.repeat(40),
-    faseAtual: 'GO', faseElegivel: 'CHECK', executar: (f) => { forma = f.forma; return { ok: true, detalhe: 'feito' }; } });
-  assert.deepEqual([r.estado, forma, r.estado === 'resultado' && r.pedido.eventId], ['resultado', 'verify', 'pedido-1']);
+    comando: `ork phase run ${THREAD} CHECK` }, 3);
+  const externo = evento('gate_blocked', { ...pedido, eventId: 'pedido-externo',
+    comando: `ork claims retirar ${THREAD} C20 --motivo-tipo substituicao --substituida-por C26` }, 1);
+  const lease = evento('gate_blocked', { ...pedido, eventId: 'pedido-lease', motivo: 'concurrency.lease-indeterminado',
+    comando: `ork lease acquire path:core/src/x.ts --thread ${THREAD}` }, 1);
+  let efeitos = 0, resultados = 0;
+  for (const primeiro of [externo, lease]) {
+    const eventos = [despachoDoPasso, primeiro, fasePosterior];
+    const r = executarPrimeiroPedido(eventos, THREAD, { origem: 'conducao.batida', head: HEAD_DO_PASSO,
+      faseAtual: 'GO', faseElegivel: 'CHECK', executar: () => { efeitos++; return { ok: true, detalhe: 'não deveria' }; },
+      registrarResultado: () => { resultados++; throw Error('não deveria registrar'); } });
+    assert.deepEqual([r.estado, r.estado === 'transitorio' && r.motivo],
+      ['transitorio', primeiro === lease ? 'concurrency.lease-indeterminado' : 'conducao.acao-necessaria']);
+    const passo = passoDaThread(threadDoPasso, estadoDoPasso(true), eventos, true);
+    assert.deepEqual([passo.acao, passo.proximoPasso], ['avisar', primeiro.comando]);
+  }
+  const falhou = dadosDoResultadoDoPedido(pedidosAbertosDeConducao([pedido], THREAD)[0], {
+    estado: 'falhou', origem: 'conducao.batida', operacao: 'pedido.executar', ok: false,
+    motivo: 'verify.failed', detalhe: 'verificação reprovada',
+  });
+  const recusavel = evento('gate_blocked', { ...pedido, eventId: 'pedido-recusado', comando: `ork ship ${THREAD}` }, 1);
+  const recusado = executarPrimeiroPedido([recusavel], THREAD, { origem: 'conducao.batida', head: HEAD_DO_PASSO,
+    faseAtual: 'GO', executar: () => { throw Error('não deveria'); } });
+  assert.equal(recusado.estado, 'resultado');
+  const resultadoRecusado = recusado.estado === 'resultado' ? recusado.resultado as EventoLedger : null;
+  for (const eventos of [[pedido, evento('phase_result', falhou as any, 2), fasePosterior],
+    [recusavel, evento('phase_result', resultadoRecusado as any, 2), fasePosterior]]) {
+    const r = executarPrimeiroPedido(eventos, THREAD, { origem: 'conducao.batida', head: HEAD_DO_PASSO,
+      faseAtual: 'GO', faseElegivel: 'CHECK', executar: () => { efeitos++; return { ok: true, detalhe: 'não deveria' }; } });
+    assert.equal(r.estado, 'sem-pedido');
+  }
+  assert.deepEqual([efeitos, resultados], [0, 0]);
 });
 
 const threadPorModo = (modo: Thread['modo'], pausa: boolean) => ({ ...threadDaFase({ modo }), faseAtual: 'GO',
@@ -251,13 +279,67 @@ test('RMC26: falha de efeito vira resultado terminal e não deixa exceção esca
   assert.equal(r.estado === 'resultado' && (r.resultado as any).pedidoConducao.estado, 'falhou');
 });
 
-test('RMC46: CI só reconcilia o commit exclusivo do bundle', () => {
-  const p = { ...pedido, comando: `ork ci prepare ${THREAD}` };
-  const aberto = pedidosAbertosDeConducao([p], THREAD)[0];
-  const preparo = evento('ci_bundle_prepared', { eventId: 'preparo' }, 2);
-  const commit = evento('mcp_git_committed', { eventId: 'commit', paths: [`.ork-ci/${THREAD}.json`] }, 3);
-  assert.equal(provaNativaDoPedido([p, preparo], aberto, aberto.leitura.aceita ? aberto.leitura.pedido : null as never, 'a'.repeat(40)), null);
-  assert.equal(provaNativaDoPedido([p, preparo, commit], aberto, aberto.leitura.aceita ? aberto.leitura.pedido : null as never, 'a'.repeat(40)), commit);
+test('RMC46: rota de produção commita só o bundle, prova o HEAD e chega ao PR; falha restaura bytes', () => {
+  const ci = { ...pedido, eventId: 'pedido-ci-46', comando: `ork ci prepare ${THREAD}` };
+  const publicar = evento('gate_blocked', { ...pedido, eventId: 'pedido-publicar-46',
+    comando: `ork ship publicar ${THREAD}` }, 5);
+  const eventos: EventoLedger[] = [ci];
+  const headAntes = 'a'.repeat(40), headDepois = 'b'.repeat(40);
+  let head = headAntes, sobTomada = false, preparouSobre = '', pr = false;
+  const portas = {
+    ci: {
+      destino: () => '/worktree-simulada', head: () => head,
+      bytesAnteriores: () => null, restaurarBytes: () => undefined,
+      sobTomada: ((_raiz: string, _thread: string, _pedido: unknown, executar: () => unknown) => {
+        sobTomada = true; try { return executar(); } finally { sobTomada = false; }
+      }) as any,
+      preparar: ((_carregado: unknown, _thread: string, opcoes: { mcp?: { expectedHead: string } }) => {
+        assert.equal(sobTomada, true); preparouSobre = opcoes.mcp?.expectedHead ?? '';
+        return { arquivo: `.ork-ci/${THREAD}.json` };
+      }) as any,
+      commit: ((_raiz: string, entrada: { expectedHead: string; paths: string[] }) => {
+        assert.equal(sobTomada, true); assert.equal(entrada.expectedHead, headAntes);
+        assert.deepEqual(entrada.paths, [`.ork-ci/${THREAD}.json`]); head = headDepois;
+        eventos.push(evento('mcp_git_committed', { eventId: 'commit-ci-46', commit: headDepois,
+          paths: [`.ork-ci/${THREAD}.json`] }, 3));
+        return { ok: true, commit: headDepois, erro: null, estadoAuditado: true };
+      }) as any,
+      lerEventos: () => eventos,
+    },
+    publicar: {
+      conduzida: () => null,
+      tomar: () => ({ ok: true, reentrada: false, identidade: 'executor-46', renovar: () => undefined,
+        converterEmSessao: () => undefined, liberar: () => undefined, devolver: () => undefined,
+        sucessaoAindaVale: () => true }),
+      publicar: () => { pr = true; return { acao: 'publicou', detalhe: 'PR simulado aberto' } as never; },
+      prova: () => 'pr-46',
+    },
+  };
+  const executarRota = (lista: EventoLedger[]) => executarPrimeiroPedido(lista, THREAD, {
+    origem: 'conducao.batida', head, faseAtual: 'GO',
+    executar: (forma, aberto) => executarFormaDoPedido(carregadoMinimo, forma, aberto, portas as any),
+  });
+  const resultadoCi = executarRota(eventos);
+  assert.equal(resultadoCi.estado, 'resultado');
+  assert.equal(preparouSobre, headAntes);
+  assert.equal(resultadoCi.estado === 'resultado' && (resultadoCi.resultado as any).pedidoConducao.resultado.provaEventId,
+    'commit-ci-46');
+  eventos.push(evento('phase_result', resultadoCi.estado === 'resultado' ? resultadoCi.resultado as any : {}, 4), publicar);
+  const resultadoPr = executarRota(eventos);
+  assert.deepEqual([resultadoPr.estado, pr, head], ['resultado', true, headDepois]);
+
+  let bytes = 'anteriores', restaurados = false;
+  const falha = executarFormaDoPedido(carregadoMinimo, { forma: 'ci', operacao: 'pedido.executar' },
+    pedidosAbertosDeConducao([{ ...ci, eventId: 'pedido-ci-falha' }], THREAD)[0], { ci: {
+      destino: () => '/worktree-simulada', head: () => headAntes,
+      bytesAnteriores: () => Buffer.from(bytes),
+      restaurarBytes: (_destino, _thread, anteriores) => { restaurados = true; bytes = anteriores?.toString('utf8') ?? ''; },
+      sobTomada: ((_raiz: string, _thread: string, _pedido: unknown, executar: () => unknown) => executar()) as any,
+      preparar: (() => { bytes = 'novos'; return { arquivo: `.ork-ci/${THREAD}.json` }; }) as any,
+      commit: (() => ({ ok: false, commit: null, erro: 'mcp.git.command.failed', estadoAuditado: true })) as any,
+      lerEventos: () => [],
+    } });
+  assert.deepEqual([falha.ok, restaurados, bytes], [false, true, 'anteriores']);
 });
 
 test('RMC56: resultado do executor não leva classificação de sessão', () => {

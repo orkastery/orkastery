@@ -1,4 +1,5 @@
-import { commitProvaBundle, prepararBundleDaThread } from './ci';
+import { bytesAnterioresDoBundle, commitProvaBundle, destinoDoBundle, prepararBundleDaThread,
+  restaurarBytesDoBundle } from './ci';
 import { lerLedger, registrar } from './ledger';
 import {
   dadosDoResultadoDoPedido, FormaAutomaticaDoPedido, PedidoAbertoDeConducao, pedidosAbertosDeConducao,
@@ -10,8 +11,9 @@ import { comConducao, conducaoDaThread, ErroDeConducao, pedidoDeConducaoDoExecut
 import { Publicacao, publicarEntrega } from './ship-publicar';
 import { dirThread, lerThread, pedidoDaThread } from './thread';
 import { CanalDeConducao, EventoLedger, Fase, MotivoGate, OperacaoDeConducao, Thread } from './types';
-import { verificar, verifyRunSustentado } from './verify';
+import { commitReal, verificar, verifyRunSustentado } from './verify';
 import { ErroDaFilaPesada } from './fila-pesada';
+import { executarCommitMcpNoProcesso, PedidoCommitMcp, ResultadoCommitMcp } from './mcp-git';
 
 export interface EfeitoDoPedido {
   ok: boolean;
@@ -99,28 +101,66 @@ export function executarFormaVerify(carregado: ManifestoCarregado, pedido: Pedid
  * O preparo do bundle é efeito intermediário. O pedido de CI só termina quando o
  * commit exclusivo do bundle aparece no ledger, conferido por provaNativaDoPedido.
  */
+export interface PortasDaFormaCi {
+  destino: typeof destinoDoBundle;
+  head: typeof commitReal;
+  preparar: typeof prepararBundleDaThread;
+  commit: (raiz: string, pedido: PedidoCommitMcp) => ResultadoCommitMcp;
+  lerEventos: (raiz: string, threadId: string) => EventoLedger[];
+  bytesAnteriores: typeof bytesAnterioresDoBundle;
+  restaurarBytes: typeof restaurarBytesDoBundle;
+  sobTomada: typeof comConducao;
+}
+
+const portasPadraoDaFormaCi = (): PortasDaFormaCi => ({
+  destino: destinoDoBundle,
+  head: commitReal,
+  preparar: prepararBundleDaThread,
+  commit: (raiz, pedido) => executarCommitMcpNoProcesso(raiz, pedido),
+  lerEventos: (raiz, threadId) => lerLedger(dirThread(raiz, threadId)),
+  bytesAnteriores: bytesAnterioresDoBundle,
+  restaurarBytes: restaurarBytesDoBundle,
+  sobTomada: comConducao,
+});
+
 export function executarFormaCi(carregado: ManifestoCarregado, pedido: PedidoAbertoDeConducao,
-  preparar: typeof prepararBundleDaThread = prepararBundleDaThread): EfeitoDoPedido {
+  portas: Partial<PortasDaFormaCi> = {}): EfeitoDoPedido {
   try {
-    const eventos = lerLedger(dirThread(carregado.raiz, pedido.evento.thread));
-    const jaPreparado = eventos.some((e) => e.tipo === 'ci_bundle_prepared' && Date.parse(e.ts) > Date.parse(pedido.evento.ts));
-    if (!jaPreparado) {
-      comConducao(carregado.raiz, pedido.evento.thread, pedidoDeConducaoDoExecutor({ canal: canalDoPedido(pedido),
-        correlacao: pedido.eventId, identidade: null, prazoMs: PRAZO_DA_RESERVA_MS }), () =>
-        preparar(carregado, pedido.evento.thread));
-    }
-    return { ok: false, detalhe: 'bundle preparado; o pedido aguarda o commit exclusivo do bundle',
-      transitorio: 'conducao.acao-necessaria' };
+    const p = { ...portasPadraoDaFormaCi(), ...portas }, threadId = pedido.evento.thread;
+    return p.sobTomada(carregado.raiz, threadId, pedidoDeConducaoDoExecutor({ canal: canalDoPedido(pedido),
+      correlacao: pedido.eventId, identidade: null, prazoMs: PRAZO_DA_RESERVA_MS }), () => {
+      const destino = p.destino(carregado, threadId), head = p.head(destino);
+      const anteriores = p.bytesAnteriores(destino, threadId);
+      try {
+        const preparo = p.preparar(carregado, threadId, { mcp: { expectedHead: head } });
+        const commit = p.commit(carregado.raiz, { threadId, expectedHead: head, paths: [preparo.arquivo],
+          mensagem: `ci(${threadId}): bundle derivado` });
+        if (!commit.ok || !commit.commit) throw new Error(commit.erro ?? 'mcp.git.operation.failed');
+        const prova = [...p.lerEventos(carregado.raiz, threadId)].reverse().find((e) =>
+          e.tipo === 'mcp_git_committed' && e.commit === commit.commit && commitProvaBundle(e, threadId, pedido.evento.ts));
+        if (!prova?.eventId) throw new Error('ci.bundle.commit.proof-missing');
+        return { ok: true, detalhe: 'bundle preparado e commitado pelo caminho guardado',
+          provaEventId: String(prova.eventId) };
+      } catch (e) {
+        if (p.head(destino) === head) p.restaurarBytes(destino, threadId, anteriores);
+        throw e;
+      }
+    });
   } catch (e) { return transitorioDaExecucao(e) ?? { ok: false, motivo: 'runtime.unavailable', detalhe: (e as Error).message }; }
+}
+
+export interface PortasDasFormasDoPedido {
+  ci?: Partial<PortasDaFormaCi>;
+  publicar?: Partial<PortasDaPublicacaoDoPedido>;
 }
 
 /** A forma fechada usada pela batida; nenhuma string do pedido chega a um shell. */
 export function executarFormaDoPedido(carregado: ManifestoCarregado, forma: FormaAutomaticaDoPedido,
-  pedido: PedidoAbertoDeConducao): EfeitoDoPedido {
+  pedido: PedidoAbertoDeConducao, portas: PortasDasFormasDoPedido = {}): EfeitoDoPedido {
   if (forma.forma === 'fase') return executarFormaDeFase(carregado, forma, pedido);
   if (forma.forma === 'verify') return executarFormaVerify(carregado, pedido);
-  if (forma.forma === 'ci') return executarFormaCi(carregado, pedido);
-  return executarFormaPublicar(carregado, pedido);
+  if (forma.forma === 'ci') return executarFormaCi(carregado, pedido, portas.ci);
+  return executarFormaPublicar(carregado, pedido, portas.publicar);
 }
 
 const portasPadraoDaFase = (): PortasDaFaseDoPedido => ({
@@ -208,6 +248,11 @@ export function executarPrimeiroPedido(eventos: readonly EventoLedger[], threadI
   if (!pedido) return { estado: 'sem-pedido' };
   const gravar = (dados: ReturnType<typeof dadosDoResultadoDoPedido>) => opcoes.registrarResultado?.(dados) ?? dados;
   if (!pedido.leitura.aceita) {
+    if (pedido.leitura.finalidade === 'externa') {
+      return { estado: 'transitorio', pedido,
+        motivo: pedido.motivo === 'concurrency.lease-indeterminado'
+          ? 'concurrency.lease-indeterminado' : 'conducao.acao-necessaria' };
+    }
     return { estado: 'resultado', pedido, resultado: gravar(dadosDoResultadoDoPedido(pedido, {
       estado: 'recusado', origem: opcoes.origem, operacao: 'pedido.executar', ok: false,
       motivo: pedido.leitura.motivo, detalhe: pedido.leitura.detalhe,

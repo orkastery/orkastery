@@ -30,7 +30,25 @@ export type FormaAutomaticaDoPedido =
 
 export type LeituraDoComandoDeConducao =
   | { aceita: true; pedido: FormaAutomaticaDoPedido }
-  | { aceita: false; motivo: 'policy.violation'; detalhe: string };
+  | { aceita: false; finalidade: 'externa'; detalhe: string }
+  | { aceita: false; finalidade: 'recusada'; motivo: 'policy.violation'; detalhe: string };
+
+const ACOES_DO_CONDUTOR = new Set([
+  'claims retirar',
+  'lease acquire',
+  'lease release',
+  'roadmap pegar',
+  'worktree audit',
+  'worktree ensure',
+  'worktree sync',
+  'gate request',
+  'fix open',
+  'fix reverify',
+  'conducao atualizar',
+]);
+
+const finalidadeExterna = (detalhe: string): LeituraDoComandoDeConducao =>
+  ({ aceita: false, finalidade: 'externa', detalhe });
 
 /**
  * A gramática automática é deliberadamente menor que a gramática do CLI. O texto nunca
@@ -39,7 +57,7 @@ export type LeituraDoComandoDeConducao =
 export function lerComandoDeConducao(comando: string, threadId: string): LeituraDoComandoDeConducao {
   const partes = comando.split(' ');
   const recusar = (detalhe: string): LeituraDoComandoDeConducao =>
-    ({ aceita: false, motivo: 'policy.violation', detalhe });
+    ({ aceita: false, finalidade: 'recusada', motivo: 'policy.violation', detalhe });
   if (partes.length === 5 && partes[0] === 'ork' && partes[1] === 'phase' && partes[2] === 'run' &&
       partes[3] === threadId && ['PLAN', 'GO', 'CHECK'].includes(partes[4])) {
     return { aceita: true, pedido: { forma: 'fase', fase: partes[4] as Extract<Fase, 'PLAN' | 'GO' | 'CHECK'>,
@@ -58,9 +76,20 @@ export function lerComandoDeConducao(comando: string, threadId: string): Leitura
   if (partes.includes('SHIP') || partes.includes('MASTER') || partes[1] === 'ship' && partes[2] !== 'publicar') {
     return recusar('SHIP, MASTER, merge, tag e release não são formas automáticas');
   }
-  if (partes.some((p) => p.startsWith('-'))) return recusar('a forma automática não aceita opções');
   if (partes.some((p) => p.startsWith('ork-') && p !== threadId)) return recusar('o pedido aponta para outra thread');
+  if (ACOES_DO_CONDUTOR.has(partes.slice(1, 3).join(' ')) && partes.includes(threadId)) {
+    return finalidadeExterna('a ação pertence à condução externa');
+  }
+  if (partes.some((p) => p.startsWith('-'))) return recusar('a forma automática não aceita opções');
   return recusar('o comando não corresponde a uma forma automática exata');
+}
+
+/** Lease indeterminado e ações conhecidas do condutor nunca viram recusa terminal do executor. */
+export function lerEventoDeConducao(evento: EventoLedger, threadId: string): LeituraDoComandoDeConducao {
+  if (evento.motivo === 'concurrency.lease-indeterminado') {
+    return finalidadeExterna('o lease indeterminado precisa ser resolvido pela condução externa');
+  }
+  return lerComandoDeConducao(texto(evento.comando), threadId);
 }
 
 export interface PedidoAbertoDeConducao {
@@ -70,6 +99,7 @@ export interface PedidoAbertoDeConducao {
   despacho: string;
   fase: Fase;
   sessionId: string;
+  motivo: MotivoDoPedidoAConducao;
   leitura: LeituraDoComandoDeConducao;
 }
 
@@ -84,13 +114,21 @@ export function resultadoDoPedido(eventos: readonly EventoLedger[], pedidoEventI
 export function pedidosAbertosDeConducao(eventos: readonly EventoLedger[], threadId: string,
   despacho?: string): PedidoAbertoDeConducao[] {
   const pedidos: PedidoAbertoDeConducao[] = [];
+  const despachosInterrompidos = new Set<string>();
   for (const evento of eventos) {
     if (evento.tipo !== 'gate_blocked' || evento.thread !== threadId || evento.origem !== 'mcp.request_conduction' ||
-        evento.motivo !== 'conducao.acao-necessaria') continue;
+        !MOTIVOS_DE_PEDIDO_A_CONDUCAO.includes(evento.motivo as MotivoDoPedidoAConducao)) continue;
     const eventId = texto(evento.eventId), comando = texto(evento.comando), doDespacho = texto(evento.despacho);
-    if (!eventId || !comando || !doDespacho || despacho && doDespacho !== despacho || resultadoDoPedido(eventos, eventId)) continue;
+    if (!eventId || !comando || !doDespacho || despacho && doDespacho !== despacho || despachosInterrompidos.has(doDespacho)) continue;
+    const resultado = resultadoDoPedido(eventos, eventId);
+    if (resultado) {
+      const efetivo = (resultado.pedidoConducao as { resultado?: { ok?: unknown } } | undefined)?.resultado;
+      if (efetivo?.ok !== true) despachosInterrompidos.add(doDespacho);
+      continue;
+    }
     pedidos.push({ evento, eventId, comando, despacho: doDespacho, fase: texto(evento.fase) as Fase,
-      sessionId: texto(evento.sessionId), leitura: lerComandoDeConducao(comando, threadId) });
+      sessionId: texto(evento.sessionId), motivo: evento.motivo as MotivoDoPedidoAConducao,
+      leitura: lerEventoDeConducao(evento, threadId) });
   }
   return pedidos;
 }

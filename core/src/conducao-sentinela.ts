@@ -29,7 +29,7 @@ import { CasoParado, entregasDoProjeto, EstadoDaEntrega, pendenciaDoDono } from 
 import { dirThread, lerThread, pedidoDaThread } from './thread';
 import { EventoLedger, Fase, Thread } from './types';
 import { msg } from './locale';
-import { lerComandoDeConducao, resultadoDoPedido } from './pedido-conducao';
+import { lerEventoDeConducao, resultadoDoPedido } from './pedido-conducao';
 import { provaNativaDoPedido } from './executor-pedido-conducao';
 
 export { CANAL_DA_SENTINELA, CONTRATO_DA_SENTINELA, PRAZO_DA_PRESENCA_MS } from './conducao';
@@ -252,7 +252,7 @@ interface PedidoDaBarreira {
   evento: EventoLedger;
   eventId: string;
   comando: string;
-  leitura: ReturnType<typeof lerComandoDeConducao>;
+  leitura: ReturnType<typeof lerEventoDeConducao>;
 }
 
 interface ImpedimentoDoPedido {
@@ -269,11 +269,12 @@ function pedidosDaBarreira(t: Thread, eventos: readonly EventoLedger[]): PedidoD
   const pedidos: PedidoDaBarreira[] = [];
   for (const evento of eventos.slice(inicio + 1)) {
     if (evento.tipo !== TIPOS_DE_EVENTO.gateBloqueado || evento.thread !== t.id ||
-        evento.origem !== 'mcp.request_conduction' || evento.motivo !== 'conducao.acao-necessaria') continue;
+        evento.origem !== 'mcp.request_conduction' ||
+        !['conducao.acao-necessaria', 'concurrency.lease-indeterminado'].includes(String(evento.motivo))) continue;
     const eventId = typeof evento.eventId === 'string' ? evento.eventId : '';
     const comando = typeof evento.comando === 'string' ? evento.comando : '';
     if (!eventId || !comando) continue;
-    pedidos.push({ evento, eventId, comando, leitura: lerComandoDeConducao(comando, t.id) });
+    pedidos.push({ evento, eventId, comando, leitura: lerEventoDeConducao(evento, t.id) });
   }
   return pedidos;
 }
@@ -290,10 +291,15 @@ function primeiroImpedimento(eventos: readonly EventoLedger[], pedidos: readonly
       const detalhe = typeof r?.detalhe === 'string' && r.detalhe ? `: ${r.detalhe}` : '';
       return { pedido, detalhe: `o pedido terminou com ${motivo}${detalhe}` };
     }
-    if (!pedido.leitura.aceita) return { pedido, detalhe: `o pedido foi recusado: ${pedido.leitura.detalhe}` };
+    if (!pedido.leitura.aceita) {
+      return { pedido, detalhe: pedido.leitura.finalidade === 'externa'
+        ? `o pedido aguarda a condução externa: ${pedido.leitura.detalhe}`
+        : `o pedido foi recusado: ${pedido.leitura.detalhe}` };
+    }
     const aberto = { evento: pedido.evento, eventId: pedido.eventId, comando: pedido.comando,
       despacho: String(pedido.evento.despacho ?? ''), fase: String(pedido.evento.fase ?? '') as Fase,
-      sessionId: String(pedido.evento.sessionId ?? ''), leitura: pedido.leitura };
+      sessionId: String(pedido.evento.sessionId ?? ''), motivo: pedido.evento.motivo as 'conducao.acao-necessaria',
+      leitura: pedido.leitura };
     if (head && provaNativaDoPedido(eventos, aberto, pedido.leitura.pedido, head)) continue;
     return { pedido, detalhe: 'o pedido ainda não tem resultado efetivo nem prova nativa válida' };
   }
