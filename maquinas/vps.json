@@ -3,8 +3,8 @@
   "maquina": "vps",
   "por": "Julio Pessoa",
   "projeto": "orkastery",
-  "versaoOrk": "0.6.19",
-  "publicadoEm": "2026-12-05T02:53:12.578Z",
+  "versaoOrk": "0.6.20",
+  "publicadoEm": "2026-12-05T03:00:06.780Z",
   "threads": [
     {
       "id": "ork-rm110autocdx",
@@ -27,24 +27,6 @@
         "desdeEm": null,
         "motivo": null
       }
-    },
-    {
-      "id": "ork-versao0620",
-      "nome": "versao0620",
-      "modo": "#Auto",
-      "fase": "SHIP",
-      "status": "aberta",
-      "roadmap": null,
-      "branch": "ork/ork-versao0620-full",
-      "atualizadaEm": "2026-12-05T02:53:12.125Z",
-      "entregue": "eb21bea",
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
-      "runtime": "claude-bg",
-      "modelo": "opus",
-      "esforco": "max",
-      "sessao": null
     }
   ]
 }
