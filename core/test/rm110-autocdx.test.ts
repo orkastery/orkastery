@@ -17,7 +17,7 @@ import { baterSentinela, passoDaThread } from '../src/conducao-sentinela';
 import { podeExecutarPedidoAutomatico } from '../src/conducao-batida';
 import { projetoTemporario } from './apoio';
 import { dirThread, gravarThread, novaThread } from '../src/thread';
-import { registrar } from '../src/ledger';
+import { lerLedger, registrar } from '../src/ledger';
 import { planejarRetry } from '../src/retry';
 import { montarPulse } from '../src/pulse';
 import { montarMonitor } from '../src/orquestracao';
@@ -264,6 +264,14 @@ test('RMC56: resultado do executor não leva classificação de sessão', () => 
   const r = executar([pedido]);
   assert.equal(r.estado, 'resultado');
   assert.equal('classificacao' in (r.estado === 'resultado' ? r.resultado : {}), false);
+  const p = projetoTemporario('rmc56-aviso');
+  try {
+    const thread = novaThread(p.carregado, { nome: 'resultado do executor', modo: 'auto', worktree: p.dir }).thread;
+    fs.mkdirSync(path.join(p.dir, 'docs'), { recursive: true });
+    fs.writeFileSync(path.join(p.dir, 'docs/goal.md'), '# cópia fora do estado\n');
+    registrar(dirThread(p.dir, thread.id), thread.id, 'phase_result', r.estado === 'resultado' ? r.resultado as any : {});
+    assert.equal(lerLedger(dirThread(p.dir, thread.id)).some(e => e.tipo === 'phase_artifact_outside_state'), false);
+  } finally { p.limpar(); }
 });
 
 test('RMC60: phase_dispatch nativo é reconciliado antes da divergência', () => {

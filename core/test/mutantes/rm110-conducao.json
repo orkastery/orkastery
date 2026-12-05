@@ -1,0 +1,212 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M26",
+      "descricao": "troca a fase entregue ao despacho",
+      "modulo": "executor-pedido-conducao",
+      "de": "fase: forma.fase, prompt: guardado.texto",
+      "para": "fase: 'SHIP', prompt: guardado.texto",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC16:"
+    },
+    {
+      "id": "M27",
+      "descricao": "classifica publicação como phase.run",
+      "modulo": "executor-pedido-conducao",
+      "de": "return forma.forma === 'fase' ? 'phase.run' : 'pedido.executar';",
+      "para": "return 'phase.run';",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC24:"
+    },
+    {
+      "id": "M28",
+      "descricao": "remove PLAN da gramática automática",
+      "modulo": "pedido-conducao",
+      "de": "['PLAN', 'GO', 'CHECK'].includes(partes[4])",
+      "para": "['GO', 'CHECK'].includes(partes[4])",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC1:"
+    },
+    {
+      "id": "M29",
+      "descricao": "admite SHIP na gramática automática",
+      "modulo": "pedido-conducao",
+      "de": "['PLAN', 'GO', 'CHECK'].includes(partes[4])",
+      "para": "['PLAN', 'GO', 'CHECK', 'SHIP'].includes(partes[4])",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC2:"
+    },
+    {
+      "id": "M30",
+      "descricao": "reabre pedido que já tem resultado",
+      "modulo": "pedido-conducao",
+      "de": "|| resultadoDoPedido(eventos, eventId))",
+      "para": "|| false)",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC21:"
+    },
+    {
+      "id": "M31",
+      "descricao": "perde a correlação do resultado com o pedido",
+      "modulo": "pedido-conducao",
+      "de": "pedidoEventId: pedido.eventId",
+      "para": "pedidoEventId: 'pedido-divergente'",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC7:"
+    },
+    {
+      "id": "M32",
+      "descricao": "permite modo diferente de Auto",
+      "modulo": "conducao-batida",
+      "de": "if (t.modo !== 'auto')",
+      "para": "if (false)",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC35:"
+    },
+    {
+      "id": "M33",
+      "descricao": "ultrapassa recusa transitória",
+      "modulo": "executor-pedido-conducao",
+      "de": "if (transitorio)\n        return { estado: 'transitorio', pedido, motivo: transitorio };",
+      "para": "if (false)\n        return { estado: 'transitorio', pedido, motivo: transitorio };",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC10:"
+    },
+    {
+      "id": "M34",
+      "descricao": "herda ferramenta reservada ao dono",
+      "modulo": "mcp-install",
+      "de": "if (!exports.TOOLS_DONO_CODEX.includes(nome) && tool.approval_mode !== 'approve')",
+      "para": "if (tool.approval_mode !== 'approve')",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC37:"
+    },
+    {
+      "id": "M35",
+      "descricao": "executa o último pedido antes do primeiro",
+      "modulo": "executor-pedido-conducao",
+      "de": "const pedido = (0, pedido_conducao_1.pedidosAbertosDeConducao)(eventos, threadId)[0];",
+      "para": "const pedido = (0, pedido_conducao_1.pedidosAbertosDeConducao)(eventos, threadId).at(-1);",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC44:"
+    },
+    {
+      "id": "M36",
+      "descricao": "remove a consulta assíncrona do fecho do GO",
+      "modulo": "locale-prompts",
+      "de": "por \\`ork_verify_status\\`; sem a consulta assíncrona",
+      "para": "por \\`ork_verify_state\\`; sem a consulta assíncrona",
+      "teste": "rm110-docs",
+      "nome": "^RMD8:"
+    },
+    {
+      "id": "M37",
+      "descricao": "recusa o destino principal do CHECK comum",
+      "modulo": "phase",
+      "de": "if (fase !== 'CHECK' || thread.exigeRuntimeDiferente !== true)\n        return principal;",
+      "para": "if (fase !== 'CHECK' || thread.exigeRuntimeDiferente !== true)\n        return null;",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC14:"
+    },
+    {
+      "id": "M38",
+      "descricao": "descarta o pedido guardado da thread",
+      "modulo": "executor-pedido-conducao",
+      "de": "const guardado = p.lerPedido(carregado.raiz, thread);",
+      "para": "const guardado = null;",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC13:"
+    },
+    {
+      "id": "M39",
+      "descricao": "aceita preparo sem commit exclusivo do bundle",
+      "modulo": "executor-pedido-conducao",
+      "de": "return candidatos.find((e) => (0, ci_1.commitProvaBundle)(e, pedido.evento.thread, pedido.evento.ts)) ?? null;",
+      "para": "return candidatos.find((e) => e.tipo === 'ci_bundle_prepared') ?? null;",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC46:"
+    },
+    {
+      "id": "M40",
+      "descricao": "ignora conclusão da sessão que deixou pedido aberto",
+      "modulo": "parado-no-condutor",
+      "de": "e.pedidoConducao?.executor?.tipo !== 'nucleo'",
+      "para": "e.pedidoConducao === undefined",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC47:"
+    },
+    {
+      "id": "M41",
+      "descricao": "troca phase.run por pedido.executar no lease da fase",
+      "modulo": "conducao",
+      "de": "operacao: 'phase.run', fase: base.fase",
+      "para": "operacao: 'pedido.executar', fase: base.fase",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC49:"
+    },
+    {
+      "id": "M42",
+      "descricao": "aceita sessão como executor da publicação",
+      "modulo": "ship-publicar",
+      "de": "conducao.dono.tipo === 'processo' && conducao.dono.pid === pid",
+      "para": "conducao.dono.tipo !== 'reserva' && (conducao.dono.pid ?? pid) === pid",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC50:"
+    },
+    {
+      "id": "M43",
+      "descricao": "move a prova nativa para campo incorreto",
+      "modulo": "pedido-conducao",
+      "de": "provaEventId: entrada.provaEventId ?? null",
+      "para": "pedidoEventId: entrada.provaEventId ?? null",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC51:"
+    },
+    {
+      "id": "M44",
+      "descricao": "consome pedido durante condução viva",
+      "modulo": "executor-pedido-conducao",
+      "de": "if (transitorio)\n        return { estado: 'transitorio', pedido, motivo: transitorio };",
+      "para": "if (false)\n        return { estado: 'transitorio', pedido, motivo: transitorio };",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC52:"
+    },
+    {
+      "id": "M45",
+      "descricao": "aceita ratificação sem recibo provado",
+      "modulo": "gates",
+      "de": "e.estado === 'aprovado' && provada(e)",
+      "para": "e.estado === 'aprovado'",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC53:"
+    },
+    {
+      "id": "M57",
+      "descricao": "gera aviso de artefato para resultado do executor",
+      "modulo": "ledger",
+      "de": "if (dados.pedidoConducao?.executor?.tipo === 'nucleo')\n        return [];",
+      "para": "if (false)\n        return [];",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC56:"
+    },
+    {
+      "id": "M58",
+      "descricao": "remove o nome público de pedido.executar em pt-BR",
+      "modulo": "locale-thread",
+      "de": "'pedido.executar': 'execução de pedido da condução'",
+      "para": "'pedido.executar': 'operação indefinida'",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC55:"
+    },
+    {
+      "id": "M64",
+      "descricao": "ignora a prova nativa que libera a barreira",
+      "modulo": "conducao-sentinela",
+      "de": "if (head && (0, executor_pedido_conducao_1.provaNativaDoPedido)(eventos, aberto, pedido.leitura.pedido, head))",
+      "para": "if (false && (0, executor_pedido_conducao_1.provaNativaDoPedido)(eventos, aberto, pedido.leitura.pedido, head))",
+      "teste": "rm110-autocdx",
+      "nome": "^RMC54:"
+    }
+  ]
+}
