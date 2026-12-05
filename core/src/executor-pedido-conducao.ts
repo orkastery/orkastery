@@ -1,15 +1,17 @@
-import { commitProvaBundle } from './ci';
+import { commitProvaBundle, prepararBundleDaThread } from './ci';
 import { lerLedger, registrar } from './ledger';
 import {
   dadosDoResultadoDoPedido, FormaAutomaticaDoPedido, PedidoAbertoDeConducao, pedidosAbertosDeConducao,
 } from './pedido-conducao';
 import { ManifestoCarregado } from './manifest';
 import { destinoAutomaticoDaFase, DestinoAutomaticoDaFase, OpcoesRun, ResultadoRun, rodarFase } from './phase';
-import { conducaoDaThread, pedidoDeConducaoDoExecutor, PRAZO_DA_RESERVA_MS, tomarConducao, TomadaDeConducao } from './conducao';
+import { comConducao, conducaoDaThread, ErroDeConducao, pedidoDeConducaoDoExecutor, PRAZO_DA_RESERVA_MS,
+  tomarConducao, TomadaDeConducao } from './conducao';
 import { Publicacao, publicarEntrega } from './ship-publicar';
 import { dirThread, lerThread, pedidoDaThread } from './thread';
 import { CanalDeConducao, EventoLedger, Fase, MotivoGate, OperacaoDeConducao, Thread } from './types';
-import { verifyRunSustentado } from './verify';
+import { verificar, verifyRunSustentado } from './verify';
+import { ErroDaFilaPesada } from './fila-pesada';
 
 export interface EfeitoDoPedido {
   ok: boolean;
@@ -26,6 +28,8 @@ export interface OpcoesDoExecutorDePedido {
   /** Ponta atual da worktree, lida uma vez pelo chamador. */
   head: string;
   faseAtual: Fase;
+  /** Próxima fase autorizada por passoDaThread; null mantém a forma Fase aberta. Ausente preserva o contrato legado. */
+  faseElegivel?: Fase | null;
   /** Barreiras transitórias não escrevem phase_result. */
   transitorio?: () => MotivoTransitorioDoPedido | null;
   executar: (forma: FormaAutomaticaDoPedido, pedido: PedidoAbertoDeConducao) => EfeitoDoPedido;
@@ -66,10 +70,58 @@ export interface PortasDaFaseDoPedido {
   prova: (raiz: string, threadId: string, sessionId: string | null) => string | null;
 }
 
-const canalDoPedido = (pedido: PedidoAbertoDeConducao): CanalDeConducao => {
+export const canalDoPedido = (pedido: PedidoAbertoDeConducao): CanalDeConducao => {
   const host = String((pedido.evento.pedidoConducao as { host?: unknown } | undefined)?.host ?? 'mcp');
   return host === 'claude-code' || host === 'codex' || host === 'grok' ? host : 'mcp';
 };
+
+function transitorioDaExecucao(e: unknown): EfeitoDoPedido | null {
+  if (e instanceof ErroDaFilaPesada) return { ok: false, detalhe: e.message, transitorio: e.recusa.motivo };
+  if (e instanceof ErroDeConducao) return { ok: false, detalhe: e.message, transitorio: 'conducao.em-andamento' };
+  return null;
+}
+
+/** Verify do pedido sob a tomada estreita pedido.executar e sem espera silenciosa pela fila. */
+export function executarFormaVerify(carregado: ManifestoCarregado, pedido: PedidoAbertoDeConducao,
+  executar: typeof verificar = verificar): EfeitoDoPedido {
+  try {
+    const resultado = executar(carregado, pedido.evento.thread, { operacao: 'pedido.executar',
+      conducao: { canal: canalDoPedido(pedido), correlacao: pedido.eventId, filaPesada: { esperarMs: 0 } } });
+    const prova = [...lerLedger(dirThread(carregado.raiz, pedido.evento.thread))].reverse()
+      .find((e) => e.tipo === 'verify_run' && Date.parse(e.ts) > Date.parse(pedido.evento.ts) && e.commit === resultado.commit);
+    return { ok: resultado.ok, motivo: resultado.ok ? null : resultado.motivos[0] ?? 'verify.failed',
+      detalhe: resultado.ok ? 'verify concluído com verdade sustentada' : `verify reprovado: ${resultado.motivos.join(', ')}`,
+      provaEventId: prova?.eventId ? String(prova.eventId) : null };
+  } catch (e) { return transitorioDaExecucao(e) ?? { ok: false, motivo: 'runtime.unavailable', detalhe: (e as Error).message }; }
+}
+
+/**
+ * O preparo do bundle é efeito intermediário. O pedido de CI só termina quando o
+ * commit exclusivo do bundle aparece no ledger, conferido por provaNativaDoPedido.
+ */
+export function executarFormaCi(carregado: ManifestoCarregado, pedido: PedidoAbertoDeConducao,
+  preparar: typeof prepararBundleDaThread = prepararBundleDaThread): EfeitoDoPedido {
+  try {
+    const eventos = lerLedger(dirThread(carregado.raiz, pedido.evento.thread));
+    const jaPreparado = eventos.some((e) => e.tipo === 'ci_bundle_prepared' && Date.parse(e.ts) > Date.parse(pedido.evento.ts));
+    if (!jaPreparado) {
+      comConducao(carregado.raiz, pedido.evento.thread, pedidoDeConducaoDoExecutor({ canal: canalDoPedido(pedido),
+        correlacao: pedido.eventId, identidade: null, prazoMs: PRAZO_DA_RESERVA_MS }), () =>
+        preparar(carregado, pedido.evento.thread));
+    }
+    return { ok: false, detalhe: 'bundle preparado; o pedido aguarda o commit exclusivo do bundle',
+      transitorio: 'conducao.acao-necessaria' };
+  } catch (e) { return transitorioDaExecucao(e) ?? { ok: false, motivo: 'runtime.unavailable', detalhe: (e as Error).message }; }
+}
+
+/** A forma fechada usada pela batida; nenhuma string do pedido chega a um shell. */
+export function executarFormaDoPedido(carregado: ManifestoCarregado, forma: FormaAutomaticaDoPedido,
+  pedido: PedidoAbertoDeConducao): EfeitoDoPedido {
+  if (forma.forma === 'fase') return executarFormaDeFase(carregado, forma, pedido);
+  if (forma.forma === 'verify') return executarFormaVerify(carregado, pedido);
+  if (forma.forma === 'ci') return executarFormaCi(carregado, pedido);
+  return executarFormaPublicar(carregado, pedido);
+}
 
 const portasPadraoDaFase = (): PortasDaFaseDoPedido => ({
   lerThread,
@@ -97,8 +149,13 @@ export function executarFormaDeFase(carregado: ManifestoCarregado, forma: Extrac
     canal: canalDoPedido(pedido), correlacao: pedido.eventId, baselinePeloDespacho: false });
   if (resultado.bloqueado || !resultado.sessionId) {
     const motivo = resultado.motivo;
+    if (motivo && ['concurrency.limite', 'baseline.pendente', 'conducao.em-andamento',
+      'concurrency.lease-indeterminado'].includes(motivo)) {
+      return { ok: false, transitorio: motivo as MotivoTransitorioDoPedido,
+        detalhe: resultado.erro ?? `despacho aguardando (${motivo})` };
+    }
     return { ok: false,
-      motivo: motivo && !['concurrency.limite', 'baseline.pendente'].includes(motivo) ? motivo as MotivoGate : 'runtime.unavailable',
+      motivo: motivo ? motivo as MotivoGate : 'runtime.unavailable',
       detalhe: resultado.erro ?? `despacho recusado (${motivo ?? 'sem sessão'})` };
   }
   return { ok: true, detalhe: resultado.idempotente ? 'o despacho já estava em andamento' : 'fase despachada',
@@ -166,7 +223,11 @@ export function executarPrimeiroPedido(eventos: readonly EventoLedger[], threadI
   }
   const transitorio = opcoes.transitorio?.() ?? null;
   if (transitorio) return { estado: 'transitorio', pedido, motivo: transitorio };
-  if (forma.forma === 'fase' && forma.fase !== opcoes.faseAtual) {
+  if (forma.forma === 'fase' && opcoes.faseElegivel === null) {
+    return { estado: 'transitorio', pedido, motivo: 'conducao.em-andamento' };
+  }
+  const faseEsperada = opcoes.faseElegivel === undefined ? opcoes.faseAtual : opcoes.faseElegivel;
+  if (forma.forma === 'fase' && forma.fase !== faseEsperada) {
     return { estado: 'resultado', pedido, resultado: gravar(dadosDoResultadoDoPedido(pedido, {
       estado: 'recusado', origem: opcoes.origem, operacao: 'phase.run', ok: false, motivo: 'policy.violation',
       detalhe: `a fase pedida ${forma.fase} diverge da fase atual ${opcoes.faseAtual}`,

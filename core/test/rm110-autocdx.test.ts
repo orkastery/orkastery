@@ -14,6 +14,7 @@ import { evidenciaDaRatificacaoPublica, ratificacaoPublicaNosEventos } from '../
 import { ALVO_RATIFICACAO_D15_D16 } from '../src/hitl-gates';
 import { fimDoTurno } from '../src/parado-no-condutor';
 import { baterSentinela, passoDaThread } from '../src/conducao-sentinela';
+import { podeExecutarPedidoAutomatico } from '../src/conducao-batida';
 import { projetoTemporario } from './apoio';
 
 const THREAD = 'ork-fixture';
@@ -117,6 +118,56 @@ test('RMC11: fila pesada preserva o pedido aberto sem resultado', () => {
 
 test('RMC12: outra condução preserva o pedido aberto sem resultado', () => {
   assert.equal(executar([pedido], { transitorio: () => 'conducao.em-andamento' }).estado, 'transitorio');
+});
+
+test('RMC29: forma Fase elegível executa uma vez e fecha o pedido', () => {
+  const p = { ...pedido, comando: `ork phase run ${THREAD} CHECK` };
+  let efeitos = 0;
+  const r = executarPrimeiroPedido([p], THREAD, { origem: 'conducao.batida', head: 'a'.repeat(40), faseAtual: 'GO',
+    faseElegivel: 'CHECK', executar: () => { efeitos++; return { ok: true, detalhe: 'CHECK despachado' }; } });
+  assert.deepEqual([r.estado, efeitos], ['resultado', 1]);
+});
+
+test('RMC43: forma Fase inelegível permanece aberta sem efeito', () => {
+  const p = { ...pedido, comando: `ork phase run ${THREAD} CHECK` };
+  let efeitos = 0;
+  const r = executarPrimeiroPedido([p], THREAD, { origem: 'conducao.batida', head: 'a'.repeat(40), faseAtual: 'GO',
+    faseElegivel: null, executar: () => { efeitos++; return { ok: true, detalhe: 'não deveria' }; } });
+  assert.deepEqual([r.estado, efeitos, r.estado === 'transitorio' && r.motivo], ['transitorio', 0, 'conducao.em-andamento']);
+});
+
+test('RMC44: primeiro pedido aberto impede ultrapassar pedido posterior', () => {
+  const fasePosterior = evento('gate_blocked', { ...pedido, eventId: 'pedido-2',
+    comando: `ork phase run ${THREAD} CHECK` }, 2);
+  let forma = '';
+  const r = executarPrimeiroPedido([pedido, fasePosterior], THREAD, { origem: 'conducao.batida', head: 'a'.repeat(40),
+    faseAtual: 'GO', faseElegivel: 'CHECK', executar: (f) => { forma = f.forma; return { ok: true, detalhe: 'feito' }; } });
+  assert.deepEqual([r.estado, forma, r.estado === 'resultado' && r.pedido.eventId], ['resultado', 'verify', 'pedido-1']);
+});
+
+const threadPorModo = (modo: Thread['modo'], pausa: boolean) => ({ ...threadDaFase({ modo }), faseAtual: 'GO',
+  blocos: [{ fases: ['GO', 'CHECK'], pausa, pausaSobre: '', slugFases: 'go-check' }] }) as Thread;
+
+test('RMC35: somente Auto executa pedido automaticamente', () => {
+  assert.equal(podeExecutarPedidoAutomatico(threadPorModo('auto', false)), true);
+  for (const modo of ['maestro', 'fast', 'classic'] as const) {
+    assert.equal(podeExecutarPedidoAutomatico(threadPorModo(modo, false)), false);
+  }
+});
+
+test('RMC36: pausa do bloco impede execução automática mesmo em Auto', () => {
+  assert.equal(podeExecutarPedidoAutomatico(threadPorModo('auto', true)), false);
+});
+
+test('RMC52: duas recusas por condução viva não gravam resultado nem executam efeito', () => {
+  let efeitos = 0, resultados = 0;
+  const opcoes = { origem: 'conducao.batida' as const, head: 'a'.repeat(40), faseAtual: 'GO' as const,
+    transitorio: () => 'conducao.em-andamento' as const,
+    executar: () => { efeitos++; return { ok: true, detalhe: 'não deveria' }; },
+    registrarResultado: () => { resultados++; throw Error('não deveria registrar'); } };
+  const primeira = executarPrimeiroPedido([pedido], THREAD, opcoes);
+  const segunda = executarPrimeiroPedido([pedido], THREAD, opcoes);
+  assert.deepEqual([[primeira.estado, segunda.estado], efeitos, resultados], [['transitorio', 'transitorio'], 0, 0]);
 });
 
 test('RMC21: replay de pedido com resultado não repete efeito', () => {

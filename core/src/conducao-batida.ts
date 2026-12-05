@@ -27,7 +27,7 @@ import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { autorizada, AcaoAutorizavel, LeituraDaAutorizacao, lerAutorizacao, referenciaDaAutorizacao } from './autorizacao-duravel';
 import { atualizarBranchDaThread, ResultadoDaAtualizacao } from './atualizar-branch';
-import { canalDoProcesso } from './conducao';
+import { canalDoProcesso, conducaoDaThread } from './conducao';
 import { passosDoCondutor, presencaDaSentinela, PassoDoCondutor } from './conducao-sentinela';
 import { mergeDaEntrega } from './entrega-pr';
 import { raizDoEstado } from './estado-thread';
@@ -50,6 +50,9 @@ import { reconciliarSessaoSemWatcher } from './session-watcher';
 import { arcoDoPasso, ArcosDaRaiz, lerArcosDaRaiz, MOTIVO_DA_GUARDA, MOTIVO_DO_ARCO_ILEGIVEL } from './noctum-guarda';
 import { ehMergeInapto } from './bloqueios-resumo-pr';
 import { avaliarOfertaDeMerge, CheckObrigatorioParaOferta } from './oferta-de-merge';
+import { EfeitoDoPedido, executarFormaDoPedido, executarPedidoDaThread } from './executor-pedido-conducao';
+import { FormaAutomaticaDoPedido, PedidoAbertoDeConducao, pedidosAbertosDeConducao } from './pedido-conducao';
+import { commitReal } from './verify';
 
 export { avaliarOfertaDeMerge, avaliarPr } from './oferta-de-merge';
 
@@ -134,6 +137,9 @@ export interface OpcoesDaBatida extends OpcoesDaDeteccao {
   despachar?: (carregado: ManifestoCarregado, thread: string, fase: Fase, prompt: string, canal: CanalDeConducao, correlacao: string) =>
     { ok: boolean; detalhe: string; sessionId: string | null };
   retomar?: (carregado: ManifestoCarregado, thread: string) => { automatica: boolean; ok: boolean; detalhe: string };
+  /** Porta interna dos testes; em produção usa o executor fechado por forma. */
+  executarPedido?: (carregado: ManifestoCarregado, forma: FormaAutomaticaDoPedido,
+    pedido: PedidoAbertoDeConducao) => EfeitoDoPedido;
 }
 
 /**
@@ -237,6 +243,12 @@ function registrarAcao(raiz: string, item: ItemDaBatida, leitura: LeituraDaAutor
 // ---------------------------------------------------------------------------
 
 const andaSozinha = (t: Thread): boolean => MODOS_QUE_ANDAM_SOZINHOS.includes(t.modo);
+
+/** Só o bloco Auto sem pausa concede execução autônoma dos pedidos da sessão. */
+export function podeExecutarPedidoAutomatico(t: Thread): boolean {
+  if (t.modo !== 'auto') return false;
+  return t.blocos?.find((b) => b.fases.includes(t.faseAtual))?.pausa === false;
+}
 
 /** O motivo da autorizacao que impede a acao, ou `null` quando ela esta autorizada. */
 function semAutorizacao(leitura: LeituraDaAutorizacao, acao: AcaoAutorizavel): string | null {
@@ -453,6 +465,35 @@ function despacharPassos(ctx: ContextoDaBatida, passos: PassoDoCondutor[], opcoe
   }
 }
 
+/**
+ * O executor precede qualquer despacho novo. Condução ou reserva viva é conferida
+ * antes de chamar o executor, portanto não há tomada, liberação nem phase_result.
+ */
+function executarPedidos(ctx: ContextoDaBatida, threads: readonly Thread[], passos: readonly PassoDoCondutor[],
+  opcoes: OpcoesDaBatida): Set<string> {
+  const consumidas = new Set<string>();
+  const porThread = new Map(passos.map((p) => [p.thread, p] as const));
+  for (const thread of threads) {
+    if (!podeExecutarPedidoAutomatico(thread)) continue;
+    let eventos: ReturnType<typeof lerLedger>;
+    try { eventos = lerLedger(dirThread(ctx.raiz, thread.id)); } catch { continue; }
+    if (!pedidosAbertosDeConducao(eventos, thread.id).length) continue;
+    consumidas.add(thread.id);
+    // A leitura inclui a reserva e a sessão enquanto o ledger ainda não prova o fim do turno.
+    if (conducaoDaThread(ctx.raiz, thread.id, { agora: new Date(ctx.quando) })) continue;
+    const passo = porThread.get(thread.id);
+    const faseElegivel = passo?.acao === 'despachar' ? passo.fase : null;
+    const head = commitReal(thread.worktree ?? ctx.raiz);
+    executarPedidoDaThread(ctx.raiz, thread.id, {
+      origem: 'conducao.batida', head, faseElegivel,
+      transitorio: () => conducaoDaThread(ctx.raiz, thread.id, { agora: new Date(ctx.quando) })
+        ? 'conducao.em-andamento' : null,
+      executar: (forma, pedido) => (opcoes.executarPedido ?? executarFormaDoPedido)(ctx.carregado, forma, pedido),
+    });
+  }
+  return consumidas;
+}
+
 /** O despacho pelo nucleo, como o #Noctum: o pedido guardado, o canal de quem pediu e a correlacao da batida. */
 function despachoPeloNucleo(carregado: ManifestoCarregado, thread: string, fase: Fase, prompt: string, canal: CanalDeConducao,
   correlacao: string): { ok: boolean; detalhe: string; sessionId: string | null } {
@@ -532,7 +573,8 @@ export function conduzirBatida(carregado: ManifestoCarregado, opcoes: OpcoesDaBa
   try { sentinela = presencaDaSentinela(raiz, { agora: new Date(quando), maquina })?.ativa === true; } catch { sentinela = false; }
   let passos: PassoDoCondutor[] = [];
   try { passos = passosDoCondutor(doProjeto, { quando }); } catch { passos = []; }
-  despacharPassos(ctx, passosDaBatida(passos, sentinela), opcoes);
+  const consumidas = executarPedidos(ctx, threads, passos, opcoes);
+  despacharPassos(ctx, passosDaBatida(passos.filter((p) => !consumidas.has(p.thread)), sentinela), opcoes);
   const a = leitura.valida ? leitura.autorizacao : null;
   return {
     contrato: CONTRATO_DA_BATIDA, consultadoEm: quando, maquina,
