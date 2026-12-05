@@ -1874,7 +1874,7 @@ export function executarRetry(
       const detalhe = `${pronta.codigo}: ${pronta.motivo}`;
       if (opcoes.dryRun) return { ...vazio, detalhe };
       if (pedidoExistente) {
-        registrarTentativa(false, detalhe, { conta: false, candidatoExcluido: true,
+        registrarTentativa(false, detalhe, { candidatoExcluido: true, conta: false,
           codigoProntidao: pronta.codigo, para: pronta.destino });
         return { ...vazio, fila: [pedidoExistente], detalhe };
       }
