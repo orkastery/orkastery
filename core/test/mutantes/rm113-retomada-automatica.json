@@ -2,6 +2,60 @@
   "contrato": "ork.mutantes/v1",
   "mutantes": [
     {
+      "id": "M01",
+      "descricao": "aceita thread fechada como órfã",
+      "modulo": "conducao-sentinela",
+      "de": "if (t.status !== 'aberta' || pedidoHumano)",
+      "para": "if (false || pedidoHumano)",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P05: thread fechada"
+    },
+    {
+      "id": "M02",
+      "descricao": "ignora o resultado final da sessão",
+      "modulo": "conducao-sentinela",
+      "de": "if (depois.some((e) => e.tipo === 'phase_result' && e.sessionId === d.sessionId))",
+      "para": "if (false && depois.some((e) => e.tipo === 'phase_result' && e.sessionId === d.sessionId))",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P05: resultado final"
+    },
+    {
+      "id": "M03",
+      "descricao": "aceita liberação de outra sessão",
+      "modulo": "conducao-sentinela",
+      "de": "e.anterior?.sessao === d.sessionId)) {",
+      "para": "true)) {",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P05: liberação de outra sessão"
+    },
+    {
+      "id": "M04",
+      "descricao": "trata consulta inconclusiva como prova de fim",
+      "modulo": "conducao-sentinela",
+      "de": "if (!fim)\n        return null;",
+      "para": "if (false)\n        return null;",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P05: observação inconclusiva"
+    },
+    {
+      "id": "M05",
+      "descricao": "permite qualquer canal",
+      "modulo": "conducao-sentinela",
+      "de": "canalPermitido: canalDoDespacho === canal || assumida",
+      "para": "canalPermitido: true",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P07: canal divergente"
+    },
+    {
+      "id": "M06",
+      "descricao": "ignora a parada deliberada",
+      "modulo": "conducao-sentinela",
+      "de": "if ((0, conducao_1.sessaoParadaDeProposito)(eventos, d.sessionId, indice))",
+      "para": "if (false)",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P05: sessions.stop exclui"
+    },
+    {
       "id": "M07",
       "descricao": "troca a liberação deliberada por encerramento comum",
       "modulo": "conducao",
@@ -18,6 +72,24 @@
       "para": "- Retomada automática sem entrada da RM-113.",
       "teste": "rm113-retomada-automatica",
       "nome": "^RM113-P14:"
+    },
+    {
+      "id": "M16",
+      "descricao": "escolhe cota sem evidência ligada ao despacho",
+      "modulo": "conducao-sentinela",
+      "de": "const cota = gate?.motivo === 'runtime.quota-exhausted' ||",
+      "para": "const cota = true || gate?.motivo === 'runtime.quota-exhausted' ||",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P15: liberação normal"
+    },
+    {
+      "id": "M20",
+      "descricao": "entrega à Sentinela a órfã de cli",
+      "modulo": "conducao-sentinela",
+      "de": "canal: conducao_1.CANAL_DA_SENTINELA }).map(passoDeQuemAge)",
+      "para": "canal: 'cli' }).map(passoDeQuemAge)",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P04: o status da Sentinela"
     }
   ]
 }

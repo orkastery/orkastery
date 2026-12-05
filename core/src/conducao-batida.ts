@@ -97,7 +97,7 @@ export interface BatidaDaConducao {
   busca: { ok: boolean; detalhe: string } | null;
   /** A leitura dos PRs da forja: `null` sem thread com branch a mesclar. */
   forja: { ok: boolean; detalhe: string } | null;
-  /** A Sentinela desta maquina conduz o despacho agora: a batida cede tudo, menos a retomada por cota (RM-064 T5). */
+  /** A Sentinela conduz o despacho: a batida conserva cota e a órfã do próprio canal. */
   sentinela: boolean;
   feitas: ItemDaBatida[];
   pendentes: ItemDaBatida[];
@@ -140,9 +140,11 @@ export interface OpcoesDaBatida extends OpcoesDaDeteccao {
  * RM-064 T5: a Sentinela pode conduzir fases, mas a conta dela também pode esgotar. A reação ao sinal tipado de cota
  * pertence à batida da máquina; todo o resto continua cedido, evitando dois condutores gerais concorrentes.
  */
-export function passosDaBatida(passos: readonly PassoDoCondutor[], sentinela: boolean): PassoDoCondutor[] {
+export function passosDaBatida(passos: readonly PassoDoCondutor[], sentinela: boolean,
+  orfasDoCanal: ReadonlySet<string> = new Set()): PassoDoCondutor[] {
   if (!sentinela) return [...passos];
-  return passos.filter((p) => p.acao === 'retomar' && p.bloqueio?.motivo === 'runtime.quota-exhausted');
+  return passos.filter((p) => p.acao === 'retomar' &&
+    (p.bloqueio?.motivo === 'runtime.quota-exhausted' || orfasDoCanal.has(p.thread)));
 }
 
 // ---------------------------------------------------------------------------
@@ -527,12 +529,13 @@ export function conduzirBatida(carregado: ManifestoCarregado, opcoes: OpcoesDaBa
   const v = agirNaVarredura(doProjeto, { ...opcoes, quando, autorizacao: leitura, buscar: mesclou,
     fantasmas: () => sessoes.fantasmas, vivas: () => sessoes.vivas });
   daVarredura(v, ctx);
-  // 3. O despacho comum: com a Sentinela ligada nesta maquina, ela conduz. Cota sempre fica com a batida.
+  // 3. O despacho comum: com a Sentinela ligada, ela conduz. Cota e órfã do canal da batida ficam aqui.
   let sentinela = false;
   try { sentinela = presencaDaSentinela(raiz, { agora: new Date(quando), maquina })?.ativa === true; } catch { sentinela = false; }
   let passos: PassoDoCondutor[] = [];
-  try { passos = passosDoCondutor(doProjeto, { quando }); } catch { passos = []; }
-  despacharPassos(ctx, passosDaBatida(passos, sentinela), opcoes);
+  const orfasDoCanal = new Set<string>();
+  try { passos = passosDoCondutor(doProjeto, { quando, canal: ctx.canal, orfas: orfasDoCanal }); } catch { passos = []; }
+  despacharPassos(ctx, passosDaBatida(passos, sentinela, orfasDoCanal), opcoes);
   const a = leitura.valida ? leitura.autorizacao : null;
   return {
     contrato: CONTRATO_DA_BATIDA, consultadoEm: quando, maquina,

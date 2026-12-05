@@ -6,7 +6,7 @@
  * Dois fatos moram aqui, e so aqui:
  *
  * - a PRESENCA dela nesta maquina, com prazo curto renovado pela batida: enquanto ela vale, o condutor externo cede
- *   o despacho e o retry, menos a retomada por cota (RM-064 T5, `passosDaBatida`); vencida (a sessao do dono fechou),
+ *   o despacho e o retry, menos a retomada por cota e a órfã do canal da batida (`passosDaBatida`); vencida,
  *   ele volta a conduzir sozinho, como reserva;
  * - o PASSO DO CONDUTOR de cada thread aberta, calculado com as mesmas leituras do pulse (`entregasDoProjeto`,
  *   `esperaDoCondutor`), sem o limiar de 30 min e sem ler a forja. No #Auto, depois de uma fase concluida, sai a
@@ -19,7 +19,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { CANAL_DA_SENTINELA, CONTRATO_DA_SENTINELA, PRAZO_DA_PRESENCA_MS } from './conducao';
+import { CANAL_DA_SENTINELA, CONTRATO_DA_SENTINELA, PRAZO_DA_PRESENCA_MS, canalDoProcesso,
+  sessaoParadaDeProposito } from './conducao';
 import { raizDoEstado } from './estado-thread';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from './ledger';
 import { dirEstado, ManifestoCarregado } from './manifest';
@@ -27,7 +28,7 @@ import { nomeDaMaquina } from './maquina';
 import { ArcoDoPasso, arcoDoPasso, lerArcosDaRaiz } from './noctum-guarda';
 import { CasoParado, entregasDoProjeto, EstadoDaEntrega, pendenciaDoDono } from './parado-no-condutor';
 import { dirThread, lerThread, pedidoDaThread } from './thread';
-import { EventoLedger, Fase, Thread } from './types';
+import { CanalDeConducao, EventoLedger, Fase, Thread } from './types';
 import { msg } from './locale';
 
 export { CANAL_DA_SENTINELA, CONTRATO_DA_SENTINELA, PRAZO_DA_PRESENCA_MS } from './conducao';
@@ -280,6 +281,62 @@ export function bloqueioDepoisDoDespacho(eventos: readonly EventoLedger[]): { mo
   return null;
 }
 
+export interface DespachoOrfao {
+  despacho: EventoLedger;
+  fase: Fase;
+  sessionId: string;
+  canal: string;
+  motivo: 'runtime.quota-exhausted' | 'runtime.unavailable' | string;
+  fimEm: string;
+  canalPermitido: boolean;
+  gate: EventoLedger | null;
+}
+
+function gateDoMesmoDespacho(e: EventoLedger, d: EventoLedger): boolean {
+  if (e.tipo !== TIPOS_DE_EVENTO.gateBloqueado) return false;
+  if (typeof e.sessionId === 'string') return e.sessionId === d.sessionId;
+  return e.fase === d.fase && typeof e.promptPath === 'string' && e.promptPath === d.promptPath &&
+    typeof e.promptSha256 === 'string' && e.promptSha256 === d.promptSha256;
+}
+
+/** RM-113: classifica somente o último D, sem consultar gate de outra fase. */
+export function despachoOrfaoParaCanal(t: Thread, eventos: readonly EventoLedger[], canal: CanalDeConducao,
+  pedidoHumano = false): DespachoOrfao | null {
+  if (t.status !== 'aberta' || pedidoHumano) return null;
+  let indice = -1;
+  for (let i = eventos.length - 1; i >= 0; i--) {
+    if (eventos[i].tipo === TIPOS_DE_EVENTO.faseDespachada) { indice = i; break; }
+  }
+  if (indice < 0) return null;
+  const d = eventos[indice];
+  if (typeof d.sessionId !== 'string' || typeof d.fase !== 'string' || !t.fases.includes(d.fase as Fase) ||
+      typeof d.promptPath !== 'string' || typeof d.promptSha256 !== 'string') return null;
+  const depois = eventos.slice(indice + 1);
+  if (depois.some((e) => e.tipo === 'phase_result' && e.sessionId === d.sessionId)) return null;
+  if (sessaoParadaDeProposito(eventos, d.sessionId, indice)) return null;
+  let fim: EventoLedger | null = null;
+  for (let i = depois.length - 1; i >= 0; i--) {
+    const e = depois[i];
+    if ((e.tipo === 'sessao_morta' && e.sessionId === d.sessionId && e.origem !== 'sessions.stop') ||
+        ((e.tipo === TIPOS_DE_EVENTO.conducaoLiberada || e.tipo === TIPOS_DE_EVENTO.conducaoOrfaLiberada) &&
+          (e.motivo === 'sessao-encerrada' || e.motivo === 'sessao-orfa') &&
+          (e.anterior as { sessao?: unknown } | null | undefined)?.sessao === d.sessionId)) {
+      fim = e;
+      break;
+    }
+  }
+  if (!fim) return null;
+  const gate = depois.filter((e) => gateDoMesmoDespacho(e, d)).at(-1) ?? null;
+  const cota = gate?.motivo === 'runtime.quota-exhausted' || depois.some((e) =>
+    (e.tipo === TIPOS_DE_EVENTO.cotaVistaNaTranscricao || e.tipo === TIPOS_DE_EVENTO.rateLimitDetectado) &&
+    e.sessionId === d.sessionId);
+  const motivo = typeof gate?.motivo === 'string' ? gate.motivo : cota ? 'runtime.quota-exhausted' : 'runtime.unavailable';
+  const canalDoDespacho = typeof d.canal === 'string' && d.canal ? d.canal : 'cli';
+  const assumida = depois.some((e) => e.tipo === TIPOS_DE_EVENTO.conducaoAssumida && e.canal === canal);
+  return { despacho: d, fase: d.fase as Fase, sessionId: d.sessionId, canal: canalDoDespacho, motivo,
+    fimEm: fim.ts, canalPermitido: canalDoDespacho === canal || assumida, gate };
+}
+
 /** As fases da entrega: depois de um bloco que ja passou do CHECK, quem publica e entrega e o condutor externo e o dono. */
 const FASES_DA_ENTREGA: readonly Fase[] = ['SHIP', 'MASTER'];
 
@@ -293,7 +350,8 @@ const FASES_DA_ENTREGA: readonly Fase[] = ['SHIP', 'MASTER'];
  * da entrega (SHIP e MASTER ficam com o condutor externo e o dono) e vira aviso.
  */
 export function passoDaThread(t: Thread, estado: EstadoDaEntrega, eventos: readonly EventoLedger[], pedidoGuardado: boolean,
-  jaFeita: (fase: Fase) => string | null = () => null, doDono: string | null = null): PassoDoCondutor {
+  jaFeita: (fase: Fase) => string | null = () => null, doDono: string | null = null,
+  orfao: DespachoOrfao | null = null): PassoDoCondutor {
   const espera = estado.espera;
   const base: Omit<PassoDoCondutor, 'acao' | 'porque'> = {
     thread: t.id, modo: t.modo, faseAtual: t.faseAtual, conduzida: estado.conduzidaAgora, fase: null,
@@ -306,6 +364,12 @@ export function passoDaThread(t: Thread, estado: EstadoDaEntrega, eventos: reado
   if (doDono) return avisarOuNada(`o passo e do dono (${doDono}): nada sai sozinho`);
   // Como o cron: so o #Auto anda sem o dono. Nos outros modos o caso do nucleo vira aviso.
   if (t.modo !== 'auto') return avisarOuNada(`modo ${t.modo}: so o #Auto e conduzido sem o dono`);
+  if (orfao?.canalPermitido) {
+    return { ...base, acao: 'retomar', desdeEm: orfao.fimEm,
+      bloqueio: { motivo: orfao.motivo, em: orfao.fimEm, deDespacho: false },
+      porque: `o último despacho ficou órfão no canal ${orfao.canal}: o retry resolve o mesmo despacho` };
+  }
+  if (orfao) return avisarOuNada(`o último despacho órfão pertence ao canal ${orfao.canal}`);
   // Um despacho tentado depois do fim do turno falhou (a sessao nem abriu): quem decide o proximo passo e o retry plan,
   // com a ordem de fallback do runtime, e nao um despacho repetido.
   if (espera && base.bloqueio?.deDespacho && Date.parse(base.bloqueio.em) > Date.parse(espera.fimDoTurnoEm)) {
@@ -348,8 +412,10 @@ function temPedidoGuardado(raiz: string, t: Thread): boolean {
 }
 
 /** O passo do condutor em cada thread aberta deste checkout, em ordem de id. */
-export function passosDoCondutor(carregado: ManifestoCarregado, opcoes: { quando?: string } = {}): PassoDoCondutor[] {
+export function passosDoCondutor(carregado: ManifestoCarregado,
+  opcoes: { quando?: string; canal?: CanalDeConducao; orfas?: Set<string> } = {}): PassoDoCondutor[] {
   const quando = opcoes.quando ?? new Date().toISOString();
+  const canal = opcoes.canal ?? canalDoProcesso();
   const entregas = entregasDoProjeto(carregado, { quando, limiarMin: 0 });
   // RM-058, integracao (T1.2): os arcos desta raiz, lidos uma vez para todas as threads.
   const arcos = lerArcosDaRaiz(carregado.raiz, quando);
@@ -359,8 +425,11 @@ export function passosDoCondutor(carregado: ManifestoCarregado, opcoes: { quando
     try { t = lerThread(carregado.raiz, estado.thread); } catch { continue; }
     let eventos: EventoLedger[] = [];
     try { eventos = lerLedger(dirThread(carregado.raiz, t.id)); } catch { /* ledger ilegivel: sem bloqueio */ }
+    const pendencia = pendenciaDoDono(t, eventos, quando);
+    const orfao = despachoOrfaoParaCanal(t, eventos, canal, pendencia !== null);
+    if (orfao?.canalPermitido) opcoes.orfas?.add(t.id);
     const passo = passoDaThread(t, estado, eventos, temPedidoGuardado(carregado.raiz, t),
-      (fase) => faseJaFeita(carregado.raiz, t, fase, estado, eventos), pendenciaDoDono(t, eventos, quando));
+      (fase) => faseJaFeita(carregado.raiz, t, fase, estado, eventos), pendencia, orfao);
     const arco = arcoDoPasso(carregado.raiz, arcos, t.id, eventos);
     passos.push(arco ? { ...passo, arco } : passo);
   }
@@ -392,7 +461,7 @@ export function statusDaSentinela(carregado: ManifestoCarregado, opcoes: { agora
     contrato: CONTRATO_DA_SENTINELA, consultadoEm: agora.toISOString(), maquina,
     presenca: presencaDaSentinela(carregado.raiz, { agora, maquina }),
     // RM-058, integracao (T1.2): a Sentinela despacha o que este status diz; a thread do arco sai com `nada` e o motivo.
-    threads: passosDoCondutor(carregado, { quando: agora.toISOString() }).map(passoDeQuemAge),
+    threads: passosDoCondutor(carregado, { quando: agora.toISOString(), canal: CANAL_DA_SENTINELA }).map(passoDeQuemAge),
   };
 }
 
