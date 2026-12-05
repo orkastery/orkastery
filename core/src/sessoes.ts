@@ -241,7 +241,22 @@ export function pararSessao(chave: string, raiz?: string | null, opcoes: OpcoesD
     return { texto: l.texto, codigo: l.codigo };
   }
   const { sessao, perfil, ambiente } = l.achada;
+  const canonica = raiz ? raizDoEstado(raiz) : null;
+  const vinculos = canonica ? inventariarSessoes(canonica, { global: true, todas: true }).sessoes
+    .find((s) => s.runtime === 'claude-bg' && s.sessionId === sessao.sessionId && s.perfil === (perfil?.id ?? null))?.vinculos ?? [] : [];
   const r = adapter.pararAchada(sessao, ambiente);
+  if (r.ok && canonica) {
+    for (const v of vinculos.filter((v) => v.raiz === canonica)) {
+      const dir = dirThread(canonica, v.thread);
+      if (lerLedger(dir).some((e) => e.tipo === 'sessao_morta' && e.sessionId === sessao.sessionId && e.origem === 'sessions.stop')) continue;
+      registrar(dir, v.thread, 'sessao_morta', {
+        fase: v.fase, sessionId: sessao.sessionId, runtime: 'claude-bg', ...(perfil ? { perfilId: perfil.id } : {}),
+        origem: 'sessions.stop', estadoNoRuntime: sessao.state ?? sessao.status ?? null,
+        evidencia: 'o runtime confirmou a parada pedida pelo comando sessions stop',
+        razao: 'parada deliberada não é retomada automática',
+      });
+    }
+  }
   return { texto: r.texto || msg().operacao.restante.sessions.localizar.parada(sessao.sessionId, perfil?.id ?? null), codigo: r.ok ? 0 : 1 };
 }
 

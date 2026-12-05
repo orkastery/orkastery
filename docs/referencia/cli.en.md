@@ -468,6 +468,33 @@ request reports both reasons and does not start `fictional-runtime`.
 `--parcial` is **refused** if the round has any type B fix: partial after
 type B is not CHECK.
 
+### Resuming the last orphaned dispatch
+
+When the last `phase_dispatch` of an open thread has no live session and no later
+`phase_result` from that session, `ork retry plan` resolves that dispatch before an older gate.
+A `gate_blocked` changes the reason only when it belongs to the dispatch session. Correlated
+quota evidence uses `runtime.quota-exhausted`; without it, the reason is `runtime.unavailable`.
+A deliberate stop through `ork sessions stop` never creates this resumption.
+
+The channel calling retry must be the dispatch channel. A later `conducao_assumida` only allows
+the change when it was recorded by the same channel as the call. Otherwise the plan refuses with
+`conducao.canal-divergente`, using the conduction catalog and the `ork conducao assumir` command.
+The beat passes its channel to the plan and execution. While the Sentinel is active, the beat
+keeps the orphan from its own channel; the Sentinel only receives a `claude-code` orphan.
+The periodic cron beat acts as `cli`. A `hermes` orphan resumes through `#OrkRetomar` on that channel
+or after an explicit takeover.
+
+If no destination is ready, the first execution creates one queue request with the dispatch
+`sessionId` and records an attempt that does not count toward the limit. Repeating without a
+change only returns the same request. The `sessionId` field is optional, so older queue requests
+remain readable. The Sentinel bridge query identifies `claude-code` from the host environment,
+and `retry run` declares the same channel when it executes.
+
+When D's destination becomes ready again, retry consumes the same request and dispatches D's
+prompt through D's profile. If the orphan came from `runtime.quota-exhausted`, that resumption
+uses `conta: false`, including when the rotation policy selects another profile. Without quota
+evidence, the effective redispatch counts normally.
+
 ---
 
 ## Memory, handoff and recall
