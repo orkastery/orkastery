@@ -36,6 +36,24 @@
       "para": "catch {\n        dados = {};\n    }",
       "teste": "rm115-consentimento-codex",
       "nome": "^RM115-C05:"
+    },
+    {
+      "id": "M07",
+      "descricao": "omite o aviso de alcance externo do override ativado",
+      "modulo": "mcp-install",
+      "de": "...(r.consentimento.overrideGlobalAtivado ? [m.overrideGlobal] : [])",
+      "para": "...[]",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-C11:"
+    },
+    {
+      "id": "M09",
+      "descricao": "usa CODEX_HOME do processo no lugar do perfil resolvido",
+      "modulo": "index",
+      "de": "perfil = (0, runtime_profiles_1.perfilDeDespacho)(registro);",
+      "para": "perfil = { ...(0, runtime_profiles_1.perfilDeDespacho)(registro), codexHome: process.env.CODEX_HOME };",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-C09:"
     }
   ]
 }

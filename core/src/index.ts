@@ -4757,11 +4757,12 @@ function executarComando(argvBruto: string[]): number {
       const impressaoSsh=texto(args.opcoes['ssh-fingerprint']);
       const permissoesFilho=texto(args.opcoes['child-permissions'])??'interactive';
       const permissoesDono=texto(args.opcoes['owner-permissions']);
+      const perfilId=texto(args.opcoes.perfil),atualizar=args.opcoes.atualizar===true;
       const acao=args.posicionais[1];
       // RM-067 (F4b): o grok e host do install e do serve; o servidor dele recusa sem --thread (so a sessao filha).
       if(args.posicionais.length!==2 || !['serve','install'].includes(acao) || !projeto ||
           (host!=='codex' && host!=='claude-code' && host!=='grok') ||
-          Object.keys(args.opcoes).some(k=>!['project','host','ship-transport','child-permissions',...(acao==='install'?['dry-run','owner-permissions','ssh-fingerprint']:['thread','dispatch'])].includes(k)) ||
+          Object.keys(args.opcoes).some(k=>!['project','host','ship-transport','child-permissions',...(acao==='install'?['dry-run','owner-permissions','ssh-fingerprint','perfil','atualizar']:['thread','dispatch'])].includes(k)) ||
           (args.opcoes.dispatch!==undefined && (!threadId || !dispatchId || !/^[a-f0-9-]{36}$/.test(dispatchId))) ||
           argv.filter(a=>a==='--ship-transport' || a.startsWith('--ship-transport=')).length>1 ||
           argv.filter(a=>a==='--child-permissions' || a.startsWith('--child-permissions=')).length>1 ||
@@ -4769,6 +4770,11 @@ function executarComando(argvBruto: string[]): number {
           (args.opcoes['ssh-fingerprint']!==undefined && (transporteShip!=='forja-ssh' || typeof args.opcoes['ssh-fingerprint']!=='string' || !/^SHA256:[A-Za-z0-9+/]{43}$/.test(impressaoSsh??''))) ||
           (args.opcoes['owner-permissions']!==undefined && (host!=='codex' || typeof args.opcoes['owner-permissions']!=='string' || !['interactive','orchestrate'].includes(permissoesDono??''))) ||
           argv.filter(a=>a==='--owner-permissions' || a.startsWith('--owner-permissions=')).length>1 ||
+          argv.filter(a=>a==='--perfil' || a.startsWith('--perfil=')).length>1 ||
+          argv.filter(a=>a==='--atualizar' || a.startsWith('--atualizar=')).length>1 ||
+          ((perfilId!==undefined)!==atualizar) ||
+          (perfilId!==undefined && (host!=='codex' || typeof args.opcoes.perfil!=='string')) ||
+          (args.opcoes.atualizar!==undefined && args.opcoes.atualizar!==true) ||
           !['interactive','worktree'].includes(permissoesFilho) ||
           (args.opcoes['child-permissions']!==undefined && typeof args.opcoes['child-permissions']!=='string') ||
           !ehTransporteShipMcp(transporteShip) ||
@@ -4777,10 +4783,18 @@ function executarComando(argvBruto: string[]): number {
           (args.opcoes['dry-run']!==undefined && args.opcoes['dry-run']!==true))
         throw new Error(msg().operacao.restante.mcp.uso);
       if(acao==='install') {
+        let perfil:PerfilDeDespacho|undefined;
+        if(perfilId!==undefined) {
+          const registro=lerPerfis(projeto).perfis.find(p=>p.id===perfilId&&p.estado!=='desativado');
+          if(!registro)throw Error(msg().accounts.perfilAtivoNaoExiste(perfilId));
+          if(registro.runtime!=='codex')throw Error('mcp.install.profile.invalid: --perfil precisa nomear um perfil Codex ativo');
+          perfil=perfilDeDespacho(registro);
+        }
         void import('./mcp-install').then(({instalarMcp,textoInstalacaoMcp})=>
           console.log(textoInstalacaoMcp(instalarMcp({projeto,host,dryRun:args.opcoes['dry-run']===true,
             transporteShip:transporteDado===undefined?undefined:transporteShip as TransporteShipMcp,impressaoSsh,
-            permissoesFilho:permissoesFilho as 'interactive'|'worktree',permissoesDono:permissoesDono as 'interactive'|'orchestrate'|undefined}))))
+            permissoesFilho:permissoesFilho as 'interactive'|'worktree',permissoesDono:permissoesDono as 'interactive'|'orchestrate'|undefined,
+            perfil,atualizar}))))
           .catch(e=>{console.error(msg().operacao.restante.mcp.erro((e as Error).message));process.exitCode=1;});
         return 0;
       }

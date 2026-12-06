@@ -1,11 +1,15 @@
 import { strict as assert } from 'node:assert';
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { parse } from 'smol-toml';
 import { instalarMcp, textoInstalacaoMcp } from '../src/mcp-install';
+import { main } from '../src/index';
 import type { PerfilDeDespacho } from '../src/runtime-profiles';
-import { projetoTemporario } from './apoio';
+import { adicionarPerfil } from '../src/runtime-profiles';
+import { envPtBr, projetoTemporario } from './apoio';
+
+const CLI_COMPILADA=path.resolve(__dirname,'../src/index.js');
 
 function perfilCodex(dir:string,id='codex-fixture'):PerfilDeDespacho {
   fs.mkdirSync(dir,{recursive:true,mode:0o700});
@@ -107,7 +111,10 @@ test('RM115-C11: command desabilitado ativa com alcance tipado e overrides incom
     assert.equal(dados.mcp_servers.orkastery.command,'servidor-global');
     assert.equal(dados.mcp_servers.orkastery.enabled,true);
     assert.equal(r.consentimento?.overrideGlobalAtivado,true);
-    assert.doesNotMatch(textoInstalacaoMcp(r),/nao-imprimir|servidor-global/);
+    const texto=textoInstalacaoMcp(r);
+    assert.match(texto,/override MCP orkastery do perfil foi ativado/);
+    assert.match(texto,/camada \.codex\/ inteira/);
+    assert.doesNotMatch(texto,/nao-imprimir|servidor-global/);
   } finally {aceito.limpar();}
   for(const [nome,tabela] of [['url','url = "https://reservado.invalid"'],['sem-command','enabled = false']] as const) {
     const p=projetoTemporario(`rm115-c11-${nome}`),alvo=perfilCodex(path.join(p.dir,'perfis',nome));
@@ -122,4 +129,42 @@ test('RM115-C11: command desabilitado ativa com alcance tipado e overrides incom
       assert.equal(fs.existsSync(path.join(p.dir,'.codex','config.toml')),false);
     } finally {p.limpar();}
   }
+});
+
+test('RM115-C09: a CLI resolve somente o perfil temporario do store e exige o par de flags',async()=>{
+  const p=projetoTemporario('rm115-c09'),home=path.join(p.dir,'perfis','cli'),decoy=path.join(p.dir,'decoy');
+  try {
+    fs.mkdirSync(home,{recursive:true,mode:0o700});fs.mkdirSync(decoy,{recursive:true,mode:0o700});
+    fs.writeFileSync(path.join(home,'config.toml'),'model = "perfil"\n');
+    fs.writeFileSync(path.join(decoy,'config.toml'),'model = "processo"\n');
+    adicionarPerfil(p.dir,{id:'rm115-cli',runtime:'codex',dir:home});
+    const cwd=process.cwd(),codexHome=process.env.CODEX_HOME,locale=envPtBr({...process.env,CODEX_HOME:decoy});
+    const executar=async(...args:string[])=>{
+      let stdout='',stderr='';const log=mock.method(console,'log',(...x:unknown[])=>{stdout+=`${x.join(' ')}\n`;});
+      const erro=mock.method(console,'error',(...x:unknown[])=>{stderr+=`${x.join(' ')}\n`;});
+      process.chdir(p.dir);process.env.CODEX_HOME=locale.CODEX_HOME;
+      const anterior=process.exitCode;process.exitCode=undefined;
+      try {
+        let status=1;
+        try {status=main(['mcp','install','--project',p.dir,'--host','codex',...args]);}
+        catch(e) {console.error((e as Error).message);}
+        await new Promise<void>(resolve=>setImmediate(resolve));
+        return {status:process.exitCode??status,stdout,stderr};
+      } finally {
+        process.exitCode=anterior;process.chdir(cwd);
+        if(codexHome===undefined)delete process.env.CODEX_HOME;else process.env.CODEX_HOME=codexHome;
+        erro.mock.restore();log.mock.restore();
+      }
+    };
+    const dry=await executar('--perfil','rm115-cli','--atualizar','--dry-run');
+    assert.equal(dry.status,0,dry.stderr);assert.equal(fs.readFileSync(path.join(home,'config.toml'),'utf8'),'model = "perfil"\n');
+    const ok=await executar('--perfil','rm115-cli','--atualizar');assert.equal(ok.status,0,ok.stderr);
+    const perfil=parse(fs.readFileSync(path.join(home,'config.toml'),'utf8')) as Record<string,any>;
+    assert.equal(perfil.projects[p.dir].trust_level,'trusted');
+    assert.equal(fs.readFileSync(path.join(decoy,'config.toml'),'utf8'),'model = "processo"\n');
+    for(const args of [['--perfil','rm115-cli'],['--atualizar'],['--perfil','rm115-cli','--atualizar=false']]) {
+      const ruim=await executar(...args);assert.notEqual(ruim.status,0);assert.match(ruim.stderr,/uso: ork mcp/);
+    }
+    assert.ok(CLI_COMPILADA.includes('core/dist-test/src/index.js'));
+  } finally {p.limpar();}
 });
