@@ -5,8 +5,8 @@ Antes de pegar um item do roadmap: `ork roadmap reservas`.
 
 | Máquina | Thread | Modo | Fase | Runtime | Item | Espera você | Publicado | Sessão |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| vps | ork-issue326ite4 | #Auto | GO | codex gpt-5.6-sol/xhigh | — | — | 06/12 01:36 | viva |
-| vps | ork-rm110autocdx | #Auto | CHECK | claude-bg opus/max | — | — | 06/12 01:36 | viva |
-| vps | ork-versao0622 | #Auto | GOAL | sem despacho | — | — | 06/12 01:36 | parada desde 01:36: nenhuma sessão despachada na fase GOAL |
+| vps | ork-issue326ite4 | #Auto | GO | codex gpt-5.6-sol/xhigh | — | — | 06/12 01:45 | viva |
+| vps | ork-rm110autocdx | #Auto | CHECK | claude-bg opus/max | — | — | 06/12 01:45 | parada desde 01:39: sessão b0ae6131 encerrada (done) |
+| vps | ork-versao0622 | #Auto | GOAL | sem despacho | — | — | 06/12 01:45 | parada desde 01:36: nenhuma sessão despachada na fase GOAL |
 
 Horários de Brasília.
