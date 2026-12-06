@@ -12,6 +12,7 @@ import { textoDoEstadoDaBatida, textoDoResultadoDaBatida } from '../src/fabrica-
 import { textoDaFabrica, textoDasOutrasMaquinas } from '../src/fabrica-estado';
 import { textoDeLicoes } from '../src/licoes';
 import { textoDoMaster } from '../src/master';
+import { adicionarPerfil } from '../src/runtime-profiles';
 import { exec } from '../src/util';
 import { Ambiente, ambiente, caso, Casos, dirTemp, idDaThread, ork, orkComEnv, projeto, T0, T1, T2, texto } from './locale-f3d-apoio';
 
@@ -257,6 +258,11 @@ function casosDoMcp(casos: Casos, amb: Ambiente, repo: string): void {
   caso(casos, 'cli mcp: install em simulacao', () =>
     texto(ork(repo, amb, 'mcp', 'install', '--project', repo, '--host', 'claude-code', '--dry-run')));
   caso(casos, 'cli mcp: install', () => texto(ork(repo, amb, 'mcp', 'install', '--project', repo, '--host', 'claude-code')));
+  const codexHome = dirTemp('mcp-codex-home', '<CODEX_HOME>');
+  fs.chmodSync(codexHome, 0o700);
+  adicionarPerfil(repo, { id: 'codex-f3d', runtime: 'codex', dir: codexHome });
+  caso(casos, 'cli mcp: install codex com perfil e atualizar', () => texto(orkComEnv(repo, amb, { CODEX_HOME: codexHome },
+    'mcp', 'install', '--project', repo, '--host', 'codex', '--perfil', 'codex-f3d', '--atualizar')));
 }
 
 function casosDaDemo(casos: Casos, amb: Ambiente): void {

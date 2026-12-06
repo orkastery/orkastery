@@ -546,12 +546,16 @@ export const OPERACAO_RESTANTE_PT_BR = {
     },
   },
   mcp: {
-    uso: 'uso: ork mcp serve|install --project <raiz absoluta> --host codex|claude-code|grok [--ship-transport github-ssh|forja-ssh|forja-https|bare-local] [--ssh-fingerprint SHA256:... somente install forja-ssh] [--child-permissions interactive|worktree] [--owner-permissions interactive|orchestrate somente install Codex] [--dry-run somente install]',
+    uso: 'uso: ork mcp serve|install --project <raiz absoluta> --host codex|claude-code|grok [--perfil ID --atualizar somente install Codex] [--ship-transport github-ssh|forja-ssh|forja-https|bare-local] [--ssh-fingerprint SHA256:... somente install forja-ssh] [--child-permissions interactive|worktree] [--owner-permissions interactive|orchestrate somente install Codex] [--dry-run somente install]',
     erro: (detalhe: string) => `mcp: ${detalhe}`,
     simulacao: 'Simulacao: nenhuma escrita.',
     preparada: 'Configuracao MCP preparada.',
     inicio: 'Abra uma nova sessao neste projeto, conclua o consentimento nativo solicitado pelo cliente e confira a descoberta das ferramentas ork_*.',
     ativacao: 'Ativacao e uso ainda pendentes de verificacao no cliente. Respostas automaticas de elicitation nao devem estar habilitadas para decisoes do dono.',
+    consentimento: (arquivo: string, estado: string) => `Confianca do projeto no perfil: ${arquivo} (${estado}).`,
+    alcance: (mcps: string, hooks: string) => `A confianca torna aplicavel a camada .codex/ inteira; outros MCPs: ${mcps}; hooks: ${hooks}.`,
+    nenhum: 'nenhum',
+    overrideGlobal: 'Aviso: o override MCP orkastery do perfil foi ativado e passa a valer tambem fora deste projeto.',
   },
 };
 
@@ -1095,11 +1099,15 @@ export const OPERACAO_RESTANTE_EN: typeof OPERACAO_RESTANTE_PT_BR = {
     },
   },
   mcp: {
-    uso: 'usage: ork mcp serve|install --project <absolute root> --host codex|claude-code|grok [--ship-transport github-ssh|forja-ssh|forja-https|bare-local] [--ssh-fingerprint SHA256:... only for install with forja-ssh] [--child-permissions interactive|worktree] [--owner-permissions interactive|orchestrate only for Codex install] [--dry-run only for install]',
+    uso: 'usage: ork mcp serve|install --project <absolute root> --host codex|claude-code|grok [--perfil ID --atualizar only for Codex install] [--ship-transport github-ssh|forja-ssh|forja-https|bare-local] [--ssh-fingerprint SHA256:... only for install with forja-ssh] [--child-permissions interactive|worktree] [--owner-permissions interactive|orchestrate only for Codex install] [--dry-run only for install]',
     erro: (detail) => `mcp: ${detail}`,
     simulacao: 'Simulation: no writes.',
     preparada: 'MCP configuration prepared.',
     inicio: 'Open a new session in this project, complete the native consent requested by the client, and check discovery of the ork_* tools.',
     ativacao: 'Activation and use still await verification in the client. Automatic elicitation responses must not be enabled for owner decisions.',
+    consentimento: (file, state) => `Project trust in the profile: ${file} (${state}).`,
+    alcance: (mcps, hooks) => `Trust makes the entire .codex/ layer applicable; other MCPs: ${mcps}; hooks: ${hooks}.`,
+    nenhum: 'none',
+    overrideGlobal: 'Warning: the profile orkastery MCP override was enabled and now also applies outside this project.',
   },
 };

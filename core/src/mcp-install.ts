@@ -11,6 +11,7 @@ import {
   type FixacaoPreparada, type SondasDoTransporte,
 } from './mcp-ship-transporte';
 import { msg } from './locale';
+import { diretorioDoPerfil, type PerfilDeDespacho } from './runtime-profiles';
 
 export { TRANSPORTES_SHIP_MCP };
 export type { TransporteShipMcp };
@@ -48,6 +49,18 @@ export interface OpcoesInstalacaoMcp {
   impressaoSsh?: string;
   /** As sondas do transporte fixado; sem valor, as de verdade (rede, CLI da forja e o known_hosts da pessoa). */
   sondasDoTransporte?: SondasDoTransporte;
+  /** Perfil Codex resolvido no store canonico. Forma um par com `atualizar`. */
+  perfil?: PerfilDeDespacho;
+  /** Opt-in explicito para gravar a confianca do projeto no perfil Codex. */
+  atualizar?: boolean;
+}
+export interface ConsentimentoCodexAtualizado {
+  arquivo: string;
+  estado: 'novo' | 'atualizado' | 'igual';
+  backup: string | null;
+  overrideGlobalAtivado: boolean;
+  mcpsDoProjeto: string[];
+  hooksDoProjeto: string[];
 }
 export interface ResultadoInstalacaoMcp {
   arquivo: string;
@@ -56,6 +69,8 @@ export interface ResultadoInstalacaoMcp {
   ativacao: 'pendente-no-cliente';
   /** O que a instalacao fixou ou propoe para o SHIP, ja no texto da pessoa. */
   transporte?: string[];
+  /** Presente somente no caminho opt-in `--perfil ... --atualizar`. */
+  consentimento?: ConsentimentoCodexAtualizado;
 }
 function objeto(v: unknown): Record<string, unknown> {
   if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error('mcp.install.config.invalid: objeto esperado');
@@ -109,6 +124,124 @@ function ler(file: string): {bytes: Buffer; modo: number} | null {
     if(bytes.length>262144) throw Error('mcp.install.config.unsafe');
     return {bytes,modo:st.mode&0o777};
   } finally {fs.closeSync(fd);}
+}
+
+function regexLiteral(valor:string):string {return valor.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+
+function pastaRegularConferida(pasta:string):void {
+  let st:fs.Stats;
+  try {st=fs.lstatSync(pasta);} catch {throw Error('mcp.install.profile.unsafe');}
+  if(!st.isDirectory() || st.isSymbolicLink() || fs.realpathSync(pasta)!==pasta)
+    throw Error('mcp.install.profile.unsafe');
+}
+
+/** Altera uma chave escalar numa tabela TOML comum. Formas inline sao recusadas em vez de reformatadas. */
+function definirNaTabelaToml(bruto:string,cabecalho:string,chave:string,valor:string,criar:boolean):string {
+  const tabela=new RegExp(`^[ \\t]*\\[${regexLiteral(cabecalho)}\\][ \\t]*(?:#[^\\r\\n]*)?$`,'m').exec(bruto);
+  if(!tabela) {
+    if(!criar)throw Error('mcp.install.conflict: tabela TOML nao pode ser atualizada com seguranca; configuracao preservada');
+    return bruto+(bruto.endsWith('\n')||!bruto?'':'\n')+`\n[${cabecalho}]\n${chave} = ${valor}\n`;
+  }
+  const inicio=tabela.index+tabela[0].length;
+  const proxima=/^[ \t]*\[/m.exec(bruto.slice(inicio));
+  const fim=proxima?inicio+proxima.index:bruto.length;
+  const corpo=bruto.slice(inicio,fim);
+  const linha=new RegExp(`^[ \\t]*${regexLiteral(chave)}[ \\t]*=[^\\r\\n]*$`,'m').exec(corpo);
+  if(!linha)return bruto.slice(0,fim)+(corpo.endsWith('\n')?'':'\n')+`${chave} = ${valor}\n`+bruto.slice(fim);
+  const original=linha[0],igual=original.indexOf('=');
+  let aspas:''|'"'|"'"='',escape=false,comentario=-1;
+  for(let i=igual+1;i<original.length;i++) {
+    const c=original[i];
+    if(aspas==='"'&&escape){escape=false;continue;}
+    if(aspas==='"'&&c==='\\'){escape=true;continue;}
+    if(aspas){if(c===aspas)aspas='';continue;}
+    if(c==='"'||c==="'"){aspas=c;continue;}
+    if(c==='#'){comentario=i;break;}
+  }
+  let ate=comentario<0?original.length:comentario;
+  while(ate>igual+1&&/[ \t]/.test(original[ate-1]))ate--;
+  const espacos=original.slice(igual+1,ate).match(/^[ \t]*/)?.[0]??' ';
+  const sufixo=comentario<0?'':original.slice(ate);
+  const substituta=original.slice(0,igual+1)+espacos+valor+sufixo;
+  return bruto.slice(0,inicio)+corpo.slice(0,linha.index)+substituta+corpo.slice(linha.index+linha[0].length)+bruto.slice(fim);
+}
+
+function nomesDaCamadaCodex(raiz:string,configProjeto:string):{mcpsDoProjeto:string[];hooksDoProjeto:string[]} {
+  let mcpsDoProjeto:string[]=[];
+  try {
+    const dados=objeto(parse(configProjeto)),servidores=dados.mcp_servers===undefined?{}:objeto(dados.mcp_servers);
+    mcpsDoProjeto=Object.keys(servidores).filter(nome=>nome!=='orkastery').sort();
+  } catch {/* a instalacao valida o TOML antes desta leitura */}
+  let hooksDoProjeto:string[]=[];
+  try {
+    const hooks=ler(path.join(raiz,'.codex','hooks.json'));
+    if(hooks) {
+      const dados=objeto(JSON.parse(hooks.bytes.toString('utf8'))),mapa=dados.hooks===undefined?{}:objeto(dados.hooks);
+      hooksDoProjeto=Object.keys(mapa).sort();
+    }
+  } catch {/* nomes informativos: arquivo ausente ou ilegivel nao autoriza expor conteudo */}
+  return {mcpsDoProjeto,hooksDoProjeto};
+}
+
+interface PlanoDoConsentimento {
+  arquivo:string;backup:string;anterior:{bytes:Buffer;modo:number}|null;proximo:string;
+  estado:'novo'|'atualizado'|'igual';overrideGlobalAtivado:boolean;
+}
+
+function prepararConsentimentoCodex(raiz:string,perfil:PerfilDeDespacho):PlanoDoConsentimento {
+  if(perfil.runtime!=='codex'||!perfil.codexHome)throw Error('mcp.install.profile.invalid: perfil Codex ativo obrigatorio');
+  const pasta=diretorioDoPerfil(perfil);
+  if(path.resolve(pasta)!==pasta)throw Error('mcp.install.profile.invalid: diretorio normalizado obrigatorio');
+  pastaRegularConferida(pasta);
+  const arquivo=path.join(pasta,'config.toml'),backup=`${arquivo}.ork-backup`;
+  const anterior=ler(arquivo),bruto=anterior?.bytes.toString('utf8')??'';
+  let dados:Record<string,unknown>;
+  try {dados=anterior?objeto(parse(bruto)):{};} catch {throw Error('mcp.install.config.invalid: configuracao do perfil nao foi alterada');}
+  const servidores=dados.mcp_servers===undefined?{}:objeto(dados.mcp_servers);
+  const override=servidores.orkastery===undefined?undefined:objeto(servidores.orkastery);
+  if(override?.url!==undefined || (override!==undefined && (typeof override.command!=='string'||override.command.length===0)))
+    throw Error('mcp.install.conflict: override orkastery sem command compativel; configuracao preservada');
+  if(override?.enabled!==undefined&&typeof override.enabled!=='boolean')
+    throw Error('mcp.install.conflict: enabled do override orkastery invalido; configuracao preservada');
+  const projetos=dados.projects===undefined?{}:objeto(dados.projects);
+  const projetoExistente=projetos[raiz]===undefined?undefined:objeto(projetos[raiz]);
+  let proximo=bruto,overrideGlobalAtivado=false;
+  if(projetoExistente?.trust_level!=='trusted')
+    proximo=definirNaTabelaToml(proximo,`projects.${JSON.stringify(raiz)}`,'trust_level',JSON.stringify('trusted'),projetoExistente===undefined);
+  if(override?.enabled===false) {
+    proximo=definirNaTabelaToml(proximo,'mcp_servers.orkastery','enabled','true',false);
+    overrideGlobalAtivado=true;
+  }
+  let conferido:Record<string,unknown>;
+  try {conferido=objeto(parse(proximo));} catch {throw Error('mcp.install.conflict: perfil TOML nao pode ser atualizado com seguranca; configuracao preservada');}
+  const esperado={...dados,projects:{...projetos,[raiz]:{...(projetoExistente??{}),trust_level:'trusted'}},
+    ...(override?{mcp_servers:{...servidores,orkastery:{...override,...(override.enabled===false?{enabled:true}:{})}}}:dados.mcp_servers===undefined?{}:{mcp_servers:servidores})};
+  if(!isDeepStrictEqual(conferido,esperado))
+    throw Error('mcp.install.conflict: perfil TOML mudou fora do consentimento; configuracao preservada');
+  return {arquivo,backup,anterior,proximo,estado:anterior?(proximo===bruto?'igual':'atualizado'):'novo',overrideGlobalAtivado};
+}
+
+function gravarConsentimentoCodex(plano:PlanoDoConsentimento):void {
+  if(plano.estado==='igual')return;
+  const pasta=path.dirname(plano.arquivo);pastaRegularConferida(pasta);
+  const atual=ler(plano.arquivo);
+  if((atual===null)!==(plano.anterior===null)||(atual&&plano.anterior&&!atual.bytes.equals(plano.anterior.bytes)))
+    throw Error('mcp.install.concurrent-change: configuracao do perfil alterada durante instalacao');
+  if(plano.anterior) {
+    try {const st=fs.lstatSync(plano.backup);if(!st.isFile()||st.isSymbolicLink())throw Error('unsafe');}
+    catch(e) {if((e as NodeJS.ErrnoException).code!=='ENOENT')throw Error('mcp.install.backup.unsafe');}
+    const temporario=path.join(pasta,'.ork-backup-'+randomUUID()+'.tmp');
+    try {fs.writeFileSync(temporario,plano.anterior.bytes,{flag:'wx',mode:0o600});pastaRegularConferida(pasta);fs.renameSync(temporario,plano.backup);}
+    finally {fs.rmSync(temporario,{force:true});}
+  }
+  const temporario=path.join(pasta,'.ork-profile-'+randomUUID()+'.tmp');
+  try {
+    fs.writeFileSync(temporario,plano.proximo,{flag:'wx',mode:plano.anterior?.modo??0o600});
+    const antesDaTroca=ler(plano.arquivo);
+    if((antesDaTroca===null)!==(plano.anterior===null)||(antesDaTroca&&plano.anterior&&!antesDaTroca.bytes.equals(plano.anterior.bytes)))
+      throw Error('mcp.install.concurrent-change: configuracao do perfil alterada durante instalacao');
+    pastaRegularConferida(pasta);fs.renameSync(temporario,plano.arquivo);
+  } finally {fs.rmSync(temporario,{force:true});}
 }
 /** Renderer de startup interno: a raiz vem do manifesto, nunca de argumentos de ferramentas. */
 export function configuracaoServidorMcp(raiz: string, host: HostMcp,threadId?:string,transporteShip:TransporteShipMcp='github-ssh',permissoesFilho:PermissoesFilhoMcp='interactive',
@@ -184,8 +317,12 @@ export function instalarMcp(opcoes: OpcoesInstalacaoMcp): ResultadoInstalacaoMcp
     throw Error('mcp.install.ssh-fingerprint.invalid: so com --ship-transport forja-ssh, no formato SHA256:<43 caracteres>');
   if(opcoes.permissoesFilho!==undefined && !['interactive','worktree'].includes(opcoes.permissoesFilho))throw Error('mcp.install.child-permissions.invalid');
   if(opcoes.permissoesDono!==undefined && (opcoes.host!=='codex' || !['interactive','orchestrate'].includes(opcoes.permissoesDono)))throw Error('mcp.install.owner-permissions.invalid: opt-in exclusivo Codex');
+  const temPerfil=opcoes.perfil!==undefined,temAtualizar=opcoes.atualizar===true;
+  if(temPerfil!==temAtualizar || (temPerfil&&opcoes.host!=='codex'))
+    throw Error('mcp.install.consent.invalid: --perfil e --atualizar formam um par exclusivo de install Codex');
   const raiz=fs.realpathSync(opcoes.projeto);
   if(fs.realpathSync(exigirManifesto(raiz).raiz)!==raiz) throw Error('mcp.install.project.invalid');
+  const planoConsentimento=opcoes.perfil?prepararConsentimentoCodex(raiz,opcoes.perfil):undefined;
   // O transporte fixado sonda o origin antes de qualquer escrita; sem transporte pedido, so a proposta, sem rede.
   let fixacao:FixacaoPreparada|undefined;const linhas:string[]=[];
   if(ehTransporteFixado(opcoes.transporteShip)) {
@@ -217,6 +354,13 @@ export function instalarMcp(opcoes: OpcoesInstalacaoMcp): ResultadoInstalacaoMcp
   validarPasta();
   const arquivo=arquivoDoHostMcp(raiz,opcoes.host);
   const anterior=ler(arquivo), bruto=anterior?.bytes.toString('utf8')??'';
+  const finalizarConsentimento=(configProjeto:string):ConsentimentoCodexAtualizado|undefined=>{
+    if(!planoConsentimento)return undefined;
+    if(!opcoes.dryRun)gravarConsentimentoCodex(planoConsentimento);
+    return {arquivo:planoConsentimento.arquivo,estado:planoConsentimento.estado,
+      backup:!opcoes.dryRun&&planoConsentimento.anterior&&planoConsentimento.estado!=='igual'?planoConsentimento.backup:null,
+      overrideGlobalAtivado:planoConsentimento.overrideGlobalAtivado,...nomesDaCamadaCodex(raiz,configProjeto)};
+  };
   const {command:comando,args}=configuracaoServidorMcp(raiz,opcoes.host,undefined,opcoes.transporteShip,opcoes.permissoesFilho);
   let dados: Record<string,unknown>;
   try {dados=anterior?objeto(toml?parse(bruto):JSON.parse(bruto)):{};}
@@ -244,7 +388,8 @@ export function instalarMcp(opcoes: OpcoesInstalacaoMcp): ResultadoInstalacaoMcp
         throw Error(`mcp.install.conflict: transporte SHIP instalado e ${instalado}; para trocar, remova a entrada orkastery de ${arquivo} e reinstale; configuracao preservada`);
       throw Error('mcp.install.conflict: entrada orkastery divergente; configuracao preservada');
     }
-    if(faltantes.length===0 && !faltaEnvCodex){gravarFixacaoSePedida();return {arquivo,estado:'igual',dryRun:!!opcoes.dryRun,ativacao:'pendente-no-cliente',transporte:linhas};}
+    if(faltantes.length===0 && !faltaEnvCodex){gravarFixacaoSePedida();return {arquivo,estado:'igual',dryRun:!!opcoes.dryRun,
+      ativacao:'pendente-no-cliente',transporte:linhas,consentimento:finalizarConsentimento(bruto)};}
   }
   let proximo: string;
   if(toml) {
@@ -285,11 +430,16 @@ export function instalarMcp(opcoes: OpcoesInstalacaoMcp): ResultadoInstalacaoMcp
       fs.renameSync(temp,arquivo);
     } finally {fs.rmSync(temp,{force:true});}
   }
-  return {arquivo,estado:anterior?'atualizado':'novo',dryRun:!!opcoes.dryRun,ativacao:'pendente-no-cliente',transporte:linhas};
+  return {arquivo,estado:anterior?'atualizado':'novo',dryRun:!!opcoes.dryRun,ativacao:'pendente-no-cliente',transporte:linhas,
+    consentimento:finalizarConsentimento(proximo)};
 }
 
 export function textoInstalacaoMcp(r: ResultadoInstalacaoMcp): string {
   const m = msg().operacao.restante.mcp;
-  return `${r.dryRun ? m.simulacao : m.preparada} ${r.arquivo} (${r.estado}).\n${m.inicio}\n${m.ativacao}`+
-    (r.transporte?.length?`\n${r.transporte.join('\n')}`:'');
+  const consentimento=r.consentimento?[m.consentimento(r.consentimento.arquivo,r.consentimento.estado),
+    m.alcance(r.consentimento.mcpsDoProjeto.join(', ')||m.nenhum,r.consentimento.hooksDoProjeto.join(', ')||m.nenhum),
+    ...(r.consentimento.overrideGlobalAtivado?[m.overrideGlobal]:[])]:[];
+  return `${r.dryRun ? m.simulacao : m.preparada} ${r.arquivo} (${r.estado}).`+
+    ((!r.consentimento||r.dryRun)?`\n${m.inicio}`:'')+`\n${m.ativacao}`+
+    (consentimento.length?`\n${consentimento.join('\n')}`:'')+(r.transporte?.length?`\n${r.transporte.join('\n')}`:'');
 }
