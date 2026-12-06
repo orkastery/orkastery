@@ -207,6 +207,15 @@
       "para": "if (false && (0, executor_pedido_conducao_1.provaNativaDoPedido)(eventos, aberto, pedido.leitura.pedido, head))",
       "teste": "rm110-autocdx",
       "nome": "^RMC54:"
+    },
+    {
+      "id": "M65",
+      "descricao": "conta o resultado do executor como fim da sessão órfã",
+      "modulo": "conducao-sentinela",
+      "de": "e.pedidoConducao?.executor?.tipo !== 'nucleo'",
+      "para": "true",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RMC62:"
     }
   ]
 }

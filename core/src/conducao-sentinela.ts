@@ -396,7 +396,8 @@ export function despachoOrfaoParaCanal(t: Thread, eventos: readonly EventoLedger
   if (typeof d.sessionId !== 'string' || typeof d.fase !== 'string' || !t.fases.includes(d.fase as Fase) ||
       typeof d.promptPath !== 'string' || typeof d.promptSha256 !== 'string') return null;
   const depois = eventos.slice(indice + 1);
-  if (depois.some((e) => e.tipo === 'phase_result' && e.sessionId === d.sessionId)) return null;
+  if (depois.some((e) => e.tipo === 'phase_result' && e.sessionId === d.sessionId &&
+      (e.pedidoConducao as { executor?: { tipo?: unknown } } | undefined)?.executor?.tipo !== 'nucleo')) return null;
   if (sessaoParadaDeProposito(eventos, d.sessionId, indice)) return null;
   let fim: EventoLedger | null = null;
   for (let i = depois.length - 1; i >= 0; i--) {

@@ -85,6 +85,7 @@ const prontidaoDoPerfil = (dir: string, estado: 'ativo' | 'esgotado'): LeiturasD
 
 function cenarioOrfao(nome: string, opcoes: { canal?: string; fase?: 'GOAL' | 'PLAN' | 'GO' | 'CHECK';
     gate?: string | null; despachoAnterior?: boolean; resultadoPosterior?: boolean;
+    resultadoExecutor?: boolean;
     perfil?: (raiz: string, id: string) => string } = {}) {
   const p = projetoTemporario(nome);
   const t = novaThread(p.carregado, { nome: 'órfã fictícia', modo: 'auto' }).thread;
@@ -102,13 +103,20 @@ function cenarioOrfao(nome: string, opcoes: { canal?: string; fase?: 'GOAL' | 'P
   }
   const fase = opcoes.fase ?? 'CHECK';
   const dirDoPerfil = opcoes.perfil?.(p.dir, 'perfil-ficticio-d') ?? null;
-  registrar(dir, t.id, 'phase_dispatch', { fase, sessionId: 'sessao-ficticia-d', canal: opcoes.canal ?? 'cli',
+  const d = registrar(dir, t.id, 'phase_dispatch', { fase, sessionId: 'sessao-ficticia-d', canal: opcoes.canal ?? 'cli',
     runtime: 'claude-bg', cwd: p.dir, promptPath, promptSha256, slug: 'sessao-ficticia', model: null, effort: 'medium',
     ...(dirDoPerfil ? { perfil: { id: 'perfil-ficticio-d', runtime: 'claude-bg', configDir: dirDoPerfil } } : {}) });
+  const pedido = opcoes.resultadoExecutor ? registrar(dir, t.id, 'gate_blocked', { fase, sessionId: 'sessao-ficticia-d',
+    gate: 'phase.dispatch', motivo: 'conducao.acao-necessaria', origem: 'mcp.request_conduction',
+    comando: `ork verify ${t.id}`, despacho: d.eventId }) : null;
   if (opcoes.gate) registrar(dir, t.id, 'gate_blocked', { fase, sessionId: 'sessao-ficticia-d',
     gate: 'phase.dispatch', motivo: opcoes.gate, detalhe: `gate fictício ${opcoes.gate}` });
   registrar(dir, t.id, 'conducao_liberada', { motivo: 'sessao-encerrada',
     anterior: { sessao: 'sessao-ficticia-d', canal: opcoes.canal ?? 'cli' } });
+  if (pedido) registrar(dir, t.id, 'phase_result', { fase, sessionId: 'sessao-ficticia-d', pedidoEventId: pedido.eventId,
+    pedidoConducao: { contrato: 'ork.pedido-conducao/v1', estado: 'executado',
+      executor: { tipo: 'nucleo', origem: 'conducao.batida', operacao: 'pedido.executar' },
+      resultado: { ok: true, transitorio: false, motivo: null, detalhe: 'verify verde', provaEventId: 'verify-ficticio' } } });
   if (opcoes.resultadoPosterior) registrar(dir, t.id, 'phase_result', { fase, sessionId: 'sessao-ficticia-d', ok: true });
   return { p, t, dir, promptPath, promptSha256 };
 }
@@ -236,6 +244,40 @@ test('RM113-P04: o status da Sentinela publica nada para a órfã cli', () => {
       .threads.find((x) => x.thread === t.id);
     assert.equal(passo?.acao, 'nada');
   } finally { p.limpar(); }
+});
+
+test('RMC62: K1 preserva nada e conducao.canal-divergente depois do executor', () => {
+  const c = cenarioOrfao('rmc62-k1', { canal: 'cli', gate: 'runtime.quota-exhausted', resultadoExecutor: true });
+  try {
+    const passo = statusDaSentinela(c.p.carregado, { agora: new Date('2030-01-02T03:05:00.000Z'), maquina: 'fixture' })
+      .threads.find((x) => x.thread === c.t.id);
+    const plano = planejarRetry(c.p.carregado, c.t.id, { canal: 'claude-code' });
+    assert.equal(passo?.acao, 'nada');
+    assert.equal(plano.bloqueio, 'conducao.canal-divergente');
+  } finally { c.p.limpar(); }
+});
+
+test('RMC62: K2 e S1c não publicam retomada da órfã cli depois do executor', () => {
+  const c = cenarioOrfao('rmc62-k2-s1c', { canal: 'cli', resultadoExecutor: true });
+  try {
+    const passo = statusDaSentinela(c.p.carregado, { agora: new Date('2030-01-02T03:05:00.000Z'), maquina: 'fixture' })
+      .threads.find((x) => x.thread === c.t.id);
+    assert.equal(passo?.acao, 'nada');
+  } finally { c.p.limpar(); }
+});
+
+test('RMC62: C3 retoma a órfã por cota sem contar tentativa depois do executor', () => {
+  const runtime = runtimePorConta('rmc62-c3');
+  const c = cenarioOrfao('rmc62-c3', { gate: 'runtime.quota-exhausted', resultadoExecutor: true,
+    perfil: (raiz, id) => runtime.conta(raiz, id, { falha: 'Error: Your workspace is out of credits' }) });
+  try {
+    runtime.conta(c.p.dir, 'perfil-ficticio-novo');
+    const r = executarRetry(c.p.carregado, c.t.id, { canal: 'cli' });
+    const tentativa = lerLedger(c.dir).filter((e) => e.tipo === TIPOS_DE_EVENTO.retryTentado).at(-1);
+    assert.equal(r.executada, true, r.detalhe);
+    assert.equal(tentativa?.conta, false);
+    assert.equal(tentativasFeitas(c.p.dir, c.t.id, 'CHECK', 'runtime.quota-exhausted'), 0);
+  } finally { runtime.restaurar(); c.p.limpar(); }
 });
 
 test('RM113-P04: a batida do canal do despacho recebe a órfã com bloqueio estável', () => {
