@@ -142,5 +142,6 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-111](RM-111-conclusao-com-evidencia-e-recuperacao-com-perfil-pronto.md) | Conclusão com evidência e recuperação com perfil pronto | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-05 |
 | [RM-112](RM-112-parada-de-sessoes-codex.md) | Parada de sessões Codex pelo Ork | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-05 |
 | [RM-113](RM-113-retomada-automatica-de-fase-sem-sessao-viva.md) | Retomada automática de fase sem sessão viva | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-05 |
+| [RM-114](RM-114-visibilidade-das-contas-por-perfil.md) | Visibilidade das contas por perfil | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-05 |
 
 <!-- ork-docs:indice:fim -->

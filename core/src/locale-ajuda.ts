@@ -49,7 +49,7 @@ Uso: ork [--projeto <nome|caminho>] <comando> [argumentos]
   accounts add <id> --runtime R --dir D     Cria o perfil e roda o login do proprio CLI com o env
         [--sem-login] [--device-auth]            do perfil (nunca copia credencial; codigo de dispositivo so no grok)
   accounts remove <id>                      Desativa o perfil (diretorio e login ficam onde estao)
-  accounts check [<id>]                     Confere o login de cada perfil e marca o store
+  accounts check [<id>] [--detalhe] [--json] Confere o login de cada perfil e marca o store
   accounts esgotamentos [--desde 7d] [--json]
                                             Despachos numa conta que outro projeto desta maquina viu esgotada
                                             (RM-040), so leitura: conta opaca, perfil pelo id, sem diretorio
@@ -478,7 +478,7 @@ Usage: ork [--projeto <name|path>] <command> [arguments]
   accounts add <id> --runtime R --dir D     Creates the profile and runs the CLI's own login with the profile
         [--sem-login] [--device-auth]            env (never copies a credential; device code only for grok)
   accounts remove <id>                      Deactivates the profile (directory and login stay where they are)
-  accounts check [<id>]                     Checks the login of each profile and marks the store
+  accounts check [<id>] [--detalhe] [--json] Checks the login of each profile and marks the store
   accounts esgotamentos [--desde 7d] [--json]
                                             Dispatches on an account that another project on this machine saw exhausted
                                             (RM-040), read only: opaque account, profile by id, no directory

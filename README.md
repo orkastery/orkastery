@@ -138,6 +138,7 @@ The mode loosens the PAUSE. The mode NEVER loosens the VERIFICATION.
 
 - **Two runtimes:** `claude-bg` (default) and `codex`, resolved by name in `core/src/runtimes.ts`; `ork setup` picks runtime, model and effort per block of each mode.
 - **Accounts per profile:** `ork accounts add <id> --runtime R --dir D` runs the CLI's own login; `ork` never reads, copies or migrates a credential.
+- **Profile visibility:** `ork accounts check --detalhe` lists each live session and its linked threads by profile; add `--json` for the additive structured document. Unknown times remain explicit. The detail block and JSON expose no credentials or transcripts; the final table keeps each profile's runtime directory, as `accounts list` does.
 - **Rotation:** an exhausted quota or a lost login sends the same prompt to the next profile or to the block's fallback; a short rate limit waits in the queue.
 - **Subscription only:** a paid key in the factory's environment is a `cost.violation`. Details and responsibilities in [SECURITY.md](SECURITY.md).
 

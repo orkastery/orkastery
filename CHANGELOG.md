@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Adicionado
+
+- **Visibilidade das contas por perfil (RM-114, alvo 0.6.22):** `ork accounts check --detalhe` mostra as sessões vivas e as threads vinculadas de cada perfil, com saída JSON aditiva; nesta versão, o horário de esgotamento não é informado.
+
 ### Alterado
 
 - **Condução Auto até o pull request (RM-110, alvo 0.6.22):** pedidos elegíveis são consumidos em ordem, e o primeiro pedido aberto segura a progressão do despacho. O turno Codex autenticado, o verify verde do HEAD atual, o bundle derivado e sua publicação seguem pelo núcleo até a criação do pull request. A sessão filha não responde gate; a publicação abre a ratificação autenticada de mudanças do contrato público sem bloquear o pull request, e o registro da entrega recusa ausência, espera ou recusa antes de `ship_done`. Merge e tag ficam fora desse caminho automático.
