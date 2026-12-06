@@ -436,7 +436,10 @@ export function instalarMcp(opcoes: OpcoesInstalacaoMcp): ResultadoInstalacaoMcp
 
 export function textoInstalacaoMcp(r: ResultadoInstalacaoMcp): string {
   const m = msg().operacao.restante.mcp;
+  const consentimento=r.consentimento?[m.consentimento(r.consentimento.arquivo,r.consentimento.estado),
+    m.alcance(r.consentimento.mcpsDoProjeto.join(', ')||m.nenhum,r.consentimento.hooksDoProjeto.join(', ')||m.nenhum),
+    ...(r.consentimento.overrideGlobalAtivado?[m.overrideGlobal]:[])]:[];
   return `${r.dryRun ? m.simulacao : m.preparada} ${r.arquivo} (${r.estado}).`+
     ((!r.consentimento||r.dryRun)?`\n${m.inicio}`:'')+`\n${m.ativacao}`+
-    (r.transporte?.length?`\n${r.transporte.join('\n')}`:'');
+    (consentimento.length?`\n${consentimento.join('\n')}`:'')+(r.transporte?.length?`\n${r.transporte.join('\n')}`:'');
 }
