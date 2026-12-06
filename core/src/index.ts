@@ -913,6 +913,7 @@ function comandoAccounts(args: Args): number {
   if (sub === 'check') {
     const detalhePedido = Object.prototype.hasOwnProperty.call(args.opcoes, 'detalhe');
     const comDetalhe = args.opcoes.detalhe === true;
+    const jsonPedido = args.opcoes.json === true;
     const jsonDoDetalhe = comDetalhe && args.opcoes.json === true;
     if ((detalhePedido && !comDetalhe) || (comDetalhe && args.posicionais.length > 3) ||
       (comDetalhe && Object.prototype.hasOwnProperty.call(args.opcoes, 'json') && args.opcoes.json !== true)) {
@@ -959,7 +960,7 @@ function comandoAccounts(args: Args): number {
       if (!auth.ok) falhas++;
       const resultado = { perfil: p, auth };
       resultados.push(resultado);
-      if (!comDetalhe) {
+      if (!comDetalhe && !jsonPedido) {
         const atual = lerPerfis(raiz).perfis.find(x => x.id === p.id) ?? p;
         console.log(linhaDoResultado(resultado, atual));
       }
@@ -982,9 +983,17 @@ function comandoAccounts(args: Args): number {
       }
     };
     if (!comDetalhe) {
-      console.log('');
-      imprimir(visto);
-      imprimirProntidao();
+      if (jsonPedido) {
+        const store = lerPerfis(raiz);
+        console.log(JSON.stringify({ ...store, perfis: store.perfis.map(p => {
+          const prontidao = prontidoes.get(p.id);
+          return prontidao === undefined ? p : { ...p, prontidao };
+        }) }, null, 2));
+      } else {
+        console.log('');
+        imprimir(visto);
+        imprimirProntidao();
+      }
       return falhas > 0 ? 1 : 0;
     }
     const linhaDoDetalhe = (resultado: Resultado): string => linhaDoResultado(resultado,

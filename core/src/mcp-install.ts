@@ -143,7 +143,7 @@ function definirNaTabelaToml(bruto:string,cabecalho:string,chave:string,valor:st
     return bruto+(bruto.endsWith('\n')||!bruto?'':'\n')+`\n[${cabecalho}]\n${chave} = ${valor}\n`;
   }
   const inicio=tabela.index+tabela[0].length;
-  const proxima=/^[ \\t]*\[/m.exec(bruto.slice(inicio));
+  const proxima=/^[ \t]*\[/m.exec(bruto.slice(inicio));
   const fim=proxima?inicio+proxima.index:bruto.length;
   const corpo=bruto.slice(inicio,fim);
   const linha=new RegExp(`^[ \\t]*${regexLiteral(chave)}[ \\t]*=[^\\r\\n]*$`,'m').exec(corpo);
@@ -159,8 +159,8 @@ function definirNaTabelaToml(bruto:string,cabecalho:string,chave:string,valor:st
     if(c==='#'){comentario=i;break;}
   }
   let ate=comentario<0?original.length:comentario;
-  while(ate>igual+1&&/[ \\t]/.test(original[ate-1]))ate--;
-  const espacos=original.slice(igual+1,ate).match(/^[ \\t]*/)?.[0]??' ';
+  while(ate>igual+1&&/[ \t]/.test(original[ate-1]))ate--;
+  const espacos=original.slice(igual+1,ate).match(/^[ \t]*/)?.[0]??' ';
   const sufixo=comentario<0?'':original.slice(ate);
   const substituta=original.slice(0,igual+1)+espacos+valor+sufixo;
   return bruto.slice(0,inicio)+corpo.slice(0,linha.index)+substituta+corpo.slice(linha.index+linha[0].length)+bruto.slice(fim);

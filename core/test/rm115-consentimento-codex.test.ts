@@ -49,6 +49,27 @@ test('RM115-C02: a mutacao preserva o significado de chaves, projetos e servidor
   } finally {p.limpar();}
 });
 
+test('RM115-C02: tabulacao delimita tabelas e a guarda semantica recusa string multilinha',()=>{
+  const tab=projetoTemporario('rm115-c02-tab'),perfilTab=perfilCodex(path.join(tab.dir,'perfis','tab'));
+  try {
+    const arquivo=configDoPerfil(perfilTab),original=`[projects.${JSON.stringify(tab.dir)}]\nnota = "fica"\n\t[projects."/outro/projeto"]\ntrust_level = "untrusted"\n`;
+    fs.writeFileSync(arquivo,original);
+    instalarComConsentimento(tab.dir,perfilTab);
+    const dados=parse(fs.readFileSync(arquivo,'utf8')) as Record<string,any>;
+    assert.equal(dados.projects[tab.dir].trust_level,'trusted');
+    assert.equal(dados.projects['/outro/projeto'].trust_level,'untrusted');
+  } finally {tab.limpar();}
+
+  const multilinha=projetoTemporario('rm115-c02-multilinha'),perfilMultilinha=perfilCodex(path.join(multilinha.dir,'perfis','multilinha'));
+  try {
+    const arquivo=configDoPerfil(perfilMultilinha),original=`[projects.${JSON.stringify(multilinha.dir)}]\nnota = """\n[nao-e-tabela]\n"""\ntrust_level = "untrusted"\n`;
+    fs.writeFileSync(arquivo,original);
+    assert.throws(()=>instalarComConsentimento(multilinha.dir,perfilMultilinha),/perfil TOML mudou fora do consentimento/);
+    assert.equal(fs.readFileSync(arquivo,'utf8'),original);
+    assert.equal(fs.existsSync(`${arquivo}.ork-backup`),false);
+  } finally {multilinha.limpar();}
+});
+
 test('RM115-C03: a preimagem ganha backup 0600 antes da troca e a repeticao nao reescreve',()=>{
   const p=projetoTemporario('rm115-c03'),perfil=perfilCodex(path.join(p.dir,'perfis','c03'));
   try {
@@ -64,6 +85,55 @@ test('RM115-C03: a preimagem ganha backup 0600 antes da troca e a repeticao nao 
     assert.deepEqual(fs.readFileSync(arquivo),bytes);
     assert.deepEqual(fs.readFileSync(backup),backupBytes);
   } finally {p.limpar();}
+});
+
+test('RM115-C03: falha, concorrencia e links preservam o perfil e limpam temporarios',()=>{
+  const fsMutavel=require('node:fs') as typeof fs;
+  const falha=projetoTemporario('rm115-c03-falha'),perfilFalha=perfilCodex(path.join(falha.dir,'perfis','falha'));
+  try {
+    const arquivo=configDoPerfil(perfilFalha),original='model = "fixture"\n',renomear=fsMutavel.renameSync;
+    fs.writeFileSync(arquivo,original);
+    fsMutavel.renameSync=((de:fs.PathLike,para:fs.PathLike)=>{
+      if(path.basename(String(de)).startsWith('.ork-profile-'))throw Object.assign(Error('EIO simulado'),{code:'EIO'});
+      return renomear(de,para);
+    }) as typeof fs.renameSync;
+    try {assert.throws(()=>instalarComConsentimento(falha.dir,perfilFalha),/EIO simulado/);}
+    finally {fsMutavel.renameSync=renomear;}
+    assert.equal(fs.readFileSync(arquivo,'utf8'),original);
+    assert.equal(fs.readdirSync(path.dirname(arquivo)).some(nome=>nome.startsWith('.ork-')),false);
+  } finally {falha.limpar();}
+
+  const concorrencia=projetoTemporario('rm115-c03-concorrencia'),perfilConcorrencia=perfilCodex(path.join(concorrencia.dir,'perfis','concorrencia'));
+  try {
+    const arquivo=configDoPerfil(perfilConcorrencia),original='model = "original"\n',concorrente='model = "concorrente"\n';
+    const escrever=fsMutavel.writeFileSync;fs.writeFileSync(arquivo,original);
+    fsMutavel.writeFileSync=((alvo:fs.PathOrFileDescriptor,...resto:unknown[])=>{
+      const resultado=Reflect.apply(escrever,fsMutavel,[alvo,...resto]);
+      if(typeof alvo==='string'&&path.basename(alvo).startsWith('.ork-profile-'))escrever.call(fsMutavel,arquivo,concorrente);
+      return resultado;
+    }) as typeof fs.writeFileSync;
+    try {assert.throws(()=>instalarComConsentimento(concorrencia.dir,perfilConcorrencia),/mcp\.install\.concurrent-change/);}
+    finally {fsMutavel.writeFileSync=escrever;}
+    assert.equal(fs.readFileSync(arquivo,'utf8'),concorrente);
+    assert.equal(fs.readdirSync(path.dirname(arquivo)).some(nome=>nome.startsWith('.ork-')),false);
+  } finally {concorrencia.limpar();}
+
+  const linkPerfil=projetoTemporario('rm115-c03-link-perfil');
+  try {
+    const real=path.join(linkPerfil.dir,'perfil-real'),pai=path.join(linkPerfil.dir,'perfis'),link=path.join(pai,'link');
+    fs.mkdirSync(real);fs.mkdirSync(pai);fs.writeFileSync(path.join(real,'config.toml'),'model = "fixture"\n');fs.symlinkSync(real,link,'dir');
+    const perfil:PerfilDeDespacho={id:'link',runtime:'codex',codexHome:link};
+    assert.throws(()=>instalarComConsentimento(linkPerfil.dir,perfil),/mcp\.install\.profile\.unsafe/);
+    assert.equal(fs.readFileSync(path.join(real,'config.toml'),'utf8'),'model = "fixture"\n');
+  } finally {linkPerfil.limpar();}
+
+  const linkBackup=projetoTemporario('rm115-c03-link-backup'),perfilBackup=perfilCodex(path.join(linkBackup.dir,'perfis','backup'));
+  try {
+    const arquivo=configDoPerfil(perfilBackup),original='model = "fixture"\n',alvo=path.join(linkBackup.dir,'alvo-backup');
+    fs.writeFileSync(arquivo,original);fs.writeFileSync(alvo,'sentinela');fs.symlinkSync(alvo,`${arquivo}.ork-backup`);
+    assert.throws(()=>instalarComConsentimento(linkBackup.dir,perfilBackup),/mcp\.install\.backup\.unsafe/);
+    assert.equal(fs.readFileSync(arquivo,'utf8'),original);assert.equal(fs.readFileSync(alvo,'utf8'),'sentinela');
+  } finally {linkBackup.limpar();}
 });
 
 test('RM115-C04: sem opt-in a entrada de projeto divergente continua recusada sem alterar bytes',()=>{
@@ -104,6 +174,8 @@ test('RM115-C10: o perfil recebe somente a confianca explicita e continua TOML v
     assert.equal(r.consentimento?.overrideGlobalAtivado,false);
     assert.doesNotMatch(textoInstalacaoMcp(r),/consentimento nativo/);
     assert.doesNotThrow(()=>parse(fs.readFileSync(arquivo,'utf8')));
+    fs.writeFileSync(arquivo,`[projects.${JSON.stringify(p.dir)}]\ntrust_level = "trusted"\n[mcp_servers.orkastery]\ncommand = "fixture"\nenabled = false\n`);
+    assert.equal(consentimentoCodexDoPerfil(p.dir,perfil),false);
   } finally {p.limpar();}
 });
 
@@ -111,8 +183,19 @@ test('RM115-C11: command desabilitado ativa com alcance tipado e overrides incom
   const aceito=projetoTemporario('rm115-c11-command'),perfil=perfilCodex(path.join(aceito.dir,'perfis','command'));
   try {
     const arquivo=configDoPerfil(perfil),original='segredo = "nao-imprimir"\n[mcp_servers.orkastery]\ncommand = "servidor-global"\nenabled = false\n';
-    fs.writeFileSync(arquivo,original);
-    const r=instalarComConsentimento(aceito.dir,perfil),dados=parse(fs.readFileSync(arquivo,'utf8')) as Record<string,any>;
+    const fsMutavel=require('node:fs') as typeof fs,abrir=fsMutavel.openSync,caminhos:string[]=[];fs.writeFileSync(arquivo,original);
+    fsMutavel.openSync=((alvo:fs.PathLike,...resto:unknown[])=>{
+      if(typeof alvo==='string'&&alvo.startsWith(perfil.codexHome!+path.sep))caminhos.push(alvo);
+      return Reflect.apply(abrir,fsMutavel,[alvo,...resto]);
+    }) as typeof fs.openSync;
+    let r:ReturnType<typeof instalarComConsentimento>;
+    try {r=instalarComConsentimento(aceito.dir,perfil);} finally {fsMutavel.openSync=abrir;}
+    const dados=parse(fs.readFileSync(arquivo,'utf8')) as Record<string,any>;
+    assert.ok(caminhos.length>0);
+    assert.equal(caminhos.every(caminho=>caminho===arquivo||/^\.ork-(?:backup|profile)-.+\.tmp$/.test(path.basename(caminho))),true);
+    assert.equal(caminhos.some(caminho=>/(?:^|\/)(?:auth\.json|sessions)(?:\/|$)/.test(caminho)),false);
+    assert.deepEqual(dados,{segredo:'nao-imprimir',mcp_servers:{orkastery:{command:'servidor-global',enabled:true}},
+      projects:{[aceito.dir]:{trust_level:'trusted'}}});
     assert.equal(dados.mcp_servers.orkastery.command,'servidor-global');
     assert.equal(dados.mcp_servers.orkastery.enabled,true);
     assert.equal(r.consentimento?.overrideGlobalAtivado,true);
@@ -121,7 +204,8 @@ test('RM115-C11: command desabilitado ativa com alcance tipado e overrides incom
     assert.match(texto,/camada \.codex\/ inteira/);
     assert.doesNotMatch(texto,/nao-imprimir|servidor-global/);
   } finally {aceito.limpar();}
-  for(const [nome,tabela] of [['url','url = "https://reservado.invalid"'],['sem-command','enabled = false']] as const) {
+  for(const [nome,tabela] of [['url','url = "https://reservado.invalid"'],['url-command','url = "https://reservado.invalid"\ncommand = "fixture"'],
+    ['sem-command','enabled = false']] as const) {
     const p=projetoTemporario(`rm115-c11-${nome}`),alvo=perfilCodex(path.join(p.dir,'perfis',nome));
     try {
       const arquivo=configDoPerfil(alvo),original=`segredo = "nao-imprimir"\n[mcp_servers.orkastery]\n${tabela}\n`;
@@ -198,6 +282,10 @@ test('RM115-C06: accounts check deriva a prontidao compartilhada e acrescenta te
       process.chdir(p.dir);const statusTexto=main(['accounts','check']);
       assert.equal(statusTexto,0,stderr);assert.ok(stdout.indexOf('PERFIL')<stdout.indexOf('Prontidao por perfil'));
       assert.match(stdout,/autenticacao: pronta; adaptador: desconhecida; MCP: incompleta; consentimento: pronta; prontidao: incompleta/);
+      stdout='';stderr='';const statusJsonSimples=main(['accounts','check','--json']);assert.equal(statusJsonSimples,0,stderr);
+      const simples=JSON.parse(stdout) as {perfis:Array<{prontidao:Record<string,string>}>};
+      assert.deepEqual(simples.perfis[0].prontidao,{autenticacao:'pronta',adaptador:'desconhecida',mcp:'incompleta',
+        consentimento:'pronta',resultado:'incompleta'});
       stdout='';stderr='';const statusJson=main(['accounts','check','--detalhe','--json']);assert.equal(statusJson,0,stderr);
       const documento=JSON.parse(stdout) as {perfis:Array<{prontidao:Record<string,string>}>};
       assert.deepEqual(documento.perfis[0].prontidao,{autenticacao:'pronta',adaptador:'desconhecida',mcp:'incompleta',
