@@ -38,6 +38,9 @@ import { EventoLedger, Fase, ModoLegado, Thread } from './types';
 import type { ResultadoDoRedespacho } from './retry';
 import { cwdLocalOuNulo } from './procedencia';
 import { impedimentoResolvido } from './impedimento';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { parse } from 'smol-toml';
 
 /** Os degraus, na ordem do pedido do dono de 12/10/2026. */
 export const DEGRAUS_DA_ESCADA = ['reerguer-daemon', 'fallback-do-bloco', 'outro-perfil'] as const;
@@ -85,6 +88,11 @@ export interface OpcoesDeProntidao {
   leituras?: LeiturasDeProntidao;
   /** Um store ja lido pela selecao evita reler a mesma configuracao na mesma fotografia. */
   store?: StoreDePerfis;
+  /** Medidas adicionais exclusivas do relatorio de contas. A escada e o retry nunca passam esta opcao. */
+  relatorio?: {
+    exigirContexto: boolean;
+    consentimentoCodex: (raiz: string, perfil: PerfilDeDespacho) => boolean | null;
+  };
 }
 
 const destinoNaoPronto = (destino: DestinoDoDegrau, codigo: CodigoDeDestinoNaoPronto, motivo: string): ProntidaoDoDestino =>
@@ -119,6 +127,9 @@ export function prontidaoDoDestino(raiz: string, thread: Thread, destino: Destin
   const capacidade = (leituras.capacidade ?? capacidadeDoRuntimeNoProjeto)(raiz, destino.runtime);
   if (!capacidade.capaz) return destinoNaoPronto(destino, 'runtime.readiness.project-capability',
     capacidade.motivo ?? `${destino.runtime} sem capacidade atual no projeto`);
+  if (opcoes.relatorio?.exigirContexto && !capacidade.preparado)
+    return destinoNaoPronto(destino, 'runtime.readiness.project-capability',
+      'adaptador e MCP do projeto ainda nao foram preparados');
 
   const cwd = opcoes.cwd ?? thread.worktree ?? raiz;
   const worktree = leituras.worktree
@@ -139,7 +150,77 @@ export function prontidaoDoDestino(raiz: string, thread: Thread, destino: Destin
     if (confianca !== true) return destinoNaoPronto(destino, 'runtime.readiness.workspace-untrusted',
       confianca === false ? 'worktree sem confianca para o perfil claude-bg' : 'confianca da worktree nao comprovada para o perfil claude-bg');
   }
+  if (opcoes.relatorio && destino.runtime === 'codex' && perfil) {
+    const consentimento = opcoes.relatorio.consentimentoCodex(raiz, perfil);
+    if (consentimento !== true) return destinoNaoPronto(destino, 'runtime.readiness.workspace-untrusted',
+      consentimento === false ? 'projeto sem confianca explicita no perfil Codex' : 'consentimento do perfil Codex nao comprovado');
+  }
   return { pronto: true, destino };
+}
+
+export type EstadoDaProntidaoDoRelatorio = 'pronta' | 'incompleta' | 'desconhecida' | 'naoAplicavel';
+export interface ProntidaoDoPerfilNoRelatorio {
+  adaptador: EstadoDaProntidaoDoRelatorio;
+  mcp: EstadoDaProntidaoDoRelatorio;
+  consentimento: EstadoDaProntidaoDoRelatorio;
+  resultado: 'pronta' | 'incompleta';
+}
+
+function objetoDoRelatorio(valor: unknown): Record<string, unknown> | null {
+  return valor !== null && typeof valor === 'object' && !Array.isArray(valor) ? valor as Record<string, unknown> : null;
+}
+
+/** Confere somente o trust explicito da raiz pedida. Nao percorre a raiz Git nem abre autenticacao ou sessao. */
+export function consentimentoCodexDoPerfil(raiz: string, perfil: PerfilDeDespacho): boolean | null {
+  if (perfil.runtime !== 'codex' || !perfil.codexHome) return null;
+  const arquivo = path.join(diretorioDoPerfil(perfil), 'config.toml');
+  let fd: number;
+  try { fd = fs.openSync(arquivo, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK); }
+  catch (e) { return (e as NodeJS.ErrnoException).code === 'ENOENT' ? false : null; }
+  try {
+    const st = fs.fstatSync(fd);
+    if (!st.isFile() || st.size > 262144) return null;
+    const bytes = fs.readFileSync(fd);
+    if (bytes.length > 262144) return null;
+    const dados = objetoDoRelatorio(parse(bytes.toString('utf8')));
+    if (!dados) return null;
+    const projetos = objetoDoRelatorio(dados.projects);
+    const projeto = projetos ? objetoDoRelatorio(projetos[raiz]) : null;
+    if (projeto?.trust_level !== 'trusted') return false;
+    const servidores = objetoDoRelatorio(dados.mcp_servers);
+    const override = servidores ? objetoDoRelatorio(servidores.orkastery) : null;
+    if (override && (override.url !== undefined || typeof override.command !== 'string' || override.enabled === false)) return false;
+    return true;
+  } catch { return null; }
+  finally { fs.closeSync(fd); }
+}
+
+/** Fotografia informativa do accounts check. O resultado final continua vindo de `prontidaoDoDestino`. */
+export function prontidaoDoPerfilNoRelatorio(raiz: string, perfil: PerfilDeDespacho, store: StoreDePerfis,
+    leituras: LeiturasDeProntidao = {}): ProntidaoDoPerfilNoRelatorio {
+  const capacidade = (leituras.capacidade ?? capacidadeDoRuntimeNoProjeto)(raiz, perfil.runtime);
+  const confianca = perfil.runtime === 'claude-bg'
+    ? (leituras.confianca ? leituras.confianca(raiz, perfil) : impedimentoResolvido('runtime.workspace-untrusted',
+      { cwd: raiz, runtime: perfil.runtime, configDir: perfil.configDir ?? null }))
+    : null;
+  const consentimento = perfil.runtime === 'codex' ? consentimentoCodexDoPerfil(raiz, perfil) : confianca;
+  const thread = { worktree: null } as Thread;
+  const prontidao = prontidaoDoDestino(raiz, thread,
+    { runtime: perfil.runtime, perfil: perfil.id, model: null, effort: null }, {
+      cwd: raiz,
+      store,
+      leituras: { ...leituras, capacidade: () => capacidade },
+      relatorio: { exigirContexto: true, consentimentoCodex: consentimentoCodexDoPerfil },
+    });
+  const estado = (valor: boolean | null): EstadoDaProntidaoDoRelatorio =>
+    valor === true ? 'pronta' : valor === false ? 'incompleta' : 'desconhecida';
+  return {
+    adaptador: perfil.runtime === 'grok' ? 'naoAplicavel'
+      : capacidade.preparado ? (capacidade.capaz ? 'pronta' : 'incompleta') : 'desconhecida',
+    mcp: capacidade.preparado ? 'pronta' : 'incompleta',
+    consentimento: perfil.runtime === 'grok' ? 'naoAplicavel' : estado(consentimento),
+    resultado: prontidao.pronto ? 'pronta' : 'incompleta',
+  };
 }
 
 export interface DegrauDaEscada {

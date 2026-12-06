@@ -65,6 +65,11 @@ export const ACCOUNTS_PT_BR = {
   pagoCheck: (detalhe: string) => `provider pago, nunca despacha (${detalhe})`,
   semLoginCheck: (detalhe: string) => `sem login (${detalhe})`,
   usoCheckDetalhe: 'uso: ork accounts check [<id>] [--detalhe] [--json]',
+  prontidaoTitulo: 'Prontidao por perfil',
+  prontidaoPerfil: (id: string) => `  ${id}`,
+  prontidaoDimensoes: (autenticacao: string, adaptador: string, mcp: string, consentimento: string, resultado: string) =>
+    `    autenticacao: ${autenticacao}; adaptador: ${adaptador}; MCP: ${mcp}; consentimento: ${consentimento}; prontidao: ${resultado}`,
+  prontidaoEstados: { pronta: 'pronta', incompleta: 'incompleta', desconhecida: 'desconhecida', naoAplicavel: 'nao aplicavel' },
   tipoDeLimite: (tipo: string) => ({ sessao: 'sessao', semanal: 'semanal', 'gasto-admin': 'gasto definido pelo admin',
     outro: 'outro limite', nenhum: 'nenhum limite observado' }[tipo] ?? tipo),
   limiteDaConta: (limite: string) => `limite: ${limite}`,
@@ -178,6 +183,11 @@ export const ACCOUNTS_EN: MensagensDeAccounts = {
   pagoCheck: (detalhe) => `paid provider, never dispatches (${detalhe})`,
   semLoginCheck: (detalhe) => `no login (${detalhe})`,
   usoCheckDetalhe: 'usage: ork accounts check [<id>] [--detalhe] [--json]',
+  prontidaoTitulo: 'Readiness by profile',
+  prontidaoPerfil: (id) => `  ${id}`,
+  prontidaoDimensoes: (authentication, adapter, mcp, consent, result) =>
+    `    authentication: ${authentication}; adapter: ${adapter}; MCP: ${mcp}; consent: ${consent}; readiness: ${result}`,
+  prontidaoEstados: { pronta: 'ready', incompleta: 'incomplete', desconhecida: 'unknown', naoAplicavel: 'not applicable' },
   tipoDeLimite: (tipo) => ({ sessao: 'session', semanal: 'weekly', 'gasto-admin': 'admin-defined spend',
     outro: 'other limit', nenhum: 'no observed limit' }[tipo] ?? tipo),
   limiteDaConta: (limite) => `limit: ${limite}`,

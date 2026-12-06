@@ -8,6 +8,8 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ### Adicionado
 
+- **Consentimento do Codex sem sessão interativa (RM-115, alvo 0.6.22):** `ork mcp install --project RAIZ --host codex --perfil ID --atualizar` grava somente a confiança explícita da raiz no perfil selecionado, e `ork accounts check` acrescenta a prontidão informativa por perfil sem mudar o código de saída.
+
 - **Visibilidade das contas por perfil (RM-114, alvo 0.6.22):** `ork accounts check --detalhe` mostra as sessões vivas e as threads vinculadas de cada perfil, com saída JSON aditiva; nesta versão, o horário de esgotamento não é informado.
 
 ### Alterado

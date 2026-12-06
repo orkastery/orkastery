@@ -1,0 +1,86 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M01",
+      "descricao": "trata consentimento Codex incompleto como pronto",
+      "modulo": "runtime-escada",
+      "de": "if (consentimento !== true)",
+      "para": "if (false)",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-C06:"
+    },
+    {
+      "id": "M02",
+      "descricao": "remove a preservacao das chaves do projeto no perfil",
+      "modulo": "mcp-install",
+      "de": "[raiz]: { ...(projetoExistente ?? {}), trust_level: 'trusted' }",
+      "para": "[raiz]: { trust_level: 'trusted' }",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-C02:"
+    },
+    {
+      "id": "M03",
+      "descricao": "cria o backup com permissao ampla",
+      "modulo": "mcp-install",
+      "de": "{ flag: 'wx', mode: 0o600 }",
+      "para": "{ flag: 'wx', mode: 0o644 }",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-C03:"
+    },
+    {
+      "id": "M04",
+      "descricao": "permite atualizar o perfil sem o par de opt-in",
+      "modulo": "mcp-install",
+      "de": "if (temPerfil !== temAtualizar || (temPerfil && opcoes.host !== 'codex'))",
+      "para": "if (false)",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-C04:"
+    },
+    {
+      "id": "M05",
+      "descricao": "aceita TOML invalido do perfil como configuracao vazia",
+      "modulo": "mcp-install",
+      "de": "catch {\n        throw Error('mcp.install.config.invalid: configuracao do perfil nao foi alterada');\n    }",
+      "para": "catch {\n        dados = {};\n    }",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-C05:"
+    },
+    {
+      "id": "M06",
+      "descricao": "calcula a prontidao final fora da regra compartilhada",
+      "modulo": "runtime-escada",
+      "de": "resultado: prontidao.pronto ? 'pronta' : 'incompleta'",
+      "para": "resultado: 'pronta'",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-C06:"
+    },
+    {
+      "id": "M07",
+      "descricao": "omite o aviso de alcance externo do override ativado",
+      "modulo": "mcp-install",
+      "de": "...(r.consentimento.overrideGlobalAtivado ? [m.overrideGlobal] : [])",
+      "para": "...[]",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-C11:"
+    },
+    {
+      "id": "M08",
+      "descricao": "faz a referência aceitar confiança herdada de raiz Git externa",
+      "conteudo": "docs/referencia/cli.md",
+      "de": "Confiança herdada somente de uma raiz Git externa não conta nessa leitura.",
+      "para": "Confiança herdada de uma raiz Git externa também conta nessa leitura.",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-D01:"
+    },
+    {
+      "id": "M09",
+      "descricao": "usa CODEX_HOME do processo no lugar do perfil resolvido",
+      "modulo": "index",
+      "de": "perfil = (0, runtime_profiles_1.perfilDeDespacho)(registro);",
+      "para": "perfil = { ...(0, runtime_profiles_1.perfilDeDespacho)(registro), codexHome: process.env.CODEX_HOME };",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-C09:"
+    }
+  ]
+}

@@ -4,7 +4,7 @@ tipo: feature
 titulo: Rodízio de contas dos runtimes
 estado: vigente
 pai: MOD-03
-roadmap: [RM-033, RM-040]
+roadmap: [RM-033, RM-040, RM-115]
 owner: Julio
 aprovador: Julio
 verificado_em: 2026-10-03T06:52:15-03:00
@@ -53,7 +53,7 @@ fontes:
 
 - **Estado:** vigente · **Verificado em:** 2026-10-03 · **Versão:** main@059f257a
 - **Onde fica:** [PLAT-01](PLAT-01-orkastery.md) > [SYS-01](SYS-01-nucleo-ork.md) > [MOD-03](MOD-03-runtimes-e-contas.md)
-- **Roadmap:** [RM-033](../roadmap/RM-033-rotacao-de-contas.md), [RM-040](../roadmap/RM-040-estado-de-conta-compartilhado.md)
+- **Roadmap:** [RM-033](../roadmap/RM-033-rotacao-de-contas.md), [RM-040](../roadmap/RM-040-estado-de-conta-compartilhado.md), RM-115
 - **Dono da página / aprovador:** Julio / Julio
 
 ## Comportamento
@@ -68,6 +68,8 @@ fontes:
 
 - **Cota detectada durante a sessão (RM-037, fatia 5):** o observador da sessão `claude-bg` viva relê a transcrição quando ela cresce. Uma mensagem de esgotamento posterior ao despacho, entre os motivos já reconhecidos pelo rodízio, marca o perfil e grava `runtime_quota_detected` uma vez por erro. A detecção não espera a morte do processo, não encerra a fase e não muda a condução.
 - **Prazo do esgotamento:** vale a hora de retorno da mensagem, interpretada no fuso que ela declara entre parênteses; sem hora de retorno, vale 1 h a partir da mensagem. `ork accounts list` mostra o prazo em `ESGOTADO ATE`. A escolha do próximo perfil continua sujeita a `rotate_same_runtime_on_quota`, à disponibilidade e aos gates.
+- **Prontidão por perfil (RM-115):** `ork accounts check` acrescenta, depois da tabela, autenticação, adaptador, MCP, consentimento e prontidão. O mesmo bloco aparece com e sem `--detalhe`, e `--detalhe --json` recebe os mesmos campos de forma estruturada. A informação não altera o código de saída, que continua baseado na autenticação.
+- **Leitura do consentimento:** Claude usa a confiança que já é medida para o perfil; Codex lê apenas o `trust_level` explícito da raiz do projeto e a ausência de override compatível com `enabled = false`; grok mostra não aplicável. Confiança herdada somente de uma raiz Git externa não conta nessa leitura. A leitura não abre arquivo de autenticação, sessão ou credencial.
 
 - **Alternativas, erros e recuperação:** rate limit de janela curta nunca troca de perfil: espera a janela na fila. Chave paga no ambiente é `cost.violation`, sem retry.
 - **Pós-condições:** estado do perfil (esgotado até, último uso, última falha) no store do projeto, e o estado da **conta** no registro do usuário, que as outras fábricas da mesma máquina leem antes de despachar.
@@ -84,7 +86,7 @@ fontes:
 
 ## Operação e controle
 
-- **Configuração:** `CLAUDE_CONFIG_DIR` ou `CODEX_HOME` por perfil; nenhum segredo no manifesto.
+- **Configuração:** `CLAUDE_CONFIG_DIR` ou `CODEX_HOME` por perfil; nenhum segredo no manifesto. Para um perfil Codex ativo, `ork mcp install --project RAIZ --host codex --perfil ID --atualizar` grava a confiança explícita do projeto sem criar transporte MCP no perfil.
 - **Estado compartilhado:** cota esgotada, login perdido e credencial paga valem para a conta em todos os projetos do mesmo usuário ([RM-040](../roadmap/RM-040-estado-de-conta-compartilhado.md)). Uso bem-sucedido ou login reconferido limpa a marca. `ork accounts list` mostra o que o despacho enxerga.
 - **Medida:** `ork accounts esgotamentos [--desde 7d] [--json]` (contrato `ork.esgotamentos/v1`) só lê: as marcas vivas do registro e, em cada projeto registrado, os despachos com perfil que caíram na conta de uma marca de outro projeto, dentro do prazo dela. A conta sai como id opaco e o perfil, pelo id; nenhum diretório de conta vai à saída. Como o registro só guarda marcas vivas, o total é um piso.
 - **Rollback:** `ork accounts remove <id>` desativa o perfil; diretório e login ficam onde estão.
