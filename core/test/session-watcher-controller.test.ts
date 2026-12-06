@@ -67,7 +67,8 @@ function fixtureControlador(estadoExtra: Record<string, unknown>, rollout: strin
   if(!opcoes.semTrabalho) registrar(dir,t.id,'claim_added',{ts:new Date(BASE+1001).toISOString(),fase:'GO',sessionId:SID,
     fonte:'ork sessions event',claim:'fixture-work',arquivo:'fixture',alegacao:'trabalho sintetico'});
   return { ...p, t, cwd, dirEstado: dir, controlador, escrever, roll,
-    run: (ms: number) => observarSessao(p.carregado, SID, { agoraMs: BASE + ms, threadId: t.id }),
+    run: (ms: number, extra: Record<string, unknown> = {}) =>
+      observarSessao(p.carregado, SID, { agoraMs: BASE + ms, threadId: t.id, ...extra }),
     eventos: () => lerLedger(dir),
     limpar: () => { proprioControlador.encerrar(); proprioRuntime.encerrar(); p.limpar(); } };
 }
@@ -106,6 +107,32 @@ test('RM-075: task_complete do rollout fixado fecha Codex mesmo com SESSION_STAT
     assert.equal(resultado.ok, true); assert.equal(resultado.exitCode, null);
     assert.equal(resultado.exitCodeFonte, 'unavailable'); assert.equal(resultado.conclusaoNativa, true);
     assert.equal(p.eventos().some(e => e.tipo === 'gate_blocked' && e.motivo === 'runtime.unavailable'), false);
+  } finally { p.limpar(); }
+});
+
+test('RMC47: task_complete autenticado conclui o turno mesmo com pedido aberto à condução', () => {
+  const p = fixtureControlador({ estado: 'working' }, rolloutBase);
+  try {
+    assert.equal(p.run(2000).concluido, false);
+    const despachadaEm = p.t.sessoes[0].despachadaEm!;
+    registrar(p.dirEstado, p.t.id, 'gate_blocked', { fase: 'GO', sessionId: SID, despachoEm: despachadaEm,
+      origem: 'mcp.request_conduction', motivo: 'conducao.acao-necessaria', comando: `ork verify ${p.t.id}`,
+      detalhe: 'a sessão pediu verificação à condução', despacho: 'pedido-rmc47' });
+    fs.appendFileSync(p.roll, fimTaskComplete.join(''));
+    fs.utimesSync(p.roll, (BASE + 2600) / 1000, (BASE + 2600) / 1000);
+    let efeitos = 0;
+    assert.equal(p.run(3000, { executorDoPedido: () => { efeitos++;
+      return { ok: true, detalhe: 'verify simulado pelo observador', provaEventId: 'verify-observador' }; } }).classificacao,
+    'fase_concluida');
+    const resultado = p.eventos().find(e => e.tipo === 'phase_result' && e.sensorResultId)!;
+    assert.equal(resultado.ok, true);
+    assert.equal(resultado.motivo, null);
+    assert.equal(resultado.fonteVencedora, 'rollout');
+    assert.equal((resultado.pedidoConducao as { estado?: string } | undefined)?.estado, 'aberto');
+    const executado = p.eventos().find(e => e.tipo === 'phase_result' && e.pedidoEventId)!;
+    assert.equal(efeitos, 1);
+    assert.equal((executado.pedidoConducao as any).executor.origem, 'sessions.watch');
+    assert.equal((executado.pedidoConducao as any).resultado.provaEventId, 'verify-observador');
   } finally { p.limpar(); }
 });
 
@@ -260,7 +287,7 @@ test('worker real sobre app-server falso dá close observado e um único phase_r
   try {
     const prompt = 'FINALIZAR-SIMULADO agora';
     const vinculo = { thread: t.id, fase: 'GO', promptSha256: createHash('sha256').update(prompt).digest('hex') };
-    const r = sim.dispatch({ prompt, vinculo, cwd: p.dir, logDir: path.join(dir, 'sessoes') });
+    const r = sim.dispatch({ prompt, vinculo, cwd: p.dir, logDir: path.join(dir, 'sessoes'), esperaMs: 20000 });
     assert.equal(r.ok, true, r.erro);
     const despachadaEm = new Date().toISOString();
     t.sessoes.push({ sessionId: r.sessionId!, slug: t.slug, fase: 'GO', bloco: 'GO', runtime: 'codex',

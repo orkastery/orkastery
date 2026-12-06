@@ -26,6 +26,9 @@ import { dirThread, gravarThread, lerThread, novaThread } from '../src/thread';
 import { garantirWorktree, branchDaWorktree } from '../src/worktree';
 import { exec } from '../src/util';
 import { main } from '../src/index';
+import { rodarFase } from '../src/phase';
+import { assumirConducao, conducaoDaThread } from '../src/conducao';
+import { registrarPedidoAConducao } from '../src/pedido-conducao';
 
 const codexAnterior = process.env.CODEX_HOME;
 before(() => { process.env.CODEX_HOME = dirTemporario('rm063-f7-codex'); });
@@ -590,5 +593,54 @@ test('RM-064 T5: com a Sentinela ligada, a batida retoma so a thread parada por 
     const semSentinela = conduzirBatida(p.carregado, opcoesDe(ghFalso(p), extra));
     assert.equal(semSentinela.sentinela, false);
     assert.deepEqual([retomadas, despachos], [[thread, thread], [`${comum.id}:PLAN`]]);
+  } finally { p.limpar(); }
+});
+
+test('RMC52: duas batidas preservam a sessão solicitante viva e não gravam resultado transitório', (t) => {
+  const { p, thread } = cenario('rm110-rmc52-sessao-viva', { pedido: 'implemente a fatia simulada', semProduto: true });
+  const runtime = runtimeFalso('rm110-rmc52-sessao-viva');
+  t.after(() => { runtime.restaurar(); p.limpar(); });
+  const atual = lerThread(p.dir, thread);
+  gravarThread(p.dir, { ...atual, faseAtual: 'GO' });
+  const despacho = rodarFase(p.carregado, thread, { fase: 'GO', prompt: 'implemente a fatia simulada',
+    canal: 'cli', baselinePeloDespacho: false });
+  assert.equal(despacho.bloqueado, false);
+  const eventos = lerLedger(dirThread(p.dir, thread));
+  const nativo = eventos.filter((e) => e.tipo === TIPOS_DE_EVENTO.faseDespachada).at(-1)!;
+  const dispatchId = String((nativo.identidade as { dispatchId?: unknown } | undefined)?.dispatchId ?? '');
+  registrarPedidoAConducao(p.dir, thread, { despacho: dispatchId, motivo: 'conducao.acao-necessaria',
+    detalhe: 'a sessão solicitou verificação', comando: `ork verify ${thread}`, host: 'codex' });
+  let efeitos = 0;
+  const opcoes = opcoesDe(ghFalso(p), { buscar: false, forja: null,
+    executarPedido: () => { efeitos++; return { ok: true, detalhe: 'não deveria executar' }; } });
+  conduzirBatida(p.carregado, opcoes);
+  conduzirBatida(p.carregado, opcoes);
+  const depois = lerLedger(dirThread(p.dir, thread));
+  assert.deepEqual([efeitos,
+    depois.filter((e) => e.tipo === 'phase_result' && (e.pedidoConducao as { executor?: { tipo?: string } } | undefined)?.executor?.tipo === 'nucleo').length,
+    depois.filter((e) => e.tipo === TIPOS_DE_EVENTO.conducaoLiberada).length], [0, 0, 0]);
+  assert.equal(conducaoDaThread(p.dir, thread)?.sessao, despacho.sessionId);
+});
+
+test('reserva viva permanece intacta quando a batida encontra pedido aberto', () => {
+  const { p, thread } = cenario('rm110-reserva-viva', { pedido: 'implemente a fatia simulada', semProduto: true });
+  try {
+    const atual = lerThread(p.dir, thread);
+    gravarThread(p.dir, { ...atual, faseAtual: 'GO' });
+    const d = despacharNoLedger(p.dir, thread, 'GO', 88, false);
+    registrar(dirThread(p.dir, thread), thread, 'gate_blocked', { origem: 'mcp.request_conduction',
+      motivo: 'conducao.acao-necessaria', comando: `ork verify ${thread}`, despacho: 'despacho-reserva',
+      fase: 'GO', sessionId: d.sessionId });
+    assert.equal(assumirConducao(p.dir, thread, { por: 'condutor-simulado', motivo: 'continuar a condução', canal: 'cli' }).ok, true);
+    const identidade = conducaoDaThread(p.dir, thread)?.identidade;
+    let efeitos = 0;
+    const opcoes = opcoesDe(ghFalso(p), { buscar: false, forja: null,
+      executarPedido: () => { efeitos++; return { ok: true, detalhe: 'não deveria executar' }; } });
+    conduzirBatida(p.carregado, opcoes);
+    conduzirBatida(p.carregado, opcoes);
+    const reserva = conducaoDaThread(p.dir, thread);
+    assert.deepEqual([efeitos, reserva?.dono.tipo, reserva?.identidade], [0, 'reserva', identidade]);
+    assert.equal(lerLedger(dirThread(p.dir, thread)).some((e) => e.tipo === 'phase_result' &&
+      (e.pedidoConducao as { executor?: { tipo?: string } } | undefined)?.executor?.tipo === 'nucleo'), false);
   } finally { p.limpar(); }
 });

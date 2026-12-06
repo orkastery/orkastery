@@ -49,6 +49,13 @@ export const CONDUCAO_PT_BR = {
     item: (thread: string, acao: string, pr: number | null, detalhe: string) => `  ${thread}: ${acao}${pr ? ` do PR #${pr}` : ''}; ${detalhe}`,
     itemDono: (thread: string, acao: string, pr: number | null, motivo: string, detalhe: string, comando: string) => `  ${thread}: ${acao}${pr ? ` do PR #${pr}` : ''} (${motivo}); ${detalhe}. Responder: ${comando}`,
   },
+  pedido: {
+    aberto: (thread: string, comando: string) => `Pedido da thread ${thread} continua aberto: ${comando}.`,
+    resultado: (estado: 'executado' | 'recusado', motivo: string | null, detalhe: string) =>
+      `Resultado do pedido: ${estado}${motivo ? ` (${motivo})` : ''}; ${detalhe}.`,
+    barreira: (comando: string, desde: string) =>
+      `Barreira ativa desde ${desde}: o pedido ${comando} ainda não tem resultado com sucesso.`,
+  },
   atualizacao: {
     atualizada: (branch: string, base: string, enviada: boolean) => `${branch} já contém ${base}: nada a mesclar${enviada ? '; a branch foi empurrada e conferida no remoto' : ''}.`,
     mesclada: (base: string, branch: string, sha: string, devolvidos: number, enviada: boolean) => `${base} mesclada na ${branch} (${sha})${devolvidos ? `; ${devolvidos} item(ns) da thread de volta a "## Não publicado" do CHANGELOG` : ''}${enviada ? '; branch empurrada e conferida no remoto' : ''}.`,
@@ -113,6 +120,13 @@ export const CONDUCAO_EN: typeof CONDUCAO_PT_BR = {
     voltou: (n) => `Advanced again: ${n}`, nada: 'Nothing advanced again in this heartbeat.', espera: (n) => `Waits for the next heartbeat: ${n}`, comVoce: (n) => `With you: ${n}`,
     item: (thread, action, pr, detail) => `  ${thread}: ${action}${pr ? ` from PR #${pr}` : ''}; ${detail}`,
     itemDono: (thread, action, pr, reason, detail, command) => `  ${thread}: ${action}${pr ? ` from PR #${pr}` : ''} (${reason}); ${detail}. Reply: ${command}`,
+  },
+  pedido: {
+    aberto: (thread, command) => `Request from thread ${thread} remains open: ${command}.`,
+    resultado: (state, reason, detail) =>
+      `Request result: ${state === 'executado' ? 'executed' : 'rejected'}${reason ? ` (${reason})` : ''}; ${detail}.`,
+    barreira: (command, since) =>
+      `Barrier active since ${since}: request ${command} does not have a successful result yet.`,
   },
   atualizacao: {
     atualizada: (branch, base, pushed) => `${branch} already contains ${base}: nothing to merge${pushed ? '; the branch was pushed and verified on the remote' : ''}.`,

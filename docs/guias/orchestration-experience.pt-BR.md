@@ -79,6 +79,12 @@ O exemplo exige um item real para a criação efetiva. O dry-run não reserva; s
 
 No MCP, `ork_roadmap_reservas` e `ork_fabrica` recebem `{}` (ou só `projeto` com o nome do projeto servido) e usam o projeto e `origin` fixados pelo servidor. A consulta roda fora do laço do servidor, que segue atendendo as outras ferramentas; cancelamento do host ou o prazo de 90 s encerram o processo da consulta. Retornam `atualizado`, `desatualizado` ou `indisponivel`; indisponibilidade tem `dados:null`, nunca uma falsa lista vazia. Consultas podem atualizar a cópia local das branches de estado, mas não reservam, publicam, fazem push ou assinam gates. Transporte permitido é o mesmo perfil GitHub SSH ou bare local autorizado na instalação; falha de perfil permanece indisponível.
 
+## Continuar no modo Auto até o pull request
+
+No `#Auto`, o núcleo pode seguir por PLAN, GO e CHECK sem pausa humana. Antes de avançar, ele espera o primeiro pedido aberto do despacho atual. Um verify externo bem-sucedido deve pertencer ao HEAD atual, e o preparo de CI vem depois desse verify verde. O bundle derivado recebe um commit próprio antes da publicação da branch e da criação do pull request.
+
+Essa continuidade não autoriza a sessão filha a responder gate nem a agir como o dono. Mudança de contrato público espera ratificação autenticada no SHIP. A publicação termina no pull request; merge e tag continuam fora desse caminho automático.
+
 ## Evidência e limites
 
 Testes focados cobrem preferências, blocos, clone sem recibo, conflitos, adaptadores e contratos MCP. Evals das skills são estáticos: não comprovam comportamento real de LLM. O ensaio `node core/scripts/testar-experiencia-e2e.cjs`, executado a partir do repositório do produto, instala um tarball local em prefixo e HOME temporários, usa o binário instalado e confere dry-run, reinstalação, clone sem recibo, opt-out, remoção e restauração. Exige dependências disponíveis no cache npm para instalação offline.

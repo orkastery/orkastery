@@ -38,6 +38,7 @@ import { HitlDeConducaoAgora, linhaDaPerguntaParada, lerHitlDeConducaoAgora, tex
 import { avisarForjaSemLeitura, EntregasDoProjeto, entregasDoProjeto, esquecerForjaSemLeitura, ExecutorDoGh, gravarRetratoDePrs,
   LeituraDePrs, lerPrsDaForja, ParadoNoCondutor, sessaoSemPergunta } from './parado-no-condutor';
 import { prepararPedidoGate } from './hitl-gates';
+import { pedidosAbertosDeConducao } from './pedido-conducao';
 
 export const CONTRATO_PULSE = 'ork.pulse/v1';
 export interface ItemPulse {
@@ -224,6 +225,21 @@ export function comporPulse(carregado: ManifestoCarregado, entrada: {
       evidencia:[`claude agents: state=${s.estadoBruto}`,s.comandos.logs],fontes:['sessions hitl'],contextoLogs:s.contextoLogs??[]});
   }
   const pedidos = pedidosAbertosDaFila(carregado.raiz);
+  const pedidosDeConducao = new Map<string, { eventos: EventoLedger[];
+    abertos: ReturnType<typeof pedidosAbertosDeConducao> }>();
+  const pedidoDeConducaoAindaAberto = (thread: string, fase: string | null, desdeEm: string): boolean => {
+    if (!pedidosDeConducao.has(thread)) {
+      const eventos = lerLedger(dirThread(carregado.raiz, thread));
+      pedidosDeConducao.set(thread, { eventos, abertos: pedidosAbertosDeConducao(eventos, thread) });
+    }
+    const leitura = pedidosDeConducao.get(thread)!;
+    const original = leitura.eventos.find(e => e.tipo === 'gate_blocked' && e.motivo === 'conducao.acao-necessaria' &&
+      e.fase === fase && e.ts === desdeEm);
+    // Evento legado sem a identidade do pedido não pode ser declarado resolvido por ausência de correlação.
+    if (!original || typeof original.eventId !== 'string' || original.origem !== 'mcp.request_conduction' ||
+        typeof original.despacho !== 'string') return true;
+    return leitura.abertos.some(p => p.eventId === original.eventId);
+  };
   const sessoesComPedido = new Set(pedidos.map(p => alvoDoPedido(p)).filter(a => a?.tipo === 'session')
     .map(a => a!.tipo === 'session' ? a!.sessionId : ''));
   const gatesComPedido = new Set(pedidos.filter(p => alvoDoPedido(p)?.tipo === 'gate')
@@ -265,6 +281,10 @@ export function comporPulse(carregado: ManifestoCarregado, entrada: {
   };
   const VERIFICACAO = ['claims.failed', 'claims.unverifiable', 'verify.failed', 'verify.regression', 'verify.timeout', 'verify.sem-veredito', 'ci.failed'];
   for (const l of monitor.linhas) for (const p of l.paradas) {
+    // O monitor recebido pode ser um retrato anterior ao resultado do executor. O pulse reconcilia
+    // o pedido original no ledger e nunca reapresenta como aberto o que já recebeu phase_result.
+    if (p.motivo === 'conducao.acao-necessaria' &&
+        !pedidoDeConducaoAindaAberto(l.thread, p.fase, p.desdeEm)) continue;
     // O pedido aberto já é a unidade canônica do gate; a observação genérica do mesmo motivo não vira outro item.
     if (gatesComPedido.has(`${l.thread}|${p.fase}|${p.motivo}`)) continue;
     if (VERIFICACAO.includes(p.motivo) && jaMesclada(l.thread)) continue;

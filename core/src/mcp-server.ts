@@ -600,7 +600,7 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
     });
   if(opcoes.threadId && opcoes.dispatchId) {
     const despacho=opcoes.dispatchId;
-    registrarTool('ork_request_conduction',{description:'Registra um pedido tipado desta sessao para a conducao, com comando ork exato. Nao executa o comando, nao aprova gate e nao responde pelo dono.',
+    registrarTool('ork_request_conduction',{description:'Registra um pedido tipado desta sessao para a conducao. Formas automáticas exatas: ork phase run <thread> PLAN|GO|CHECK, ork verify <thread>, ork ci prepare <thread> e ork ship publicar <thread>. A forma de fase não leva --prompt nem --esperar. Não executa o comando, não aprova gate e não responde pelo dono.',
       inputSchema:daThread.extend({motivo:z.enum(MOTIVOS_DE_PEDIDO_A_CONDUCAO),detalhe:z.string().trim().min(1).max(2000),
         comando:z.string().trim().min(1).max(1000)}).strict(),
       annotations:{readOnlyHint:false,destructiveHint:false}},async({threadId,motivo,detalhe,comando})=>{

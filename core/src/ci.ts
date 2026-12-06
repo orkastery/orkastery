@@ -22,7 +22,7 @@ import { comandosDoManifesto, commitReal, executar, executorDoManifesto, prazoDo
 import { lerClaims } from './claims';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { Claim } from './types';
+import { Claim, EventoLedger } from './types';
 import { analisarComandos, linhaDoLintDeClaim, regraFatalDeClaim } from './claim-lint';
 import { TESTES_DE_INTEGRACAO_LOCAL } from './integracoes-locais';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from './ledger';
@@ -499,6 +499,13 @@ export function arquivoDoBundle(threadId: string): string {
   return `${threadId}.json`;
 }
 
+/** O commit do bundle é a prova terminal do pedido de CI; o preparo sozinho não é terminal. */
+export function commitProvaBundle(evento: EventoLedger, threadId: string, depoisDe: string): boolean {
+  return evento.tipo === 'mcp_git_committed' && Date.parse(evento.ts) > Date.parse(depoisDe) &&
+    Array.isArray(evento.paths) && evento.paths.length === 1 &&
+    evento.paths[0] === `${DIR_DO_BUNDLE}/${arquivoDoBundle(threadId)}`;
+}
+
 /** Os comandos que o bundle leva ao runner; o `ork ship publicar` confere os do bundle no HEAD contra estes. */
 export function comandosDoBundle(carregado: ManifestoCarregado): { name: string; command: string }[] {
   // O scan e obrigatorio no runner: la a ferramenta ausente reprova em vez de ficar `unavailable` em silencio.
@@ -570,6 +577,28 @@ export function conferirCaminhoDoBundle(destino: string, nome: string): void {
   if (statArquivo.isSymbolicLink()) recusarCaminhoDoBundle(relativo, 'link');
   if (!statArquivo.isFile()) recusarCaminhoDoBundle(relativo, 'arquivo');
   if (statArquivo.nlink !== 1) recusarCaminhoDoBundle(relativo, 'vinculos');
+}
+
+/** Fotografia dos bytes que o preparo substitui, para o executor restaurar uma falha de commit. */
+export function bytesAnterioresDoBundle(destino: string, threadId: string): Buffer | null {
+  const nome = arquivoDoBundle(threadId);
+  conferirCaminhoDoBundle(destino, nome);
+  const arquivo = path.join(destino, DIR_DO_BUNDLE, nome);
+  return fs.existsSync(arquivo) ? fs.readFileSync(arquivo) : null;
+}
+
+/** Restaura o arquivo regular anterior, ou a ausência anterior, depois de uma falha sem mudança de HEAD. */
+export function restaurarBytesDoBundle(destino: string, threadId: string, anteriores: Buffer | null): void {
+  const nome = arquivoDoBundle(threadId);
+  conferirCaminhoDoBundle(destino, nome);
+  const arquivo = path.join(destino, DIR_DO_BUNDLE, nome);
+  if (anteriores !== null) {
+    escreverBundleSeguro(destino, nome, anteriores.toString('utf8'));
+    return;
+  }
+  if (!fs.existsSync(arquivo)) return;
+  conferirCaminhoDoBundle(destino, nome);
+  fs.unlinkSync(arquivo);
 }
 
 /** Escrita portatil relativa a pasta aberta, com a identidade conferida antes e depois da troca. */

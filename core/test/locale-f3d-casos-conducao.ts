@@ -14,6 +14,7 @@ import { textoDaBatida } from '../src/conducao-batida';
 import { textoDoStatusDaSentinela } from '../src/conducao-sentinela';
 import { tabelaDeLeases } from '../src/leases';
 import { textoDoMonitor } from '../src/orquestracao';
+import { CONDUCAO_PT_BR } from '../src/locale-conducao';
 import { Ambiente, caso, Casos, dirTemp, idDaThread, ork, orkComEnv, projeto, SHA_64, SHA_A, T0, T1, T2, texto } from './locale-f3d-apoio';
 
 /** Um instante bem a frente: o lease ou o candidato que ele marca nunca vence durante o teste. */
@@ -51,6 +52,10 @@ function itemDaBatida(acao: string, thread: string, resultado: string, extra: Re
 }
 
 function casosDaBatidaEDaSentinela(casos: Casos): void {
+  caso(casos, 'conducao: pedido aberto', () => CONDUCAO_PT_BR.pedido.aberto('loc-a', 'ork verify loc-a'));
+  caso(casos, 'conducao: resultado executado', () => CONDUCAO_PT_BR.pedido.resultado('executado', null, 'verify verde'));
+  caso(casos, 'conducao: resultado recusado', () => CONDUCAO_PT_BR.pedido.resultado('recusado', 'policy.violation', 'forma proibida'));
+  caso(casos, 'conducao: barreira sem sucesso', () => CONDUCAO_PT_BR.pedido.barreira('ork verify loc-a', T0));
   caso(casos, 'conducao: batida ocupada', () => textoDaBatida({ ocupada: true,
     detalhe: 'a trava varredura-acoes.lock esta com o pid 4242' } as never));
   caso(casos, 'conducao: batida autorizada com tudo', () => textoDaBatida({

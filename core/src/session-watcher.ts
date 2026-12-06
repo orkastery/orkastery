@@ -24,6 +24,8 @@ import { reconciliarContaEsgotada } from './conta-esgotada';
 import { caminhoDoTrabalho, gravarRespostaFinalDaSessao } from './trabalho-thread';
 import { MOTIVOS_DE_PEDIDO_A_CONDUCAO, MotivoDoPedidoAConducao } from './pedido-conducao';
 import { TaskCompleteFixado, taskCompleteFixadoDaFonte, taskCompleteFixadoDaSessao } from './codex-task-complete';
+import type { EfeitoDoPedido } from './executor-pedido-conducao';
+import type { FormaAutomaticaDoPedido, PedidoAbertoDeConducao } from './pedido-conducao';
 import { paradaPedida } from './sessoes';
 
 interface PedidoDaConducao {
@@ -322,6 +324,23 @@ interface OpcoesObservacao {
   telaClaude?: () => { ok: boolean; texto: string };
   /** RM-075: prova pré-lida que autoriza atravessar somente o SESSION_STATE_SPLIT deste despacho. */
   taskCompleteFixado?: TaskCompleteFixado;
+  /** Porta interna de teste; a produção usa a forma central real. */
+  executorDoPedido?: (forma: FormaAutomaticaDoPedido, pedido: PedidoAbertoDeConducao) => EfeitoDoPedido;
+}
+
+/** D4: depois do resultado da sessão, o observador usa a mesma função central da batida. */
+function executarPedidoAposObservacao(carregado: ManifestoCarregado, threadId: string,
+  opcoes: OpcoesObservacao): void {
+  const thread = lerThread(carregado.raiz, threadId);
+  const bloco = thread.blocos?.find((b) => b.fases.includes(thread.faseAtual));
+  if (thread.modo !== 'auto' || bloco?.pausa !== false) return;
+  // Lazy para não fechar o ciclo phase -> session-watcher -> executor -> phase na inicialização.
+  const executor = require('./executor-pedido-conducao') as typeof import('./executor-pedido-conducao');
+  const verify = require('./verify') as typeof import('./verify');
+  executor.executarPedidoDaThread(carregado.raiz, threadId, {
+    origem: 'sessions.watch', head: verify.commitReal(thread.worktree ?? carregado.raiz), faseElegivel: null,
+    executar: opcoes.executorDoPedido ?? ((forma, pedido) => executor.executarFormaDoPedido(carregado, forma, pedido)),
+  });
 }
 
 /** Diagnóstico fechado: mensagens de E/S e JSON podem conter caminhos e segredos. */
@@ -761,7 +780,7 @@ function observarSessaoResolvida(carregado: ManifestoCarregado, sessionId: strin
       if (!terminal) terminal = { classificacao: 'gate_blocked', motivo: 'runtime.silencio',
         timestamp: new Date(now).toISOString(), turnId: null, fonte: 'processo ausente e arquivos estáveis',
         tokens: new ParserCodex().estado.tokens, duracaoMs: null };
-      if (pedido && (taskCompleteAutenticado || terminal.classificacao === 'fase_concluida' ||
+      if (pedido && !taskCompleteAutenticado && (terminal.classificacao === 'fase_concluida' ||
           terminal.classificacao === 'gate_blocked' && ['runtime.unavailable', 'runtime.silencio'].includes(terminal.motivo ?? ''))) {
         terminal = { ...terminal, classificacao: 'gate_blocked', motivo: pedido.motivo,
           fonte: `mcp.request_conduction: ${pedido.detalhe}` };
@@ -785,7 +804,7 @@ function observarSessaoResolvida(carregado: ManifestoCarregado, sessionId: strin
       const taskCompleteBloqueado = taskCompleteAutenticado && terminal.classificacao !== 'fase_concluida';
       const dados = { fase: sessao.fase, sessionId, despachoEm: sessao.despachadaEm, sensorResultId: resultadoId,
         classificacao: terminal.classificacao, motivo: terminal.motivo, runtime: 'codex', fonte: terminal.fonte,
-        fonteVencedora: pedido ? null : taskCompleteAutenticado ? 'rollout'
+        fonteVencedora: pedido && !taskCompleteAutenticado ? null : taskCompleteAutenticado ? 'rollout'
           : guardada.recuperouConfirmacao ? terminais[0]?.nome ?? null
           : incompleto || invalido || aberto || descorrelacionado ? null : terminais[0]?.nome ?? null,
         turnId: terminal.turnId, numeroTurno: terminal.numeroTurno ?? null,
@@ -827,6 +846,7 @@ function observarSessaoResolvida(carregado: ManifestoCarregado, sessionId: strin
     const episodio = contaParaReconciliar as { perfil: NonNullable<ReturnType<typeof perfilDoRegistro>>;
       falha: SinalDeFalhaDeConta; esgotadoAte: string; erroEm: string } | null;
     if (episodio) reconciliarContaEsgotada({ raiz: carregado.raiz, agoraMs: now, ...episodio });
+    if (observado?.classificacao === 'fase_concluida') executarPedidoAposObservacao(carregado, thread.id, opcoes);
     return observado ?? { ...base, ocupado: true };
   }
   catch (e) {

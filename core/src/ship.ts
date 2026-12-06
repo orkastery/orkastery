@@ -19,7 +19,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { aprovacoesHumanas, reciboHumanoConfere, registrarGateBloqueado, registrarGateLiberado } from './gates';
+import { aprovacoesHumanas, evidenciaDaRatificacaoPublica, ratificacaoPublica, reciboHumanoConfere, registrarGateBloqueado,
+  registrarGateLiberado } from './gates';
 import { adquirirRegiao, esperandoPor, liberar, leasesColidentes, LEASE_MAIN_TREE } from './leases';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from './ledger';
 import { dirEstado, ManifestoCarregado } from './manifest';
@@ -45,7 +46,8 @@ import { guardaDaThread, MotivoDaGuarda } from './noctum-guarda';
 import { CONTRATO_DO_RECIBO_DE_PROVA } from './recibo-prova';
 import type { ResultadoPreflightEmpresa } from './rede-empresa-preflight';
 import { motivoDoPedido, PedidoHitlQualquer, validarPedidoHitl } from './hitl-contract';
-import { evidenciaDoPedidoSemScan, respostaBSemScanAindaVale } from './hitl-gates';
+import { abrirRatificacaoDoContratoPublico, ALVO_RATIFICACAO_D15_D16, escopoRatificacaoDoContratoPublico,
+  evidenciaDoPedidoSemScan, respostaBSemScanAindaVale } from './hitl-gates';
 import { sinalDaCiParaFabrica } from './forja/produtor';
 import type { PortaDaFabricaNoShip } from './ship-fabrica';
 
@@ -260,6 +262,21 @@ function contratosDaEntrega(raiz: string, shaPara: string, shaDe: string): strin
   if (!base.ok) return [];
   const diff = exec('git', ['diff', '--name-only', '--no-renames', base.stdout.trim(), shaDe], raiz);
   return diff.ok ? contratosTocados(diff.stdout.split('\n').map((l) => l.trim()).filter(Boolean)) : [];
+}
+
+/** O escopo D15/D16 nasce somente na entrega que introduz o valor público pedido.executar. */
+export function entregaCarregaD15D16(raiz: string, shaPara: string, shaDe: string): boolean {
+  const base = exec('git', ['merge-base', shaPara, shaDe], raiz);
+  if (!base.ok) return false;
+  const valor = /['"]pedido\.executar['"]/;
+  const diff = exec('git', ['diff', '--unified=999999', '--no-renames', base.stdout.trim(), shaDe,
+    '--', 'core/src/types.ts'], raiz);
+  if (!diff.ok) return false;
+  const linhas = diff.stdout.split('\n');
+  const adicionada = linhas.some((linha) => linha.startsWith('+') && !linha.startsWith('+++') && valor.test(linha));
+  const anterior = linhas.some((linha) => (linha.startsWith(' ') || (linha.startsWith('-') && !linha.startsWith('---'))) &&
+    valor.test(linha));
+  return adicionada && !anterior;
 }
 
 /** Modos em que a propria #TAG do pedido autoriza o push antecipadamente (o `ork ship publicar` usa a mesma lista). */
@@ -718,10 +735,34 @@ export function ship(
     );
   }
 
-  // 2. Policies do manifesto que valem no gate `ship`. RM-008 (fatia 3): a branch da thread
-  // atras da base e fato do git, calculado aqui (a ponta da base nao esta contida na branch).
   const pontaDe = shaDaRef(raiz, `refs/heads/${de}`);
   const pontaPara = shaDaRef(raiz, `refs/heads/${para}`);
+  if (!r.dryRun && pontaDe && pontaPara && entregaCarregaD15D16(raiz, pontaPara, pontaDe)) {
+    abrirRatificacaoDoContratoPublico(raiz, threadId);
+  }
+
+  // RM-110: a proposta de contrato público é classe 2. A #TAG autoriza o fluxo, mas não substitui a ratificação do dono.
+  const escopoDaRatificacao = escopoRatificacaoDoContratoPublico(lerLedger(dir));
+  const ratificacao = ratificacaoPublica(raiz, threadId, ALVO_RATIFICACAO_D15_D16);
+  if (escopoDaRatificacao && !ratificacao.pedido) {
+    return bloquear('human.pending', `pedido nominal ausente para ${ALVO_RATIFICACAO_D15_D16}`,
+      `abra o pedido nominal ${ALVO_RATIFICACAO_D15_D16} pela condução`);
+  }
+  if (escopoDaRatificacao && ratificacao.pedido && !ratificacao.aprovacao) {
+    const pedidoId = String((ratificacao.pedido.pedido as PedidoHitlQualquer).id);
+    return bloquear('human.pending', `ratificação pendente de ${ALVO_RATIFICACAO_D15_D16} no pedido HITL ${pedidoId}`,
+      `responda ao pedido HITL ${pedidoId} pelo ingresso autenticado`);
+  }
+  if (escopoDaRatificacao && ratificacao.pedido && ratificacao.aprovacao && !r.dryRun) {
+    const pedidoId = String((ratificacao.pedido.pedido as PedidoHitlQualquer).id);
+    const evidencia = evidenciaDaRatificacaoPublica(pedidoId, ALVO_RATIFICACAO_D15_D16);
+    const jaRegistrada = lerLedger(dir).some((e) => e.tipo === TIPOS_DE_EVENTO.gateLiberado && e.gate === 'ship' && e.evidencia === evidencia);
+    if (!jaRegistrada) registrarGateLiberado(dir, threadId, { gate: 'ship', modo: thread.modo,
+      autorizadoPor: String(ratificacao.aprovacao.autorizadoPor), evidencia, tipoDeAutorizacao: 'ratificacao-contrato-publico' });
+  }
+
+  // 2. Policies do manifesto que valem no gate `ship`. RM-008 (fatia 3): a branch da thread
+  // atras da base e fato do git, calculado aqui (a ponta da base nao esta contida na branch).
   const branchAtrasDaBase = pontaDe && pontaPara && de !== para
     ? !exec('git', ['merge-base', '--is-ancestor', pontaPara, pontaDe], raiz).ok
     : undefined;
