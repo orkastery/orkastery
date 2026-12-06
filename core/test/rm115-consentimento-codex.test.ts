@@ -227,3 +227,24 @@ test('RM115-D02: os guias de contas e MCP explicam consentimento, prontidão, al
     'camada `.codex/` inteira','sem mostrar seus valores','config.toml.ork-backup',
     'Confiança herdada somente de uma raiz Git externa não conta nessa leitura.']) assert.ok(mcp.includes(trecho),trecho);
 });
+
+test('RM115-C08: roadmap, changelog, referências, guias e retratos publicam o mesmo contrato',()=>{
+  const pagina=fs.readFileSync(path.join(RAIZ,'docs/roadmap/RM-115-consentimento-do-codex-sem-sessao-interativa.md'),'utf8');
+  const indice=fs.readFileSync(path.join(RAIZ,'docs/roadmap/README.md'),'utf8');
+  const changelog=fs.readFileSync(path.join(RAIZ,'CHANGELOG.md'),'utf8').split('## [0.6.21]')[0];
+  for(const trecho of ['--perfil ID --atualizar','grava somente `trust_level = "trusted"`',
+    'camada `.codex/` inteira','autenticação, adaptador, MCP, consentimento e prontidão']) assert.ok(pagina.includes(trecho),trecho);
+  assert.match(indice,/\[RM-115\]\(RM-115-consentimento-do-codex-sem-sessao-interativa\.md\)/);
+  assert.match(changelog,/Consentimento do Codex sem sessão interativa \(RM-115, alvo 0\.6\.22\)/);
+
+  const lerFixture=(nome:string)=>JSON.parse(fs.readFileSync(path.join(RAIZ,'core/test/fixtures',nome),'utf8')) as Record<string,unknown>;
+  const f2a=lerFixture('locale-f2a-pt-BR.json') as Record<string,string>;
+  const f3b=lerFixture('locale-f3b-pt-BR.json') as Record<string,string>;
+  const f3d=(lerFixture('locale-f3d-pt-BR.json').fabrica??{}) as Record<string,string>;
+  assert.deepEqual(Object.entries(f2a).filter(([,v])=>v.includes('no Codex, --perfil ID --atualizar grava a confianca')).map(([k])=>k),[
+    'ajuda cli: --help','ajuda cli: help','ajuda cli: sem comando','ajuda cli: thread --help','ajuda cli: comando desconhecido']);
+  assert.deepEqual(Object.entries(f3b).filter(([,v])=>v.includes('Prontidao por perfil')).map(([k])=>k),['cli accounts: check']);
+  assert.match(f3d['cli mcp: install sem opcoes'],/--perfil ID --atualizar somente install Codex/);
+  assert.deepEqual(Object.entries(f3d).filter(([,v])=>v.includes('Confianca do projeto no perfil')).map(([k])=>k),
+    ['cli mcp: install codex com perfil e atualizar']);
+});
