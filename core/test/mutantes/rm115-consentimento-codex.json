@@ -2,6 +2,15 @@
   "contrato": "ork.mutantes/v1",
   "mutantes": [
     {
+      "id": "M01",
+      "descricao": "trata consentimento Codex incompleto como pronto",
+      "modulo": "runtime-escada",
+      "de": "if (consentimento !== true)",
+      "para": "if (false)",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-C06:"
+    },
+    {
       "id": "M02",
       "descricao": "remove a preservacao das chaves do projeto no perfil",
       "modulo": "mcp-install",
@@ -36,6 +45,15 @@
       "para": "catch {\n        dados = {};\n    }",
       "teste": "rm115-consentimento-codex",
       "nome": "^RM115-C05:"
+    },
+    {
+      "id": "M06",
+      "descricao": "calcula a prontidao final fora da regra compartilhada",
+      "modulo": "runtime-escada",
+      "de": "resultado: prontidao.pronto ? 'pronta' : 'incompleta'",
+      "para": "resultado: 'pronta'",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-C06:"
     },
     {
       "id": "M07",

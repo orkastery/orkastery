@@ -208,6 +208,7 @@ import {
 import { ambienteDoPerfil as ambienteDoPerfilClaude, conferirAuth as conferirAuthClaude } from './adapters/claude-bg';
 import { ambienteDoDespacho as ambienteDoDespachoCodex, conferirAuth as conferirAuthCodex } from './adapters/codex';
 import { ambienteDoFilho as ambienteDoFilhoGrok, comandoDeLogin as comandoDeLoginGrok, conferirAuth as conferirAuthGrok } from './adapters/grok';
+import { prontidaoDoPerfilNoRelatorio, type EstadoDaProntidaoDoRelatorio } from './runtime-escada';
 import {
   assumirConducao, canalDoProcesso, conducaoDaThread, ErroDeConducao, ESPERA_PADRAO_MS, esperarConducaoLivre, liberarSeOrfa,
   identidadeDoAmbiente, textoDoPedidoRepetido, textoDoStatusDaConducao,
@@ -963,12 +964,29 @@ function comandoAccounts(args: Args): number {
         console.log(linhaDoResultado(resultado, atual));
       }
     }
+    const visto = lerPerfisComContas(raiz);
+    const prontidoes = new Map(resultados.map(({ perfil: p, auth }) => {
+      const dimensoes = prontidaoDoPerfilNoRelatorio(raiz, perfilDeDespacho(p), visto);
+      const autenticacao: EstadoDaProntidaoDoRelatorio = auth.semConferencia
+        ? 'desconhecida' : auth.ok ? 'pronta' : 'incompleta';
+      return [p.id, { autenticacao, ...dimensoes }] as const;
+    }));
+    const imprimirProntidao = () => {
+      console.log('');
+      console.log(ma.prontidaoTitulo);
+      for (const p of perfis) {
+        const d = prontidoes.get(p.id)!;
+        const e = ma.prontidaoEstados;
+        console.log(ma.prontidaoPerfil(p.id));
+        console.log(ma.prontidaoDimensoes(e[d.autenticacao], e[d.adaptador], e[d.mcp], e[d.consentimento], e[d.resultado]));
+      }
+    };
     if (!comDetalhe) {
       console.log('');
-      imprimir();
+      imprimir(visto);
+      imprimirProntidao();
       return falhas > 0 ? 1 : 0;
     }
-    const visto = lerPerfisComContas(raiz);
     const linhaDoDetalhe = (resultado: Resultado): string => linhaDoResultado(resultado,
       visto.perfis.find(x => x.id === resultado.perfil.id) ?? resultado.perfil);
     const sessoesDoPerfil = (p: typeof perfis[number]) => inventario.sessoes
@@ -987,6 +1005,7 @@ function comandoAccounts(args: Args): number {
         const volta = voltaDoPerfil(p, auth);
         return {
           perfil: p.id,
+          prontidao: prontidoes.get(p.id),
           sessoesVivas: {
             estado: inventario.ok ? 'conclusivo' : 'inconclusivo',
             itens: sessoesDoPerfil(p).map(s => ({
@@ -1019,6 +1038,7 @@ function comandoAccounts(args: Args): number {
     }
     console.log('');
     imprimir(visto);
+    imprimirProntidao();
     return falhas > 0 ? 1 : 0;
   }
   if (sub === 'esgotamentos') {

@@ -7,6 +7,10 @@ import { instalarMcp, textoInstalacaoMcp } from '../src/mcp-install';
 import { main } from '../src/index';
 import type { PerfilDeDespacho } from '../src/runtime-profiles';
 import { adicionarPerfil } from '../src/runtime-profiles';
+import { lerPerfis, perfilDeDespacho } from '../src/runtime-profiles';
+import { consentimentoCodexDoPerfil, prontidaoDoPerfilNoRelatorio } from '../src/runtime-escada';
+import * as codex from '../src/adapters/codex';
+import * as inventarioModulo from '../src/sessoes-inventario';
 import { envPtBr, projetoTemporario } from './apoio';
 
 const CLI_COMPILADA=path.resolve(__dirname,'../src/index.js');
@@ -166,5 +170,37 @@ test('RM115-C09: a CLI resolve somente o perfil temporario do store e exige o pa
       const ruim=await executar(...args);assert.notEqual(ruim.status,0);assert.match(ruim.stderr,/uso: ork mcp/);
     }
     assert.ok(CLI_COMPILADA.includes('core/dist-test/src/index.js'));
+  } finally {p.limpar();}
+});
+
+test('RM115-C06: accounts check deriva a prontidao compartilhada e acrescenta texto e JSON sem mudar a autenticacao',()=>{
+  const p=projetoTemporario('rm115-c06'),home=path.join(p.dir,'perfis','relatorio');
+  try {
+    fs.mkdirSync(home,{recursive:true,mode:0o700});const arquivo=path.join(home,'config.toml');
+    fs.writeFileSync(arquivo,'model = "fixture"\n');
+    const registro=adicionarPerfil(p.dir,{id:'rm115-relatorio',runtime:'codex',dir:home});
+    const perfil=perfilDeDespacho(registro),store=lerPerfis(p.dir);
+    const capacidade=()=>({runtime:'codex',host:'codex' as const,preparado:true,capaz:true,motivo:null});
+    assert.equal(consentimentoCodexDoPerfil(p.dir,perfil),false);
+    assert.deepEqual(prontidaoDoPerfilNoRelatorio(p.dir,perfil,store,{capacidade}),{
+      adaptador:'pronta',mcp:'pronta',consentimento:'incompleta',resultado:'incompleta'});
+    fs.writeFileSync(arquivo,`model = "fixture"\n[projects.${JSON.stringify(p.dir)}]\ntrust_level = "trusted"\n`);
+    assert.equal(consentimentoCodexDoPerfil(p.dir,perfil),true);
+    assert.equal(prontidaoDoPerfilNoRelatorio(p.dir,perfil,store,{capacidade}).resultado,'pronta');
+
+    const inventario=mock.method(inventarioModulo,'inventariarSessoes',()=>({ok:true,escopo:{usuario:'fixture',global:true,historico:false,raiz:p.dir},
+      fontes:[],sessoes:[],total:0,semThread:0,ambiguas:0,fantasmas:0}));
+    const auth=mock.method(codex,'conferirAuth',()=>({ok:true,detalhe:'codex login status: Logged in using ChatGPT'}));
+    const cwd=process.cwd();let stdout='',stderr='';const log=mock.method(console,'log',(...x:unknown[])=>{stdout+=`${x.join(' ')}\n`;});
+    const erro=mock.method(console,'error',(...x:unknown[])=>{stderr+=`${x.join(' ')}\n`;});
+    try {
+      process.chdir(p.dir);const statusTexto=main(['accounts','check']);
+      assert.equal(statusTexto,0,stderr);assert.ok(stdout.indexOf('PERFIL')<stdout.indexOf('Prontidao por perfil'));
+      assert.match(stdout,/autenticacao: pronta; adaptador: desconhecida; MCP: incompleta; consentimento: pronta; prontidao: incompleta/);
+      stdout='';stderr='';const statusJson=main(['accounts','check','--detalhe','--json']);assert.equal(statusJson,0,stderr);
+      const documento=JSON.parse(stdout) as {perfis:Array<{prontidao:Record<string,string>}>};
+      assert.deepEqual(documento.perfis[0].prontidao,{autenticacao:'pronta',adaptador:'desconhecida',mcp:'incompleta',
+        consentimento:'pronta',resultado:'incompleta'});
+    } finally {process.chdir(cwd);for(const m of [erro,log,auth,inventario])m.mock.restore();}
   } finally {p.limpar();}
 });
