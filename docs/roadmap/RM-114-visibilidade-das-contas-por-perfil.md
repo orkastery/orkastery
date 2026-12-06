@@ -59,7 +59,7 @@ Na versão 0.6.22, o horário de esgotamento permanece desconhecido porque o det
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** alvo 0.6.22, execução em cinco tarefas atômicas pelo PLAN aprovado da thread.
-- **Horizonte / alvo / previsão / confiança / marcos:** contrato e casos, ajuda e guias, referências, roadmap e mutantes, seguidos dos gates canônicos.
+- **Horizonte / alvo / previsão / confiança / marcos:** sai na 0.6.22. Marcos: contrato e casos, ajuda e guias, referências, roadmap e mutantes, seguidos dos gates canônicos.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** a RM-115 também altera `accounts check`; a integração preserva flags e campos independentes e reexecuta o F2a.
 - **Premissas / riscos / mitigação:** fonte parcial pode parecer perfil vazio; a apresentação declara inventário inconclusivo e preserva os itens conhecidos.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** as decisões D1 a D11 ficam no GOAL, no PLAN e no ledger da thread.

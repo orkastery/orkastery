@@ -67,7 +67,7 @@ O pedido usa a fila durável já existente e recebe apenas o campo opcional `ses
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** alvo 0.6.22; sem pontuação declarada; implementação por tarefas atômicas com claims e comandos reproduzíveis.
-- **Horizonte / alvo / previsão / confiança / marcos:** candidata 0.6.22; marcos de classificação, retry, Sentinela, documentação e roadmap.
+- **Horizonte / alvo / previsão / confiança / marcos:** sai na 0.6.22. Marcos: classificação, retry, Sentinela, documentação e roadmap.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** RM-064 fornece a continuidade entre perfis; verify oficial e CHECK permanecem gates obrigatórios.
 - **Premissas / riscos / mitigação:** a sessão pode voltar ou o canal pode divergir entre leituras; a execução relê o estado e o contrato de condução antes de despachar.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** D6 e D7 estão no ledger da thread. As decisões autônomas do GO registram evidência, custo de reversão e critério reproduzível.

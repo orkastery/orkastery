@@ -78,7 +78,7 @@ A condução sinaliza o escopo no campo aditivo `escopoContratoPublico` e abre u
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** alvo 0.6.22; sem pontuação declarada; implementação em tarefas atômicas com claims e comandos reproduzíveis.
-- **Horizonte / alvo / previsão / confiança / marcos:** janela da noite de 06/12/2026 no horário de Brasília. Marcos: contrato, executor, barreira, leitores, catálogos, documentação, verify e bundle.
+- **Horizonte / alvo / previsão / confiança / marcos:** sai na 0.6.22. Marcos: contrato, executor, barreira, leitores, catálogos, documentação, verify e bundle.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** o gate de D15 e D16 bloqueia SHIP até a ratificação do dono. Verify e CHECK permanecem obrigatórios.
 - **Premissas / riscos / mitigação:** um pedido ou prova pode chegar depois do despacho; correlação por evento, ordem de ledger e leitura do HEAD atual impedem que uma prova antiga libere o passo.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** D15, D16 e D26 a D29 estão no GOAL, no PLAN e no ledger da thread. O modo #Auto remove pausas previstas, não verificações nem gates.

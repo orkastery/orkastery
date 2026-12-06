@@ -59,7 +59,7 @@ O opt-in grava somente `trust_level = "trusted"` para a raiz explícita. Se um o
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** alvo 0.6.22, execução por tarefas atômicas no PLAN aprovado da thread.
-- **Horizonte / alvo / previsão / confiança / marcos:** mutação e CLI, prontidão, retratos, referências, guias e narrativa, seguidos dos gates canônicos.
+- **Horizonte / alvo / previsão / confiança / marcos:** sai na 0.6.22. Marcos: mutação e CLI, prontidão, retratos, referências, guias e narrativa, seguidos dos gates canônicos.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** a RM-114 também altera `accounts check`; flags e campos permanecem independentes e as duas suítes são reexecutadas.
 - **Premissas / riscos / mitigação:** uma confiança herdada poderia ser interpretada como consentimento da raiz; o leitor exige a entrada explícita exata e a documentação declara o limite.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** as decisões D1 a D14 ficam no GOAL, no PLAN e no ledger da thread.
