@@ -6,7 +6,7 @@ categoria: melhoria
 pai: null
 features: [FEAT-008, FEAT-020]
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-06T01:20:00-03:00
+atualizado_em: 2026-12-06T15:38:02-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,12 +18,12 @@ estado:
 sdlc:
   thread: ork-issue326ite4
   modo: "#Auto"
-  fase: GO
-  status: aberta
+  fase: MASTER
+  status: fechada
 evidencias:
   codigo:
     commit: 9a00867390d3a71d703bf181e464d70b0c564be2
-    pr: null
+    pr: 345
 ---
 
 # RM-115: Consentimento do Codex sem sessão interativa
@@ -66,7 +66,7 @@ O opt-in grava somente `trust_level = "trusted"` para a raiz explícita. Se um o
 
 ## Estado com evidências
 
-O estado é prospectivo para a candidata da thread. `Mesclado` identifica o commit da própria branch exigido pelo PR e não afirma publicação, deploy ou entrada na `main`.
+O item entrou na `main` pelo PR #345 e sai na 0.6.22. Este estado não afirma publicação ou implantação.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -76,7 +76,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Em desenvolvimento | — | 2026-12-06 | Manutenção do núcleo |
 | Documentação | Em revisão | — | 2026-12-06 | Manutenção do núcleo |
-| Código | Mesclado | commit `9a00867390d3a71d703bf181e464d70b0c564be2` | 2026-12-06 | Manutenção do núcleo |
+| Código | Mesclado | commit `9a00867390d3a71d703bf181e464d70b0c564be2` · PR #345 | 2026-12-06 | Manutenção do núcleo |
 | Testes | Em execução | — | 2026-12-06 | Manutenção do núcleo |
 | Deploy | Não implantado | — | 2026-12-06 | Manutenção do núcleo |
 | Exposição | Flag desligada | — | 2026-12-06 | Manutenção do núcleo |
@@ -88,7 +88,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que usam perfis Codex.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa o PLAN; o CHECK revisa o HEAD e o núcleo aplica os gates.
-- **Próxima ação, responsável e prazo:** concluir os gates da candidata antes do corte da versão; responsável: condução da thread.
+- **Próxima ação, responsável e prazo:** acompanhar a saída na 0.6.22; responsável: condução da versão.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |

@@ -6,7 +6,7 @@ categoria: melhoria
 pai: RM-064
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-05T07:02:02-03:00
+atualizado_em: 2026-12-06T15:38:02-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,12 +18,12 @@ estado:
 sdlc:
   thread: ork-issue326ite2
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 evidencias:
   codigo:
     commit: 018ffd2
-    pr: null
+    pr: 343
 ---
 
 # RM-113: Retomada automática de fase sem sessão viva
@@ -75,8 +75,7 @@ O pedido usa a fila durável já existente e recebe apenas o campo opcional `ses
 
 ## Estado com evidências
 
-O item é candidato a entrar na base pela thread `ork-issue326ite2`. A sincronização registra a projeção pós-merge da
-própria candidata; esse estado não afirma entrega remota, publicação ou implantação.
+O item entrou na `main` pelo PR #343 e sai na 0.6.22. Este estado não afirma publicação ou implantação.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -84,13 +83,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-12-05 | Manutenção do núcleo |
-| Documentação | Em revisão | — | 2026-12-05 | Manutenção do núcleo |
-| Código | Mesclado | commit `018ffd2` | 2026-12-05 | Manutenção do núcleo |
-| Testes | Em execução | — | 2026-12-05 | Manutenção do núcleo |
-| Deploy | Não implantado | — | 2026-12-05 | Manutenção do núcleo |
-| Exposição | Flag desligada | — | 2026-12-05 | Manutenção do núcleo |
-| Habilitação | Pendente | — | 2026-12-05 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | — | 2026-12-06 | Manutenção do núcleo |
+| Documentação | Em revisão | — | 2026-12-06 | Manutenção do núcleo |
+| Código | Mesclado | commit `018ffd2` · PR #343 | 2026-12-06 | Manutenção do núcleo |
+| Testes | Em execução | — | 2026-12-06 | Manutenção do núcleo |
+| Deploy | Não implantado | — | 2026-12-06 | Manutenção do núcleo |
+| Exposição | Flag desligada | — | 2026-12-06 | Manutenção do núcleo |
+| Habilitação | Pendente | — | 2026-12-06 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
@@ -98,7 +97,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO da thread; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que conduzem fases e recuperações.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa o PLAN e registra decisões autônomas. O CHECK independente revisa o HEAD. Nenhum resultado humano é presumido.
-- **Próxima ação, responsável e prazo:** concluir GO e submeter o HEAD ao verify oficial; responsável: condução da thread; alvo: candidata 0.6.22.
+- **Próxima ação, responsável e prazo:** acompanhar a saída na 0.6.22; responsável: condução da versão.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
