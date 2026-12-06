@@ -1,0 +1,41 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M02",
+      "descricao": "remove a preservacao das chaves do projeto no perfil",
+      "modulo": "mcp-install",
+      "de": "[raiz]: { ...(projetoExistente ?? {}), trust_level: 'trusted' }",
+      "para": "[raiz]: { trust_level: 'trusted' }",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-C02:"
+    },
+    {
+      "id": "M03",
+      "descricao": "cria o backup com permissao ampla",
+      "modulo": "mcp-install",
+      "de": "{ flag: 'wx', mode: 0o600 }",
+      "para": "{ flag: 'wx', mode: 0o644 }",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-C03:"
+    },
+    {
+      "id": "M04",
+      "descricao": "permite atualizar o perfil sem o par de opt-in",
+      "modulo": "mcp-install",
+      "de": "if (temPerfil !== temAtualizar || (temPerfil && opcoes.host !== 'codex'))",
+      "para": "if (false)",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-C04:"
+    },
+    {
+      "id": "M05",
+      "descricao": "aceita TOML invalido do perfil como configuracao vazia",
+      "modulo": "mcp-install",
+      "de": "catch {\n        throw Error('mcp.install.config.invalid: configuracao do perfil nao foi alterada');\n    }",
+      "para": "catch {\n        dados = {};\n    }",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-C05:"
+    }
+  ]
+}

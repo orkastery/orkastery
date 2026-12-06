@@ -1,0 +1,125 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { parse } from 'smol-toml';
+import { instalarMcp, textoInstalacaoMcp } from '../src/mcp-install';
+import type { PerfilDeDespacho } from '../src/runtime-profiles';
+import { projetoTemporario } from './apoio';
+
+function perfilCodex(dir:string,id='codex-fixture'):PerfilDeDespacho {
+  fs.mkdirSync(dir,{recursive:true,mode:0o700});
+  return {id,runtime:'codex',codexHome:dir};
+}
+
+function configDoPerfil(perfil:PerfilDeDespacho):string {
+  return path.join(perfil.codexHome!,'config.toml');
+}
+
+function instalarComConsentimento(projeto:string,perfil:PerfilDeDespacho,dryRun=false) {
+  return instalarMcp({projeto,host:'codex',perfil,atualizar:true,dryRun});
+}
+
+test('RM115-C02: a mutacao preserva o significado de chaves, projetos e servidores nao alvo',()=>{
+  const p=projetoTemporario('rm115-c02'),perfil=perfilCodex(path.join(p.dir,'perfis','c02'));
+  try {
+    const arquivo=configDoPerfil(perfil),cabecalho=`[projects.${JSON.stringify(p.dir)}]`;
+    const original=['# valor reservado preservado','model = "fixture"','[mcp_servers.outro]','command = "outro"',
+      'env = { TOKEN = "reservado" }','[projects."/outro/projeto"]','trust_level = "trusted"',cabecalho,
+      'trust_level = "untrusted"','nota = "fica"',''].join('\n');
+    fs.writeFileSync(arquivo,original,{mode:0o640});
+    fs.mkdirSync(path.join(p.dir,'.codex'),{recursive:true});
+    fs.writeFileSync(path.join(p.dir,'.codex','config.toml'),'model = "projeto"\n[mcp_servers.extra]\ncommand = "extra"\n');
+    fs.writeFileSync(path.join(p.dir,'.codex','hooks.json'),'{"hooks":{"SessionStart":[],"Stop":[]}}\n');
+    const antes=parse(original) as Record<string,any>,r=instalarComConsentimento(p.dir,perfil);
+    const depois=parse(fs.readFileSync(arquivo,'utf8')) as Record<string,any>;
+    assert.deepEqual(depois,{...antes,projects:{...antes.projects,[p.dir]:{...antes.projects[p.dir],trust_level:'trusted'}}});
+    assert.deepEqual(r.consentimento?.mcpsDoProjeto,['extra']);
+    assert.deepEqual(r.consentimento?.hooksDoProjeto,['SessionStart','Stop']);
+    assert.equal(fs.statSync(arquivo).mode&0o777,0o640);
+  } finally {p.limpar();}
+});
+
+test('RM115-C03: a preimagem ganha backup 0600 antes da troca e a repeticao nao reescreve',()=>{
+  const p=projetoTemporario('rm115-c03'),perfil=perfilCodex(path.join(p.dir,'perfis','c03'));
+  try {
+    const arquivo=configDoPerfil(perfil),original='model = "fixture"\n';
+    fs.writeFileSync(arquivo,original,{mode:0o640});
+    const primeira=instalarComConsentimento(p.dir,perfil),backup=`${arquivo}.ork-backup`;
+    assert.equal(primeira.consentimento?.backup,backup);
+    assert.equal(fs.readFileSync(backup,'utf8'),original);
+    assert.equal(fs.statSync(backup).mode&0o777,0o600);
+    assert.equal(fs.readdirSync(path.dirname(arquivo)).some(nome=>nome.startsWith('.ork-')),false);
+    const bytes=fs.readFileSync(arquivo),backupBytes=fs.readFileSync(backup),segunda=instalarComConsentimento(p.dir,perfil);
+    assert.equal(segunda.consentimento?.estado,'igual');
+    assert.deepEqual(fs.readFileSync(arquivo),bytes);
+    assert.deepEqual(fs.readFileSync(backup),backupBytes);
+  } finally {p.limpar();}
+});
+
+test('RM115-C04: sem opt-in a entrada de projeto divergente continua recusada sem alterar bytes',()=>{
+  const p=projetoTemporario('rm115-c04');
+  try {
+    const pasta=path.join(p.dir,'.codex'),arquivo=path.join(pasta,'config.toml');fs.mkdirSync(pasta);
+    const original='[mcp_servers.orkastery]\ncommand = "divergente"\n';fs.writeFileSync(arquivo,original);
+    assert.throws(()=>instalarMcp({projeto:p.dir,host:'codex'}),/mcp\.install\.conflict/);
+    assert.equal(fs.readFileSync(arquivo,'utf8'),original);
+    fs.rmSync(pasta,{recursive:true});
+    const perfil=perfilCodex(path.join(p.dir,'perfis','c04')),perfilArquivo=configDoPerfil(perfil);
+    fs.writeFileSync(perfilArquivo,'model = "fixture"\n');
+    assert.throws(()=>instalarMcp({projeto:p.dir,host:'codex',perfil}),/mcp\.install\.consent\.invalid/);
+    assert.equal(fs.readFileSync(perfilArquivo,'utf8'),'model = "fixture"\n');
+    assert.equal(fs.existsSync(`${perfilArquivo}.ork-backup`),false);
+  } finally {p.limpar();}
+});
+
+test('RM115-C05: TOML invalido do perfil recusa antes de backup ou escrita',()=>{
+  const p=projetoTemporario('rm115-c05'),perfil=perfilCodex(path.join(p.dir,'perfis','c05'));
+  try {
+    const arquivo=configDoPerfil(perfil),original='[projects\ntrust_level = "trusted"\n';fs.writeFileSync(arquivo,original);
+    assert.throws(()=>instalarComConsentimento(p.dir,perfil),/mcp\.install\.config\.invalid/);
+    assert.equal(fs.readFileSync(arquivo,'utf8'),original);
+    assert.equal(fs.existsSync(`${arquivo}.ork-backup`),false);
+    assert.equal(fs.existsSync(path.join(p.dir,'.codex','config.toml')),false);
+  } finally {p.limpar();}
+});
+
+test('RM115-C10: o perfil recebe somente a confianca explicita e continua TOML valido fora do projeto',()=>{
+  const p=projetoTemporario('rm115-c10'),perfil=perfilCodex(path.join(p.dir,'perfis','c10'));
+  try {
+    const arquivo=configDoPerfil(perfil);fs.writeFileSync(arquivo,'model = "fixture"\n');
+    const r=instalarComConsentimento(p.dir,perfil),dados=parse(fs.readFileSync(arquivo,'utf8')) as Record<string,any>;
+    assert.equal(dados.projects[p.dir].trust_level,'trusted');
+    assert.equal(dados.mcp_servers,undefined);
+    assert.equal(dados.model,'fixture');
+    assert.equal(r.consentimento?.overrideGlobalAtivado,false);
+    assert.doesNotMatch(textoInstalacaoMcp(r),/consentimento nativo/);
+    assert.doesNotThrow(()=>parse(fs.readFileSync(arquivo,'utf8')));
+  } finally {p.limpar();}
+});
+
+test('RM115-C11: command desabilitado ativa com alcance tipado e overrides incompativeis recusam sem vazamento',()=>{
+  const aceito=projetoTemporario('rm115-c11-command'),perfil=perfilCodex(path.join(aceito.dir,'perfis','command'));
+  try {
+    const arquivo=configDoPerfil(perfil),original='segredo = "nao-imprimir"\n[mcp_servers.orkastery]\ncommand = "servidor-global"\nenabled = false\n';
+    fs.writeFileSync(arquivo,original);
+    const r=instalarComConsentimento(aceito.dir,perfil),dados=parse(fs.readFileSync(arquivo,'utf8')) as Record<string,any>;
+    assert.equal(dados.mcp_servers.orkastery.command,'servidor-global');
+    assert.equal(dados.mcp_servers.orkastery.enabled,true);
+    assert.equal(r.consentimento?.overrideGlobalAtivado,true);
+    assert.doesNotMatch(textoInstalacaoMcp(r),/nao-imprimir|servidor-global/);
+  } finally {aceito.limpar();}
+  for(const [nome,tabela] of [['url','url = "https://reservado.invalid"'],['sem-command','enabled = false']] as const) {
+    const p=projetoTemporario(`rm115-c11-${nome}`),alvo=perfilCodex(path.join(p.dir,'perfis',nome));
+    try {
+      const arquivo=configDoPerfil(alvo),original=`segredo = "nao-imprimir"\n[mcp_servers.orkastery]\n${tabela}\n`;
+      fs.writeFileSync(arquivo,original);
+      let mensagem='';try {instalarComConsentimento(p.dir,alvo);} catch(e) {mensagem=(e as Error).message;}
+      assert.match(mensagem,/mcp\.install\.conflict/);
+      assert.doesNotMatch(mensagem,/nao-imprimir|reservado\.invalid/);
+      assert.equal(fs.readFileSync(arquivo,'utf8'),original);
+      assert.equal(fs.existsSync(`${arquivo}.ork-backup`),false);
+      assert.equal(fs.existsSync(path.join(p.dir,'.codex','config.toml')),false);
+    } finally {p.limpar();}
+  }
+});
