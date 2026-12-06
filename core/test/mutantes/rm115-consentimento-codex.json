@@ -65,6 +65,15 @@
       "nome": "^RM115-C11:"
     },
     {
+      "id": "M08",
+      "descricao": "faz a referência aceitar confiança herdada de raiz Git externa",
+      "conteudo": "docs/referencia/cli.md",
+      "de": "Confiança herdada somente de uma raiz Git externa não conta nessa leitura.",
+      "para": "Confiança herdada de uma raiz Git externa também conta nessa leitura.",
+      "teste": "rm115-consentimento-codex",
+      "nome": "^RM115-D01:"
+    },
+    {
       "id": "M09",
       "descricao": "usa CODEX_HOME do processo no lugar do perfil resolvido",
       "modulo": "index",

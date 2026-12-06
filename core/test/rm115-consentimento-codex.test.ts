@@ -13,6 +13,7 @@ import * as codex from '../src/adapters/codex';
 import * as inventarioModulo from '../src/sessoes-inventario';
 import { envPtBr, projetoTemporario } from './apoio';
 
+const RAIZ=path.resolve(__dirname,'../../..');
 const CLI_COMPILADA=path.resolve(__dirname,'../src/index.js');
 
 function perfilCodex(dir:string,id='codex-fixture'):PerfilDeDespacho {
@@ -203,4 +204,15 @@ test('RM115-C06: accounts check deriva a prontidao compartilhada e acrescenta te
         consentimento:'pronta',resultado:'incompleta'});
     } finally {process.chdir(cwd);for(const m of [erro,log,auth,inventario])m.mock.restore();}
   } finally {p.limpar();}
+});
+
+test('RM115-D01: as referências CLI publicam confiança, conflitos, alcance e prontidão com paridade',()=>{
+  const pt=fs.readFileSync(path.join(RAIZ,'docs/referencia/cli.md'),'utf8');
+  const en=fs.readFileSync(path.join(RAIZ,'docs/referencia/cli.en.md'),'utf8');
+  for(const trecho of ['--perfil ID --atualizar','config.toml.ork-backup','override com `url`','camada `.codex/` inteira',
+    'Confiança herdada somente de uma raiz Git externa não conta nessa leitura.',
+    'autenticação, adaptador, MCP, consentimento e prontidão','não altera o código de saída']) assert.ok(pt.includes(trecho),trecho);
+  for(const trecho of ['--perfil ID --atualizar','config.toml.ork-backup','override with `url`',"entire `.codex/` layer",
+    'Trust inherited only from an external Git root does not count in this reading.',
+    'authentication, adapter, MCP, consent, and readiness','does not change the exit code']) assert.ok(en.includes(trecho),trecho);
 });
