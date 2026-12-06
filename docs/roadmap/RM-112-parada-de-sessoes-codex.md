@@ -6,13 +6,13 @@ categoria: melhoria
 pai: null
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-05T12:25:19-03:00
+atualizado_em: 2026-12-06T15:36:00-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 sdlc:
@@ -34,7 +34,7 @@ evidencias:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -59,14 +59,14 @@ Toda sessão Codex cujo último turno esteja interrompido sai da listagem padrã
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** alvo 0.6.21, implementação em tarefas atômicas com claims reproduzíveis.
-- **Horizonte / alvo / previsão / confiança / marcos:** roteamento, rollout, observador, documentação, narrativa integrada e mutantes.
+- **Horizonte / alvo / previsão / confiança / marcos:** publicada na 0.6.21. Marcos: roteamento, rollout, observador, documentação, narrativa integrada e mutantes.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** verify oficial e CHECK independente são gates obrigatórios.
 - **Premissas / riscos / mitigação:** a identidade pode mudar entre leituras; uma segunda consulta fecha essa janela antes da interrupção.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** as decisões da RM-112 ficam no ledger e no PLAN da thread.
 
 ## Estado com evidências
 
-A entrega está na `main` pelo PR #341 e sai na 0.6.21. O estado não afirma publicação ou implantação.
+A entrega está na `main` pelo PR #341 e foi publicada na 0.6.21, com implantação em Produção.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -74,13 +74,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-12-05 | Manutenção do núcleo |
-| Documentação | Em revisão | — | 2026-12-05 | Manutenção do núcleo |
-| Código | Mesclado | commit `e78aa3f` · PR #341 | 2026-12-05 | Manutenção do núcleo |
-| Testes | Em execução | — | 2026-12-05 | Manutenção do núcleo |
-| Deploy | Não implantado | — | 2026-12-05 | Manutenção do núcleo |
-| Exposição | Flag desligada | — | 2026-12-05 | Manutenção do núcleo |
-| Habilitação | Pendente | — | 2026-12-05 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | — | 2026-12-06 | Manutenção do núcleo |
+| Documentação | Em revisão | — | 2026-12-06 | Manutenção do núcleo |
+| Código | Mesclado | commit `e78aa3f` · PR #341 | 2026-12-06 | Manutenção do núcleo |
+| Testes | Em execução | — | 2026-12-06 | Manutenção do núcleo |
+| Deploy | Produção | — | 2026-12-06 | Manutenção do núcleo |
+| Exposição | Flag desligada | — | 2026-12-06 | Manutenção do núcleo |
+| Habilitação | Pendente | — | 2026-12-06 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
@@ -88,7 +88,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que conduzem sessões.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa o PLAN; o CHECK revisa o HEAD sem presumir aprovação humana.
-- **Próxima ação, responsável e prazo:** concluir os gates da candidata; responsável: condução da thread.
+- **Próxima ação, responsável e prazo:** preservar o registro de que a RM-112 foi publicada na 0.6.21; responsável: Manutenção do núcleo.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
