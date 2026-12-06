@@ -1,0 +1,447 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-issue326ite3",
+  "branch": "ork/ork-issue326ite3-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-issue326ite3",
+      "fase": "GOAL",
+      "arquivo": "core/src/locale-accounts.ts",
+      "alegacao": "O detalhe de contas tem texto equivalente em pt-BR e inglês e mostra desconhecido ou unknown quando a fonte não informa um dos horários.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-LOCALE 2"
+      ],
+      "criadoEm": "2026-12-05T18:59:48.167Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-issue326ite3",
+      "fase": "GOAL",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "Sem --detalhe, ork accounts check preserva a saída atual; com --detalhe, lista por perfil todas as sessões vivas e suas threads, mostra perfil vazio apenas com inventário conclusivo e exclui turn_aborted.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-DETAIL 4"
+      ],
+      "criadoEm": "2026-12-05T18:59:48.295Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-issue326ite3",
+      "fase": "GOAL",
+      "arquivo": "README.pt-BR.md",
+      "alegacao": "O guia em pt-BR ensina o mesmo contrato de detalhe e JSON do guia em inglês.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-DOC-PT 1"
+      ],
+      "criadoEm": "2026-12-05T18:59:48.361Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-issue326ite3",
+      "fase": "GOAL",
+      "arquivo": "core/src/locale-ajuda.ts",
+      "alegacao": "A ajuda documenta accounts check com --detalhe e --json sem anunciar um comando novo.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-HELP 1"
+      ],
+      "criadoEm": "2026-12-05T18:59:48.409Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-issue326ite3",
+      "fase": "GOAL",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "A referência pt-BR de accounts check permanece semanticamente equivalente à referência inglesa.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-REF-PT 1"
+      ],
+      "criadoEm": "2026-12-05T18:59:48.473Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-issue326ite3",
+      "fase": "GOAL",
+      "arquivo": "README.md",
+      "alegacao": "O guia em inglês ensina o detalhe e o JSON de contas sem mudar a promessa de segurança das credenciais.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-DOC-EN 1"
+      ],
+      "criadoEm": "2026-12-05T18:59:48.536Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-issue326ite3",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice do roadmap contém uma única linha RM-114 ligada à página de visibilidade das contas por perfil.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-INDEX 1"
+      ],
+      "criadoEm": "2026-12-05T18:59:48.716Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-issue326ite3",
+      "fase": "PLAN",
+      "arquivo": "core/test/fixtures/locale-f2a-pt-BR.json",
+      "alegacao": "O retrato F2a preserva todos os bytes e altera somente a linha de ajuda de accounts check nas cinco entradas ajuda cli para incluir [--detalhe] [--json].",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node --test core/dist-test/test/locale-f2a-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-05T20:06:19.410Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-issue326ite3",
+      "fase": "PLAN",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "O detalhe JSON produz documento unico e aditivo, usa o estado compartilhado apos a autenticacao, id completo e ISO no fuso local; erros preservam codigo e saem no stderr.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-JSON 2 && node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-SHARED 1 && node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-ERROR 3 && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-TZ 1 && TZ=Asia/Tokyo node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-TZ 1"
+      ],
+      "criadoEm": "2026-12-05T20:06:29.055Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-issue326ite3",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm114-contas-detalhe.test.ts",
+      "alegacao": "Os casos RM-114 usam somente fontes falsas, nao abrem sessao real e provam uma unica leitura do inventario por execucao do detalhe.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-ISOLATION 2"
+      ],
+      "criadoEm": "2026-12-05T20:06:33.332Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-issue326ite3",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-114-visibilidade-das-contas-por-perfil.md",
+      "alegacao": "A pagina RM-114 registra a limitacao do horario de esgotamento e chega em estado prospectivo Mesclado com commit da propria branch aceito por docs verificar --pr.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-ROADMAP 2 && node core/dist/index.js docs verificar --pr"
+      ],
+      "criadoEm": "2026-12-05T20:06:37.787Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-issue326ite3",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/cli.en.md",
+      "alegacao": "A referência inglesa de accounts check descreve --detalhe e --json, a completude do inventário, as sessões vivas, os horários conhecidos e desconhecidos, os códigos de saída e o destino dos erros, com contrato equivalente ao da referência pt-BR.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-REF-EN 1"
+      ],
+      "criadoEm": "2026-12-05T21:09:11.230Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-issue326ite3",
+      "fase": "PLAN",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A seção Não publicado registra a visibilidade das contas por perfil, o alvo 0.6.22 e a limitação de que o horário de esgotamento não é informado, sem afirmar que a entrega já ocorreu.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-CHANGELOG 1"
+      ],
+      "criadoEm": "2026-12-05T21:09:15.064Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-issue326ite3",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm114-contas-detalhe.json",
+      "alegacao": "Mutantes M01 a M13 cobrem as claims permanentes da RM-114 e todos morrem com o controle verde.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC node -e 'const {spawnSync}=require(\"node:child_process\"); for (const id of Array.from({length:13},(_,i)=>\"M\"+String(i+1).padStart(2,\"0\"))) { const r=spawnSync(process.execPath,[\"core/scripts/mutante.cjs\",\"core/test/mutantes/rm114-contas-detalhe.json\",id],{stdio:\"inherit\"}); if (r.status!==0) process.exit(r.status??2); }'"
+      ],
+      "criadoEm": "2026-12-05T22:25:25.757Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-issue326ite3",
+      "fase": "GO",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "Sem --detalhe, accounts check relê o store local após cada autenticação e preserva a linha padrão mesmo quando a conta tem estado compartilhado; detalhe e JSON usam essa visão e representam inventário parcial sem afirmar ausência.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-DETAIL 4 && node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-SHARED 1 && node core/scripts/conferir-casos.cjs core/dist-test/test/rm114-contas-detalhe.test.js RM114-PARTIAL 2"
+      ],
+      "criadoEm": "2026-12-05T23:38:54.156Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-issue326ite3",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm114-contas-detalhe.json",
+      "alegacao": "Mutantes M01 a M16 cobrem as claims permanentes da RM-114 e todos morrem com o controle verde.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC node -e 'const {spawnSync}=require(\"node:child_process\"); for (const id of Array.from({length:16},(_,i)=>\"M\"+String(i+1).padStart(2,\"0\"))) { const r=spawnSync(process.execPath,[\"core/scripts/mutante.cjs\",\"core/test/mutantes/rm114-contas-detalhe.json\",id],{stdio:\"inherit\"}); if (r.status!==0) process.exit(r.status??2); }'"
+      ],
+      "criadoEm": "2026-12-05T23:38:54.210Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-issue326ite3",
+    "head": "77d0cc55feccd4a18c4ad65286ef2e21d982b9dd",
+    "verifyRun": "bd14dc71-168a-42fb-9538-d0d37328af11",
+    "claimsSha256": "15308cde4449fa72f3d7c4a4eae0a3b866ead249e6728d4a3cfff02efdaeef17"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "77d0cc55feccd4a18c4ad65286ef2e21d982b9dd",
+    "sha256": "38996a6e2b387c065b99bb595762623573a84c03f793054ba3f0ebbb013241bd"
+  }
+}
