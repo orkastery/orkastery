@@ -6,6 +6,12 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+## [0.6.22] - 2026-12-06
+
+A 0.6.22 reúne consentimento Codex, visibilidade de contas, condução Auto e retomada nativa (RM-115, RM-114, RM-110 e RM-113).
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
 ### Adicionado
 
 - **Consentimento do Codex sem sessão interativa (RM-115, alvo 0.6.22):** `ork mcp install --project RAIZ --host codex --perfil ID --atualizar` grava somente a confiança explícita da raiz no perfil selecionado, e `ork accounts check` acrescenta a prontidão informativa por perfil sem mudar o código de saída.

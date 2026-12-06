@@ -221,10 +221,10 @@ test('RM113-P09: os casos usam somente identificadores fictícios e relógio inj
   assert.doesNotMatch(amostra, /@|\/home\/|cliente|empresa/i);
 });
 
-test('RM113-P14: o CHANGELOG registra a candidata 0.6.22 em Não publicado', () => {
+test('RM113-P14: o CHANGELOG registra a RM-113 na seção final 0.6.22', () => {
   const changelog = fs.readFileSync(path.join(raizDoRepo, 'CHANGELOG.md'), 'utf8');
-  const naoPublicado = changelog.split(/^## \[/m)[0];
-  assert.match(naoPublicado, /RM-113, alvo 0\.6\.22/);
+  const secao = changelog.slice(changelog.indexOf('## [0.6.22] - 2026-12-06'), changelog.indexOf('## [0.6.21]'));
+  assert.match(secao, /RM-113, alvo 0\.6\.22/);
 });
 
 test('RM113-P04: a Sentinela omite a retomada da órfã de outro canal', () => {

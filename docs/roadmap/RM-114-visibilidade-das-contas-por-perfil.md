@@ -6,7 +6,7 @@ categoria: melhoria
 pai: null
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-05T19:17:48-03:00
+atualizado_em: 2026-12-06T15:38:02-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,12 +18,12 @@ estado:
 sdlc:
   thread: ork-issue326ite3
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 evidencias:
   codigo:
     commit: b66fe452b5cfc45118adcf773fef856b3008d678
-    pr: null
+    pr: 344
 ---
 
 # RM-114: Visibilidade das contas por perfil
@@ -59,14 +59,14 @@ Na versão 0.6.22, o horário de esgotamento permanece desconhecido porque o det
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** alvo 0.6.22, execução em cinco tarefas atômicas pelo PLAN aprovado da thread.
-- **Horizonte / alvo / previsão / confiança / marcos:** contrato e casos, ajuda e guias, referências, roadmap e mutantes, seguidos dos gates canônicos.
+- **Horizonte / alvo / previsão / confiança / marcos:** sai na 0.6.22. Marcos: contrato e casos, ajuda e guias, referências, roadmap e mutantes, seguidos dos gates canônicos.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** a RM-115 também altera `accounts check`; a integração preserva flags e campos independentes e reexecuta o F2a.
 - **Premissas / riscos / mitigação:** fonte parcial pode parecer perfil vazio; a apresentação declara inventário inconclusivo e preserva os itens conhecidos.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** as decisões D1 a D11 ficam no GOAL, no PLAN e no ledger da thread.
 
 ## Estado com evidências
 
-O estado é prospectivo para a candidata da thread. `Mesclado` identifica o commit da própria branch exigido pelo PR e não afirma publicação, deploy ou entrada na `main`.
+O item entrou na `main` pelo PR #344 e sai na 0.6.22. Este estado não afirma publicação ou implantação.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -74,13 +74,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-12-05 | Manutenção do núcleo |
-| Documentação | Em revisão | — | 2026-12-05 | Manutenção do núcleo |
-| Código | Mesclado | commit `b66fe452b5cfc45118adcf773fef856b3008d678` | 2026-12-05 | Manutenção do núcleo |
-| Testes | Em execução | — | 2026-12-05 | Manutenção do núcleo |
-| Deploy | Não implantado | — | 2026-12-05 | Manutenção do núcleo |
-| Exposição | Flag desligada | — | 2026-12-05 | Manutenção do núcleo |
-| Habilitação | Pendente | — | 2026-12-05 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | — | 2026-12-06 | Manutenção do núcleo |
+| Documentação | Em revisão | — | 2026-12-06 | Manutenção do núcleo |
+| Código | Mesclado | commit `b66fe452b5cfc45118adcf773fef856b3008d678` · PR #344 | 2026-12-06 | Manutenção do núcleo |
+| Testes | Em execução | — | 2026-12-06 | Manutenção do núcleo |
+| Deploy | Não implantado | — | 2026-12-06 | Manutenção do núcleo |
+| Exposição | Flag desligada | — | 2026-12-06 | Manutenção do núcleo |
+| Habilitação | Pendente | — | 2026-12-06 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
@@ -88,7 +88,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que conduzem perfis de runtime.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa o PLAN; o CHECK revisa o HEAD e o núcleo aplica os gates.
-- **Próxima ação, responsável e prazo:** concluir os gates da candidata antes do corte da versão; responsável: condução da thread.
+- **Próxima ação, responsável e prazo:** acompanhar a saída na 0.6.22; responsável: condução da versão.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
