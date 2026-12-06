@@ -27,6 +27,8 @@ import { Canal, conferirCanalSelecionado } from './hitl-canais';
 import { NativeAnswer, NativeContext, authenticateNative, nativeContextSchema, nativeSignature } from './hitl-native';
 import { exigirModoVivo } from './modos';
 import { ErroDoCatalogo, msg } from './locale';
+import { resultadoDoPedido } from './pedido-conducao';
+import { registrarGateBloqueado } from './gates';
 
 export interface RespostaHumana {
   resposta: string;
@@ -302,6 +304,80 @@ export function abrirPedidoGate(raiz: string, id: string, motivo = 'human.pendin
   return 'aberto' in preparado ? preparado.aberto : registrarPedidoHitl(raiz, preparado.novo);
 }
 
+export const ALVO_RATIFICACAO_D15_D16 = 'contrato-publico:D15,D16';
+export const CAMPO_ESCOPO_RATIFICACAO_PUBLICA = 'escopoContratoPublico';
+
+export function escopoRatificacaoDoContratoPublico(eventos: readonly EventoLedger[]): boolean {
+  return eventos.some((e) => e.tipo === 'gate_blocked' && e.gate === 'ship' &&
+    e[CAMPO_ESCOPO_RATIFICACAO_PUBLICA] === ALVO_RATIFICACAO_D15_D16);
+}
+
+/** Sinal durável e estreito: outras entregas continuam sem o gate específico da RM-110. */
+export function sinalizarEscopoRatificacaoDoContratoPublico(raiz: string, id: string): EventoLedger {
+  const t = lerThread(raiz, id), dir = dirThread(raiz, id), eventos = lerLedger(dir);
+  const existente = eventos.find((e) => e.tipo === 'gate_blocked' && e.gate === 'ship' &&
+    e[CAMPO_ESCOPO_RATIFICACAO_PUBLICA] === ALVO_RATIFICACAO_D15_D16);
+  if (existente) return existente;
+  return registrarGateBloqueado(dir, id, { gate: 'ship', motivo: 'human.pending', modo: t.modo,
+    detalhe: `a entrega carrega ${ALVO_RATIFICACAO_D15_D16}`,
+    correcao: `abra o pedido nominal ${ALVO_RATIFICACAO_D15_D16} pela condução`,
+    [CAMPO_ESCOPO_RATIFICACAO_PUBLICA]: ALVO_RATIFICACAO_D15_D16 });
+}
+
+/** Pedido de classe pública da RM-110. O núcleo registra a pergunta, mas nunca escolhe a resposta do dono. */
+export function abrirRatificacaoDoContratoPublico(raiz: string, id: string,
+  quando = new Date().toISOString()): PerguntaAoDono {
+  const t = lerThread(raiz, id), eventos = lerLedger(dirThread(raiz, id)), contexto = contextoHitlDosEventos(t, eventos);
+  sinalizarEscopoRatificacaoDoContratoPublico(raiz, id);
+  const respondidos = new Set(eventos.filter((e) => e.tipo === 'human_gate' && typeof e.pedidoId === 'string')
+    .map((e) => String(e.pedidoId)));
+  const existente = eventos.filter((e) => {
+    if (e.tipo !== 'hitl_requested') return false;
+    const pedido = e.pedido as PedidoHitlQualquer;
+    const alvo = alvoDoPedido(pedido);
+    return e.contexto === contexto && alvo?.tipo === 'gate' &&
+      alvo.sobre === ALVO_RATIFICACAO_D15_D16 &&
+      (respondidos.has(String(pedido.id)) || estadoDoPedido(pedido, quando) === 'aberto');
+  })
+    .at(-1)?.pedido as PerguntaAoDono | undefined;
+  if (existente) return existente;
+  const codigo = gerarCodigo(eventos.flatMap((e) => {
+    const valor = (e.pedido as { codigo?: unknown } | undefined)?.codigo;
+    return typeof valor === 'string' ? [valor] : [];
+  }));
+  const pedido: PerguntaAoDono = {
+    contrato: CONTRATO_HITL_V2,
+    classe: 'pergunta',
+    id: randomUUID(),
+    thread: id,
+    fase: t.faseAtual,
+    modo: exigirModoVivo(t.modo),
+    criadoEm: quando,
+    profundidade: profundidadeDoPedido(t.faseAtual, t.modo),
+    alvo: { tipo: 'gate', sobre: ALVO_RATIFICACAO_D15_D16 },
+    motivo: 'human.pending',
+    pergunta: 'Qual é o veredito sobre o contrato público D15 e D16?',
+    alternativas: [
+      { letra: 'a', texto: 'Ratificar D15 e D16', acao: 'aprovar',
+        consequencia: 'o SHIP pode aplicar os nomes públicos ao contrato implementado', recomendada: true,
+        porque: 'o contrato implementado e os testes focados já usam a forma proposta' },
+      { letra: 'b', texto: 'Recusar D15 e D16', acao: 'recusar',
+        consequencia: 'o SHIP permanece bloqueado até outra proposta pública' },
+      { letra: 'c', texto: 'Continuar aguardando', acao: 'esperar',
+        consequencia: 'nenhuma autorização é concedida e o pedido continua pendente' },
+    ],
+    corpo: ['D15 usa phase.run na forma Fase e pedido.executar em verify, preparo de CI, publicação e recusa terminal dos demais pedidos.',
+      'D16 reserva pedido.executar para verify, preparo de CI, publicação e recusa terminal dos demais pedidos.'],
+    tipoDeResposta: 'objetiva',
+    irreversivel: false,
+    codigo,
+    prazo: new Date(Date.parse(quando) + 60 * 60 * 1000).toISOString(),
+    acaoPadraoAoExpirar: 'esperar',
+    respostaAceita: { tipo: 'opcao', maxCaracteres: 100 },
+  };
+  return registrarPedidoHitl(raiz, pedido) as PerguntaAoDono;
+}
+
 /**
  * I-41 (GO-FIX 1, B3): o gate que ainda espera o dono, SEM escrever nada.
  *
@@ -337,13 +413,17 @@ export function prepararPedidoGate(raiz: string, id: string, motivo = 'human.pen
     const despacho = eventos.filter(e => e.tipo === 'phase_dispatch' && e.fase === t.faseAtual).at(-1);
     const falhaDeExecucao = ['runtime.unavailable', 'runtime.silencio', 'runtime.rate-limited', 'artifact.missing'];
     const doDespacho = (e: EventoLedger) => !e.sessionId || !despacho?.sessionId || e.sessionId === despacho.sessionId;
+    const doExecutorDaConducao = (e: EventoLedger): boolean => typeof e.pedidoEventId === 'string' &&
+      resultadoDoPedido(eventos, e.pedidoEventId) === e;
     const conclusao = (e: EventoLedger) => e.tipo === 'phase_result' &&
+      !doExecutorDaConducao(e) &&
       !(e.classificacao === 'gate_blocked' && falhaDeExecucao.includes(String(e.motivo)));
     if (!eventos.some(e => e.fase === t.faseAtual && doDespacho(e) && (conclusao(e) ||
       e.tipo === 'gate_blocked' && e.motivo === 'human.pending'))) throw new Error('a conclusão da fase precisa estar registrada antes da pausa');
     // D18: `human.pending` sem conclusão provada (falta de prova do ork, ou `failed` depois do
     // Stop) leva o diagnóstico ao pedido, que não se apresenta como fase concluída.
-    const resultado = eventos.filter(e => e.tipo === 'phase_result' && e.fase === t.faseAtual && doDespacho(e)).at(-1);
+    const resultado = eventos.filter(e => e.tipo === 'phase_result' && e.fase === t.faseAtual && doDespacho(e) &&
+      !doExecutorDaConducao(e)).at(-1);
     if (resultado?.motivo === 'human.pending') semConclusao = diagnosticoSemConclusao(resultado);
     else if (PARECERES_QUE_PEDEM_REVISAO.includes(String(resultado?.motivo ?? ''))) parecerNegativo = String(resultado?.motivo);
   } else if (!(MOTIVOS_DE_ESCALACAO_HUMANA as readonly string[]).includes(motivo) ||

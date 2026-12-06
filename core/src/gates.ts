@@ -17,7 +17,7 @@ import { MODOS } from './modos';
 import { dirThread } from './thread';
 import { validarEvidenciaDoIngresso } from './hitl-ingress-receipt';
 import { validarEvidenciaLocal } from './hitl-local-receipt';
-import { ehContratoDePedido } from './hitl-contract';
+import { alvoDoPedido, ehContratoDePedido, PedidoHitlQualquer } from './hitl-contract';
 import { PULSE_PT_BR } from './locale-pulse';
 
 /** Onde um gate acontece. Uma policy declara em quais gates ela vale. */
@@ -161,4 +161,33 @@ export function reciboHumanoConfere(raiz: string, threadId: string, e: EventoLed
 /** Aprovacoes humanas ja registradas no ledger da thread, para os gates consultarem. */
 export function aprovacoesHumanas(raiz: string, threadId: string): EventoLedger[] {
   return lerLedger(dirThread(raiz, threadId)).filter((e) => aprovacaoHumanaProvada(raiz, threadId, e));
+}
+
+export interface EstadoDaRatificacaoPublica {
+  pedido: EventoLedger | null;
+  aprovacao: EventoLedger | null;
+}
+
+export function evidenciaDaRatificacaoPublica(pedidoId: string, sobre: string): string {
+  return `pedido HITL ${pedidoId}; alvo ${sobre}`;
+}
+
+export function ratificacaoPublicaNosEventos(eventos: readonly EventoLedger[], sobre: string,
+  provada: (evento: EventoLedger) => boolean): EstadoDaRatificacaoPublica {
+  const pedido = [...eventos].reverse().find((e) => {
+    if (e.tipo !== 'hitl_requested') return false;
+    const alvo = alvoDoPedido(e.pedido as PedidoHitlQualquer);
+    return alvo?.tipo === 'gate' && alvo.sobre === sobre;
+  }) ?? null;
+  if (!pedido) return { pedido: null, aprovacao: null };
+  const pedidoId = String((pedido.pedido as PedidoHitlQualquer).id);
+  const aprovacao = [...eventos].reverse().find((e) => e.tipo === 'human_gate' && e.pedidoId === pedidoId &&
+    e.sobre === sobre && e.estado === 'aprovado' && provada(e)) ?? null;
+  return { pedido, aprovacao };
+}
+
+/** Ratificação só existe com pedido nominal e resposta aprovada cujo recibo ainda confere. */
+export function ratificacaoPublica(raiz: string, threadId: string, sobre: string): EstadoDaRatificacaoPublica {
+  const eventos = lerLedger(dirThread(raiz, threadId));
+  return ratificacaoPublicaNosEventos(eventos, sobre, (e) => aprovacaoHumanaProvada(raiz, threadId, e));
 }

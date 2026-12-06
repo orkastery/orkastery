@@ -658,7 +658,11 @@ export function fimDoTurno(eventos: readonly EventoLedger[], despacho: EventoLed
   const depois = eventos.slice(i + 1);
   const sid = texto(despacho.sessionId);
   const daSessao = (e: EventoLedger) => !sid || !e.sessionId || e.sessionId === sid;
-  const resultado = [...depois].reverse().find((e) => e.tipo === 'phase_result' && daSessao(e));
+  // O resultado do executor encerra um pedido da condução, não o turno da sessão que o originou.
+  // Ele pode chegar depois do task_complete ou até depois de outro despacho e nunca toma o lugar
+  // do phase_result autenticado da sessão no cálculo de condução.
+  const resultado = [...depois].reverse().find((e) => e.tipo === 'phase_result' && daSessao(e) &&
+    (e.pedidoConducao as { executor?: { tipo?: unknown } } | undefined)?.executor?.tipo !== 'nucleo');
   let concluida = false;
   if (resultado) {
     const fase = texto(resultado.fase);
@@ -806,6 +810,8 @@ export interface PrDaEntrega {
 export interface EstadoDaEntrega {
   thread: string;
   branch: string | null;
+  /** Ponta local da worktree na leitura que calculou o passo. */
+  head?: string | null;
   /** A ponta da branch tem commit fora da base. */
   comProduto: boolean;
   /** `true`: a copia local do remoto contem a ponta; `false`: ha commit sem push; `null`: sem branch ou git sem resposta. */
@@ -1145,7 +1151,7 @@ export function entregasDoProjeto(carregado: ManifestoCarregado, opcoes: OpcoesD
       : precisaDePr ? (!usouPr ? (semLeituraDaForja ? `branch publicada, ${FORJA_SEM_LEITURA}` : 'branch publicada, PR não lido')
         : daBranch.fechado ? `branch publicada, PR #${daBranch.fechado.numero} fechado sem merge` : 'branch publicada sem PR')
       : null;
-    estados.push({ thread: t.id, branch: f.branch, comProduto: f.comProduto, publicada, pr: prDaEntrega,
+    estados.push({ thread: t.id, branch: f.branch, head: f.cabeca, comProduto: f.comProduto, publicada, pr: prDaEntrega,
       prLidoEm: prLido && (usouPr || aberto) ? prLido.lidoEm : null, prNaoLido, conduzidaAgora,
       donoDaConducao: conduzidaAgora && conducao ? conducao.dono.tipo : null, espera, parado, resumo });
   }

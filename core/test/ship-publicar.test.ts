@@ -18,12 +18,13 @@ import { comLocale } from '../src/locale';
 import { ManifestoCarregado } from '../src/manifest';
 import { ExecutorDoGh } from '../src/parado-no-condutor';
 import { shaNoRemoto } from '../src/ship';
-import { comandoDoDono, linhasDaPublicacao, pistaDeEntrega, Publicacao, publicarEntrega, tituloDoPr } from '../src/ship-publicar';
+import { comandoDoDono, linhasDaPublicacao, pistaDeEntrega, Publicacao, publicarEntrega, tomadaVivaDoExecutor, tituloDoPr } from '../src/ship-publicar';
 import { dirThread, novaThread } from '../src/thread';
 import { Modo } from '../src/types';
 import { exec } from '../src/util';
 import { branchDaWorktree } from '../src/worktree';
 import type { ResultadoPreflightEmpresa } from '../src/rede-empresa-preflight';
+import { ALVO_RATIFICACAO_D15_D16 } from '../src/hitl-gates';
 import { commitar, dirTemporario, envPtBr, projetoTemporario, ProjetoDeTeste, shaNoRemotoDeTeste } from './apoio';
 
 const CLI = path.resolve(__dirname, '../../dist/index.js');
@@ -87,11 +88,13 @@ interface Entrega { id: string; branch: string }
  */
 function prepararEntrega(p: ProjetoDeTeste, nome: string, modo: Modo,
   opcoes: { semVerify?: boolean; verifyReprovado?: boolean; semBundle?: boolean; comClaim?: boolean; check?: 'ausente' | 'velho' | string;
-    carregado?: ManifestoCarregado } = {}): Entrega {
+    carregado?: ManifestoCarregado; contrato?: boolean } = {}): Entrega {
   const { thread } = novaThread(p.carregado, { nome, modo });
   const branch = branchDaWorktree(thread);
   exec('git', ['checkout', '-q', '-b', branch, 'main'], p.dir);
-  const produto = commitar(p.dir, `${nome}.txt`, 'feito\n', `feat(${thread.id}): ${nome}`);
+  const produto = opcoes.contrato
+    ? commitar(p.dir, 'core/src/types.ts', "export type Operacao = 'pedido.executar';\n", `feat(${thread.id}): contrato pedido.executar`)
+    : commitar(p.dir, `${nome}.txt`, 'feito\n', `feat(${thread.id}): ${nome}`);
   const dir = dirThread(p.dir, thread.id);
   if (!opcoes.semVerify) {
     registrar(dir, thread.id, TIPOS_DE_EVENTO.verificacao, { commit: produto, veredito: opcoes.verifyReprovado ? 'reprovado' : 'verdade sustentada',
@@ -124,6 +127,14 @@ const publicados = (p: ProjetoDeTeste, id: string) => lerLedger(dirThread(p.dir,
 /** O ambiente do git com a hora do autor e do commit fixada (segundos da epoca). */
 const comHora = (segundos: number): NodeJS.ProcessEnv =>
   ({ ...process.env, GIT_AUTHOR_DATE: `@${segundos} +0000`, GIT_COMMITTER_DATE: `@${segundos} +0000` });
+
+test('publicar: só a tomada pedido.executar do processo local atravessa a guarda de condução', () => {
+  const base: any = { identidade: 'executor-1', operacao: 'pedido.executar', dono: { tipo: 'processo', pid: 321 } };
+  assert.equal(tomadaVivaDoExecutor(base as never, 'executor-1', 321), true);
+  assert.equal(tomadaVivaDoExecutor({ ...base, dono: { tipo: 'sessao', sessionId: 'executor-1' } } as never, 'executor-1', 321), false);
+  assert.equal(tomadaVivaDoExecutor({ ...base, operacao: 'phase.run' } as never, 'executor-1', 321), false);
+  assert.equal(tomadaVivaDoExecutor(base as never, 'outra', 321), false);
+});
 
 /** Commit com a hora fixada: o CHECK cai antes ou depois dele sem depender do relogio do teste. */
 function commitarEm(dir: string, arquivo: string, conteudo: string, mensagem: string, segundos: number): string {
@@ -200,6 +211,21 @@ test('publicar: em #Auto e #Maestro publica a branch, prova pelo ls-remote, abre
       assert.equal(ev[0].tipoDeAutorizacao, 'modo');
       assert.deepEqual(ev[0].pr, { numero: r.pr?.numero, url: `https://github.com/acme/app/pull/${r.pr?.numero}`, criado: true, head });
     }
+  } finally { p.limpar(); }
+});
+
+test('RMC61: o PR que introduz pedido.executar abre a ratificação sem bloquear a publicação', () => {
+  const p = projetoTemporario('publicar-ratificacao', true);
+  try {
+    const gh = ghFalso(p);
+    const e = prepararEntrega(p, 'ratificação no PR', 'auto', { contrato: true });
+    const r = publicarEntrega(p.carregado, e.id, { executorGh: gh.executor, forja: FORJA });
+    assert.equal(r.acao, 'publicou', r.detalhe);
+    const eventos = lerLedger(dirThread(p.dir, e.id));
+    const pedidos = eventos.filter((x) => x.tipo === 'hitl_requested' &&
+      (x.pedido as any)?.alvo?.sobre === ALVO_RATIFICACAO_D15_D16);
+    assert.equal(pedidos.length, 1);
+    assert.equal(eventos.some((x) => x.tipo === 'ship_done'), false, 'publicar o PR não registra a entrega');
   } finally { p.limpar(); }
 });
 

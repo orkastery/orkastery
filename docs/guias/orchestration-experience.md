@@ -79,6 +79,12 @@ Actual creation requires an existing item. Dry-run does not reserve it; without 
 
 MCP tools `ork_roadmap_reservas` and `ork_fabrica` accept `{}` (or only `projeto` with the served project's name) and use the server's pinned project and `origin`. The query runs outside the server loop, which keeps serving other tools; host cancellation or the 90 s deadline end the query process. Results distinguish `atualizado` (current), `desatualizado` (stale) and `indisponivel` (unavailable). Unavailable data is null, not a misleading empty list. Queries can refresh local state-branch copies, but cannot reserve, publish, push or sign gates. Transport uses the installation's authorized GitHub SSH or local bare profile; profile failure stays unavailable.
 
+## Continue in Auto mode through the pull request
+
+In `#Auto`, the core can continue through PLAN, GO and CHECK without a human pause. It waits for the first open request from the current dispatch before advancing. A successful external verify must belong to the current HEAD, and CI preparation follows that green verify. The derived bundle receives its own commit before branch publication and pull request creation.
+
+This continuity does not authorize the child session to answer a gate or act as the owner. A public contract change waits for authenticated ratification at SHIP. Publication stops at the pull request; merge and tag remain outside this automatic path.
+
 ## Evidence and limits
 
 Focused tests cover preferences, blocks, fresh clones without receipt, conflicts, adapters and MCP contracts. Skill evals are static, not proof of real LLM behavior. From the product repository, `node core/scripts/testar-experiencia-e2e.cjs` installs a local tarball into temporary prefix/HOME, uses the installed binary and checks dry-run, reinstallation, fresh clone, opt-out, removal and restoration. Offline installation requires dependencies available in the npm cache.

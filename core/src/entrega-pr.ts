@@ -22,6 +22,10 @@ import { dirDoCacheDaForja } from './forja/cache';
 import { resolverForja, SONDAS_PADRAO, SondasDaForja } from './forja/resolver';
 import { DocPendente, docsPendentesDoMerge } from './docs';
 import { publicarEmSegundoPlano } from './fabrica-publicar';
+import { evidenciaDaRatificacaoPublica, ratificacaoPublica, registrarGateLiberado } from './gates';
+import { PedidoHitlQualquer } from './hitl-contract';
+import { abrirRatificacaoDoContratoPublico, ALVO_RATIFICACAO_D15_D16,
+  escopoRatificacaoDoContratoPublico } from './hitl-gates';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from './ledger';
 import { ManifestoCarregado } from './manifest';
 import { tagDoModo } from './modos';
@@ -32,6 +36,7 @@ import { rodarCli } from './forja/executor';
 import { adaptadorDaForja, exigirCapacidade } from './forja/registro';
 import { ErroDoCatalogo, remontar, textoDoCatalogo } from './locale';
 import { branchRegistradaDaEntrega, mergesDasEntregasNaBase } from './merge-da-entrega';
+import { entregaCarregaD15D16 } from './ship';
 import { branchDaWorktree } from './worktree';
 
 export interface EntregaPorPr {
@@ -46,7 +51,8 @@ export interface EntregaPorPr {
   ci: ResultadoCi | null;
   motivo: string;
   /** O porque estavel das recusas de entrega sem prova (so nelas) e da guarda das threads do arco #Noctum (RM-058). */
-  codigo?: 'entrega.sem-vinculo' | 'entrega.sem-leitura' | 'entrega.sem-head' | 'entrega.forja-mista' | MotivoDaGuarda;
+  codigo?: 'entrega.sem-vinculo' | 'entrega.sem-leitura' | 'entrega.sem-head' | 'entrega.forja-mista' |
+    'human.pending' | MotivoDaGuarda;
   /**
    * RM-044 (A3): as paginas do roadmap desta thread que o push da base vai reprovar em
    * `docs.paridade.merge` (merge ship(<thread>) na base com o `estado.codigo` fora de `Mesclado`).
@@ -158,6 +164,34 @@ export function registrarEntregaPorPr(carregado: ManifestoCarregado, threadId: s
   // RM-037 (fatia 3, defeito 6): o ensaio confere tudo e para aqui, sem ledger, fase nem fabrica.
   if (opcoes.dryRun) {
     return resultado(threadId, 'registraria', textoDoCatalogo((m) => m.ship.prRegistraria(merge.mergeSha.slice(0, 7))), { ...merge, ci });
+  }
+
+  // RM-110: o registro do PR e a rota que grava a entrega depois do merge. O escopo nasce do head do PR contra a
+  // base anterior ao merge; a ratificacao precisa existir e estar aprovada antes do ship_done, como no ship local.
+  const paiDaBase = exec('git', ['rev-parse', `${merge.mergeSha}^1`], raiz);
+  const baseAntesDoPr = paiDaBase.ok ? paiDaBase.stdout.trim() : merge.mergeSha;
+  const fonteDoPr = merge.headSha ?? merge.mergeSha;
+  if (entregaCarregaD15D16(raiz, baseAntesDoPr, fonteDoPr)) abrirRatificacaoDoContratoPublico(raiz, threadId);
+  const eventosDaRatificacao = lerLedger(dir);
+  const escopoDaRatificacao = escopoRatificacaoDoContratoPublico(eventosDaRatificacao);
+  const ratificacao = ratificacaoPublica(raiz, threadId, ALVO_RATIFICACAO_D15_D16);
+  if (escopoDaRatificacao && !ratificacao.pedido) {
+    return resultado(threadId, 'recusada', `human.pending: pedido nominal ausente para ${ALVO_RATIFICACAO_D15_D16}`,
+      { ...merge, ci, codigo: 'human.pending' });
+  }
+  if (escopoDaRatificacao && ratificacao.pedido && !ratificacao.aprovacao) {
+    const pedidoId = String((ratificacao.pedido.pedido as PedidoHitlQualquer).id);
+    return resultado(threadId, 'recusada', `human.pending: ratificação pendente de ${ALVO_RATIFICACAO_D15_D16} no pedido HITL ${pedidoId}`,
+      { ...merge, ci, codigo: 'human.pending' });
+  }
+  if (escopoDaRatificacao && ratificacao.pedido && ratificacao.aprovacao) {
+    const pedidoId = String((ratificacao.pedido.pedido as PedidoHitlQualquer).id);
+    const evidencia = evidenciaDaRatificacaoPublica(pedidoId, ALVO_RATIFICACAO_D15_D16);
+    const jaRegistrada = eventosDaRatificacao.some((e) => e.tipo === TIPOS_DE_EVENTO.gateLiberado &&
+      e.gate === 'ship' && e.evidencia === evidencia);
+    if (!jaRegistrada) registrarGateLiberado(dir, threadId, { gate: 'ship', modo: thread.modo,
+      autorizadoPor: String(ratificacao.aprovacao.autorizadoPor), evidencia,
+      tipoDeAutorizacao: 'ratificacao-contrato-publico' });
   }
 
   registrar(dir, threadId, TIPOS_DE_EVENTO.shipConcluido, {

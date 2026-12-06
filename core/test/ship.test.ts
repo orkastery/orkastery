@@ -9,8 +9,9 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { adicionarClaim } from '../src/claims';
-import { aprovarSimulado, comCredencialSimulada } from './hitl-simulado';
+import { aprovarSimulado, CHAVE_SIMULADA, comCredencialSimulada } from './hitl-simulado';
 import { lerLedger } from '../src/ledger';
 import { adquirir, caminhoLease, LEASE_MAIN_TREE, lerLease } from '../src/leases';
 import { arvoreComBranch, autorizacaoDePush, ship } from '../src/ship';
@@ -18,6 +19,7 @@ import { dirThread, lerThread, novaThread } from '../src/thread';
 import { exec } from '../src/util';
 import { Modo } from '../src/types';
 import { commitar, projetoTemporario, shaDaBranch, shaNoRemotoDeTeste } from './apoio';
+import { abrirRatificacaoDoContratoPublico, assinaturaDaResposta, responderGate } from '../src/hitl-gates';
 
 /** Cria a thread com worktree isolada e um commit proprio dentro dela. */
 function threadComEntrega(
@@ -84,6 +86,28 @@ test('ship faz merge --no-ff, empurra e PROVA o push com ls-remote', () => {
   assert.equal(atualizada.leases[0].nome, LEASE_MAIN_TREE);
 
   projeto.limpar();
+});
+
+test('SHIP bloqueia no pedido de ratificação e libera somente com recibo autenticado', () => {
+  const projeto = projetoTemporario('ship-ratificacao', true);
+  try {
+    const { thread } = threadComEntrega(projeto, 'contrato público', 'auto');
+    const pedido = abrirRatificacaoDoContratoPublico(projeto.dir, thread.id);
+    const bloqueado = ship(projeto.carregado, thread.id, { para: 'main' });
+    assert.equal(bloqueado.motivo, 'human.pending');
+    assert.match(bloqueado.detalhe, new RegExp(pedido.id));
+    comCredencialSimulada(() => {
+      const base = { resposta: 'a', origem: 'telegram' as const, por: 'telegram:42',
+        mensagem: `telegram:-7:${randomUUID()}`, recebidoEm: new Date().toISOString() };
+      responderGate(projeto.dir, thread.id, pedido.id,
+        { ...base, prova: assinaturaDaResposta(thread.id, pedido.id, base, CHAVE_SIMULADA) });
+      const entregue = ship(projeto.carregado, thread.id, { para: 'main' });
+      assert.equal(entregue.ok, true, entregue.detalhe);
+    });
+    const liberado = lerLedger(dirThread(projeto.dir, thread.id)).find((e) => e.tipo === 'gate_passed' &&
+      String(e.evidencia).includes(pedido.id));
+    assert.ok(liberado);
+  } finally { projeto.limpar(); }
 });
 
 test('o lease main-tree serializa: a segunda thread e bloqueada e nada e mergeado', () => {
