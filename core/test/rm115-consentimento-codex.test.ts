@@ -216,3 +216,14 @@ test('RM115-D01: as referências CLI publicam confiança, conflitos, alcance e p
     'Trust inherited only from an external Git root does not count in this reading.',
     'authentication, adapter, MCP, consent, and readiness','does not change the exit code']) assert.ok(en.includes(trecho),trecho);
 });
+
+test('RM115-D02: os guias de contas e MCP explicam consentimento, prontidão, alcance e sigilo',()=>{
+  const contas=fs.readFileSync(path.join(RAIZ,'docs/produto/FEAT-008-rodizio-de-contas.md'),'utf8');
+  const mcp=fs.readFileSync(path.join(RAIZ,'docs/produto/FEAT-020-mcp-e-adaptadores.md'),'utf8');
+  for(const trecho of ['RM-115','autenticação, adaptador, MCP, consentimento e prontidão',
+    'não altera o código de saída','Confiança herdada somente de uma raiz Git externa não conta nessa leitura.',
+    'não abre arquivo de autenticação, sessão ou credencial']) assert.ok(contas.includes(trecho),trecho);
+  for(const trecho of ['RM-115','--perfil ID --atualizar','nunca cria `mcp_servers.orkastery`',
+    'camada `.codex/` inteira','sem mostrar seus valores','config.toml.ork-backup',
+    'Confiança herdada somente de uma raiz Git externa não conta nessa leitura.']) assert.ok(mcp.includes(trecho),trecho);
+});
