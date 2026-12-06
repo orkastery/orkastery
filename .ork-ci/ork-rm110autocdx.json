@@ -942,32 +942,6 @@
       ]
     },
     {
-      "id": "C63",
-      "thread": "ork-rm110autocdx",
-      "fase": "PLAN",
-      "arquivo": "core/src/session-watcher.ts",
-      "alegacao": "task_complete autenticado conclui o turno com pedidos, sem converter ausência de task_complete em conclusão.",
-      "negativa": false,
-      "verificar": [
-        "npm --prefix core run build:test && node --test core/dist-test/test/session-watcher.test.js core/dist-test/test/session-watcher-controller.test.js && node core/scripts/conferir-casos.cjs core/dist-test/test/rm110-autocdx.test.js RMC 1 '^RMC47:'"
-      ],
-      "criadoEm": "2026-12-04T19:17:27.510Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
       "id": "C64",
       "thread": "ork-rm110autocdx",
       "fase": "PLAN",
@@ -1980,6 +1954,84 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C106",
+      "thread": "ork-rm110autocdx",
+      "fase": "GO",
+      "arquivo": "core/src/conducao-sentinela.ts",
+      "alegacao": "despachoOrfaoParaCanal ignora o phase_result do executor do núcleo e preserva a órfã para a regra de canal, o status da Sentinela e o retry sem contagem.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RMC 3 '^RMC62:'"
+      ],
+      "criadoEm": "2026-12-06T03:44:58.714Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C107",
+      "thread": "ork-rm110autocdx",
+      "fase": "GO",
+      "arquivo": "core/test/rm113-retomada-automatica.test.ts",
+      "alegacao": "RMC62 reproduz K1, K2, C3 e S1c depois do resultado do executor: canal divergente, status nada e retomada por cota com conta false.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm113-retomada-automatica.test.js RMC 3 '^RMC62:'"
+      ],
+      "criadoEm": "2026-12-06T03:44:58.783Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C108",
+      "thread": "ork-rm110autocdx",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm110-conducao.json",
+      "alegacao": "O mutante M65 retira o filtro do executor do núcleo e cai nos três casos RMC62.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node core/scripts/mutante.cjs core/test/mutantes/rm110-conducao.json M65"
+      ],
+      "criadoEm": "2026-12-06T03:44:58.856Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [
@@ -2001,13 +2053,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm110autocdx",
-    "head": "72fb38a5629d3ec528c369423908492c3e0f33d3",
-    "verifyRun": "d0e31217-c23c-45c2-9b13-bf28c175c421",
-    "claimsSha256": "a2cd3753152904c62fd9f709e52229b25ac75ed6b7a98d410747905fa0cd64c4"
+    "head": "7fa432ce0338bfe3a30a98959488fe5ecf706a3f",
+    "verifyRun": "3f870e2e-7cec-4cac-bd39-76b08507195f",
+    "claimsSha256": "6cb754a4ce6bda914db427d71e7d69d9f9c3ee21ccab62db893a6cb0eef18011"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "72fb38a5629d3ec528c369423908492c3e0f33d3",
-    "sha256": "56955ac7bef0f8148b10f78117411fd910b1e68f8042f35278d1d4326782a863"
+    "head": "7fa432ce0338bfe3a30a98959488fe5ecf706a3f",
+    "sha256": "e5caba45b1fde0bda5cc1accd8a2b4904ea6fcaf37a75b181fe98795d76e2462"
   }
 }
