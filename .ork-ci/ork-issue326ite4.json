@@ -1,0 +1,941 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-issue326ite4",
+  "branch": "ork/ork-issue326ite4-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C2",
+      "thread": "ork-issue326ite4",
+      "fase": "GOAL",
+      "arquivo": "core/test/rm115-consentimento-codex.test.ts",
+      "alegacao": "Ao atualizar um config.toml valido, todas as chaves, tabelas e servidores que nao sao o projeto pedido nem mcp_servers.orkastery preservam o mesmo valor.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C02 1"
+      ],
+      "criadoEm": "2026-12-05T20:05:59.203Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-issue326ite4",
+      "fase": "GOAL",
+      "arquivo": "core/test/rm115-consentimento-codex.test.ts",
+      "alegacao": "Antes de substituir um config.toml existente, o instalador grava um backup fiel da preimagem e conclui por troca atomica, sem deixar arquivo parcial quando a substituicao falha.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C03 1"
+      ],
+      "criadoEm": "2026-12-05T20:05:59.374Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-issue326ite4",
+      "fase": "GOAL",
+      "arquivo": "core/test/rm115-consentimento-codex.test.ts",
+      "alegacao": "Sem --atualizar, uma configuracao orkastery divergente continua recusada com mcp.install.conflict e nenhum byte do perfil e alterado.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C04 1"
+      ],
+      "criadoEm": "2026-12-05T20:05:59.530Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-issue326ite4",
+      "fase": "GOAL",
+      "arquivo": "core/test/rm115-consentimento-codex.test.ts",
+      "alegacao": "Um config.toml invalido e recusado antes de backup ou escrita, e o arquivo original permanece byte a byte inalterado.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C05 1"
+      ],
+      "criadoEm": "2026-12-05T20:05:59.638Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-issue326ite4",
+      "fase": "GOAL",
+      "arquivo": "core/test/rm115-consentimento-codex.test.ts",
+      "alegacao": "accounts check apresenta por perfil o estado de adaptador, MCP e consentimento e deriva o resultado pronto pela mesma funcao de prontidao usada pela RM-111, sem uma segunda regra concorrente.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C06 1"
+      ],
+      "criadoEm": "2026-12-05T20:05:59.723Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-issue326ite4",
+      "fase": "GOAL",
+      "arquivo": "core/test/rm115-consentimento-codex.test.ts",
+      "alegacao": "A suite RM-115 usa somente projeto, perfis, adaptadores e CODEX_HOME temporarios e falha se consultar a maquina real ou abrir uma sessao real de runtime.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C09 1"
+      ],
+      "criadoEm": "2026-12-05T20:06:00.061Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-issue326ite4",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm115-consentimento-codex.test.ts",
+      "alegacao": "Com perfil Codex e projeto temporários, --atualizar grava somente a confiança do projeto, não cria tabela mcp_servers.orkastery no perfil, o leitor de consentimento usa trust_level e ausência de enabled=false, e o config.toml continua carregável fora do projeto.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C10 1"
+      ],
+      "criadoEm": "2026-12-06T00:39:25.963Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-issue326ite4",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm115-consentimento-codex.test.ts",
+      "alegacao": "A narrativa pública coincide em pt-BR e inglês e as mudanças de retrato ficam nas cinco entradas ajuda cli de F2a, na entrada accounts check de F3b e nas entradas nomeadas de mcp install em F3d, sem regenerar fixtures.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C08 1"
+      ],
+      "criadoEm": "2026-12-06T00:39:26.096Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-issue326ite4",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm115-consentimento-codex.test.ts",
+      "alegacao": "Se mcp_servers.orkastery já existe no perfil, um override com url é recusado com conflito tipado antes da confiança; um override com command e enabled=false só é ativado por --atualizar com aviso nominal de alcance fora do projeto; sem command compatível, a operação recusa com conflito tipado sem expor valores preservados.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C11 1"
+      ],
+      "criadoEm": "2026-12-06T03:04:02.555Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-install.ts",
+      "alegacao": "O instalador atualiza somente a confiança explícita do projeto no perfil Codex resolvido, preserva o restante do TOML, recusa overrides incompatíveis e grava backup adjacente seguro antes da troca.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C02 1 && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C03 1 && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C04 1 && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C05 1 && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C10 1 && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C11 1"
+      ],
+      "criadoEm": "2026-12-06T03:45:11.065Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm115-consentimento-codex.json",
+      "alegacao": "A especificação RM-115 contém e executa os mutantes M02 a M05 da fatia de confiança e escrita segura.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm115-consentimento-codex.json M02 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm115-consentimento-codex.json M03 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm115-consentimento-codex.json M04 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm115-consentimento-codex.json M05"
+      ],
+      "criadoEm": "2026-12-06T03:45:11.150Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "A CLI aceita o par --perfil e --atualizar somente em mcp install Codex, resolve o perfil ativo pelo store e nunca usa o CODEX_HOME do processo como destino.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C09 1 && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C11 1"
+      ],
+      "criadoEm": "2026-12-06T03:55:47.967Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/src/locale-operacao-restante.ts",
+      "alegacao": "O catálogo F3d localiza o uso do novo par, o alcance da camada confiável e o aviso do override global sem expor valores.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/locale-f3d-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-06T03:55:48.073Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/locale-f3d-pt-BR.json",
+      "alegacao": "Na fatia T2, somente a entrada cli mcp: install sem opcoes do retrato F3d muda para publicar as novas flags.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/locale-f3d-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-06T03:55:48.170Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm115-consentimento-codex.json",
+      "alegacao": "A especificação RM-115 executa os mutantes M07 e M09 da fatia de CLI e alcance.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm115-consentimento-codex.json M07 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm115-consentimento-codex.json M09"
+      ],
+      "criadoEm": "2026-12-06T03:55:48.246Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/src/locale-ajuda.ts",
+      "alegacao": "A ajuda bilíngue publica --perfil ID --atualizar no comando mcp install Codex.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/locale-f2a-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-06T03:59:49.189Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/locale-f2a-pt-BR.json",
+      "alegacao": "Exatamente as cinco entradas ajuda cli: --help, help, sem comando, thread --help e comando desconhecido refletem a nova linha de mcp install.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/locale-f2a-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-06T03:59:49.243Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/src/locale-accounts.ts",
+      "alegacao": "O catálogo bilíngue de accounts check contém os rótulos de autenticação, adaptador, MCP, consentimento e prontidão e os estados pronta, incompleta, desconhecida e não aplicável.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/locale-f3b-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-06T04:03:12.824Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/src/runtime-escada.ts",
+      "alegacao": "O relatório de contas reutiliza prontidaoDoDestino para o resultado por perfil, mede consentimento explícito do Codex sem alterar a escada de recuperação e mantém a suíte RM-111 verde.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C06 1 && TZ=UTC node --test core/dist-test/test/rm111-recuperacao-e-evidencia.test.js"
+      ],
+      "criadoEm": "2026-12-06T04:12:32.036Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "accounts check acrescenta o bloco textual de prontidão depois da tabela e campos estruturados por perfil no JSON de detalhe, sem incluir prontidão no código de saída.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C06 1 && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C10 1"
+      ],
+      "criadoEm": "2026-12-06T04:12:32.116Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/locale-f3b-pt-BR.json",
+      "alegacao": "Somente a entrada cli accounts: check do retrato F3b recebe o bloco localizado de prontidão por perfil.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/locale-f3b-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-06T04:12:32.181Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm115-consentimento-codex.json",
+      "alegacao": "A especificação RM-115 executa os mutantes M01 e M06 da fatia de prontidão compartilhada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm115-consentimento-codex.json M01 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm115-consentimento-codex.json M06"
+      ],
+      "criadoEm": "2026-12-06T04:12:32.256Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/test/locale-f3d-casos-fabrica.ts",
+      "alegacao": "O retrato F3d acrescenta no fim do grupo MCP o caso cli mcp: install codex com perfil e atualizar, com CODEX_HOME e perfil temporários próprios.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/locale-f3d-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-06T04:15:10.419Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "A referência CLI em pt-BR documenta flags, backup, conflitos, alcance da confiança, limite de confiança herdada, dimensões de prontidão e código de saída.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-D01 1 && TZ=UTC node --test core/dist-test/test/locale-f3a-referencia.test.js && TZ=UTC node --test core/dist-test/test/rm044-paridade-cli-md.test.js"
+      ],
+      "criadoEm": "2026-12-06T04:18:14.656Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "docs/referencia/cli.en.md",
+      "alegacao": "A referência CLI em inglês mantém a mesma estrutura pública para flags, backup, conflitos, alcance da confiança, limite de confiança herdada, prontidão e código de saída.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-D01 1 && TZ=UTC node --test core/dist-test/test/locale-f3a-referencia.test.js && TZ=UTC node --test core/dist-test/test/rm044-paridade-cli-md.test.js"
+      ],
+      "criadoEm": "2026-12-06T04:18:14.735Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm115-consentimento-codex.json",
+      "alegacao": "A especificação RM-115 executa o mutante M08 da afirmação pública sobre confiança herdada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm115-consentimento-codex.json M08"
+      ],
+      "criadoEm": "2026-12-06T04:18:14.798Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C31",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "docs/produto/FEAT-008-rodizio-de-contas.md",
+      "alegacao": "O guia de contas explica as dimensões de prontidão, seu caráter informativo, a leitura de consentimento por runtime e os limites de sigilo e confiança herdada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-D02 1"
+      ],
+      "criadoEm": "2026-12-06T04:19:36.729Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "docs/produto/FEAT-020-mcp-e-adaptadores.md",
+      "alegacao": "O guia de MCP explica o opt-in Codex, backup, conflitos, alcance da camada confiável, aviso do override e limites de sigilo e confiança herdada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-D02 1"
+      ],
+      "criadoEm": "2026-12-06T04:19:36.794Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-115-consentimento-do-codex-sem-sessao-interativa.md",
+      "alegacao": "A página RM-115 descreve objetivo, escopo, contrato de confiança, prontidão, limites de sigilo e estado prospectivo da candidata.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C08 1"
+      ],
+      "criadoEm": "2026-12-06T04:23:25.792Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice do roadmap inclui a RM-115 com o estado derivado do frontmatter.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C08 1"
+      ],
+      "criadoEm": "2026-12-06T04:23:25.894Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C35",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "Não publicado registra a RM-115 como adição da versão alvo sem afirmar publicação.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C08 1"
+      ],
+      "criadoEm": "2026-12-06T04:23:25.972Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C36",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm115-consentimento-codex.json",
+      "alegacao": "A especificação final usa o contrato ork.mutantes/v1, contém exatamente M01 a M09 e cada mutante aponta para um único tipo de alvo permitido.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const fs=require(\"node:fs\"); const s=JSON.parse(fs.readFileSync(\"core/test/mutantes/rm115-consentimento-codex.json\",\"utf8\")); const ids=s.mutantes?.map(m=>m.id).sort(); if(s.contrato!==\"ork.mutantes/v1\"||JSON.stringify(ids)!==JSON.stringify([\"M01\",\"M02\",\"M03\",\"M04\",\"M05\",\"M06\",\"M07\",\"M08\",\"M09\"])) process.exit(2); for(const m of s.mutantes){const tipos=[\"modulo\",\"conteudo\",\"arquivo\"].filter(k=>m[k]!==undefined); if(tipos.length!==1||typeof m.conteudo===\"string\"&&m.conteudo.startsWith(\"core/test/\")||typeof m.arquivo===\"string\"&&m.arquivo.startsWith(\"core/dist-test/test/\")) process.exit(2)}'"
+      ],
+      "criadoEm": "2026-12-06T04:23:26.058Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C37",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "accounts check --json sem --detalhe emite no stdout um unico documento JSON, com prontidao aditiva por perfil e sem bloco textual depois dele.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C06 1"
+      ],
+      "criadoEm": "2026-12-06T06:33:31.396Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C38",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-install.ts",
+      "alegacao": "A atualizacao do perfil Codex reconhece tabulacao real ao delimitar tabelas TOML e preserva os bytes quando a guarda semantica recusa uma edicao insegura.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C02 2"
+      ],
+      "criadoEm": "2026-12-06T06:33:31.475Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C39",
+      "thread": "ork-issue326ite4",
+      "fase": "GO",
+      "arquivo": "core/test/rm115-consentimento-codex.test.ts",
+      "alegacao": "Os casos RM-115 prendem recusa de override por URL, consentimento desabilitado, limpeza apos falha, revalidacao concorrente e recusa de links no perfil e no backup.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C03 2 && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C10 1 && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm115-consentimento-codex.test.js RM115-C11 1"
+      ],
+      "criadoEm": "2026-12-06T06:33:31.553Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-issue326ite4",
+    "head": "fb3a4d5ec0c078054b83538745931fb242242042",
+    "verifyRun": "d883fad0-3f14-444f-9eff-72fe459422e1",
+    "claimsSha256": "7b71fb500e252966a19917dfb0fba67f93d3c5cf9958a5c0b285101da0702713"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "fb3a4d5ec0c078054b83538745931fb242242042",
+    "sha256": "1836b63de43f6bdff724a7e3d92fe8cc9f44598d869373fdaa7f7ecd29811e44"
+  }
+}
