@@ -45,10 +45,12 @@ A Sentinela não publica branch, não abre nem mergeia PR e não manda mensagem 
 Sem presença viva, o condutor externo conduz como antes, nas horas sem a sessão do dono.
 
 O condutor externo do próprio `ork` é a batida da condução (`ork conducao batida`, RM-063), que a varredura do cron roda
-depois do resumo: ela já lê a presença e cede o despacho e o retry enquanto a Sentinela conduz, menos a retomada da fase
-que parou por cota (`runtime.quota-exhausted`), que continua com a batida porque a conta da Sentinela também pode
-esgotar (RM-064). E segue com o merge do PR verde, o registro da entrega e o MASTER por omissão, dentro da autorização
-durável do dono. Com ela no cron, o script de fora deixa de ser necessário.
+depois do resumo. Ela lê a presença e cede o despacho e o retry comuns enquanto a Sentinela conduz. A batida conserva
+a retomada da fase que parou por cota (`runtime.quota-exhausted`), porque a conta da Sentinela também pode esgotar
+(RM-064), e a retomada do último despacho órfão que pertence ao canal da própria batida (RM-113). A batida periódica
+do cron age como canal `cli`. Uma órfã do canal `hermes` volta pelo `#OrkRetomar` no Hermes ou depois de uma assunção
+explícita pelo canal que vai retomá-la. A batida segue com o merge do PR verde, o registro da entrega e o MASTER por
+omissão, dentro da autorização durável do dono. Com ela no cron, o script de fora deixa de ser necessário.
 
 ## Por que não há despacho duplicado
 

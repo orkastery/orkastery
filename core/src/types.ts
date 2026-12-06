@@ -1913,6 +1913,8 @@ export type BloqueioDeRetry =
   | 'modo.bloco-pausa'
   /** Limite de escalacao estourado: pausa qualquer modo, inclusive `#Auto`. */
   | 'escalacao.limite'
+  /** O último despacho órfão pertence a outro canal e ainda não houve assunção por este canal. */
+  | 'conducao.canal-divergente'
   /** Nao ha gate reprovado pendente para reagir. */
   | 'gate.sem-reprovacao';
 
@@ -1997,6 +1999,8 @@ export interface PedidoDeRetomada {
   id: string;
   thread: string;
   fase: Fase;
+  /** Sessão do despacho órfão. Opcional para preservar pedidos gravados antes da RM-113. */
+  sessionId?: string;
   /** Slug da sessao que morreu no rate limit. */
   slug: string;
   /** Prompt EXATO que sera redespachado, relativo a raiz do projeto. */

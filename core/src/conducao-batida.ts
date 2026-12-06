@@ -15,7 +15,7 @@
  *  - `despachar`: a fase seguinte que o nucleo calcula (`passosDoCondutor`, o mesmo passo da Sentinela), so com o pedido
  *    guardado na criacao da thread, e a retomada pelo retry com o prompt gravado (F3) quando o plano e automatico. A
  *    fase que precisa de LLM sai como sessao de fundo pelo `ork phase run`, nunca por cron LLM. Com a Sentinela ligada
- *    nesta maquina, o despacho comum e dela; a retomada por cota continua na batida da maquina.
+ *    nesta maquina, o despacho comum e dela; a retomada por cota e a orfa do canal da batida continuam na batida.
  *
  * Nada aqui faz tag nem publicacao. Autorizacao ausente, vencida, de outra maquina ou sem a acao, check pendente ou
  * vermelho, PR em rascunho e trabalho na thread recusam com motivo tipado, e cada recusa vira item da fila do pulse
@@ -100,7 +100,7 @@ export interface BatidaDaConducao {
   busca: { ok: boolean; detalhe: string } | null;
   /** A leitura dos PRs da forja: `null` sem thread com branch a mesclar. */
   forja: { ok: boolean; detalhe: string } | null;
-  /** A Sentinela desta maquina conduz o despacho agora: a batida cede tudo, menos a retomada por cota (RM-064 T5). */
+  /** A Sentinela conduz o despacho: a batida conserva cota e a órfã do próprio canal. */
   sentinela: boolean;
   feitas: ItemDaBatida[];
   pendentes: ItemDaBatida[];
@@ -136,7 +136,8 @@ export interface OpcoesDaBatida extends OpcoesDaDeteccao {
   /** Os testes trocam o despacho e a retomada; sem eles, o `rodarFase` e o `executarRetry` do nucleo. */
   despachar?: (carregado: ManifestoCarregado, thread: string, fase: Fase, prompt: string, canal: CanalDeConducao, correlacao: string) =>
     { ok: boolean; detalhe: string; sessionId: string | null };
-  retomar?: (carregado: ManifestoCarregado, thread: string) => { automatica: boolean; ok: boolean; detalhe: string };
+  retomar?: (carregado: ManifestoCarregado, thread: string, canal: CanalDeConducao) =>
+    { automatica: boolean; ok: boolean; detalhe: string };
   /** Porta interna dos testes; em produção usa o executor fechado por forma. */
   executarPedido?: (carregado: ManifestoCarregado, forma: FormaAutomaticaDoPedido,
     pedido: PedidoAbertoDeConducao) => EfeitoDoPedido;
@@ -146,9 +147,11 @@ export interface OpcoesDaBatida extends OpcoesDaDeteccao {
  * RM-064 T5: a Sentinela pode conduzir fases, mas a conta dela também pode esgotar. A reação ao sinal tipado de cota
  * pertence à batida da máquina; todo o resto continua cedido, evitando dois condutores gerais concorrentes.
  */
-export function passosDaBatida(passos: readonly PassoDoCondutor[], sentinela: boolean): PassoDoCondutor[] {
+export function passosDaBatida(passos: readonly PassoDoCondutor[], sentinela: boolean,
+  orfasDoCanal: ReadonlySet<string> = new Set()): PassoDoCondutor[] {
   if (!sentinela) return [...passos];
-  return passos.filter((p) => p.acao === 'retomar' && p.bloqueio?.motivo === 'runtime.quota-exhausted');
+  return passos.filter((p) => p.acao === 'retomar' &&
+    (p.bloqueio?.motivo === 'runtime.quota-exhausted' || orfasDoCanal.has(p.thread)));
 }
 
 // ---------------------------------------------------------------------------
@@ -458,7 +461,7 @@ function despacharPassos(ctx: ContextoDaBatida, passos: PassoDoCondutor[], opcoe
       continue;
     }
     const retomar = opcoes.retomar ?? retomadaPeloNucleo;
-    const r = retomar(carregado, p.thread);
+    const r = retomar(carregado, p.thread, ctx.canal);
     // O plano que não é automático já é item do dono no pulse (o bloqueio, com o `retry plan`): a batida só o deixa.
     if (!r.automatica) continue;
     anotar(ctx, r.ok ? item('feita', null, r.detalhe) : item('dono', 'retomada-recusada', r.detalhe));
@@ -509,11 +512,12 @@ function despachoPeloNucleo(carregado: ManifestoCarregado, thread: string, fase:
 }
 
 /** A retomada pelo retry do nucleo, so com o plano automatico e sem bloqueio (a mesma regra da Sentinela). */
-function retomadaPeloNucleo(carregado: ManifestoCarregado, thread: string): { automatica: boolean; ok: boolean; detalhe: string } {
+function retomadaPeloNucleo(carregado: ManifestoCarregado, thread: string, canal: CanalDeConducao):
+  { automatica: boolean; ok: boolean; detalhe: string } {
   try {
-    const plano = planejarRetry(carregado, thread);
+    const plano = planejarRetry(carregado, thread, { canal });
     if (!plano.automatica || plano.bloqueio) return { automatica: false, ok: false, detalhe: `o retry plan não é automático: ${plano.razao}`.slice(0, 300) };
-    const r = executarRetry(carregado, thread);
+    const r = executarRetry(carregado, thread, { canal });
     return { automatica: true, ok: r.executada, detalhe: r.detalhe.slice(0, 300) };
   } catch (e) { return { automatica: true, ok: false, detalhe: (e as Error).message.slice(0, 300) }; }
 }
@@ -568,13 +572,14 @@ export function conduzirBatida(carregado: ManifestoCarregado, opcoes: OpcoesDaBa
   const v = agirNaVarredura(doProjeto, { ...opcoes, quando, autorizacao: leitura, buscar: mesclou,
     fantasmas: () => sessoes.fantasmas, vivas: () => sessoes.vivas });
   daVarredura(v, ctx);
-  // 3. O despacho comum: com a Sentinela ligada nesta maquina, ela conduz. Cota sempre fica com a batida.
+  // 3. O despacho comum: com a Sentinela ligada, ela conduz. Cota e órfã do canal da batida ficam aqui.
   let sentinela = false;
   try { sentinela = presencaDaSentinela(raiz, { agora: new Date(quando), maquina })?.ativa === true; } catch { sentinela = false; }
   let passos: PassoDoCondutor[] = [];
-  try { passos = passosDoCondutor(doProjeto, { quando }); } catch { passos = []; }
+  const orfasDoCanal = new Set<string>();
+  try { passos = passosDoCondutor(doProjeto, { quando, canal: ctx.canal, orfas: orfasDoCanal }); } catch { passos = []; }
   const consumidas = executarPedidos(ctx, threads, passos, opcoes);
-  despacharPassos(ctx, passosDaBatida(passos.filter((p) => !consumidas.has(p.thread)), sentinela), opcoes);
+  despacharPassos(ctx, passosDaBatida(passos.filter((p) => !consumidas.has(p.thread)), sentinela, orfasDoCanal), opcoes);
   const a = leitura.valida ? leitura.autorizacao : null;
   return {
     contrato: CONTRATO_DA_BATIDA, consultadoEm: quando, maquina,

@@ -1,0 +1,212 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M01",
+      "descricao": "aceita thread fechada como órfã",
+      "modulo": "conducao-sentinela",
+      "de": "if (t.status !== 'aberta' || pedidoHumano)",
+      "para": "if (false || pedidoHumano)",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P05: thread fechada"
+    },
+    {
+      "id": "M02",
+      "descricao": "ignora o resultado final da sessão",
+      "modulo": "conducao-sentinela",
+      "de": "if (depois.some((e) => e.tipo === 'phase_result' && e.sessionId === d.sessionId))",
+      "para": "if (false && depois.some((e) => e.tipo === 'phase_result' && e.sessionId === d.sessionId))",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P05: resultado final"
+    },
+    {
+      "id": "M03",
+      "descricao": "aceita liberação de outra sessão",
+      "modulo": "conducao-sentinela",
+      "de": "e.anterior?.sessao === d.sessionId)) {",
+      "para": "true)) {",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P05: liberação de outra sessão"
+    },
+    {
+      "id": "M04",
+      "descricao": "trata consulta inconclusiva como prova de fim",
+      "modulo": "conducao-sentinela",
+      "de": "if (!fim)\n        return null;",
+      "para": "if (false)\n        return null;",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P05: observação inconclusiva"
+    },
+    {
+      "id": "M05",
+      "descricao": "permite qualquer canal",
+      "modulo": "conducao-sentinela",
+      "de": "canalPermitido: canalDoDespacho === canal || assumida",
+      "para": "canalPermitido: true",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P07: canal divergente"
+    },
+    {
+      "id": "M06",
+      "descricao": "ignora a parada deliberada",
+      "modulo": "conducao-sentinela",
+      "de": "if ((0, conducao_1.sessaoParadaDeProposito)(eventos, d.sessionId, indice))",
+      "para": "if (false)",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P05: sessions.stop exclui"
+    },
+    {
+      "id": "M07",
+      "descricao": "troca a liberação deliberada por encerramento comum",
+      "modulo": "conducao",
+      "de": "e.motivo === 'parada-deliberada' &&",
+      "para": "e.motivo === 'sessao-encerrada' &&",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P05: a liberação produzida"
+    },
+    {
+      "id": "M08",
+      "descricao": "faz o gate antigo preceder o despacho órfão",
+      "modulo": "retry",
+      "de": "const motivo = opcoes.motivo ?? orfao?.motivo ?? (evento && evento.motivo);",
+      "para": "const motivo = opcoes.motivo ?? (ultimaReprovacao(raiz, threadId)?.motivo) ?? orfao?.motivo ?? (evento && evento.motivo);",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P06: retry plan"
+    },
+    {
+      "id": "M09",
+      "descricao": "remove sessionId do pedido novo",
+      "modulo": "ratelimit",
+      "de": "...(novo.sessionId ? { sessionId: novo.sessionId } : {}),",
+      "para": "...{},",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P16: pedido novo"
+    },
+    {
+      "id": "M10",
+      "descricao": "troca o canal da batida periódica na referência pt-BR",
+      "conteudo": "docs/referencia/cli.md",
+      "de": "A batida periódica do cron age como `cli`.",
+      "para": "A batida periódica do cron age como `hermes`.",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P10:"
+    },
+    {
+      "id": "M11",
+      "descricao": "troca o canal da batida periódica na referência em inglês",
+      "conteudo": "docs/referencia/cli.en.md",
+      "de": "The periodic cron beat acts as `cli`.",
+      "para": "The periodic cron beat acts as `hermes`.",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P11:"
+    },
+    {
+      "id": "M12",
+      "descricao": "troca a fila existente por uma segunda fila na página do roadmap",
+      "conteudo": "docs/roadmap/RM-113-retomada-automatica-de-fase-sem-sessao-viva.md",
+      "de": "O pedido usa a fila durável já existente e recebe apenas o campo opcional `sessionId`.",
+      "para": "O pedido cria uma segunda fila e não preserva `sessionId`.",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P12:"
+    },
+    {
+      "id": "M13",
+      "descricao": "troca o link da RM-113 no índice do roadmap",
+      "conteudo": "docs/roadmap/README.md",
+      "de": "[RM-113](RM-113-retomada-automatica-de-fase-sem-sessao-viva.md)",
+      "para": "[RM-999](RM-999-item-inexistente.md)",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P13:"
+    },
+    {
+      "id": "M14",
+      "descricao": "remove a entrada 0.6.22 da RM-113",
+      "conteudo": "CHANGELOG.md",
+      "de": "- **Retomada nativa de thread órfã (RM-113, alvo 0.6.22):** o núcleo distingue uma parada\n  deliberada antes de considerar a retomada automática do último despacho sem sessão viva.",
+      "para": "- Retomada automática sem entrada da RM-113.",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P14:"
+    },
+    {
+      "id": "M15",
+      "descricao": "impede paraRetomar de aceitar o passo elegível",
+      "conteudo": "adapters/claude-code/mods/ork-sentinela/hooks/despacho.ts",
+      "de": "return chave !== null && !p.conduzida && p.modo === 'auto' && ID_DE_THREAD.test(p.thread) && !feitos.includes(chave)",
+      "para": "return false && chave !== null && !p.conduzida && p.modo === 'auto' && ID_DE_THREAD.test(p.thread) && !feitos.includes(chave)",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P18: paraRetomar"
+    },
+    {
+      "id": "M16",
+      "descricao": "escolhe cota sem evidência ligada ao despacho",
+      "modulo": "conducao-sentinela",
+      "de": "const cota = gate?.motivo === 'runtime.quota-exhausted' ||",
+      "para": "const cota = true || gate?.motivo === 'runtime.quota-exhausted' ||",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P15: liberação normal"
+    },
+    {
+      "id": "M17",
+      "descricao": "faz a falta de destino contar como tentativa",
+      "modulo": "retry",
+      "de": "registrarTentativa(false, detalhe, { conta: false, candidatoExcluido: true,",
+      "para": "registrarTentativa(false, detalhe, { conta: true, candidatoExcluido: true,",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P03: primeira falta"
+    },
+    {
+      "id": "M18",
+      "descricao": "remove a recusa do canal divergente",
+      "modulo": "retry",
+      "de": "if (orfao && !orfao.canalPermitido)",
+      "para": "if (false && orfao && !orfao.canalPermitido)",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P06: canal inelegível recusa"
+    },
+    {
+      "id": "M19",
+      "descricao": "permite que o despacho anterior vire o alvo do retry",
+      "modulo": "retry",
+      "de": "return despachoOrfaoParaCanal(thread, eventos, canal, humano);",
+      "para": "const ultimo = eventos.map((e) => e.tipo).lastIndexOf('phase_dispatch');\n    return despachoOrfaoParaCanal(thread, eventos.slice(0, ultimo), canal, humano);",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P06: último D"
+    },
+    {
+      "id": "M20",
+      "descricao": "entrega à Sentinela a órfã de cli",
+      "modulo": "conducao-sentinela",
+      "de": "canal: conducao_1.CANAL_DA_SENTINELA }).map(passoDeQuemAge)",
+      "para": "canal: 'cli' }).map(passoDeQuemAge)",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P04: o status da Sentinela"
+    },
+    {
+      "id": "M21",
+      "descricao": "restaura o retorno antecipado para o pedido da órfã",
+      "modulo": "retry",
+      "de": "if (pedidoExistente && prontaDoPedido?.pronto !== true)",
+      "para": "if (pedidoExistente)",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P03: pedido aguardando"
+    },
+    {
+      "id": "M22",
+      "descricao": "faz a retomada da órfã por cota contar no perfil de D",
+      "modulo": "retry",
+      "de": "plano.motivo === 'runtime.quota-exhausted' || (!r.ok && r.destinoNaoPronto)",
+      "para": "false || (!r.ok && r.destinoNaoPronto)",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P03: pedido aguardando"
+    },
+    {
+      "id": "M23",
+      "descricao": "faz a rotação da órfã por cota contar como tentativa",
+      "modulo": "retry",
+      "de": "registrarTentativa(ultimo.ok, ultimo.detalhe, orfao && motivo === 'runtime.quota-exhausted' ? { conta: false } : {});",
+      "para": "registrarTentativa(ultimo.ok, ultimo.detalhe);",
+      "teste": "rm113-retomada-automatica",
+      "nome": "^RM113-P02: rotação da órfã"
+    }
+  ]
+}
