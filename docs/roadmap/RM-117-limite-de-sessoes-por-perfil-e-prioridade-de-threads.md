@@ -6,7 +6,7 @@ categoria: melhoria
 pai: null
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-08T06:24:27-03:00
+atualizado_em: 2026-12-08T14:45:18-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,12 +18,12 @@ estado:
 sdlc:
   thread: ork-issue326ite5
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 evidencias:
   codigo:
     commit: d79b71c
-    pr: null
+    pr: 348
 ---
 
 # RM-117: Limite de sessões por perfil e prioridade entre threads
@@ -68,7 +68,7 @@ O limite é um só por conta entre os projetos desta máquina: a gravação vai 
 
 ## Estado com evidências
 
-O estado abaixo é o da candidata depois do merge da thread; até lá, o item está só na branch da thread. Este estado não afirma publicação ou implantação.
+O item entrou na main pelo PR #348 e sai na 0.6.23. Este estado não afirma publicação ou implantação.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -78,7 +78,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Em desenvolvimento | sem registro | 2026-12-08 | Manutenção do núcleo |
 | Documentação | Em revisão | sem registro | 2026-12-08 | Manutenção do núcleo |
-| Código | Mesclado | commit `d79b71c` | 2026-12-08 | Manutenção do núcleo |
+| Código | Mesclado | commit `d79b71c` · PR #348 | 2026-12-08 | Manutenção do núcleo |
 | Testes | Em execução | sem registro | 2026-12-08 | Manutenção do núcleo |
 | Deploy | Não implantado | sem registro | 2026-12-08 | Manutenção do núcleo |
 | Exposição | Flag desligada | sem registro | 2026-12-08 | Manutenção do núcleo |
