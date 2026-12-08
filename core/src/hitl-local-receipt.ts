@@ -100,7 +100,7 @@ export function provarAcessoLocal(raiz: string, injecao: InjecaoDoAcessoRelativo
     if (!stEstado.isDirectory() || stEstado.isSymbolicLink() || fs.realpathSync(estado) !== estado) {
       throw new Error('hitl.local.evidencia-invalida');
     }
-    diretorioPrivado(pasta);
+    validarDiretorio(pasta, 0o700);
     return comDiretorioValidado(pasta, (diretorio) => {
       try {
         diretorio.criarArquivoExclusivo(nome, 0o600, (arquivo) => {

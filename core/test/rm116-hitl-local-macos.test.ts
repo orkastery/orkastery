@@ -22,6 +22,7 @@ import { ofertaDeCanais } from '../src/hitl-canais';
 import { ofertaDoPedido } from '../src/hitl-presentation';
 import { checarCanalLocal } from '../src/doctor';
 import { comLocale } from '../src/locale';
+import { sondasDeAmbiente } from '../src/preflight';
 
 function temporario(nome: string): { raiz: string; limpar(): void } {
   const raiz = fs.mkdtempSync(path.join(os.tmpdir(), `ork-rm116-${nome}-`));
@@ -269,7 +270,8 @@ test('RM116-CHANNEL: prova local limpa o temporario no sucesso e nas falhas', ()
   const p = projetoTemporario('rm116-prova-local');
   try {
     const privada = path.join(p.dir, '.orkastery', 'private');
-    const antes = fs.existsSync(privada) ? fs.readdirSync(privada).sort() : [];
+    fs.mkdirSync(privada, { mode: 0o700 });
+    const antes = fs.readdirSync(privada).sort();
     assert.deepEqual(provarAcessoLocal(p.dir), { ok: true });
     assert.deepEqual(fs.readdirSync(privada).sort(), antes);
 
@@ -285,6 +287,30 @@ test('RM116-CHANNEL: prova local limpa o temporario no sucesso e nas falhas', ()
       { ok: false, codigo: 'hitl.canal.prova-local-falhou' });
     assert.deepEqual(fs.readdirSync(privada).sort(), antes);
     assert.equal(fs.existsSync(path.join(dirThread(p.dir, 'inexistente'), 'hitl-ingress-local')), false);
+  } finally { p.limpar(); }
+});
+
+test('RM116-DOCTOR-PRIVATE: prova usa a pasta privada existente sem mudar as sondas de ambiente', () => {
+  const p = projetoTemporario('rm116-doctor-private-existente');
+  try {
+    const privada = path.join(p.dir, '.orkastery', 'private');
+    fs.mkdirSync(privada, { mode: 0o700 });
+    const antes = sondasDeAmbiente(p.dir, 0o022);
+    assert.deepEqual(provarAcessoLocal(p.dir), { ok: true });
+    assert.deepEqual(sondasDeAmbiente(p.dir, 0o022), antes);
+  } finally { p.limpar(); }
+});
+
+test('RM116-DOCTOR-PRIVATE: prova nao cria a pasta privada ausente nem muda as sondas de ambiente', () => {
+  const p = projetoTemporario('rm116-doctor-private-ausente');
+  try {
+    const privada = path.join(p.dir, '.orkastery', 'private');
+    assert.equal(fs.existsSync(privada), false);
+    const antes = sondasDeAmbiente(p.dir, 0o022);
+    assert.deepEqual(provarAcessoLocal(p.dir),
+      { ok: false, codigo: 'hitl.canal.prova-local-falhou' });
+    assert.equal(fs.existsSync(privada), false);
+    assert.deepEqual(sondasDeAmbiente(p.dir, 0o022), antes);
   } finally { p.limpar(); }
 });
 
