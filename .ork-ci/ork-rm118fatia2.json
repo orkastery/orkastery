@@ -187,58 +187,6 @@
       ]
     },
     {
-      "id": "C9",
-      "thread": "ork-rm118fatia2",
-      "fase": "GO",
-      "arquivo": "core/test/rm067-grok-mcp-externo.test.ts",
-      "alegacao": "RM118-F2-GX4: a inspeção ignora somente a subpasta que desaparece entre listagem e visita; erro diferente continua propagado.",
-      "negativa": false,
-      "verificar": [
-        "npm --prefix core run build:test && for rodada in a b c d; do TZ=UTC HOME=/nonexistent-ork-rm118 ORKASTERY_HOME= node core/scripts/conferir-casos.cjs core/dist-test/test/rm067-grok-mcp-externo.test.js RM118-F2-GX4 1 '^RM118-F2-GX4:' || exit 1; done"
-      ],
-      "criadoEm": "2026-12-08T18:55:15.152Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
-      "id": "C10",
-      "thread": "ork-rm118fatia2",
-      "fase": "GO",
-      "arquivo": "core/test/mutantes/rm118-fatia2.json",
-      "alegacao": "Mutante M-F2-GX4: retirar o tratamento restrito de ENOENT faz o caso RM118-F2-GX4 cair na ordem reproduzida.",
-      "negativa": false,
-      "verificar": [
-        "npm --prefix core run build:test && TZ=UTC HOME=/nonexistent-ork-rm118 ORKASTERY_HOME= node core/scripts/mutante.cjs core/test/mutantes/rm118-fatia2.json M-F2-GX4"
-      ],
-      "criadoEm": "2026-12-08T18:55:15.330Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
       "id": "C11",
       "thread": "ork-rm118fatia2",
       "fase": "GO",
@@ -289,6 +237,38 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-rm118fatia2",
+      "fase": "GO",
+      "arquivo": "core/test/rm067-grok-mcp-externo.test.ts",
+      "alegacao": "O arquivo core/test/rm067-grok-mcp-externo.test.ts é idêntico ao texto da base 007bed0c, sem a correção nem o caso RM118-F2-GX4.",
+      "negativa": false,
+      "verificar": [
+        "git diff --quiet 007bed0c -- core/test/rm067-grok-mcp-externo.test.ts"
+      ],
+      "criadoEm": "2026-12-08T22:38:47.800Z",
+      "estado": "verificado",
+      "lint": [
+        {
+          "regra": "sha-intermediario",
+          "trecho": "007bed0c",
+          "correcao": "ancore na base (`git diff \"$(git merge-base origin/main HEAD)\" HEAD`) ou prove ancestralidade com `git merge-base --is-ancestor <sha> HEAD`"
+        }
+      ],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [
@@ -310,13 +290,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm118fatia2",
-    "head": "ea161958584cfaf7ac565db5bb14c04437f7d3bb",
-    "verifyRun": "131968c6-bd90-445c-b182-cfc678f39b93",
-    "claimsSha256": "0188f382bd4f046a1c202607ed75d6d56cfa999198a8bb5342120e44cb72f512"
+    "head": "5549676515291b03cfd6c762c866f49f8b3327e5",
+    "verifyRun": "e0277eb7-0983-46da-ac29-e55a34f69634",
+    "claimsSha256": "681dd1bbfcb8b4cf273bb4038c028e598da0dfe11a622cc817e225455d3c80ac"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "ea161958584cfaf7ac565db5bb14c04437f7d3bb",
-    "sha256": "7ca455d04b2bb46f7c8a830c6588ec94baf2cf8cc7aea7b0cdfc5621ab03653e"
+    "head": "5549676515291b03cfd6c762c866f49f8b3327e5",
+    "sha256": "7a6b600ab1024f22f97bfe88a2586cf5bbbb944bb8181f2032fa982ba009d53b"
   }
 }
