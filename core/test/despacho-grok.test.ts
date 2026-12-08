@@ -17,15 +17,17 @@ import { lerLedger, registrar } from '../src/ledger';
 import { rodarFase } from '../src/phase';
 import { planejarRetry, redespachar, retomarPedido } from '../src/retry';
 import { conducaoDaThread } from '../src/conducao';
+import { instalarMcp } from '../src/mcp-install';
 import { noPath, exec } from '../src/util';
 import { Fase } from '../src/types';
 
 const PROMPT = 'Fatia de fixture SIMULADA para o despacho grok';
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
-function cenario(nome: string, comStub = true, modo: 'auto' | 'classic' = 'auto') {
+function cenario(nome: string, comStub = true, modo: 'auto' | 'classic' = 'auto', comMcp = false) {
   const stub = comStub ? grokFalso(nome) : null;
   const p = projetoTemporario(`grok-desp-${nome}`);
+  if (comMcp) instalarMcp({ projeto: p.dir, host: 'grok', permissoesFilho: 'worktree' });
   const t = novaThread(p.carregado, { nome, modo, criarWorktree: true }).thread;
   const dir = dirThread(p.dir, t.id);
   return { stub, p, t, dir, wt: lerThread(p.dir, t.id).worktree!, eventos: () => lerLedger(dir),
@@ -41,6 +43,28 @@ function despachar(c: ReturnType<typeof cenario>, fase: Fase) {
 
 const resultadoDa = (c: ReturnType<typeof cenario>, sid: string) =>
   c.eventos().find((e) => e.tipo === 'phase_result' && e.sessionId === sid);
+
+function roteiroDeTrabalhoMcp(threadId: string) {
+  return [
+    { nome: 'ork_decision_record', argumentos: { threadId, decidido: 'Fixture SIMULADA de trabalho pelo servidor externo',
+      porque: 'Conferir a evidencia produzida pela propria sessao', comoMudar: 'Nao se aplica', custoAgora: 'Nenhum',
+      custoDepois: 'Nenhum', criterio: { tipo: 'medicao', referencia: 'core/test/despacho-grok.test.ts (RM118-GD3)' },
+      quemDecidiu: 'sessao grok SIMULADA', evidencia: 'teste' } },
+    { nome: 'ork_claim_add', argumentos: { threadId, arquivo: 'README.md',
+      alegacao: 'Fixture SIMULADA de claim pelo servidor externo', verificar: ['true'] } },
+    { nome: 'ork_artifact_write', argumentos: { threadId, tipo: 'plan',
+      conteudo: '# PLAN SIMULADO pelo grok falso\n', expectedSha256: null } },
+  ];
+}
+
+function despacharComTrabalhoMcp(c: ReturnType<typeof cenario>, fase: 'PLAN' | 'GO') {
+  c.stub!.mcp(roteiroDeTrabalhoMcp(c.t.id), { esperar: true });
+  const r = rodarFase(c.p.carregado, c.t.id, { fase, prompt: PROMPT, runtime: 'grok', model: 'grok-modelo' });
+  assert.ok(r.sessionId, r.erro);
+  c.stub!.liberarMcp();
+  esperarEventoDepoisDaFronteira(() => resultadoDa(c, r.sessionId!) ?? null, `phase_result do ${fase} pelo MCP`, 20_000);
+  return r;
+}
 
 test('GD1: o ensaio do --runtime grok mostra o comando e nao despacha, e trocar de runtime sem modelo recusa', () => {
   const c = cenario('ensaio');
@@ -81,13 +105,12 @@ test('GD2: sem o grok no PATH, o despacho falha com o gate tipado runtime.unavai
 });
 
 test('GD3: o despacho real verifica a sessao, registra a fonte do grok e o watcher conclui pela prova do ork', () => {
-  const c = cenario('real');
+  const c = cenario('real', true, 'auto', true);
   const chaveAntes = process.env.XAI_API_KEY;
   process.env.XAI_API_KEY = 'x';
   try {
     c.stub!.stream('fim-normal.jsonl');
-    c.stub!.artefato(path.join(c.dir, 'docs', 'plan.md'));
-    const r = despachar(c, 'PLAN');
+    const r = despacharComTrabalhoMcp(c, 'PLAN');
     assert.equal(r.bloqueado, false, r.erro);
     assert.match(r.sessionId!, UUID);
     assert.equal(r.verificada, true);
@@ -105,10 +128,9 @@ test('GD3: o despacho real verifica a sessao, registra a fonte do grok e o watch
     assert.equal(registro.logPath, path.join(c.dir, 'sessoes', `${sid}.grok.jsonl`));
     assert.deepEqual(registro.artefato, { arquivo: 'docs/plan.md', sha256: null }, 'a base do artefato e de antes do despacho');
     assert.ok(c.eventos().some((e) => e.tipo === 'session_watcher_started' && e.sessionId === sid), 'watcher iniciado');
-    esperarEventoDepoisDaFronteira(() => resultadoDa(c, sid) ?? null, 'phase_result do despacho Grok', 20_000);
     const res = resultadoDa(c, sid)!;
     assert.equal(res.runtime, 'grok');
-    assert.equal(res.classificacao, 'fase_concluida');
+    assert.equal(res.classificacao, 'fase_concluida', JSON.stringify({ motivo: res.motivo, evidencia: res.evidencia }));
     assert.equal(res.exitCode, 0);
     assert.equal(res.stopReason, 'end_turn');
     assert.equal(res.origem, 'sessions.watch');
@@ -140,21 +162,41 @@ test('GD4: o redespacho do retry pelo grok leva os sensores ao registro e inicia
 });
 
 test('GD5: o GO pelo grok guarda na fonte o HEAD da worktree lido antes do despacho', () => {
-  const c = cenario('go');
+  const c = cenario('go', true, 'auto', true);
   try {
     c.stub!.stream('fim-normal.jsonl');
     const head = exec('git', ['rev-parse', 'HEAD'], c.wt).stdout.trim();
-    const r = despachar(c, 'GO');
-    assert.ok(r.sessionId, r.erro);
+    const r = despacharComTrabalhoMcp(c, 'GO');
     const registro = c.eventos().find((e) => e.tipo === 'session_sensor_registered' && e.sessionId === r.sessionId)!;
     assert.equal(registro.head, head);
     assert.equal(registro.artefato, undefined, 'o GO nao tem artefato de documento');
-    esperarEventoDepoisDaFronteira(() => resultadoDa(c, r.sessionId!) ?? null, 'phase_result do GO Grok', 20_000);
     const res = resultadoDa(c, r.sessionId!)!;
-    assert.equal(res.classificacao, 'fase_concluida');
+    assert.equal(res.classificacao, 'fase_concluida', JSON.stringify({ motivo: res.motivo, evidencia: res.evidencia }));
     assert.equal(res.motivo, null, 'GO limpo, sem commit e com HEAD igual conclui pelo resultado tipado');
     assert.equal((res.provaOrk as { resultado?: string }).resultado, 'go.sem-mudanca');
   } finally { c.limpar(); }
+});
+
+test('RM118-GD3: PLAN e GO concluem com os tres eventos da propria sessao vinculados ao despacho', () => {
+  for (const fase of ['PLAN', 'GO'] as const) {
+    const c = cenario(`rm118-${fase.toLowerCase()}`, true, 'auto', true);
+    try {
+      c.stub!.stream('fim-normal.jsonl');
+      const r = despacharComTrabalhoMcp(c, fase);
+      const mcp = c.stub!.mcpResultado();
+      assert.ok(mcp && !mcp.erro, `${fase}: ${JSON.stringify(mcp)}`);
+      assert.deepEqual(mcp!.chamadas.map((chamada) => [chamada.nome, chamada.isError]),
+        [['ork_decision_record', false], ['ork_claim_add', false], ['ork_artifact_write', false]],
+        `${fase}: ${JSON.stringify(mcp!.chamadas)}`);
+      const eventos = c.eventos();
+      const dispatchId = (eventos.find((e) => e.tipo === 'phase_prompt_recorded')?.identidade as { dispatchId: string }).dispatchId;
+      for (const tipo of ['autonomous_decision', 'claim_added', 'phase_artifact_written'])
+        assert.ok(eventos.some((e) => e.tipo === tipo && e.despacho === dispatchId), `${fase}: ${tipo} sem o dispatchId`);
+      const resultado = resultadoDa(c, r.sessionId!)!;
+      assert.equal(resultado.classificacao, 'fase_concluida', `${fase}: ${JSON.stringify(resultado)}`);
+      assert.equal((resultado.provaOrk as { ok?: boolean }).ok, true, `${fase}: ${JSON.stringify(resultado.provaOrk)}`);
+    } finally { c.limpar(); }
+  }
 });
 
 test('GD6: a interrupcao real (SIGTERM) vira human.pending com a retomada, e o retry nao a reexecuta sozinho', () => {
@@ -228,18 +270,37 @@ test('GD8: no PLAN que fecha o bloco, o grok vai em read-only pelo phase run e p
 });
 
 test('GD9: pelo grok falso, comando fora da lista deixa a fase seguir ou bloqueia tipado quando encerra a sessao', () => {
-  const continua = cenario('permissao-continua');
+  const corrida = cenario('permissao-corrida');
+  try {
+    corrida.stub!.comandoTerminal('sh -c \'printf controle\'');
+    corrida.stub!.artefato(path.join(corrida.dir, 'docs', 'plan.md'));
+    const antigo = rodarFase(corrida.p.carregado, corrida.t.id,
+      { fase: 'PLAN', prompt: PROMPT, runtime: 'grok', model: 'grok-modelo' });
+    assert.ok(antigo.sessionId, antigo.erro);
+    esperarEventoDepoisDaFronteira(() => resultadoDa(corrida, antigo.sessionId!) ?? null,
+      'phase_result do controle da corrida no GD9', 20_000);
+    const resultadoAntigo = resultadoDa(corrida, antigo.sessionId!)!;
+    registrar(corrida.dir, corrida.t.id, 'claim_added', { fase: 'PLAN', sessionId: antigo.sessionId,
+      fonte: 'ork sessions event', claim: 'fixture-work-tardia', arquivo: 'fixture', alegacao: 'trabalho sintetico tardio' });
+    assert.equal(resultadoAntigo.classificacao, 'gate_blocked',
+      JSON.stringify({ motivo: resultadoAntigo.motivo, evidencia: resultadoAntigo.evidencia }));
+    assert.equal(resultadoAntigo.motivo, 'phase.no-work-evidence');
+  } finally { corrida.limpar(); }
+
+  const continua = cenario('permissao-continua', true, 'auto', true);
   const marca = path.join(continua.stub!.dir, 'comando-fora-rodou');
   try {
     continua.stub!.comandoTerminal(`sh -c 'printf executou > ${marca}'`);
-    continua.stub!.artefato(path.join(continua.dir, 'docs', 'plan.md'));
-    const segue = despachar(continua, 'PLAN');
+    const segue = despacharComTrabalhoMcp(continua, 'PLAN');
     assert.ok(segue.sessionId, segue.erro);
-    esperarEventoDepoisDaFronteira(() => resultadoDa(continua, segue.sessionId!) ?? null,
-      'phase_result da política Grok permissiva', 20_000);
+    const mcp = continua.stub!.mcpResultado();
+    assert.deepEqual(mcp?.chamadas.map((chamada) => [chamada.nome, chamada.isError]),
+      [['ork_decision_record', false], ['ork_claim_add', false], ['ork_artifact_write', false]]);
     assert.equal(continua.stub!.comandoTerminalNegado(), true);
     assert.equal(fs.existsSync(marca), false, 'a política negou antes de executar');
-    assert.equal(resultadoDa(continua, segue.sessionId!)!.classificacao, 'fase_concluida');
+    const resultadoContinua = resultadoDa(continua, segue.sessionId!)!;
+    assert.equal(resultadoContinua.classificacao, 'fase_concluida',
+      JSON.stringify({ motivo: resultadoContinua.motivo, evidencia: resultadoContinua.evidencia }));
   } finally { continua.limpar(); }
 
   const encerra = cenario('permissao-encerra');
@@ -250,7 +311,7 @@ test('GD9: pelo grok falso, comando fora da lista deixa a fase seguir ou bloquei
     esperarEventoDepoisDaFronteira(() => resultadoDa(encerra, para.sessionId!) ?? null,
       'phase_result da política Grok bloqueada', 20_000);
     const res = resultadoDa(encerra, para.sessionId!)!;
-    assert.equal(res.classificacao, 'gate_blocked');
+    assert.equal(res.classificacao, 'gate_blocked', JSON.stringify({ motivo: res.motivo, evidencia: res.evidencia }));
     assert.equal(res.motivo, 'policy.violation');
     assert.equal(res.comandoNegado, 'curl https://example.invalid');
     assert.equal(res.evidencia, 'comando negado pela lista fechada do Grok: curl https://example.invalid');

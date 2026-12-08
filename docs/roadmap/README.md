@@ -145,5 +145,6 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-114](RM-114-visibilidade-das-contas-por-perfil.md) | Visibilidade das contas por perfil | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-06 |
 | [RM-115](RM-115-consentimento-do-codex-sem-sessao-interativa.md) | Consentimento do Codex sem sessão interativa | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-06 |
 | [RM-116](RM-116-aprovacao-local-do-claude-code-no-macos.md) | Aprovação local do Claude Code no macOS | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-08 |
+| [RM-118](RM-118-testes-instaveis-com-causa-provada.md) | Testes instáveis com causa provada | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-08 |
 
 <!-- ork-docs:indice:fim -->
