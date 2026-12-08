@@ -83,7 +83,7 @@ function diretorioPrivado(file: string): fs.Stats {
   return validarDiretorio(file, 0o700);
 }
 
-export type ResultadoDaProvaLocal = { ok: true } |
+export type ResultadoDaProvaLocal = { ok: true; executada?: false } |
   { ok: false; codigo: 'hitl.canal.prova-local-falhou' };
 
 /**
@@ -99,6 +99,11 @@ export function provarAcessoLocal(raiz: string, injecao: InjecaoDoAcessoRelativo
     const stEstado = fs.lstatSync(estado);
     if (!stEstado.isDirectory() || stEstado.isSymbolicLink() || fs.realpathSync(estado) !== estado) {
       throw new Error('hitl.local.evidencia-invalida');
+    }
+    try { fs.lstatSync(pasta); }
+    catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return { ok: true, executada: false };
+      throw e;
     }
     validarDiretorio(pasta, 0o700);
     return comDiretorioValidado(pasta, (diretorio) => {

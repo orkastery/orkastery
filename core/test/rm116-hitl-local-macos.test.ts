@@ -301,16 +301,32 @@ test('RM116-DOCTOR-PRIVATE: prova usa a pasta privada existente sem mudar as son
   } finally { p.limpar(); }
 });
 
-test('RM116-DOCTOR-PRIVATE: prova nao cria a pasta privada ausente nem muda as sondas de ambiente', () => {
+test('RM116-DOCTOR-PRIVATE: pasta privada ausente mantem o canal disponivel sem prova nem criacao', () => {
   const p = projetoTemporario('rm116-doctor-private-ausente');
   try {
     const privada = path.join(p.dir, '.orkastery', 'private');
     assert.equal(fs.existsSync(privada), false);
     const antes = sondasDeAmbiente(p.dir, 0o022);
-    assert.deepEqual(provarAcessoLocal(p.dir),
-      { ok: false, codigo: 'hitl.canal.prova-local-falhou' });
+    assert.deepEqual(provarAcessoLocal(p.dir), { ok: true, executada: false });
     assert.equal(fs.existsSync(privada), false);
     assert.deepEqual(sondasDeAmbiente(p.dir, 0o022), antes);
+
+    fs.writeFileSync(privada, 'nao e diretorio');
+    assert.deepEqual(provarAcessoLocal(p.dir),
+      { ok: false, codigo: 'hitl.canal.prova-local-falhou' });
+    fs.unlinkSync(privada);
+
+    fs.mkdirSync(privada, { mode: 0o755 });
+    fs.chmodSync(privada, 0o755);
+    assert.deepEqual(provarAcessoLocal(p.dir),
+      { ok: false, codigo: 'hitl.canal.prova-local-falhou' });
+    fs.rmSync(privada, { recursive: true });
+
+    const destino = path.join(p.dir, 'privada-invalida-SIMULADA');
+    fs.mkdirSync(destino, { mode: 0o700 });
+    fs.symlinkSync(destino, privada);
+    assert.deepEqual(provarAcessoLocal(p.dir),
+      { ok: false, codigo: 'hitl.canal.prova-local-falhou' });
   } finally { p.limpar(); }
 });
 
@@ -382,18 +398,22 @@ test('RM116-CHANNEL: doctor usa o mesmo codigo e explicita quando nao mede', () 
       assert.equal(raiz, p.dir);
       return { ok: false, codigo: 'hitl.canal.prova-local-falhou' };
     });
+    assert.ok(falha);
     assert.equal(chamadas, 1);
     assert.equal(falha.nivel, 'warn');
     assert.match(falha.detalhe, /^hitl\.canal\.prova-local-falhou:/);
     assert.match(falha.correcao ?? '', /hermes/);
     const falhaEn = comLocale('en', () => checarCanalLocal(p.dir,
       () => ({ ok: false, codigo: 'hitl.canal.prova-local-falhou' })));
+    assert.ok(falhaEn);
     assert.match(falhaEn.detalhe, /write and read/);
     assert.match(falhaEn.correcao ?? '', /hermes/);
 
     const ok = checarCanalLocal(p.dir, () => ({ ok: true }));
+    assert.ok(ok);
     assert.equal(ok.nivel, 'ok');
     const fora = checarCanalLocal(null, () => { throw new Error('nao deve sondar'); });
+    assert.ok(fora);
     assert.equal(fora.nivel, 'warn');
     assert.match(fora.detalhe, /nao medido/);
   } finally { p.limpar(); }
