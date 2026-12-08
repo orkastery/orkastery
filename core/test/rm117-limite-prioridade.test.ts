@@ -32,6 +32,7 @@ import { MOTIVOS_DE_ESCALACAO_HUMANA } from '../src/hitl-gates';
 import { comporPulse } from '../src/pulse';
 import { montarMonitor } from '../src/orquestracao';
 import { varrerSessoes } from '../src/hitl';
+import { conferirTabelaDeMotivos, REGRAS_DE_MOTIVO } from '../src/fluxo-do-item';
 import { registrar } from '../src/ledger';
 import { createHash } from 'node:crypto';
 import { esperaPorPerfil } from '../src/board';
@@ -874,4 +875,40 @@ test('RM117-P07 caso 3: a pagina RM-117 liga RM-056 e RM-076, e o indice tem uma
   assert.equal(linhas.length, 1, 'uma unica entrada no indice');
   assert.ok(linhas[0].includes(`(${path.basename(PAGINA_RM117)})`), 'a entrada liga a pagina');
   assert.match(linhas[0], /\| Limite de sessões por perfil e prioridade entre threads \|/);
+});
+
+// ---------------------------------------------------------------------------
+// T13: CHANGELOG, destino no fluxo do item e retratos que acompanham a Torre.
+// ---------------------------------------------------------------------------
+
+test('RM117-P07 caso 4: Nao publicado registra a candidata RM-117 sem afirmar release', () => {
+  const changelog = lerDoRepo('CHANGELOG.md');
+  const inicio = changelog.indexOf('## Não publicado');
+  const fim = changelog.indexOf('\n## [', inicio);
+  assert.ok(inicio >= 0 && fim > inicio, 'a secao Nao publicado existe antes da primeira versao');
+  const naoPublicado = changelog.slice(inicio, fim);
+  const itens = naoPublicado.split('\n').filter(l => l.startsWith('- ') && l.includes('RM-117'));
+  assert.equal(itens.length, 1, 'um unico item da RM-117');
+  const [item] = itens;
+  assert.match(item, /\(RM-117, alvo 0\.6\.24\)/);
+  for (const trecho of ['`ork accounts limite <id> <1-64>`', '`ork thread new --prioridade`', '`ork thread prioridade`',
+    'Perfil sem limite mantém o rodízio por carga', '`concurrency.profile-limit`', 'o JSON só recebe campos aditivos'])
+    assert.ok(item.includes(trecho), trecho);
+  assert.doesNotMatch(item, /RM-111|lançad[ao]|foi entregue|publicad[ao] em|implantad[ao] em/i);
+  assert.equal(changelog.slice(fim).includes('RM-117'), false, 'nenhuma versao publicada cita a RM-117');
+});
+
+test('RM117-FLUXO caso 1: concurrency.profile-limit tem destino no fluxo do item e a tabela fica completa', () => {
+  assert.deepEqual(REGRAS_DE_MOTIVO['concurrency.profile-limit'], { destino: 'motivo_nao_ratificado' });
+  assert.doesNotThrow(() => conferirTabelaDeMotivos());
+});
+
+test('RM117-RET caso 1: o recibo F3b guarda o sha256 da frase da Torre que o adaptador instala', () => {
+  const frases = path.join(RAIZ_DO_REPO, 'adapters/claude-code/mods/ork-torre/hooks/frases.ts');
+  const conteudo = fs.readFileSync(frases);
+  assert.ok(conteudo.toString('utf8').includes("'concurrency.profile-limit': 'o perfil está no limite e a thread espera a vaga'"));
+  const sha = createHash('sha256').update(conteudo).digest('hex').slice(0, 16);
+  const f3b = JSON.parse(lerDoRepo('core/test/fixtures/locale-f3b-pt-BR.json')) as Record<string, string>;
+  assert.ok(f3b['cli adapter: recibo do claude-code'].split('\n').includes(`mods/ork-torre/hooks/frases.ts sha:${sha}`),
+    'a entrada do recibo do claude-code acompanha o frases.ts atual');
 });
