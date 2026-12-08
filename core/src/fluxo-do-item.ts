@@ -163,6 +163,7 @@ export const REGRAS_DE_MOTIVO: Readonly<Record<MotivoGate, RegraDeFato>> = Objec
   'lease.busy': { destino: 'motivo_nao_ratificado' },
   'lease.resume-unavailable': { destino: 'motivo_nao_ratificado' },
   'concurrency.lease-indeterminado': { destino: 'motivo_nao_ratificado' },
+  'concurrency.profile-limit': { destino: 'motivo_nao_ratificado' },
   'conducao.em-andamento': { destino: 'motivo_nao_ratificado' },
   'conducao.acao-necessaria': { destino: 'motivo_nao_ratificado' },
   'hitl.formato': { destino: 'qualidade_politica_ou_protocolo' },

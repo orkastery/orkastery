@@ -717,6 +717,11 @@ export type MotivoGate =
   /** A vida do dono do lease nao pode ser provada deste host/namespace; nunca equivale a orfao. */
   | 'concurrency.lease-indeterminado'
   /**
+   * RM-117 (D12, D17): o perfil de conta esta no limite de sessoes vivas (ou o inventario nao concluiu com limite). E
+   * espera do orquestrador pela fila da conta, nunca decisao do dono.
+   */
+  | 'concurrency.profile-limit'
+  /**
    * I-36 (RM-036, D2): outra conducao ja executa na worktree desta thread. Nao e reprovacao nem
    * falha: e a resposta util ao segundo pedido, com quem conduz e as tres acoes possiveis.
    */

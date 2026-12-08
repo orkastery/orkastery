@@ -291,6 +291,14 @@ export const POLITICA_DE_RETRY: Readonly<Record<MotivoGate, PoliticaDeRetry>> = 
     automatica: false,
     ...TEXTOS_DA_POLITICA['concurrency.lease-indeterminado'],
   },
+  // RM-117 (D17, D22): a vaga do perfil chega pela fila da conta, na ordem de prioridade e antiguidade. Reexecutar agora
+  // so recebe a mesma recusa; a espera e automatica e nunca troca autorizacao, perfil pedido nem prioridade.
+  'concurrency.profile-limit': {
+    motivo: 'concurrency.profile-limit',
+    acao: 'esperar-janela',
+    automatica: true,
+    ...TEXTOS_DA_POLITICA['concurrency.profile-limit'],
+  },
   // I-36 (T6): a vez chega quando a conducao atual terminar. Redespachar agora so recebe a mesma recusa,
   // e passar na frente de quem conduz e exatamente o incidente de 19/09/2026.
   'conducao.em-andamento': {
