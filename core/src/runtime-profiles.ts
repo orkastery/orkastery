@@ -764,29 +764,67 @@ export const CONTRATO_LIMITES = 'ork.limites-de-contas/v1';
 export const ARQUIVO_LIMITES = 'limites-de-contas.json';
 
 /**
+ * GO-FIX 2 (B3): o registro compartilhado de limites existe, mas nao passa no contrato (dono, modo, tamanho, contrato,
+ * JSON ou entrada). Ninguem admite nem grava a partir dele; a mensagem diz como corrigir.
+ */
+export class RegistroDeLimitesInvalido extends ErroDoCatalogo {
+  constructor(readonly arquivo: string) {
+    super((m) => m.accounts.limitesCompartilhadosInvalidos(arquivo));
+  }
+}
+
+/**
  * O limite de cada conta (`chaveDaConta`), gravado por `ork accounts limite` em qualquer projeto: um inteiro, ou `null`
- * quando a ultima gravacao retirou o limite. Ilegivel vale vazio, e cada projeto segue com o proprio store.
+ * quando a ultima gravacao retirou o limite. Registro ausente e o estado inicial: o mapa vazio, e cada projeto segue
+ * com o proprio store. GO-FIX 2 (B3): registro presente e invalido falha fechado com `RegistroDeLimitesInvalido`; ele
+ * nunca vira mapa vazio, porque o mapa vazio devolveria o teto local antigo.
  */
 export function lerLimitesCompartilhados(): Map<string, number | null> {
-  const pasta = pastaDasContas();
+  const pasta = pastaDasContas(), arquivo = path.join(pasta, ARQUIVO_LIMITES);
   try {
-    const pastaSt = validarPasta(pasta);
-    const fd = fs.openSync(path.join(pasta, ARQUIVO_LIMITES), fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
-    try {
-      const st = fs.fstatSync(fd), atual = fs.lstatSync(pasta);
-      if (!st.isFile() || st.nlink !== 1 || st.uid !== uid() || (st.mode & 0o777) !== 0o600 || st.size > LIMITE_CONTAS_BYTES ||
-          atual.dev !== pastaSt.dev || atual.ino !== pastaSt.ino) return new Map();
-      const bruto = JSON.parse(fs.readFileSync(fd, 'utf8')) as { contrato?: unknown; limites?: unknown };
-      if (bruto.contrato !== CONTRATO_LIMITES || !bruto.limites || typeof bruto.limites !== 'object') return new Map();
-      return new Map(Object.entries(bruto.limites as Record<string, unknown>)
-        .filter((e): e is [string, number | null] => e[1] === null || limiteDeSessoesValido(e[1]) !== null));
-    } finally { fs.closeSync(fd); }
-  } catch { return new Map(); }
+    return lerRegistroDeLimites(pasta, arquivo);
+  } catch {
+    if (registroDeLimitesAusente(arquivo)) return new Map();
+    throw new RegistroDeLimitesInvalido(arquivo);
+  }
+}
+
+/** So a ausencia do arquivo (ou da pasta) e estado inicial; qualquer outra falha deixa o registro presente. */
+function registroDeLimitesAusente(arquivo: string): boolean {
+  try {
+    fs.lstatSync(arquivo);
+    return false;
+  } catch (e) {
+    const codigo = (e as NodeJS.ErrnoException).code;
+    return codigo === 'ENOENT' || codigo === 'ENOTDIR';
+  }
+}
+
+function lerRegistroDeLimites(pasta: string, arquivo: string): Map<string, number | null> {
+  const pastaSt = validarPasta(pasta);
+  const fd = fs.openSync(arquivo, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+  try {
+    const st = fs.fstatSync(fd), atual = fs.lstatSync(pasta);
+    if (!st.isFile() || st.nlink !== 1 || st.uid !== uid() || (st.mode & 0o777) !== 0o600 || st.size > LIMITE_CONTAS_BYTES ||
+        atual.dev !== pastaSt.dev || atual.ino !== pastaSt.ino) throw new Error('registro de limites fora do modo privado');
+    const bruto = JSON.parse(fs.readFileSync(fd, 'utf8')) as { contrato?: unknown; limites?: unknown } | null;
+    const limites = bruto?.limites;
+    if (bruto?.contrato !== CONTRATO_LIMITES || !limites || typeof limites !== 'object' || Array.isArray(limites)) {
+      throw new Error('registro de limites fora do contrato');
+    }
+    const entradas = Object.entries(limites as Record<string, unknown>);
+    // Entrada fora do contrato invalida o registro inteiro: descartar so ela tambem devolveria o teto local antigo.
+    if (!entradas.every(([chave, v]) => chave.length > 0 && (v === null || limiteDeSessoesValido(v) !== null))) {
+      throw new Error('entrada de limite fora do contrato');
+    }
+    return new Map(entradas as [string, number | null][]);
+  } finally { fs.closeSync(fd); }
 }
 
 /**
  * Grava o limite da conta no registro compartilhado; `null` grava a retirada, para que ela tambem chegue aos outros
  * projetos. GO-FIX 1 (B2): a falha nao e engolida; vira `limiteNaoPublicado`, e quem chama nao aplica nada.
+ * GO-FIX 2 (B3): com o registro presente e invalido, a recusa e `RegistroDeLimitesInvalido` e nada e gravado.
  */
 export function publicarLimiteDaConta(p: PerfilDeDespacho, limite: number | null): void {
   try {
@@ -798,7 +836,9 @@ export function publicarLimiteDaConta(p: PerfilDeDespacho, limite: number | null
       gravarArquivoPrivado(pasta, st, ARQUIVO_LIMITES, JSON.stringify({ contrato: CONTRATO_LIMITES,
         limites: Object.fromEntries([...limites.entries()].sort((a, b) => a[0].localeCompare(b[0]))) }, null, 2) + '\n');
     }, ARQUIVO_LIMITES);
-  } catch {
+  } catch (e) {
+    // GO-FIX 2 (B3): registro invalido nunca e reconstruido a partir do vazio; as entradas ficam como estao.
+    if (e instanceof RegistroDeLimitesInvalido) throw e;
     throw new ErroDoCatalogo((m) => m.accounts.limiteNaoPublicado(p.id));
   }
 }
@@ -806,8 +846,8 @@ export function publicarLimiteDaConta(p: PerfilDeDespacho, limite: number | null
 /**
  * O limite efetivo da conta (GO-FIX 1, B2): o registro compartilhado e a fonte unica do teto. Como toda gravacao passa
  * por ele antes do store do projeto, a entrada dele e sempre a mais nova, e vence o valor local antigo de qualquer
- * projeto (inteiro aplica o teto, `null` retira). Sem entrada para a conta, ou com o registro ilegivel, vale o store do
- * projeto, e o perfil legado sem limite em nenhum lugar segue sem limite.
+ * projeto (inteiro aplica o teto, `null` retira). Sem entrada para a conta, ou sem registro, vale o store do projeto, e
+ * o perfil legado sem limite em nenhum lugar segue sem limite. Registro invalido nunca chega aqui: a leitura recusa antes.
  */
 export function aplicarLimitesCompartilhados(store: StoreDePerfis, limites: ReadonlyMap<string, number | null>): StoreDePerfis {
   if (limites.size === 0) return store;

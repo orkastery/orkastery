@@ -380,6 +380,16 @@
       "para": "exports.CELULA_VAZIA = String.fromCharCode(0x2014);",
       "teste": "docs",
       "nome": "^RM117-P11 caso 1:"
+    },
+    {
+      "id": "M39",
+      "claim": "C54",
+      "descricao": "devolve o fail-open: registro compartilhado presente e invalido vira mapa vazio e o teto local antigo volta",
+      "modulo": "runtime-profiles",
+      "de": "throw new RegistroDeLimitesInvalido(arquivo);",
+      "para": "return new Map();",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P10 caso 2:"
     }
   ]
 }

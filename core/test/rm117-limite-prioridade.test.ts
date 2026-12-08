@@ -14,7 +14,7 @@ import { projetoTemporario, ProjetoDeTeste, runtimePorConta } from './apoio';
 import {
   adicionarPerfil, CONTRATO_PERFIS, definirLimiteDoPerfil, lerPerfis, LIMITE_SESSOES_MAXIMO, POLITICA_PADRAO,
   proximoPerfilPorCarga, StoreDePerfis, validarStore, vagaDoPerfil, aplicarLimitesCompartilhados, chaveDaConta, perfilDeDespacho,
-  lerPerfisComContas,
+  lerPerfisComContas, lerLimitesCompartilhados, ARQUIVO_LIMITES, CONTRATO_LIMITES, RegistroDeLimitesInvalido,
 } from '../src/runtime-profiles';
 import { ConsultaDeContas, leiturasDosPerfis } from '../src/sessoes-contas';
 import { lerLedger, TIPO_PRIORIDADE_ALTERADA } from '../src/ledger';
@@ -332,6 +332,98 @@ test('RM117-P10 caso 1: o teto e um so por conta entre projetos; o compartilhado
       finally { process.env.ORK_CONTAS_DIR = original; } }, /runtime\.profiles\.invalid: o limite do perfil conta-b/);
     assert.deepEqual(tetos(), [undefined, undefined]);
   } finally { a.limpar(); b.limpar(); fs.rmSync(dirConta, { recursive: true, force: true }); }
+});
+
+test('RM117-P10 caso 2: registro compartilhado invalido falha fechado, sem admissao nem regravacao; ausente vale o local', () => {
+  // A reproducao do B3 do CHECK rodada 2: local antigo 5, compartilhado 2, registro corrompido. Antes, cinco admissoes.
+  const original = process.env.ORK_CONTAS_DIR;
+  const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rm117-p10-invalido-')));
+  const casa = path.join(base, 'private');
+  process.env.ORK_CONTAS_DIR = casa;
+  const a = projetoTemporario('rm117-p10-inv-a'), b = projetoTemporario('rm117-p10-inv-b');
+  const claude = runtimePorConta('rm117-p10-invalido');
+  const fonte = fonteFalsa(() => []);
+  try {
+    const conta = path.join(base, 'mesma-conta'), outra = path.join(base, 'outra-conta');
+    for (const d of [conta, outra]) fs.mkdirSync(d, { mode: 0o700 });
+    adicionarPerfil(a.dir, { id: 'conta-a', runtime: 'codex', dir: conta }, AGORA);
+    adicionarPerfil(b.dir, { id: 'conta-b', runtime: 'codex', dir: conta }, AGORA);
+    adicionarPerfil(a.dir, { id: 'outra', runtime: 'codex', dir: outra }, AGORA);
+    definirLimiteDoPerfil(b.dir, 'conta-b', 5);
+    definirLimiteDoPerfil(a.dir, 'conta-a', 2);
+    definirLimiteDoPerfil(a.dir, 'outra', 3);
+    manifestoComCarga(b);
+    claude.conta(b.dir, 'claude-b');
+    definirLimiteDoPerfil(b.dir, 'claude-b', 2);
+    const registro = path.join(casa, ARQUIVO_LIMITES);
+    const valido = fs.readFileSync(registro);
+    const entradas = Object.fromEntries(lerLimitesCompartilhados());
+    assert.equal(Object.keys(entradas).length, 3, 'tres contas no registro compartilhado');
+    const tetos = () => [lerPerfisComContas(a.dir).perfis.find(p => p.id === 'conta-a')!.limiteSessoesVivas,
+      lerPerfisComContas(b.dir).perfis.find(p => p.id === 'conta-b')!.limiteSessoesVivas];
+    assert.deepEqual(tetos(), [2, 2]);
+    const invalido = /^runtime\.profiles\.invalid: o registro compartilhado de limites \S+ existe e esta invalido/;
+    const chave = chaveDaConta(perfilDeDespacho(lerPerfis(b.dir).perfis[0]));
+    const variantes: [string, () => void][] = [
+      ['json invalido', () => fs.writeFileSync(registro, '{invalido\n')],
+      ['modo 0644', () => fs.chmodSync(registro, 0o644)],
+      ['contrato errado', () => fs.writeFileSync(registro, JSON.stringify({ contrato: 'outro/v1', limites: entradas }))],
+      ['entrada fora do contrato', () => fs.writeFileSync(registro, JSON.stringify({ contrato: CONTRATO_LIMITES,
+        limites: { ...entradas, [chave]: 0 } }))],
+    ];
+    for (const [nome, corromper] of variantes) {
+      corromper();
+      const bytes = fs.readFileSync(registro), modo = fs.statSync(registro).mode & 0o777;
+      assert.throws(() => lerLimitesCompartilhados(), (e: unknown) => e instanceof RegistroDeLimitesInvalido &&
+        invalido.test((e as Error).message), `${nome}: a leitura recusa tipada`);
+      // As cinco tentativas do projeto B pelo limite que o despacho enxerga: nenhuma passa.
+      const admissoes = [0, 1, 2, 3, 4].map((i) => {
+        try {
+          const perfil = lerPerfisComContas(b.dir).perfis.find(p => p.id === 'conta-b')!;
+          return admitirNoPerfil(pedido(perfilDeDespacho(perfil), `p10-inv-t${i}`, { limite: perfil.limiteSessoesVivas!,
+            projeto: '/projeto-ficticio-b' })).admitido;
+        } catch (e) {
+          assert.match((e as Error).message, invalido, nome);
+          return false;
+        }
+      });
+      assert.deepEqual(admissoes, [false, false, false, false, false], `${nome}: nenhuma admissao acima do teto`);
+      // Nenhuma gravacao parte do registro invalido: o CLI e a funcao recusam e o arquivo fica byte a byte.
+      const saida = cli(b.dir, ['accounts', 'limite', 'conta-b', '3']);
+      assert.equal(saida.status, 1, nome);
+      assert.match(saida.stderr, invalido, nome);
+      assert.match(saida.stderr, /Corrija o arquivo, ou apague-o e grave de novo o limite de cada conta com ork accounts limite\n$/);
+      assert.equal(saida.stdout, '', `${nome}: nenhuma mensagem de limite aplicado`);
+      assert.throws(() => definirLimiteDoPerfil(a.dir, 'conta-a', 4), RegistroDeLimitesInvalido, nome);
+      assert.deepEqual([fs.readFileSync(registro).equals(bytes), fs.statSync(registro).mode & 0o777], [true, modo],
+        `${nome}: o registro nao foi regravado`);
+      assert.deepEqual([lerPerfis(a.dir).perfis[0].limiteSessoesVivas, lerPerfis(b.dir).perfis[0].limiteSessoesVivas], [2, 5],
+        `${nome}: nenhum store local mudou`);
+      fs.writeFileSync(registro, valido); fs.chmodSync(registro, 0o600);
+    }
+    assert.equal(lerEstadoDaAdmissao().reservas.length, 0, 'nenhuma reserva nasceu com o registro invalido');
+    // Pelo despacho real: recusa tipada, nenhum adaptador e nenhuma reserva.
+    fs.writeFileSync(registro, '{invalido\n');
+    const { thread } = novaThread(b.carregado, { nome: 'registro-invalido', modo: 'auto' });
+    const r = rodarFase(b.carregado, thread.id, { fase: 'GOAL', prompt: PROMPT, runtime: 'claude-bg' });
+    assert.equal(r.bloqueado, true);
+    assert.equal(r.sessionId, null);
+    assert.match(r.erro ?? '', /runtime\.profiles\.invalid: o registro compartilhado de limites \S+ existe e esta invalido/);
+    assert.equal(despachosDe(b, thread.id).length, 0, 'nenhuma sessao aberta');
+    assert.equal(lerEstadoDaAdmissao().reservas.length, 0);
+    assert.ok(fs.readFileSync(registro, 'utf8') === '{invalido\n', 'o despacho nao regravou o registro');
+    // Corrigido, o registro volta com todas as entradas; ausente, cada projeto segue com o proprio store.
+    fs.writeFileSync(registro, valido);
+    assert.deepEqual(Object.fromEntries(lerLimitesCompartilhados()), entradas, 'nenhuma entrada perdida');
+    assert.deepEqual(tetos(), [2, 2]);
+    fs.rmSync(registro);
+    assert.equal(lerLimitesCompartilhados().size, 0);
+    assert.deepEqual(tetos(), [2, 5], 'sem registro, vale o local de cada projeto');
+  } finally {
+    process.env.ORK_CONTAS_DIR = original;
+    fonte.restaurar(); claude.restaurar(); a.limpar(); b.limpar();
+    fs.rmSync(base, { recursive: true, force: true });
+  }
 });
 
 test('RM117-P06 caso 3: thread new aceita --prioridade, recusa valor invalido e o status JSON leva o campo', () => {

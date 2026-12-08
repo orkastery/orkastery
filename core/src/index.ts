@@ -952,10 +952,12 @@ function comandoAccounts(args: Args): number {
       if (novo === null && bruto !== 'nenhum' && bruto !== 'none') { console.error(ma.limiteInvalido(bruto, LIMITE_SESSOES_MAXIMO)); return 2; }
     }
     if (novo !== undefined) {
-      const anterior = lerPerfisComContas(raiz).perfis.find(p => p.id === id)?.limiteSessoesVivas ?? null;
-      let perfil;
-      try { perfil = comLocale('pt-BR', () => definirLimiteDoPerfil(raiz, id, novo as number | null)); }
-      catch (e) { console.error(mensagemDoErro(e)); return 1; }
+      let perfil, anterior: number | null;
+      // GO-FIX 2 (B3): registro compartilhado invalido recusa ja na leitura do valor anterior, pela mesma saida.
+      try {
+        anterior = lerPerfisComContas(raiz).perfis.find(p => p.id === id)?.limiteSessoesVivas ?? null;
+        perfil = comLocale('pt-BR', () => definirLimiteDoPerfil(raiz, id, novo as number | null));
+      } catch (e) { console.error(mensagemDoErro(e)); return 1; }
       if (args.opcoes.json === true) {
         console.log(JSON.stringify({ perfil: id, runtime: perfil.runtime, limiteSessoesVivas: perfil.limiteSessoesVivas ?? null, anterior }, null, 2));
       } else console.log(perfil.limiteSessoesVivas !== undefined ? ma.limiteDefinido(id, perfil.limiteSessoesVivas) : ma.limiteRetirado(id));

@@ -154,6 +154,11 @@ export const ACCOUNTS_PT_BR = {
   // RM-117 (GO-FIX 1, B2): o teto e um so por conta; sem o registro compartilhado, nada e aplicado.
   limiteNaoPublicado: (id: string) => `runtime.profiles.invalid: o limite do perfil ${id} nao chegou ao registro ` +
     'compartilhado das contas; nada foi aplicado, e os outros projetos seguem com o teto anterior',
+  // RM-117 (GO-FIX 2, B3): registro presente e invalido falha fechado; ausente segue com o store do projeto.
+  limitesCompartilhadosInvalidos: (arquivo: string) => `runtime.profiles.invalid: o registro compartilhado de limites ` +
+    `${arquivo} existe e esta invalido (dono, modo 0600 na pasta 0700, tamanho, contrato ork.limites-de-contas/v1 ou ` +
+    'JSON); nenhum despacho e admitido e nada e regravado. Corrija o arquivo, ou apague-o e grave de novo o limite de ' +
+    'cada conta com ork accounts limite',
   // RM-117 (D9): o limite de sessoes vivas do perfil (`ork accounts limite`).
   usoLimite: 'uso: ork accounts limite <id> [<1-64>|nenhum] [--json]',
   limiteInvalido: (valor: string, maximo: number) =>
@@ -281,6 +286,10 @@ export const ACCOUNTS_EN: MensagensDeAccounts = {
   contaInvalida: 'runtime.profiles.invalid: invalid shared account',
   limiteNaoPublicado: (id) => `runtime.profiles.invalid: the limit of profile ${id} did not reach the shared ` +
     'account registry; nothing was applied, and the other projects keep the previous cap',
+  limitesCompartilhadosInvalidos: (arquivo) => `runtime.profiles.invalid: the shared limit registry ${arquivo} exists ` +
+    'and is invalid (owner, mode 0600 in a 0700 folder, size, contract ork.limites-de-contas/v1 or JSON); no dispatch ' +
+    'is admitted and nothing is rewritten. Fix the file, or delete it and record each account limit again with ' +
+    'ork accounts limite',
   usoLimite: 'usage: ork accounts limite <id> [<1-64>|nenhum] [--json]',
   limiteInvalido: (valor, maximo) =>
     `invalid limit: ${valor}; use an integer from 1 to ${maximo}, or nenhum to remove the limit`,

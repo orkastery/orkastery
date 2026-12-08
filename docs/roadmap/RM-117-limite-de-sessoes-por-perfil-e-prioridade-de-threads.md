@@ -56,7 +56,7 @@ evidencias:
 
 A ocupação de um perfil é a união das sessões vivas pela fonte do `ork accounts check --detalhe` com as reservas da conta. Inventário de sessões inconclusivo nunca vale vaga livre e recusa só perfil com limite. A ordem da fila é `alta`, `normal`, `baixa`, depois a entrada mais antiga, depois o id da thread. Despacho, retomada, recuperação e o perfil explícito do degrau outro-perfil passam pela mesma admissão, e nenhum adaptador é chamado sem vaga. A recusa é espera automática do orquestrador e nunca vira pergunta ao dono.
 
-O limite é um só por conta entre os projetos desta máquina: a gravação vai primeiro ao registro compartilhado das contas, o valor mais novo vence o valor local antigo, e a falha nesse registro recusa sem aplicar nada.
+O limite é um só por conta entre os projetos desta máquina: a gravação vai primeiro ao registro compartilhado das contas, o valor mais novo vence o valor local antigo, e a falha nesse registro recusa sem aplicar nada. Só o registro ausente deixa valer o limite local de cada projeto; o registro presente e inválido (dono, modo, tamanho, contrato, JSON ou entrada) recusa a leitura, o despacho e a gravação com `runtime.profiles.invalid` e nunca é regravado a partir do vazio.
 
 ## Plano e decisões
 
