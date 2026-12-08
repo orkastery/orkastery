@@ -24,8 +24,10 @@ import * as sessoesContasModulo from '../src/sessoes-contas';
 import { spawn } from 'node:child_process';
 import {
   admitirNoPerfil, compararNaFilaDoPerfil, EntradaNaFilaDoPerfil, lerEstadoDaAdmissao, liberarReserva, marcarReservaIncerta,
-  PedidoDeAdmissao, ReservaDePerfil, threadAbertaNoDisco, vincularReserva,
+  PedidoDeAdmissao, ReservaDePerfil, sairDaFilaDoPerfil, threadAbertaNoDisco, vincularReserva,
 } from '../src/perfil-admissao';
+import { redespachar } from '../src/retry';
+import { createHash } from 'node:crypto';
 import { esperaPorPerfil } from '../src/board';
 import { PerfilDeDespacho } from '../src/runtime-profiles';
 import { exigirManifesto } from '../src/manifest';
@@ -635,5 +637,119 @@ test('RM117-P03 caso 4: quem esta a frente na fila fica com a vaga; a desistenci
     assert.equal(pt.perfilSemVaga('frente', null, 1, 0),
       'concurrency.profile-limit: o perfil frente tem limite 1 e o inventario de sessoes nao concluiu; inventario inconclusivo nunca vale vaga');
     assert.match(en.perfilSemVagaCorrecao(thread.id, 'frente'), /^wait for the turn with --esperar <min> .*ork accounts limite frente <n> changes the limit; ork thread prioridade \S+ alta changes the turn$/);
+  } finally { fonte.restaurar(); claude.restaurar(); p.limpar(); }
+});
+
+// ---------------------------------------------------------------------------
+// T8: retomada, recuperacao e perfil explicito pela mesma admissao.
+// ---------------------------------------------------------------------------
+
+/** O prompt ja gravado que a retomada devolve ao runtime, com o sha256 que o ledger guardaria. */
+function promptGravado(p: ProjetoDeTeste, thread: string): { caminho: string; sha: string } {
+  const caminho = path.join(dirThread(p.dir, thread), 'prompts', 'rm117-retomada.md');
+  fs.mkdirSync(path.dirname(caminho), { recursive: true });
+  fs.writeFileSync(caminho, PROMPT);
+  return { caminho, sha: createHash('sha256').update(PROMPT).digest('hex') };
+}
+
+/** As chamadas do `claude` do perfil que nao sao a listagem de sessoes: login conferido ou despacho. */
+const chamadasDoPerfil = (claude: ReturnType<typeof runtimePorConta>, dirConta: string): string[] =>
+  claude.envs().filter(l => l.endsWith(dirConta)).map(l => l.split(' ')[0]).filter(c => c !== 'agents');
+
+test('RM117-P05 caso 1: retomada e recuperacao sem vaga nao chamam o adaptador; com a vaga, a reserva vincula a sessao', () => {
+  const p = projetoTemporario('rm117-p05-retomada');
+  const claude = runtimePorConta('rm117-p05-retomada');
+  let cheio = true;
+  const fonte = fonteFalsa(() => cheio ? ['viva-1'] : []);
+  try {
+    manifestoComCarga(p);
+    const dirConta = claude.conta(p.dir, 'unico');
+    definirLimiteDoPerfil(p.dir, 'unico', 1);
+    const { thread } = novaThread(p.carregado, { nome: 'retomada', modo: 'auto' });
+    const { caminho, sha } = promptGravado(p, thread.id);
+    for (const [origem, checkpoint] of [['retry', false], ['retry.retomada', true], ['retry.recuperacao', false]] as const) {
+      const r = redespachar(p.carregado, lerThread(p.dir, thread.id), 'GOAL', caminho, sha,
+        { runtime: 'claude-bg', origem, checkpoint });
+      assert.equal(r.ok, false, origem);
+      assert.equal(r.motivo, 'concurrency.profile-limit', origem);
+      assert.equal(r.sessionId, null, origem);
+      assert.match(r.detalhe, /^concurrency\.profile-limit: o perfil unico tem 1 de 1 vaga\(s\) ocupada\(s\); espere a vez com --esperar/);
+    }
+    assert.deepEqual(chamadasDoPerfil(claude, dirConta), [], 'sem vaga, nem login conferido nem despacho');
+    assert.equal(despachosDe(p, thread.id).length, 0, 'nenhuma sessao aberta pela retomada');
+    const recusas = recusasDe(p, thread.id);
+    assert.deepEqual(recusas.map(e => [e.origem, e.perfil, e.limite, e.ocupadas]),
+      [['retry', 'unico', 1, 1], ['retry.retomada', 'unico', 1, 1], ['retry.recuperacao', 'unico', 1, 1]]);
+    assert.deepEqual(recusas.filter(e => e.origem !== 'retry.retomada').map(e => e.promptSha256), [sha, sha],
+      'o prompt gravado espera a vez com o mesmo sha256');
+    assert.equal(lerEstadoDaAdmissao().reservas.some(x => x.thread === thread.id), false, 'a recusa nao deixa reserva');
+    cheio = false;
+    const r = redespachar(p.carregado, lerThread(p.dir, thread.id), 'GOAL', caminho, sha, { runtime: 'claude-bg' });
+    assert.equal(r.ok, true, r.detalhe);
+    assert.ok(r.sessionId);
+    const reserva = lerEstadoDaAdmissao().reservas.find(x => x.thread === thread.id)!;
+    assert.deepEqual([reserva.perfil, reserva.estado, reserva.sessionId], ['unico', 'vinculada', r.sessionId]);
+  } finally { fonte.restaurar(); claude.restaurar(); p.limpar(); }
+});
+
+test('RM117-P05 caso 2: o retry entra na mesma ordem de espera das threads comuns', () => {
+  const p = projetoTemporario('rm117-p05-ordem');
+  const claude = runtimePorConta('rm117-p05-ordem');
+  const fonte = fonteFalsa(() => []);
+  try {
+    manifestoComCarga(p);
+    const dir = claude.conta(p.dir, 'ordem');
+    definirLimiteDoPerfil(p.dir, 'ordem', 1);
+    const alta = admitirNoPerfil({ perfil: { id: 'ordem', runtime: 'claude-bg', configDir: dir }, limite: 1,
+      projeto: '/outro-projeto-ficticio', thread: 'ork-outra-alta', fase: 'GO', prioridade: 'alta',
+      leitura: { vivas: ['viva-externa'], completa: true }, esperar: true, staleMin: 30 });
+    assert.equal(alta.admitido, false);
+    const { thread } = novaThread(p.carregado, { nome: 'ordem', modo: 'auto', prioridade: 'baixa' });
+    const { caminho, sha } = promptGravado(p, thread.id);
+    const r = redespachar(p.carregado, lerThread(p.dir, thread.id), 'GOAL', caminho, sha,
+      { runtime: 'claude-bg', origem: 'retry', esperar: true });
+    assert.equal(r.motivo, 'concurrency.profile-limit', 'a vaga livre e de quem esta a frente na fila');
+    assert.match(r.detalhe, /tem 0 de 1 vaga\(s\) ocupada\(s\) e 1 thread\(s\) a frente na fila/);
+    assert.equal(despachosDe(p, thread.id).length, 0);
+    const [recusa] = recusasDe(p, thread.id);
+    assert.deepEqual([recusa.aFrente, recusa.naFila, recusa.posicao], [1, true, 2]);
+    assert.deepEqual(lerEstadoDaAdmissao().fila.filter(e => e.perfil === 'ordem').map(e => [e.thread, e.prioridade]),
+      [['ork-outra-alta', 'alta'], [thread.id, 'baixa']], 'o retry espera na fila comum, atras da prioridade alta');
+    sairDaFilaDoPerfil('/outro-projeto-ficticio', 'ork-outra-alta');
+    const vez = redespachar(p.carregado, lerThread(p.dir, thread.id), 'GOAL', caminho, sha,
+      { runtime: 'claude-bg', origem: 'retry', esperar: true });
+    assert.equal(vez.ok, true, vez.detalhe);
+    assert.equal(lerEstadoDaAdmissao().fila.some(e => e.thread === thread.id), false, 'admitido, o retry sai da fila');
+  } finally { fonte.restaurar(); claude.restaurar(); p.limpar(); }
+});
+
+test('RM117-P05 caso 3: o perfil explicito do degrau outro-perfil atravessa a admissao comum e nunca chega ao adaptador cheio', () => {
+  const p = projetoTemporario('rm117-p05-escada');
+  const claude = runtimePorConta('rm117-p05-escada');
+  const fonte = fonteFalsa((id) => id === 'cheio' ? ['viva-1'] : []);
+  try {
+    manifestoComCarga(p);
+    const dirCheio = claude.conta(p.dir, 'cheio');
+    claude.conta(p.dir, 'livre');
+    definirLimiteDoPerfil(p.dir, 'cheio', 1);
+    const { thread } = novaThread(p.carregado, { nome: 'escada', modo: 'auto' });
+    const { caminho, sha } = promptGravado(p, thread.id);
+    // O destino que runtime-escada.ts entrega ao retry: runtime e perfil explicitos, pelo mesmo `redespachar`.
+    const r = redespachar(p.carregado, lerThread(p.dir, thread.id), 'GOAL', caminho, sha,
+      { runtime: 'claude-bg', perfil: 'cheio', origem: 'retry.escada' });
+    assert.equal(r.ok, false);
+    assert.equal(r.motivo, 'concurrency.profile-limit', 'o perfil explicito nao contorna a admissao');
+    assert.equal(despachosDe(p, thread.id).length, 0);
+    assert.equal(chamadasDoPerfil(claude, dirCheio).some(c => c !== 'auth'), false, 'o perfil cheio nunca recebe despacho');
+    assert.equal(lerEstadoDaAdmissao().reservas.some(x => x.thread === thread.id), false);
+    const pedido = redespachar(p.carregado, lerThread(p.dir, thread.id), 'GOAL', caminho, sha,
+      { runtime: 'claude-bg', perfil: 'cheio', perfilPedido: { id: 'cheio', runtime: 'claude-bg' }, origem: 'retry' });
+    assert.equal(pedido.motivo, 'concurrency.profile-limit', 'o perfil pedido pelo dono tambem');
+    assert.deepEqual(recusasDe(p, thread.id).map(e => [e.origem, e.perfil, (e.perfilPedido as { id?: string } | undefined)?.id ?? null]),
+      [['retry.escada', 'cheio', null], ['retry', 'cheio', 'cheio']]);
+    const livre = redespachar(p.carregado, lerThread(p.dir, thread.id), 'GOAL', caminho, sha,
+      { runtime: 'claude-bg', perfil: 'livre', origem: 'retry.escada' });
+    assert.equal(livre.ok, true, livre.detalhe);
+    assert.deepEqual(despachosDe(p, thread.id).map(e => (e.perfil as { id: string }).id), ['livre']);
   } finally { fonte.restaurar(); claude.restaurar(); p.limpar(); }
 });

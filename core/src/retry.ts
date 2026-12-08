@@ -61,6 +61,7 @@ import {
   BloqueioDeRetry,
   Fase,
   ModoLegado,
+  MOTIVO_LIMITE_DO_PERFIL,
   MotivoGate,
   PedidoDeRetomada,
   PlanoDeRetry,
@@ -86,6 +87,7 @@ import { pendenciaDoDono } from './parado-no-condutor';
 import { linhaDeConducao } from './conducao-texto';
 import { CanalDeConducao } from './types';
 import { caminhoContidoOuNulo, cwdLocalOuNulo, diretorioDaThread, exigirCwdLocal } from './procedencia';
+import { liberarReserva, marcarReservaIncerta, ReservaDePerfil, vincularReserva } from './perfil-admissao';
 import { comandoDeConfirmacao, posturaAfrouxada, recusaDePostura } from './postura-local';
 import { Mensagens, msg, remontar, textoDoCatalogo, textoDoErro } from './locale';
 import { RETRY_PT_BR } from './locale-retry';
@@ -674,6 +676,8 @@ export interface OpcoesDeRedespacho {
   checkpoint?: boolean;
   /** Releitura de prontidao com o destino efetivo, depois da escolha do perfil e antes de `rt.despachar`. */
   revalidarDestino?: (destino: DestinoDoDegrau & { cwd: string }) => ReturnType<typeof prontidaoDoDestino>;
+  /** RM-117: a recusa por limite do perfil mantem a thread na fila da conta, como o `ork phase run --esperar`. */
+  esperar?: boolean;
 }
 
 /**
@@ -860,6 +864,10 @@ function redespacharSobLock(
     }
     conducao = tomada;
   }
+  // RM-117 (D11, D22): a reserva da vaga do perfil, quando a conta tem limite. Sai no `finally` se o redespacho nao virou
+  // sessao; fica incerta se o adaptador lancou, porque a sessao pode ter aberto.
+  let reservaDoPerfil: ReservaDePerfil | null = null;
+  let desfechoDaReserva = 'liberar' as 'liberar' | 'incerta' | 'vinculada';
   try {
     // RM-047 (P2): o cwd do pedido da fila ou da worktree da thread so vale como worktree registrada no git.
     let cwd: string;
@@ -919,8 +927,25 @@ function redespacharSobLock(
     // I-33 (D4, D7): a retomada escolhe o perfil como o `ork phase run`, com o login conferido.
     let escolha: EscolhaDePerfil;
     try { escolha = perfilParaDespacho(carregado, thread, fase, runtime, { perfil: opcoes.perfil ?? undefined, dryRun: opcoes.dryRun,
-      origem: opcoes.origem ?? 'retry' }); }
+      origem: opcoes.origem ?? 'retry', esperar: opcoes.esperar === true }); }
     catch (e) { escolha = { perfil: null, configurados: 0, erro: (e as Error).message }; }
+    reservaDoPerfil = escolha.reserva ?? null;
+    if (escolha.semVaga) {
+      // RM-117 (D12, D22): retomada, recuperacao e o perfil explicito do degrau outro-perfil passam pela mesma admissao do
+      // `ork phase run`. Sem vaga, nenhum adaptador e chamado: o `slot_refused` tipado e a prova, e o prompt gravado espera.
+      const semVaga = escolha.semVaga;
+      const correcao = textoDoCatalogo((m) => m.phase.perfilSemVagaCorrecao(thread.id, semVaga.perfil));
+      if (!opcoes.dryRun) {
+        registrar(dirThread(raiz, thread.id), thread.id, TIPOS_DE_EVENTO.vagaRecusada, { gate: 'phase.dispatch',
+          motivo: MOTIVO_LIMITE_DO_PERFIL, fase, slug, runtime, perfil: semVaga.perfil, limite: semVaga.limite,
+          ocupadas: semVaga.ocupadas, aFrente: semVaga.aFrente, naFila: semVaga.naFila, posicao: semVaga.posicao,
+          detalhe: escolha.erro, correcao, origem: opcoes.origem ?? 'retry', promptPath: promptExecutadoPath,
+          promptSha256: promptExecutadoSha, ...(opcoes.perfilPedido ? { perfilPedido: opcoes.perfilPedido } : {}),
+          evidencia: 'sessoes vivas da conta pela fonte do accounts check --detalhe e reservas sob a trava da conta' });
+      }
+      return { ...vazio, ok: false, motivo: MOTIVO_LIMITE_DO_PERFIL, detalhe: `${escolha.erro}; ${correcao}`,
+        dryRun: opcoes.dryRun === true };
+    }
     if (escolha.erro) {
       const motivo = escolha.motivo ?? 'runtime.unavailable';
       const prazo = motivo === 'runtime.quota-exhausted' ? prazoDoRuntime(lerPerfisComContas(raiz), runtime, politicaDeRotacao(manifesto)) : null;
@@ -948,7 +973,8 @@ function redespacharSobLock(
         detalhe: `${revalidada.codigo}: ${revalidada.motivo}`, destinoNaoPronto: revalidada,
         comando: [], dryRun: opcoes.dryRun === true };
     }
-    const resultado = rt.despachar({
+    let resultado: ReturnType<typeof rt.despachar>;
+    try { resultado = rt.despachar({
       prompt,
       nome: slug,
       cwd,
@@ -965,7 +991,12 @@ function redespacharSobLock(
       ...((runtime === 'claude-bg' || runtime === 'grok') && modoDaSessaoDoBloco(thread, fase).plano ? { colaboracao: 'plan' as const } : {}),
       // I-36 (D4): a sessao retomada herda a identidade do despacho e o canal, como no `ork phase run`.
       ambienteExtra: ambienteDaConducao(identidade.dispatchId, thread.id, canal),
-    });
+    }); }
+    catch (e) { desfechoDaReserva = 'incerta'; throw e; }
+    if (reservaDoPerfil && resultado.sessionId) {
+      desfechoDaReserva = 'vinculada';
+      try { vincularReserva(reservaDoPerfil.id, resultado.sessionId); } catch { /* a reserva pendente segue contando pelo dono */ }
+    }
 
     if (opcoes.dryRun) {
       return {
@@ -1068,6 +1099,11 @@ function redespacharSobLock(
     // Retomada que nao virou sessao devolve a conducao, com o que a tomada consumiu; a que virou ja a
     // entregou a sessao, e devolver entao nao faz nada.
     conducao?.devolver();
+    if (reservaDoPerfil && desfechoDaReserva !== 'vinculada') {
+      try {
+        if (desfechoDaReserva === 'incerta') marcarReservaIncerta(reservaDoPerfil.id); else liberarReserva(reservaDoPerfil.id);
+      } catch { /* a reserva pendente sai pela reconciliacao do dono morto */ }
+    }
   }
 }
 

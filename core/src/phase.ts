@@ -86,7 +86,7 @@ export interface EscolhaDePerfil {
   configurados: number;
   /** Perfis existem, mas nenhum pode receber este despacho agora. */
   erro?: string;
-  /** Motivo tipado do `erro`: cota esgotada, auth ausente ou indisponivel. A recusa por vaga do perfil vem em `semVaga`. */
+  /** Motivo tipado do `erro`: cota esgotada, auth ausente, indisponivel ou perfil sem vaga (com o detalhe em `semVaga`). */
   motivo?: MotivoGate;
   /** RM-117 (D11): a reserva da vaga no perfil limitado, criada antes do adaptador; `null` sem limite. */
   reserva?: ReservaDePerfil | null;
@@ -249,7 +249,7 @@ function recusaSemVaga(carregado: ManifestoCarregado, runtime: string, semVaga: 
   const leitura = runtimeComPerfil(runtime) ? leiturasDosPerfis(carregado.raiz, runtime, { ids: [perfil],
     staleMin: carregado.manifesto.concurrency.stale_after_min }).get(perfil) : undefined;
   const ocupadas = leitura?.completa ? leitura.vivas.length : null;
-  return { perfil: null, configurados,
+  return { perfil: null, configurados, motivo: MOTIVO_LIMITE_DO_PERFIL,
     semVaga: { perfil, limite, ocupadas, aFrente: 0, naFila: false, posicao: null },
     erro: textoDoCatalogo((m) => m.phase.perfilSemVaga(perfil, ocupadas, limite, 0)) };
 }
@@ -272,7 +272,7 @@ function admitirDespacho(carregado: ManifestoCarregado, thread: Thread, fase: Fa
     sairDaFilaDoPerfil(projeto, thread.id);
     return { ...escolha, reserva: r.reserva };
   }
-  return { perfil: null, configurados: escolha.configurados,
+  return { perfil: null, configurados: escolha.configurados, motivo: MOTIVO_LIMITE_DO_PERFIL,
     semVaga: { perfil: r.perfil, limite: r.limite, ocupadas: r.ocupadas, aFrente: r.aFrente, naFila: r.naFila, posicao: r.posicao },
     erro: textoDoCatalogo((m) => m.phase.perfilSemVaga(r.perfil, r.ocupadas, r.limite, r.aFrente)) };
 }
