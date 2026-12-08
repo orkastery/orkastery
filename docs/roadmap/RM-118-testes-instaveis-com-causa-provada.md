@@ -66,7 +66,9 @@ R9 é o controle da ordem antiga. Sem as três chamadas MCP, PLAN termina em `ar
 
 ### Worker real
 
-O RM118-SW cobre a fixture do worker real. A evidência precisa ser posterior ao despacho, e o RM111-P08 preserva o intervalo estrito da RM-111. R4 e R5 são registrados quando a tarefa do worker terminar.
+R4 reproduziu `phase.no-work-evidence` quando o despacho e a claim sintética receberam o mesmo carimbo. O primeiro instante representável posterior ao despacho fecha `fase_concluida` com um único `phase_result` e `controller.close` como fonte nativa do encerramento.
+
+O RM118-SW força as duas posições com relógio controlado e cobre a posição válida. R5 mostrou que aceitar o mesmo carimbo no produto derruba o RM111-P08. A correção fica somente na fixture, e o intervalo estrito da RM-111 permanece.
 
 ### GX4
 
