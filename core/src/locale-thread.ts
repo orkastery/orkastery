@@ -241,6 +241,15 @@ export const THREAD_PT_BR = {
   fechamentoExige: 'fechamento exige autoria e justificativa',
   encerradaPorOutroMotivo: 'thread já encerrada por outro motivo',
   entregueExigeMaster: 'thread entregue ou pontuada exige MASTER, não fechamento administrativo',
+  // RM-117 (D10): a prioridade da thread na fila de vaga do perfil.
+  usoPrioridade: 'uso: ork thread prioridade <thread-id> [alta|normal|baixa] [--json]',
+  prioridadeInvalida: (valor: string) => `prioridade invalida: ${valor}; use alta, normal ou baixa`,
+  prioridadeAtual: (id: string, valor: string, explicita: boolean) =>
+    `Thread ${id}: prioridade ${valor}${explicita ? '' : ' (padrao: a thread nao tem prioridade gravada)'}.`,
+  prioridadeAlterada: (id: string, de: string, para: string) =>
+    `Thread ${id}: prioridade ${de} -> ${para}. Evento thread_priority_changed gravado no ledger.`,
+  prioridadeMantida: (id: string, valor: string) => `Thread ${id}: prioridade ja era ${valor}; nada foi gravado.`,
+  prioridadeNaCriacao: (valor: string) => `prioridade: ${valor} (fila de vaga do perfil)`,
 };
 
 export const THREAD_EN: typeof THREAD_PT_BR = {
@@ -451,4 +460,12 @@ export const THREAD_EN: typeof THREAD_PT_BR = {
   fechamentoExige: 'closing needs an author and a justification',
   encerradaPorOutroMotivo: 'the thread was already closed for another reason',
   entregueExigeMaster: 'a delivered or scored thread needs MASTER, not an administrative close',
+  usoPrioridade: 'usage: ork thread prioridade <thread-id> [alta|normal|baixa] [--json]',
+  prioridadeInvalida: (valor) => `invalid priority: ${valor}; use alta, normal or baixa`,
+  prioridadeAtual: (id, valor, explicita) =>
+    `Thread ${id}: priority ${valor}${explicita ? '' : ' (default: the thread has no stored priority)'}.`,
+  prioridadeAlterada: (id, de, para) =>
+    `Thread ${id}: priority ${de} -> ${para}. Event thread_priority_changed written to the ledger.`,
+  prioridadeMantida: (id, valor) => `Thread ${id}: priority was already ${valor}; nothing was written.`,
+  prioridadeNaCriacao: (valor) => `priority: ${valor} (profile slot queue)`,
 };

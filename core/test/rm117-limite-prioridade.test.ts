@@ -6,7 +6,7 @@
  * reais da maquina nem abre runtime.
  */
 import { strict as assert } from 'node:assert';
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -19,6 +19,8 @@ import { ConsultaDeContas, leiturasDosPerfis } from '../src/sessoes-contas';
 import { lerLedger, TIPO_PRIORIDADE_ALTERADA } from '../src/ledger';
 import { alterarPrioridade, dirThread, gravarThread, lerThread, novaThread } from '../src/thread';
 import { prioridadeDaThread } from '../src/types';
+import { main } from '../src/index';
+import * as sessoesContasModulo from '../src/sessoes-contas';
 
 const AGORA = '2026-12-08T12:00:00.000Z';
 const AGORA_MS = Date.parse(AGORA);
@@ -178,5 +180,133 @@ test('RM117-T02 caso 2: a alteracao grava o valor novo e thread_priority_changed
     const t = lerThread(p.dir, thread.id); delete t.prioridade; gravarThread(p.dir, t);
     assert.equal(alterarPrioridade(p.dir, thread.id, 'normal', 'cli', AGORA).alterada, true,
       'tornar explicito o normal da thread legada grava o campo e o evento');
+  } finally { p.limpar(); }
+});
+
+// ---------------------------------------------------------------------------
+// T3: CLI bilingue de contas e threads.
+// ---------------------------------------------------------------------------
+
+type SaidaDoCli = { status: number; stdout: string; stderr: string; leituras: number };
+
+/** Roda o CLI no processo, no diretorio do projeto, com o locale pedido e a leitura de sessoes falsa. */
+function cli(raiz: string, args: string[], opcoes: { lang?: string; completa?: boolean; vivas?: string[] } = {}): SaidaDoCli {
+  const cwd = process.cwd();
+  const antes = { LANG: process.env.LANG, LC_ALL: process.env.LC_ALL, LC_MESSAGES: process.env.LC_MESSAGES };
+  let stdout = '', stderr = '', status = 1;
+  process.chdir(raiz);
+  process.env.LANG = opcoes.lang ?? 'C.UTF-8';
+  delete process.env.LC_ALL; delete process.env.LC_MESSAGES;
+  const log = mock.method(console, 'log', (...partes: unknown[]) => { stdout += `${partes.join(' ')}\n`; });
+  const erro = mock.method(console, 'error', (...partes: unknown[]) => { stderr += `${partes.join(' ')}\n`; });
+  const leitura = mock.method(sessoesContasModulo, 'leiturasDosPerfis', (_raiz: string, _rt: string, o: { ids?: string[] } = {}) =>
+    new Map((o.ids ?? []).map(id => [id, { perfil: id, vivas: opcoes.vivas ?? [], completa: opcoes.completa ?? true, fontes: [] }])));
+  try { status = main(args); }
+  finally {
+    const leituras = leitura.mock.callCount();
+    for (const m of [leitura, erro, log]) m.mock.restore();
+    process.chdir(cwd);
+    for (const [k, v] of Object.entries(antes)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    (cli as unknown as { ultimas: number }).ultimas = leituras;
+  }
+  return { status, stdout, stderr, leituras: (cli as unknown as { ultimas: number }).ultimas };
+}
+
+test('RM117-P06 caso 1: accounts limite configura, mostra e retira o limite em pt-BR, com recusa de uso', () => {
+  const p = projetoTemporario('rm117-p06-limite');
+  try {
+    contaNoProjeto(p.dir, 'alpha');
+    const semLimite = cli(p.dir, ['accounts', 'limite', 'alpha']);
+    assert.equal(semLimite.status, 0, semLimite.stderr);
+    assert.equal(semLimite.stdout, 'Perfil alpha: sem limite de sessoes vivas.\n');
+    assert.equal(semLimite.leituras, 0, 'sem limite, nenhuma fonte de sessoes e consultada');
+    const definido = cli(p.dir, ['accounts', 'limite', 'alpha', '2']);
+    assert.equal(definido.status, 0, definido.stderr);
+    assert.match(definido.stdout, /^Perfil alpha: limite de 2 sessao\(oes\) viva\(s\) nesta maquina\./);
+    assert.match(definido.stdout, /concurrency\.profile-limit/);
+    assert.equal(lerPerfis(p.dir).perfis[0].limiteSessoesVivas, 2);
+    const visto = cli(p.dir, ['accounts', 'limite', 'alpha'], { vivas: ['s-1'] });
+    assert.equal(visto.stdout, 'Perfil alpha: limite de 2 sessao(oes) viva(s).\n  ocupadas agora: 1 de 2.\n');
+    const parcial = cli(p.dir, ['accounts', 'limite', 'alpha'], { completa: false });
+    assert.match(parcial.stdout, /inventario inconclusivo: a ocupacao do perfil e desconhecida/);
+    for (const ruim of ['0', '65', 'dois', '-1']) {
+      const r = cli(p.dir, ['accounts', 'limite', 'alpha', ruim]);
+      assert.equal(r.status, 2, `valor ${ruim}`);
+      assert.match(r.stderr, /^limite invalido: /);
+    }
+    assert.equal(cli(p.dir, ['accounts', 'limite']).status, 2);
+    assert.equal(cli(p.dir, ['accounts', 'limite', 'ausente', '2']).status, 1);
+    const retirado = cli(p.dir, ['accounts', 'limite', 'alpha', 'nenhum']);
+    assert.equal(retirado.stdout, 'Perfil alpha: sem limite de sessoes vivas; o rodizio por carga segue como antes.\n');
+    assert.equal(lerPerfis(p.dir).perfis[0].limiteSessoesVivas, undefined);
+  } finally { p.limpar(); }
+});
+
+test('RM117-P06 caso 2: accounts limite em ingles e JSON aditivo do registro e da ocupacao', () => {
+  const p = projetoTemporario('rm117-p06-json');
+  try {
+    contaNoProjeto(p.dir, 'beta');
+    const antes = JSON.parse(cli(p.dir, ['accounts', 'list', '--json']).stdout) as { perfis: Record<string, unknown>[] };
+    const en = cli(p.dir, ['accounts', 'limite', 'beta', '3'], { lang: 'en_US.UTF-8' });
+    assert.match(en.stdout, /^Profile beta: limit of 3 live session\(s\) on this machine\./);
+    const depois = JSON.parse(cli(p.dir, ['accounts', 'list', '--json']).stdout) as { perfis: Record<string, unknown>[] };
+    assert.deepEqual(Object.keys(depois.perfis[0]).filter(k => !Object.keys(antes.perfis[0]).includes(k)), ['limiteSessoesVivas']);
+    assert.deepEqual({ ...depois.perfis[0], limiteSessoesVivas: undefined }, { ...antes.perfis[0], limiteSessoesVivas: undefined });
+    const json = JSON.parse(cli(p.dir, ['accounts', 'limite', 'beta', '--json'], { vivas: ['s-1', 's-2'] }).stdout);
+    assert.deepEqual(json, { perfil: 'beta', runtime: 'codex', limiteSessoesVivas: 3, ocupacao: { estado: 'conhecida', vivas: 2 } });
+    const parcial = JSON.parse(cli(p.dir, ['accounts', 'limite', 'beta', '--json'], { completa: false }).stdout);
+    assert.deepEqual(parcial.ocupacao, { estado: 'inconclusiva', vivas: null }, 'inconclusivo nunca vira zero no JSON');
+    const enParcial = cli(p.dir, ['accounts', 'limite', 'beta'], { lang: 'en_US.UTF-8', completa: false });
+    assert.equal(enParcial.stdout, 'Profile beta: limit of 3 live session(s).\n  inconclusive inventory: the profile occupancy ' +
+      'is unknown, and a limited dispatch waits for the source to answer.\n');
+    const retirado = JSON.parse(cli(p.dir, ['accounts', 'limite', 'beta', 'none', '--json']).stdout);
+    assert.deepEqual(retirado, { perfil: 'beta', runtime: 'codex', limiteSessoesVivas: null, anterior: 3 });
+    assert.match(cli(p.dir, ['accounts', 'limite', 'beta', 'x'], { lang: 'en_US.UTF-8' }).stderr, /^invalid limit: x; /);
+  } finally { p.limpar(); }
+});
+
+test('RM117-P06 caso 3: thread new aceita --prioridade, recusa valor invalido e o status JSON leva o campo', () => {
+  const p = projetoTemporario('rm117-p06-new');
+  try {
+    const ruim = cli(p.dir, ['thread', 'new', 'ruim', '--modo', 'auto', '--prioridade', 'urgente', '--sem-worktree']);
+    assert.equal(ruim.status, 2);
+    assert.equal(ruim.stderr, 'prioridade invalida: urgente; use alta, normal ou baixa\n');
+    assert.equal(fs.existsSync(path.join(p.dir, '.orkastery', 'threads')) &&
+      fs.readdirSync(path.join(p.dir, '.orkastery', 'threads')).some(n => n.includes('ruim')), false, 'nada criado');
+    const ruimEn = cli(p.dir, ['thread', 'new', 'ruim', '--modo', 'auto', '--prioridade', 'x', '--sem-worktree'], { lang: 'en_US.UTF-8' });
+    assert.equal(ruimEn.stderr, 'invalid priority: x; use alta, normal or baixa\n');
+    const criada = cli(p.dir, ['thread', 'new', 'urgente', '--modo', 'auto', '--prioridade', 'alta', '--sem-worktree']);
+    assert.equal(criada.status, 0, criada.stderr);
+    assert.match(criada.stdout, /\nprioridade: alta \(fila de vaga do perfil\)\n/);
+    const id = /thread\.id=(\S+)/.exec(criada.stdout)![1];
+    const status = JSON.parse(cli(p.dir, ['thread', 'status', id, '--json']).stdout) as { prioridade?: string };
+    assert.equal(status.prioridade, 'alta');
+    const semPedido = cli(p.dir, ['thread', 'new', 'comum', '--modo', 'auto', '--sem-worktree']);
+    const idComum = /thread\.id=(\S+)/.exec(semPedido.stdout)![1];
+    assert.doesNotMatch(semPedido.stdout, /prioridade:/, 'sem pedido, a saida de criacao continua a de antes');
+    assert.equal(Object.prototype.hasOwnProperty.call(JSON.parse(cli(p.dir, ['thread', 'status', idComum, '--json']).stdout), 'prioridade'), false);
+  } finally { p.limpar(); }
+});
+
+test('RM117-P06 caso 4: thread prioridade mostra e altera, grava o evento e tem paridade pt-BR e ingles', () => {
+  const p = projetoTemporario('rm117-p06-alterar');
+  try {
+    const { thread } = novaThread(p.carregado, { nome: 'fila', modo: 'auto' });
+    assert.equal(cli(p.dir, ['thread', 'prioridade', thread.id]).stdout,
+      `Thread ${thread.id}: prioridade normal (padrao: a thread nao tem prioridade gravada).\n`);
+    assert.equal(cli(p.dir, ['thread', 'prioridade', thread.id], { lang: 'en_US.UTF-8' }).stdout,
+      `Thread ${thread.id}: priority normal (default: the thread has no stored priority).\n`);
+    const alterada = cli(p.dir, ['thread', 'prioridade', thread.id, 'baixa']);
+    assert.equal(alterada.stdout, `Thread ${thread.id}: prioridade normal -> baixa. Evento thread_priority_changed gravado no ledger.\n`);
+    const en = cli(p.dir, ['thread', 'prioridade', thread.id, 'alta'], { lang: 'en_US.UTF-8' });
+    assert.equal(en.stdout, `Thread ${thread.id}: priority baixa -> alta. Event thread_priority_changed written to the ledger.\n`);
+    const eventos = lerLedger(dirThread(p.dir, thread.id)).filter(e => e.tipo === 'thread_priority_changed');
+    assert.deepEqual(eventos.map(e => [e.de, e.para]), [['normal', 'baixa'], ['baixa', 'alta']]);
+    assert.ok(eventos.every(e => typeof e.origem === 'string' && String(e.origem).startsWith('cli:') && typeof e.em === 'string'));
+    const json = JSON.parse(cli(p.dir, ['thread', 'prioridade', thread.id, 'alta', '--json']).stdout);
+    assert.deepEqual(json, { thread: thread.id, prioridade: 'alta', explicita: true, anterior: 'alta', alterada: false });
+    assert.equal(cli(p.dir, ['thread', 'prioridade', thread.id, 'urgente']).status, 2);
+    assert.equal(cli(p.dir, ['thread', 'prioridade']).stderr, 'uso: ork thread prioridade <thread-id> [alta|normal|baixa] [--json]\n');
+    assert.equal(lerLedger(dirThread(p.dir, thread.id)).filter(e => e.tipo === 'thread_priority_changed').length, 2);
   } finally { p.limpar(); }
 });

@@ -151,6 +151,17 @@ export const ACCOUNTS_PT_BR = {
   cotaExigePrazo: 'runtime.profiles.invalid: cota esgotada exige esgotadoAte',
   registroInvalido: 'runtime.profiles.invalid: registro de contas invalido',
   contaInvalida: 'runtime.profiles.invalid: conta compartilhada invalida',
+  // RM-117 (D9): o limite de sessoes vivas do perfil (`ork accounts limite`).
+  usoLimite: 'uso: ork accounts limite <id> [<1-64>|nenhum] [--json]',
+  limiteInvalido: (valor: string, maximo: number) =>
+    `limite invalido: ${valor}; use um inteiro de 1 a ${maximo}, ou nenhum para retirar o limite`,
+  limiteDefinido: (id: string, limite: number) =>
+    `Perfil ${id}: limite de ${limite} sessao(oes) viva(s) nesta maquina. Despacho sem vaga recusa com concurrency.profile-limit ou espera com --esperar.`,
+  limiteRetirado: (id: string) => `Perfil ${id}: sem limite de sessoes vivas; o rodizio por carga segue como antes.`,
+  limiteFinito: (id: string, limite: number) => `Perfil ${id}: limite de ${limite} sessao(oes) viva(s).`,
+  limiteAusente: (id: string) => `Perfil ${id}: sem limite de sessoes vivas.`,
+  ocupacaoConhecida: (vivas: number, limite: number) => `  ocupadas agora: ${vivas} de ${limite}.`,
+  ocupacaoInconclusiva: '  inventario inconclusivo: a ocupacao do perfil e desconhecida, e o despacho limitado aguarda a fonte responder.',
 };
 
 export type MensagensDeAccounts = typeof ACCOUNTS_PT_BR;
@@ -265,4 +276,14 @@ export const ACCOUNTS_EN: MensagensDeAccounts = {
   cotaExigePrazo: 'runtime.profiles.invalid: an exhausted quota needs `esgotadoAte`',
   registroInvalido: 'runtime.profiles.invalid: invalid account registry',
   contaInvalida: 'runtime.profiles.invalid: invalid shared account',
+  usoLimite: 'usage: ork accounts limite <id> [<1-64>|nenhum] [--json]',
+  limiteInvalido: (valor, maximo) =>
+    `invalid limit: ${valor}; use an integer from 1 to ${maximo}, or nenhum to remove the limit`,
+  limiteDefinido: (id, limite) =>
+    `Profile ${id}: limit of ${limite} live session(s) on this machine. A dispatch without a free slot is refused with concurrency.profile-limit or waits with --esperar.`,
+  limiteRetirado: (id) => `Profile ${id}: no live session limit; load rotation works as before.`,
+  limiteFinito: (id, limite) => `Profile ${id}: limit of ${limite} live session(s).`,
+  limiteAusente: (id) => `Profile ${id}: no live session limit.`,
+  ocupacaoConhecida: (vivas, limite) => `  in use now: ${vivas} of ${limite}.`,
+  ocupacaoInconclusiva: '  inconclusive inventory: the profile occupancy is unknown, and a limited dispatch waits for the source to answer.',
 };
