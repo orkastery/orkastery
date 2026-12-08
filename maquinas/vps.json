@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.22",
-  "publicadoEm": "2026-12-08T06:53:57.279Z",
+  "publicadoEm": "2026-12-08T06:54:03.749Z",
   "threads": [
     {
       "id": "ork-issue326ite5",
@@ -54,11 +54,11 @@
       "id": "ork-testesinsta2",
       "nome": "testes instaveis",
       "modo": "#Auto",
-      "fase": "PLAN",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-testesinsta2-full",
-      "atualizadaEm": "2026-12-08T06:32:38.304Z",
+      "atualizadaEm": "2026-12-08T06:54:02.737Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
