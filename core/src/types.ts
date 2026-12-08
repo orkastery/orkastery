@@ -838,6 +838,8 @@ export interface ResultadoDeComando {
   code: number;
   /** Ultimas linhas da saida real, para a evidencia caber no ledger. */
   resumo: string;
+  /** RM-080 F1: referência relativa à raiz privada `verify-saidas`; ausente em resultados antigos. */
+  saida?: { referencia: string };
   /** I-37 (D8): os campos novos sao opcionais, para baseline antiga continuar legivel. */
   causa?: CausaDoComando;
   /** Prazo aplicado a este comando, resolvido uma vez por rodada (D3). */
