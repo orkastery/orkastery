@@ -1,0 +1,14 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M01-identidade",
+      "descricao": "remove a conferencia de identidade do arquivo depois da abertura",
+      "modulo": "acesso-diretorio-validado",
+      "de": "fd = this.arquivos.abrir(alvo, flags | fs.constants.O_NOFOLLOW);\n                const aberto = this.arquivos.fstat(fd);\n                const atual = this.arquivos.lstat(alvo);\n                if (!aberto.isFile() || atual.isSymbolicLink() || !mesmaIdentidade(identidade(aberto), atual))",
+      "para": "fd = this.arquivos.abrir(alvo, flags | fs.constants.O_NOFOLLOW);\n                const aberto = this.arquivos.fstat(fd);\n                const atual = this.arquivos.lstat(alvo);\n                if (!aberto.isFile() || atual.isSymbolicLink())",
+      "teste": "rm116-hitl-local-macos",
+      "nome": "^RM116-PORT: recusa link"
+    }
+  ]
+}
