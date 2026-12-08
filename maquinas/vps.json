@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.22",
-  "publicadoEm": "2026-12-08T07:45:03.811Z",
+  "publicadoEm": "2026-12-08T07:54:11.193Z",
   "threads": [
     {
       "id": "ork-issue326ite5",
@@ -19,6 +19,28 @@
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
+      "runtime": "codex",
+      "modelo": "gpt-5.6-sol",
+      "esforco": "xhigh",
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-08T07:42:00.681Z",
+        "motivo": "sessão d586198b encerrada (stopped)"
+      }
+    },
+    {
+      "id": "ork-issue337hitl",
+      "nome": "issue337 hitl",
+      "modo": "#Auto",
+      "fase": "CHECK",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-issue337hitl-full",
+      "atualizadaEm": "2026-12-08T07:54:10.734Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
       "runtime": "claude-bg",
       "modelo": "opus",
       "esforco": "high",
@@ -26,28 +48,6 @@
         "viva": true,
         "desdeEm": null,
         "motivo": null
-      }
-    },
-    {
-      "id": "ork-issue337hitl",
-      "nome": "issue337 hitl",
-      "modo": "#Auto",
-      "fase": "PLAN",
-      "status": "aberta",
-      "roadmap": null,
-      "branch": "ork/ork-issue337hitl-full",
-      "atualizadaEm": "2026-12-08T06:38:40.588Z",
-      "entregue": null,
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "xhigh",
-      "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-08T07:37:33.595Z",
-        "motivo": "sessão 01a2545b encerrada (completed)"
       }
     },
     {
@@ -67,9 +67,9 @@
       "modelo": "opus",
       "esforco": "high",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-08T07:48:54.655Z",
+        "motivo": "sessão ae963be3 encerrada (stopped)"
       }
     }
   ]
