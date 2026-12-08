@@ -87,6 +87,13 @@ releases `flock`, the mechanism used by the core; on macOS it acquires and relea
 process-identity lock. The second measures Bash only at `/bin/bash` or `/usr/bin/bash`. A missing
 platform lock mechanism or the absence of both controlled shells fails the doctor.
 
+The "local channel" check runs the same proof that conditions the `claude-code` channel: it
+creates an exclusive temporary file in the validated private folder, writes random bytes, syncs,
+reads and compares the bytes, then removes the temporary file. Failure is a `warn` with the
+`hitl.canal.prova-local-falhou` code and the option to configure `hermes`. The probe runs after
+the environment checks and may create `.orkastery/private` on demand. Outside a valid project,
+the check says that it was not measured. `doctor --json` publishes the same check.
+
 Automatic switching between profiles of the **same** runtime follows the `runtime_profiles` block of
 `orkastery.yaml` (D14, D16). Only a boolean counts as is (N2): text or a number that says yes or no
 unambiguously (`off`, `"false"`, `0`, `"no"`, `nao`, `on`, `"true"`, `1`, `sim`) counts as what it
@@ -145,6 +152,11 @@ only on display. JSON that a host reads to show a person gains optional fields,
 absolute and labeled, next to the ISO: `prazoLocal` in `ork gate context` and in
 `ork_hitl_pending`, and `deadlineLocal`, `receiptAtLocal`, `expiresAtLocal` and
 `availableAtLocal` in the facts of `ork maestro --json`.
+
+In `ork_hitl_pending`, a live Claude Code MCP connection is available only after the local write
+and read proof. On failure, the channel object keeps `motivo`, `detalhe` and `correcao`. Codex keeps
+the connection rule. Querying availability creates no request, response, ledger event or official
+receipt.
 
 The weekly MASTER digest uses Friday in the owner's time zone. With the owner (or the system) on
 `America/Sao_Paulo`, the day is the same as before under any process `TZ`; an installation without
