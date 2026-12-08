@@ -10,7 +10,7 @@ import { mock, test } from 'node:test';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { projetoTemporario } from './apoio';
+import { projetoTemporario, ProjetoDeTeste, runtimePorConta } from './apoio';
 import {
   adicionarPerfil, CONTRATO_PERFIS, definirLimiteDoPerfil, lerPerfis, LIMITE_SESSOES_MAXIMO, POLITICA_PADRAO,
   proximoPerfilPorCarga, StoreDePerfis, validarStore, vagaDoPerfil,
@@ -28,6 +28,9 @@ import {
 } from '../src/perfil-admissao';
 import { esperaPorPerfil } from '../src/board';
 import { PerfilDeDespacho } from '../src/runtime-profiles';
+import { exigirManifesto } from '../src/manifest';
+import { rodarFase } from '../src/phase';
+import { msg } from '../src/locale';
 
 const AGORA = '2026-12-08T12:00:00.000Z';
 const AGORA_MS = Date.parse(AGORA);
@@ -509,4 +512,128 @@ test('RM117-P02 caso 3: a vaga liberada vai a quem esta a frente na fila, entre 
   assert.equal(tentativa('q-alta', 'alta', '/projeto-ficticio-c').admitido, true);
   assert.deepEqual(esperaPorPerfil().filter(x => x.perfil === perfil.id).map(x => x.thread), ['q-normal', 'q-baixa'],
     'a antiguidade de quem espera nao muda com as tentativas');
+});
+
+// ---------------------------------------------------------------------------
+// T6: rodizio, recusa e espera no despacho principal.
+// ---------------------------------------------------------------------------
+
+const PROMPT = 'RM-117: despacho com limite de sessoes por perfil';
+
+function manifestoComCarga(p: ProjetoDeTeste): void {
+  fs.appendFileSync(path.join(p.dir, 'orkastery.yaml'), '\nconcurrency:\n  max_parallel_threads: 4\nruntime_profiles:\n  distribuir: carga\n');
+  p.carregado = exigirManifesto(p.dir);
+}
+
+/** A fonte de sessoes falsa do despacho: `ocupadas(perfil, chamada)` diz as sessoes vivas de cada perfil limitado. */
+function fonteFalsa(ocupadas: (perfil: string, chamada: number) => string[]): { restaurar: () => void; chamadas: () => number } {
+  let n = 0;
+  const m = mock.method(sessoesContasModulo, 'leiturasDosPerfis', (_raiz: string, _rt: string, o: { ids?: string[] } = {}) => {
+    n++;
+    return new Map((o.ids ?? []).map(id => [id, { perfil: id, vivas: ocupadas(id, n), completa: true, fontes: [] }]));
+  });
+  return { restaurar: () => m.mock.restore(), chamadas: () => n };
+}
+
+const despachosDe = (p: ProjetoDeTeste, thread: string) =>
+  lerLedger(dirThread(p.dir, thread)).filter(e => e.tipo === 'phase_dispatch');
+const recusasDe = (p: ProjetoDeTeste, thread: string) =>
+  lerLedger(dirThread(p.dir, thread)).filter(e => e.tipo === 'slot_refused' && e.motivo === 'concurrency.profile-limit');
+
+test('RM117-P03 caso 1: perfil no limite fica fora do rodizio por carga, sem conferir login nem abrir sessao', () => {
+  const p = projetoTemporario('rm117-p03-rodizio');
+  const claude = runtimePorConta('rm117-p03-rodizio');
+  const fonte = fonteFalsa((id) => id === 'cheio' ? ['viva-1'] : []);
+  try {
+    manifestoComCarga(p);
+    const dirCheio = claude.conta(p.dir, 'cheio');
+    claude.conta(p.dir, 'livre');
+    definirLimiteDoPerfil(p.dir, 'cheio', 1);
+    const { thread } = novaThread(p.carregado, { nome: 'rodizio', modo: 'auto' });
+    const r = rodarFase(p.carregado, thread.id, { fase: 'GOAL', prompt: PROMPT, runtime: 'claude-bg' });
+    assert.equal(r.bloqueado, false, r.erro);
+    assert.deepEqual(despachosDe(p, thread.id).map(e => (e.perfil as { id: string }).id), ['livre']);
+    assert.deepEqual(claude.envs().filter(l => l.endsWith(dirCheio)).map(l => l.split(' ')[0]).filter(c => c !== 'agents'), [],
+      'o perfil cheio so foi listado pela carga: nem login conferido nem despacho');
+    assert.equal(recusasDe(p, thread.id).length, 0, 'havia alternativa: nada recusado');
+  } finally { fonte.restaurar(); claude.restaurar(); p.limpar(); }
+});
+
+test('RM117-P03 caso 2: sem alternativa, a recusa e tipada no ledger e a desistencia sem espera nao deixa entrada', () => {
+  const p = projetoTemporario('rm117-p03-recusa');
+  const claude = runtimePorConta('rm117-p03-recusa');
+  const fonte = fonteFalsa(() => ['viva-1', 'viva-2']);
+  try {
+    manifestoComCarga(p);
+    claude.conta(p.dir, 'unico');
+    definirLimiteDoPerfil(p.dir, 'unico', 2);
+    const { thread } = novaThread(p.carregado, { nome: 'recusa', modo: 'auto' });
+    const r = rodarFase(p.carregado, thread.id, { fase: 'GOAL', prompt: PROMPT, runtime: 'claude-bg' });
+    assert.equal(r.bloqueado, true);
+    assert.equal(r.motivo, 'concurrency.profile-limit');
+    assert.equal(r.sessionId, null);
+    assert.match(r.erro ?? '', /^concurrency\.profile-limit: o perfil unico tem 2 de 2 vaga\(s\) ocupada\(s\); espere a vez com --esperar/);
+    assert.equal(despachosDe(p, thread.id).length, 0, 'nenhuma sessao aberta');
+    const [recusa] = recusasDe(p, thread.id);
+    assert.deepEqual({ perfil: recusa.perfil, limite: recusa.limite, ocupadas: recusa.ocupadas, naFila: recusa.naFila },
+      { perfil: 'unico', limite: 2, ocupadas: 2, naFila: false });
+    assert.equal(lerEstadoDaAdmissao().fila.some(e => e.thread === thread.id), false);
+    assert.equal(lerEstadoDaAdmissao().reservas.some(e => e.thread === thread.id), false);
+    const pedido = rodarFase(p.carregado, thread.id, { fase: 'GOAL', prompt: PROMPT, runtime: 'claude-bg', perfil: 'unico' });
+    assert.equal(pedido.motivo, 'concurrency.profile-limit', 'o perfil pedido tambem passa pela admissao');
+  } finally { fonte.restaurar(); claude.restaurar(); p.limpar(); }
+});
+
+test('RM117-P03 caso 3: com --esperar a thread entra na fila, recebe a vaga quando ela abre e vincula a sessao', () => {
+  const p = projetoTemporario('rm117-p03-espera');
+  const claude = runtimePorConta('rm117-p03-espera');
+  const filaDurante: string[][] = [];
+  let threadId = '';
+  const fonte = fonteFalsa((_id, n) => {
+    if (n >= 2) filaDurante.push(lerEstadoDaAdmissao().fila.filter(e => e.thread === threadId).map(e => e.prioridade));
+    return n <= 2 ? ['viva-1'] : [];
+  });
+  try {
+    manifestoComCarga(p);
+    claude.conta(p.dir, 'espera');
+    definirLimiteDoPerfil(p.dir, 'espera', 1);
+    const { thread } = novaThread(p.carregado, { nome: 'espera', modo: 'auto', prioridade: 'baixa' });
+    threadId = thread.id;
+    const r = rodarFase(p.carregado, thread.id, { fase: 'GOAL', prompt: PROMPT, runtime: 'claude-bg', esperarMs: 30_000 });
+    assert.equal(r.bloqueado, false, r.erro);
+    assert.ok(r.sessionId);
+    assert.deepEqual(filaDurante[0], ['baixa'], 'enquanto espera, a thread esta na fila da conta com a prioridade dela');
+    const reserva = lerEstadoDaAdmissao().reservas.find(x => x.thread === thread.id)!;
+    assert.deepEqual([reserva.estado, reserva.sessionId], ['vinculada', r.sessionId]);
+    assert.equal(lerEstadoDaAdmissao().fila.some(e => e.thread === thread.id), false, 'admitida, sai da fila');
+    assert.equal(recusasDe(p, thread.id).length >= 1, true, 'a espera registrou a recusa tipada antes da vaga');
+  } finally { fonte.restaurar(); claude.restaurar(); p.limpar(); }
+});
+
+test('RM117-P03 caso 4: quem esta a frente na fila fica com a vaga; a desistencia apos o prazo tira a entrada', () => {
+  const p = projetoTemporario('rm117-p03-frente');
+  const claude = runtimePorConta('rm117-p03-frente');
+  const fonte = fonteFalsa(() => []);
+  try {
+    manifestoComCarga(p);
+    const dir = claude.conta(p.dir, 'frente');
+    definirLimiteDoPerfil(p.dir, 'frente', 1);
+    const alta = admitirNoPerfil({ perfil: { id: 'frente', runtime: 'claude-bg', configDir: dir }, limite: 1,
+      projeto: '/outro-projeto-ficticio', thread: 'ork-outra-alta', fase: 'GO', prioridade: 'alta',
+      leitura: { vivas: ['viva-externa'], completa: true }, esperar: true, staleMin: 30 });
+    assert.equal(alta.admitido, false);
+    const { thread } = novaThread(p.carregado, { nome: 'frente', modo: 'auto' });
+    const r = rodarFase(p.carregado, thread.id, { fase: 'GOAL', prompt: PROMPT, runtime: 'claude-bg', esperarMs: 2500 });
+    assert.equal(r.motivo, 'concurrency.profile-limit');
+    assert.match(r.erro ?? '', /tem 0 de 1 vaga\(s\) ocupada\(s\) e 1 thread\(s\) a frente na fila/);
+    assert.equal(despachosDe(p, thread.id).length, 0);
+    assert.ok(recusasDe(p, thread.id).every(e => e.aFrente === 1 && e.naFila === true && e.posicao === 2));
+    assert.deepEqual(lerEstadoDaAdmissao().fila.filter(e => e.perfil === 'frente').map(e => e.thread), ['ork-outra-alta'],
+      'a desistencia tira so a entrada desta thread');
+    const en = msg('en').phase, pt = msg('pt-BR').phase;
+    assert.equal(en.perfilSemVaga('frente', 0, 1, 1), 'concurrency.profile-limit: profile frente has 0 of 1 slot(s) in use and 1 thread(s) ahead in the queue');
+    assert.equal(pt.perfilSemVaga('frente', null, 1, 0),
+      'concurrency.profile-limit: o perfil frente tem limite 1 e o inventario de sessoes nao concluiu; inventario inconclusivo nunca vale vaga');
+    assert.match(en.perfilSemVagaCorrecao(thread.id, 'frente'), /^wait for the turn with --esperar <min> .*ork accounts limite frente <n> changes the limit; ork thread prioridade \S+ alta changes the turn$/);
+  } finally { fonte.restaurar(); claude.restaurar(); p.limpar(); }
 });

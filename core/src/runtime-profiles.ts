@@ -487,11 +487,14 @@ export function desativarPerfil(raiz: string, id: string): PerfilDeRuntime {
  */
 export function definirLimiteDoPerfil(raiz: string, id: string, limite: number | null): PerfilDeRuntime {
   if (limite !== null && limiteDeSessoesValido(limite) === null) throw new ErroDoCatalogo((m) => m.accounts.perfilInvalido);
-  return atualizarPerfis(raiz, store => {
+  const p = atualizarPerfis(raiz, store => {
     const p = exigirPerfil(store, id);
     if (limite === null) delete p.limiteSessoesVivas; else p.limiteSessoesVivas = limite;
     return { ...p };
   });
+  // D11: o teto e da conta; os outros projetos que despacham pelo mesmo diretorio passam a ve-lo.
+  publicarLimiteDaConta(p, limite);
+  return p;
 }
 
 /** Volta ao rodizio (login de assinatura conferido ou prazo de cota vencido). Perfil desativado so volta por `add`. */
@@ -746,7 +749,77 @@ export function aplicarContasCompartilhadas(store: StoreDePerfis, contas: readon
 
 /** Os perfis que o despacho enxerga: o store do projeto com o estado compartilhado das contas. */
 export function lerPerfisComContas(raiz: string, agoraMs = Date.now()): StoreDePerfis {
-  return aplicarContasCompartilhadas(lerPerfis(raiz), lerContasCompartilhadas(), agoraMs);
+  return aplicarLimitesCompartilhados(aplicarContasCompartilhadas(lerPerfis(raiz), lerContasCompartilhadas(), agoraMs),
+    lerLimitesCompartilhados());
+}
+
+// ---------------------------------------------------------------------------
+// RM-117 (D9, D11): o limite de sessoes vivas visto por todos os projetos que usam a conta.
+// ---------------------------------------------------------------------------
+
+export const CONTRATO_LIMITES = 'ork.limites-de-contas/v1';
+export const ARQUIVO_LIMITES = 'limites-de-contas.json';
+
+/** O limite de cada conta (`chaveDaConta`), gravado por `ork accounts limite` em qualquer projeto. Ilegivel vale vazio. */
+export function lerLimitesCompartilhados(): Map<string, number> {
+  const pasta = pastaDasContas();
+  try {
+    const pastaSt = validarPasta(pasta);
+    const fd = fs.openSync(path.join(pasta, ARQUIVO_LIMITES), fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+    try {
+      const st = fs.fstatSync(fd), atual = fs.lstatSync(pasta);
+      if (!st.isFile() || st.nlink !== 1 || st.uid !== uid() || (st.mode & 0o777) !== 0o600 || st.size > LIMITE_CONTAS_BYTES ||
+          atual.dev !== pastaSt.dev || atual.ino !== pastaSt.ino) return new Map();
+      const bruto = JSON.parse(fs.readFileSync(fd, 'utf8')) as { contrato?: unknown; limites?: unknown };
+      if (bruto.contrato !== CONTRATO_LIMITES || !bruto.limites || typeof bruto.limites !== 'object') return new Map();
+      return new Map(Object.entries(bruto.limites as Record<string, unknown>)
+        .filter((e): e is [string, number] => limiteDeSessoesValido(e[1]) !== null));
+    } finally { fs.closeSync(fd); }
+  } catch { return new Map(); }
+}
+
+/**
+ * Grava (ou retira, com `null`) o limite da conta no registro compartilhado. Melhor esforco: o store do projeto ja foi
+ * gravado, e a falha aqui so deixa os outros projetos sem ver o limite ate a proxima gravacao.
+ */
+export function publicarLimiteDaConta(p: PerfilDeDespacho, limite: number | null): void {
+  try {
+    const chave = chaveDaConta(p);
+    const { pasta, st } = garantirPastaDasContas();
+    comLockDoStore(pasta, () => {
+      const limites = lerLimitesCompartilhados();
+      if (limite === null) limites.delete(chave); else limites.set(chave, limite);
+      gravarArquivoPrivado(pasta, st, ARQUIVO_LIMITES, JSON.stringify({ contrato: CONTRATO_LIMITES,
+        limites: Object.fromEntries([...limites.entries()].sort((a, b) => a[0].localeCompare(b[0]))) }, null, 2) + '\n');
+    }, ARQUIVO_LIMITES);
+  } catch { /* melhor esforco: o store do projeto ja tem o limite */ }
+}
+
+/**
+ * O limite efetivo: o do store do projeto, ou, sem ele, o que outro projeto gravou para a mesma conta. Assim a conta tem
+ * um so teto visto por todos os projetos da maquina, e o perfil legado sem limite em nenhum lugar segue sem limite.
+ */
+export function aplicarLimitesCompartilhados(store: StoreDePerfis, limites: ReadonlyMap<string, number>): StoreDePerfis {
+  if (limites.size === 0) return store;
+  return { contrato: store.contrato, perfis: store.perfis.map((p) => {
+    if (p.limiteSessoesVivas !== undefined) return p;
+    let limite: number | undefined;
+    try { limite = limites.get(chaveDaConta(p)); } catch { return p; }
+    return limite === undefined ? p : { ...p, limiteSessoesVivas: limite };
+  }) };
+}
+
+/**
+ * RM-117 (D12): os perfis que saem do rodizio automatico por limite: cheio, ou com limite e inventario inconclusivo.
+ * Perfil sem limite nunca entra aqui, e o rodizio por carga dele segue igual.
+ */
+export function perfisSemVaga(perfis: readonly PerfilDeRuntime[],
+  leituras: ReadonlyMap<string, { vivas: readonly string[]; completa: boolean }>): string[] {
+  return perfis.filter((p) => {
+    const leitura = leituras.get(p.id);
+    const vaga = vagaDoPerfil(p, leitura ? { ocupadas: leitura.vivas.length, completa: leitura.completa } : null);
+    return vaga === 'cheio' || vaga === 'inconclusivo';
+  }).map((p) => p.id);
 }
 
 // ---------------------------------------------------------------------------
