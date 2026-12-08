@@ -88,6 +88,22 @@ GX4 fica com **causa não reproduzida** e **sem correção nesta fatia**. A reto
 | GM10 | Hipótese mantida, sem correção |
 | RM-105 | Hipótese mantida, sem correção |
 
+## Resultados observados
+
+O CHECK executou a alteração em uma cópia da base antes do GO. Estes resultados são evidência da reprodução e orientaram o PLAN. O verify oficial no HEAD da candidata continua sendo o gate de entrega.
+
+| Rota | Node 20 | Node 22 | Resultado observado |
+| --- | --- | --- | --- |
+| R3, GD3 sem trabalho próprio | `phase.no-work-evidence` | `phase.no-work-evidence` | Mesma causa nas duas versões |
+| R7, RM118-GD3 por MCP externo | Passou | Passou | PLAN e GO fecharam `fase_concluida` com eventos vinculados |
+| R8, GD3 e GD5 por MCP externo | Passou | Passou | Os dois casos usaram trabalho da sessão |
+| R4, RM118-SW com carimbo posterior | Passou | Passou | Um `phase_result` com fonte `controller.close` |
+| R5, RM111-P08 | Passou | Passou | O intervalo estrito permaneceu verde |
+
+O controle R9 retirou as chamadas da própria sessão. PLAN voltou a `artifact.missing` e GO voltou a `phase.no-work-evidence`. Esse controle mostra que a ordem antiga cai e que o caso positivo não passa apenas pelo terminal do runtime.
+
+No GO, `build:test` compilou o HEAD. A execução focada local não chegou às asserções da rota externa porque o sandbox do processo recusou loopback. A decisão autônoma registrada exige que o worker nativo do verify reexecute C10 e C13 antes de qualquer avanço.
+
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** alvo 0.6.24, com possibilidade de 0.6.23 se todos os gates ficarem verdes antes do corte; execução por tarefas atômicas do PLAN aprovado.
