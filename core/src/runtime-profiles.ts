@@ -66,6 +66,33 @@ export interface PerfilDeRuntime {
   ultimaFalha: FalhaDePerfil | null;
   ultimoUso: string | null;
   criadoEm: string;
+  /**
+   * RM-117 (D9): teto opcional de sessoes vivas da conta nesta maquina. Ausente vale sem limite, e o registro legado
+   * continua igual: o campo so aparece no store e no `--json` quando o dono o configura (`ork accounts limite`).
+   */
+  limiteSessoesVivas?: number;
+}
+
+/** RM-117 (D9): o maior teto aceito; acima disso o limite deixa de proteger a conta e vira erro de digitacao. */
+export const LIMITE_SESSOES_MAXIMO = 64;
+
+/** RM-117 (D9): inteiro de 1 a `LIMITE_SESSOES_MAXIMO`, ou `null` quando o valor nao serve como limite. */
+export function limiteDeSessoesValido(v: unknown): number | null {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 1 && v <= LIMITE_SESSOES_MAXIMO ? v : null;
+}
+
+/**
+ * RM-117 (D13, D20): a vaga de um perfil diante da leitura de sessoes vivas da conta. Sem limite, nada muda: a leitura
+ * nem e decisiva, e a fonte inconclusiva preserva o comportamento anterior. Com limite, a fonte inconclusiva nunca vale
+ * zero: o perfil fica sem vaga conhecida (`inconclusivo`) ate a leitura concluir.
+ */
+export type VagaDoPerfil = 'sem-limite' | 'livre' | 'cheio' | 'inconclusivo';
+export function vagaDoPerfil(p: Pick<PerfilDeRuntime, 'limiteSessoesVivas'>,
+  leitura: { ocupadas: number; completa: boolean } | null): VagaDoPerfil {
+  const limite = p.limiteSessoesVivas;
+  if (limite === undefined) return 'sem-limite';
+  if (!leitura || !leitura.completa) return 'inconclusivo';
+  return leitura.ocupadas < limite ? 'livre' : 'cheio';
 }
 
 export interface StoreDePerfis { contrato: typeof CONTRATO_PERFIS; perfis: PerfilDeRuntime[] }
@@ -186,7 +213,7 @@ export function caminhoDoStore(raiz: string): string {
   return path.join(pastaPrivada(raiz), ARQUIVO_PERFIS);
 }
 
-function validarPasta(pasta: string): fs.Stats {
+export function validarPasta(pasta: string): fs.Stats {
   const st = fs.lstatSync(pasta);
   if (!st.isDirectory() || st.isSymbolicLink() || st.uid !== uid() || (st.mode & 0o777) !== 0o700 ||
       fs.realpathSync(pasta) !== pasta) throw new ErroDoCatalogo((m) => m.accounts.pastaPrivada);
@@ -217,7 +244,8 @@ function validarPerfil(v: unknown): PerfilDeRuntime {
   const o = v as Record<string, unknown>;
   const despacho = validarPerfilDeDespacho({ id: o.id, runtime: o.runtime,
     ...Object.fromEntries(CAMPOS_DE_DIRETORIO.filter(c => o[c] !== undefined).map(c => [c, o[c]])) });
-  const permitidos = ['id', 'runtime', ...CAMPOS_DE_DIRETORIO, 'estado', 'esgotadoAte', 'ultimaFalha', 'ultimoUso', 'criadoEm'];
+  const permitidos = ['id', 'runtime', ...CAMPOS_DE_DIRETORIO, 'estado', 'esgotadoAte', 'ultimaFalha', 'ultimoUso', 'criadoEm',
+    'limiteSessoesVivas'];
   if (Object.keys(o).some(k => !permitidos.includes(k))) throw new ErroDoCatalogo((m) => m.accounts.campoInesperado);
   if (!ESTADOS_DE_PERFIL.includes(o.estado as EstadoDePerfil)) throw new ErroDoCatalogo((m) => m.accounts.estadoDesconhecido);
   let ultimaFalha: FalhaDePerfil | null = null;
@@ -228,8 +256,15 @@ function validarPerfil(v: unknown): PerfilDeRuntime {
       throw new ErroDoCatalogo((m) => m.accounts.ultimaFalhaInvalida);
     ultimaFalha = { motivo: f.motivo, em: data(f.em, 'ultimaFalha.em') as string, detalhe: f.detalhe };
   }
+  // RM-117 (D9): o limite so existe quando configurado; valor fora do contrato reprova o registro inteiro.
+  let limite: number | null = null;
+  if (o.limiteSessoesVivas !== undefined) {
+    limite = limiteDeSessoesValido(o.limiteSessoesVivas);
+    if (limite === null) throw new ErroDoCatalogo((m) => m.accounts.perfilInvalido);
+  }
   return { ...despacho, estado: o.estado as EstadoDePerfil, esgotadoAte: data(o.esgotadoAte, 'esgotadoAte'),
-    ultimaFalha, ultimoUso: data(o.ultimoUso, 'ultimoUso'), criadoEm: data(o.criadoEm, 'criadoEm') as string };
+    ultimaFalha, ultimoUso: data(o.ultimoUso, 'ultimoUso'), criadoEm: data(o.criadoEm, 'criadoEm') as string,
+    ...(limite !== null ? { limiteSessoesVivas: limite } : {}) };
 }
 
 /** Conteudo validado; ids unicos e diretorio unico por runtime. */
@@ -273,7 +308,7 @@ function gravarStore(pasta: string, pastaSt: fs.Stats, store: StoreDePerfis): vo
 }
 
 /** Gravacao atomica de um arquivo 0600 numa pasta privada ja conferida (temp, fsync, rename). */
-function gravarArquivoPrivado(pasta: string, pastaSt: fs.Stats, arquivo: string, conteudo: string): void {
+export function gravarArquivoPrivado(pasta: string, pastaSt: fs.Stats, arquivo: string, conteudo: string): void {
   const temp = path.join(pasta, `.${arquivo}.${randomUUID()}.tmp`);
   const fd = fs.openSync(temp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_NOFOLLOW, 0o600);
   try {
@@ -324,7 +359,7 @@ function quebrarLockVelho(lock: string, donoObservado: string | null): void {
  * dizer "livre agora" e volta ao `mkdir`, nunca vira erro da atualizacao. A espera tem jitter para
  * nao formar comboio e prazo folgado; so o prazo estourado vira `runtime.profiles.busy`.
  */
-function comLockDoStore<T>(pasta: string, executar: () => T, arquivo: string = ARQUIVO_PERFIS): T {
+export function comLockDoStore<T>(pasta: string, executar: () => T, arquivo: string = ARQUIVO_PERFIS): T {
   const lock = path.join(pasta, `${arquivo}.lock`), dono = path.join(lock, 'pid');
   const prazo = Date.now() + PRAZO_DO_LOCK_MS, pausa = new Int32Array(new SharedArrayBuffer(4));
   for (;;) {
@@ -442,6 +477,25 @@ export function desativarPerfil(raiz: string, id: string): PerfilDeRuntime {
   return atualizarPerfis(raiz, store => {
     const p = exigirPerfil(store, id);
     p.estado = 'desativado';
+    return { ...p };
+  });
+}
+
+/**
+ * RM-117 (D9): grava ou retira o teto de sessoes vivas do perfil. `null` retira o campo, e o registro volta a ser o
+ * legado (sem limite). Valor fora do contrato e recusado antes de qualquer gravacao.
+ *
+ * GO-FIX 1 (B2): o teto e um so por conta entre os projetos da maquina. O valor vai primeiro ao registro compartilhado,
+ * sob a trava do store do projeto; so depois o store do projeto e gravado. Falha ao publicar recusa com
+ * `limiteNaoPublicado` e nada e aplicado: o comando nunca diz que aplicou um teto que os outros projetos nao veem.
+ */
+export function definirLimiteDoPerfil(raiz: string, id: string, limite: number | null): PerfilDeRuntime {
+  if (limite !== null && limiteDeSessoesValido(limite) === null) throw new ErroDoCatalogo((m) => m.accounts.perfilInvalido);
+  return atualizarPerfis(raiz, store => {
+    const p = exigirPerfil(store, id);
+    if (limite === null) delete p.limiteSessoesVivas; else p.limiteSessoesVivas = limite;
+    // D11: o teto e da conta; os outros projetos que despacham pelo mesmo diretorio passam a ve-lo.
+    publicarLimiteDaConta(p, limite);
     return { ...p };
   });
 }
@@ -634,7 +688,7 @@ export function lerContasCompartilhadas(): ContaCompartilhada[] {
   }
 }
 
-function garantirPastaDasContas(): { pasta: string; st: fs.Stats } {
+export function garantirPastaDasContas(): { pasta: string; st: fs.Stats } {
   const pasta = pastaDasContas();
   fs.mkdirSync(pasta, { recursive: true, mode: 0o700 });
   fs.chmodSync(pasta, 0o700);
@@ -698,7 +752,128 @@ export function aplicarContasCompartilhadas(store: StoreDePerfis, contas: readon
 
 /** Os perfis que o despacho enxerga: o store do projeto com o estado compartilhado das contas. */
 export function lerPerfisComContas(raiz: string, agoraMs = Date.now()): StoreDePerfis {
-  return aplicarContasCompartilhadas(lerPerfis(raiz), lerContasCompartilhadas(), agoraMs);
+  return aplicarLimitesCompartilhados(aplicarContasCompartilhadas(lerPerfis(raiz), lerContasCompartilhadas(), agoraMs),
+    lerLimitesCompartilhados());
+}
+
+// ---------------------------------------------------------------------------
+// RM-117 (D9, D11): o limite de sessoes vivas visto por todos os projetos que usam a conta.
+// ---------------------------------------------------------------------------
+
+export const CONTRATO_LIMITES = 'ork.limites-de-contas/v1';
+export const ARQUIVO_LIMITES = 'limites-de-contas.json';
+
+/**
+ * GO-FIX 2 (B3): o registro compartilhado de limites existe, mas nao passa no contrato (dono, modo, tamanho, contrato,
+ * JSON ou entrada). Ninguem admite nem grava a partir dele; a mensagem diz como corrigir.
+ */
+export class RegistroDeLimitesInvalido extends ErroDoCatalogo {
+  constructor(readonly arquivo: string) {
+    super((m) => m.accounts.limitesCompartilhadosInvalidos(arquivo));
+  }
+}
+
+/**
+ * O limite de cada conta (`chaveDaConta`), gravado por `ork accounts limite` em qualquer projeto: um inteiro, ou `null`
+ * quando a ultima gravacao retirou o limite. Registro ausente e o estado inicial: o mapa vazio, e cada projeto segue
+ * com o proprio store. GO-FIX 2 (B3): registro presente e invalido falha fechado com `RegistroDeLimitesInvalido`; ele
+ * nunca vira mapa vazio, porque o mapa vazio devolveria o teto local antigo.
+ */
+export function lerLimitesCompartilhados(): Map<string, number | null> {
+  const pasta = pastaDasContas(), arquivo = path.join(pasta, ARQUIVO_LIMITES);
+  try {
+    return lerRegistroDeLimites(pasta, arquivo);
+  } catch {
+    if (registroDeLimitesAusente(arquivo)) return new Map();
+    throw new RegistroDeLimitesInvalido(arquivo);
+  }
+}
+
+/** So a ausencia do arquivo (ou da pasta) e estado inicial; qualquer outra falha deixa o registro presente. */
+function registroDeLimitesAusente(arquivo: string): boolean {
+  try {
+    fs.lstatSync(arquivo);
+    return false;
+  } catch (e) {
+    const codigo = (e as NodeJS.ErrnoException).code;
+    return codigo === 'ENOENT' || codigo === 'ENOTDIR';
+  }
+}
+
+function lerRegistroDeLimites(pasta: string, arquivo: string): Map<string, number | null> {
+  const pastaSt = validarPasta(pasta);
+  const fd = fs.openSync(arquivo, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+  try {
+    const st = fs.fstatSync(fd), atual = fs.lstatSync(pasta);
+    if (!st.isFile() || st.nlink !== 1 || st.uid !== uid() || (st.mode & 0o777) !== 0o600 || st.size > LIMITE_CONTAS_BYTES ||
+        atual.dev !== pastaSt.dev || atual.ino !== pastaSt.ino) throw new Error('registro de limites fora do modo privado');
+    const bruto = JSON.parse(fs.readFileSync(fd, 'utf8')) as { contrato?: unknown; limites?: unknown } | null;
+    const limites = bruto?.limites;
+    if (bruto?.contrato !== CONTRATO_LIMITES || !limites || typeof limites !== 'object' || Array.isArray(limites)) {
+      throw new Error('registro de limites fora do contrato');
+    }
+    const entradas = Object.entries(limites as Record<string, unknown>);
+    // Entrada fora do contrato invalida o registro inteiro: descartar so ela tambem devolveria o teto local antigo.
+    if (!entradas.every(([chave, v]) => chave.length > 0 && (v === null || limiteDeSessoesValido(v) !== null))) {
+      throw new Error('entrada de limite fora do contrato');
+    }
+    return new Map(entradas as [string, number | null][]);
+  } finally { fs.closeSync(fd); }
+}
+
+/**
+ * Grava o limite da conta no registro compartilhado; `null` grava a retirada, para que ela tambem chegue aos outros
+ * projetos. GO-FIX 1 (B2): a falha nao e engolida; vira `limiteNaoPublicado`, e quem chama nao aplica nada.
+ * GO-FIX 2 (B3): com o registro presente e invalido, a recusa e `RegistroDeLimitesInvalido` e nada e gravado.
+ */
+export function publicarLimiteDaConta(p: PerfilDeDespacho, limite: number | null): void {
+  try {
+    const chave = chaveDaConta(p);
+    const { pasta, st } = garantirPastaDasContas();
+    comLockDoStore(pasta, () => {
+      const limites = lerLimitesCompartilhados();
+      limites.set(chave, limite);
+      gravarArquivoPrivado(pasta, st, ARQUIVO_LIMITES, JSON.stringify({ contrato: CONTRATO_LIMITES,
+        limites: Object.fromEntries([...limites.entries()].sort((a, b) => a[0].localeCompare(b[0]))) }, null, 2) + '\n');
+    }, ARQUIVO_LIMITES);
+  } catch (e) {
+    // GO-FIX 2 (B3): registro invalido nunca e reconstruido a partir do vazio; as entradas ficam como estao.
+    if (e instanceof RegistroDeLimitesInvalido) throw e;
+    throw new ErroDoCatalogo((m) => m.accounts.limiteNaoPublicado(p.id));
+  }
+}
+
+/**
+ * O limite efetivo da conta (GO-FIX 1, B2): o registro compartilhado e a fonte unica do teto. Como toda gravacao passa
+ * por ele antes do store do projeto, a entrada dele e sempre a mais nova, e vence o valor local antigo de qualquer
+ * projeto (inteiro aplica o teto, `null` retira). Sem entrada para a conta, ou sem registro, vale o store do projeto, e
+ * o perfil legado sem limite em nenhum lugar segue sem limite. Registro invalido nunca chega aqui: a leitura recusa antes.
+ */
+export function aplicarLimitesCompartilhados(store: StoreDePerfis, limites: ReadonlyMap<string, number | null>): StoreDePerfis {
+  if (limites.size === 0) return store;
+  return { contrato: store.contrato, perfis: store.perfis.map((p) => {
+    let chave: string;
+    try { chave = chaveDaConta(p); } catch { return p; }
+    if (!limites.has(chave)) return p;
+    const limite = limites.get(chave)!;
+    if ((limite ?? undefined) === p.limiteSessoesVivas) return p;
+    const copia: PerfilDeRuntime = { ...p };
+    if (limite === null) delete copia.limiteSessoesVivas; else copia.limiteSessoesVivas = limite;
+    return copia;
+  }) };
+}
+
+/**
+ * RM-117 (D12): os perfis que saem do rodizio automatico por limite: cheio, ou com limite e inventario inconclusivo.
+ * Perfil sem limite nunca entra aqui, e o rodizio por carga dele segue igual.
+ */
+export function perfisSemVaga(perfis: readonly PerfilDeRuntime[],
+  leituras: ReadonlyMap<string, { vivas: readonly string[]; completa: boolean }>): string[] {
+  return perfis.filter((p) => {
+    const leitura = leituras.get(p.id);
+    const vaga = vagaDoPerfil(p, leitura ? { ocupadas: leitura.vivas.length, completa: leitura.completa } : null);
+    return vaga === 'cheio' || vaga === 'inconclusivo';
+  }).map((p) => p.id);
 }
 
 // ---------------------------------------------------------------------------

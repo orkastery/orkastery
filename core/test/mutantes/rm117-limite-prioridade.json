@@ -1,0 +1,395 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M01",
+      "claim": "C1",
+      "descricao": "ignora a reserva pendente na ocupacao da conta",
+      "modulo": "perfil-admissao",
+      "de": "return sessoes.size + semSessao;",
+      "para": "return sessoes.size;",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P01 caso 1:"
+    },
+    {
+      "id": "M02",
+      "claim": "C2",
+      "descricao": "inverte alta, normal e baixa na fila",
+      "modulo": "perfil-admissao",
+      "de": "{ alta: 0, normal: 1, baixa: 2 }",
+      "para": "{ alta: 2, normal: 1, baixa: 0 }",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P02 caso 2:"
+    },
+    {
+      "id": "M03",
+      "claim": "C3",
+      "descricao": "ignora o limite no rodizio por carga",
+      "modulo": "phase",
+      "de": "return (0, runtime_profiles_1.perfisSemVaga)(limitados, leituras);",
+      "para": "return [];",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P03 caso 1:"
+    },
+    {
+      "id": "M04",
+      "claim": "C4",
+      "descricao": "limita o perfil legado sem o campo",
+      "modulo": "runtime-profiles",
+      "de": "return 'sem-limite';",
+      "para": "return 'cheio';",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P04"
+    },
+    {
+      "id": "M05",
+      "claim": "C5",
+      "descricao": "deixa o retry seguir sem vaga do perfil ate o adaptador",
+      "modulo": "retry",
+      "de": "if (escolha.semVaga) {",
+      "para": "if (false && escolha.semVaga) {",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P05 caso 1:"
+    },
+    {
+      "id": "M06",
+      "claim": "C6",
+      "descricao": "remove o subcomando publico accounts limite",
+      "modulo": "index",
+      "de": "if (sub === 'limite') {",
+      "para": "if (sub === 'limite-removido') {",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P06 caso 1:"
+    },
+    {
+      "id": "M07",
+      "claim": "C7",
+      "descricao": "remove da pagina RM-117 a relacao com RM-056 e RM-076",
+      "conteudo": "docs/roadmap/RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md",
+      "de": "a RM-056 dá o rodízio por carga que a admissão preserva; a RM-076 dá a fila pesada, que segue separada;",
+      "para": "a fila pesada muda junto;",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P07 caso 3:"
+    },
+    {
+      "id": "M08",
+      "claim": "C8",
+      "descricao": "converte inventario inconclusivo em carga conhecida para perfil limitado",
+      "modulo": "runtime-profiles",
+      "de": "if (!leitura || !leitura.completa)",
+      "para": "if (!leitura)",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P08 caso 1:"
+    },
+    {
+      "id": "M09",
+      "claim": "C10",
+      "descricao": "quebra a mensagem pt-BR do limite definido",
+      "modulo": "locale-accounts",
+      "de": "`Perfil ${id}: limite de ${limite} sessao(oes) viva(s) nesta maquina.",
+      "para": "`Perfil ${id}: limite ${limite}.",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P06 caso 1:"
+    },
+    {
+      "id": "M10",
+      "claim": "C40",
+      "descricao": "troca o comando na ajuda publica pt-BR",
+      "modulo": "locale-ajuda",
+      "de": "accounts limite <id> [<1-64>|nenhum] [--json]",
+      "para": "accounts limit <id> [<1-64>|nenhum] [--json]",
+      "teste": "locale-f2a-snapshot",
+      "nome": "^locale pt-BR F2a:"
+    },
+    {
+      "id": "M11",
+      "claim": "C41",
+      "descricao": "volta a entrada thread --help do F2a sem a prioridade da RM-117",
+      "conteudo": "core/test/fixtures/locale-f2a-pt-BR.json",
+      "de": "\"ajuda cli: thread --help\": \"[saida 0]\\nork <VERSAO>, nucleo de orquestracao do Orkastery\\n\\nUso: ork [--projeto <nome|caminho>] <comando> [argumentos]\\n\\n  --projeto <nome|caminho>                  Projeto-alvo de qualquer comando (RM-052): vence ORK_PROJETO, que vence o\\n                                            diretorio atual; nome ambiguo ou desconhecido recusa com os candidatos (saida 4)\\n  projetos [--json]                         Projetos conhecidos desta maquina (~/.orkastery/projetos.json)\\n  projetos registrar [caminho]              Registra a copia (init, thread new e fabrica entrar ja registram)\\n  projetos esquecer <nome|caminho>          Tira do registro a copia que sumiu ou sobrou (nada no disco e apagado)\\n\\n  doctor                                    O que vale nesta maquina agora (sai != 0 se bloqueado)\\n  init [--force] [--name N] [--abbrev A]    Gera o orkastery.yaml do repositorio\\n  modos                                     Tabela dos 4 modos de conducao vivos por #TAG\\n\\n  setup                                     Pauta da entrevista #setup: runtime/modelo/esforco\\n                                            por bloco de cada modo (default claude-bg/opus/high; #Fast: sonnet)\\n  onboarding [show|set <etapa>|reset [etapa]] Pauta e respostas do projeto (9 etapas)\\n        [--conteudo JSON] [--por Q] [--json]  Segredos ficam no ambiente do processo ou no cofre do host (no Hermes, ~/.hermes/.env)\\n        [--reset [etapa]]                    Reset seletivo ou total, idempotente\\n  onboarding sync [--json]                  Publicação opcional na memória, com degradação\\n  experiencia show [--json]                 Preferências efetivas; configure por onboarding set maestro --conteudo '{\\\"owner\\\":{\\\"experience\\\":true}}'\\n  experiencia uninstall <host> [--dry-run] [--json]\\n                                            Remove o bloco de Claude Code/Codex; sem --dry-run aplica a remoção\\n  setup <modo>                              Config atual de cada bloco do modo\\n  setup <modo> --bloco N [--runtime R]      Edita o bloco (runtimes: claude-bg, codex, grok);\\n        [--model M] [--effort E] [--por Q]       evento setup_configured no ledger do projeto\\n        [--fallback R:M[:E],...]                  ordem de fallback de runtime do bloco (I-33)\\n  accounts list [--json]                    Perfis de conta por runtime, sem segredo (I-33)\\n  accounts add <id> --runtime R --dir D     Cria o perfil e roda o login do proprio CLI com o env\\n        [--sem-login] [--device-auth]            do perfil (nunca copia credencial; codigo de dispositivo so no grok)\\n  accounts remove <id>                      Desativa o perfil (diretorio e login ficam onde estao)\\n  accounts check [<id>] [--detalhe] [--json] Confere o login de cada perfil e marca o store\\n  accounts limite <id> [<1-64>|nenhum] [--json]\\n                                            Limite de sessoes vivas do perfil nesta maquina (RM-117); sem valor,\\n                                            mostra limite e ocupacao; sem limite, o rodizio por carga segue igual\\n  accounts esgotamentos [--desde 7d] [--json]\\n                                            Despachos numa conta que outro projeto desta maquina viu esgotada\\n                                            (RM-040), so leitura: conta opaca, perfil pelo id, sem diretorio\\n  setup [<modo>] --reset                    Volta o modo (ou tudo) ao default\\n  setup sandbox [confirmar <postura>|revogar]  Postura de sandbox desta maquina (RM-047): runtime.sandbox que afrouxa\\n                                            (danger-full-access) so despacha com a confirmacao local, fora do git\\n  setup worktree [confirmar [<dir>]|revogar]  Pasta das worktrees desta maquina (RM-047): worktree.dir fora da raiz\\n                                            so cria checkout com a confirmacao local, fora do git\\n  setup versionar                           Leva o setup que vale para orkastery.setup.json: por PR, vale em\\n                                            todas as maquinas e passa a ser o arquivo editado (I-52)\\n\\n  thread new <nome> --modo <MODO>           Cria a thread, o slug de 3 partes e o ledger\\n        [--exige-runtime-diferente]              o CHECK precisa de runtime que o GO nao usou\\n        [--done \\\"<criterio> :: <comando>\\\"]       criterio de pronto EXECUTAVEL (use ;; para varios)\\n        [--slug S] [--assunto A] [--worktree auto|DIR] [--dry-run]\\n        [--sem-worktree]                         cria sem worktree (na branch base, o ship barra a entrega com\\n                                                 push_direto_na_base: block, o padrão do ork init); com\\n                                                 worktree.por_thread: true, a worktree nasce sem flag\\n        [--roadmap RM-NNN]                       com rede coletiva, reserva nela primeiro; sempre reserva localmente antes de criar\\n        [--pedido \\\"<texto>\\\"]                     guarda o pedido do builder (pedido.md, com sha256): o\\n                                                 prompt render usa quando falta --pedido (RM-059)\\n        [--prioridade alta|normal|baixa]         vez na fila de vaga do perfil (RM-117); ausente vale normal\\n  thread prioridade <thread-id> [alta|normal|baixa] [--json]\\n                                            Mostra ou altera a prioridade; a alteracao grava thread_priority_changed",
+      "para": "\"ajuda cli: thread --help\": \"[saida 0]\\nork <VERSAO>, nucleo de orquestracao do Orkastery\\n\\nUso: ork [--projeto <nome|caminho>] <comando> [argumentos]\\n\\n  --projeto <nome|caminho>                  Projeto-alvo de qualquer comando (RM-052): vence ORK_PROJETO, que vence o\\n                                            diretorio atual; nome ambiguo ou desconhecido recusa com os candidatos (saida 4)\\n  projetos [--json]                         Projetos conhecidos desta maquina (~/.orkastery/projetos.json)\\n  projetos registrar [caminho]              Registra a copia (init, thread new e fabrica entrar ja registram)\\n  projetos esquecer <nome|caminho>          Tira do registro a copia que sumiu ou sobrou (nada no disco e apagado)\\n\\n  doctor                                    O que vale nesta maquina agora (sai != 0 se bloqueado)\\n  init [--force] [--name N] [--abbrev A]    Gera o orkastery.yaml do repositorio\\n  modos                                     Tabela dos 4 modos de conducao vivos por #TAG\\n\\n  setup                                     Pauta da entrevista #setup: runtime/modelo/esforco\\n                                            por bloco de cada modo (default claude-bg/opus/high; #Fast: sonnet)\\n  onboarding [show|set <etapa>|reset [etapa]] Pauta e respostas do projeto (9 etapas)\\n        [--conteudo JSON] [--por Q] [--json]  Segredos ficam no ambiente do processo ou no cofre do host (no Hermes, ~/.hermes/.env)\\n        [--reset [etapa]]                    Reset seletivo ou total, idempotente\\n  onboarding sync [--json]                  Publicação opcional na memória, com degradação\\n  experiencia show [--json]                 Preferências efetivas; configure por onboarding set maestro --conteudo '{\\\"owner\\\":{\\\"experience\\\":true}}'\\n  experiencia uninstall <host> [--dry-run] [--json]\\n                                            Remove o bloco de Claude Code/Codex; sem --dry-run aplica a remoção\\n  setup <modo>                              Config atual de cada bloco do modo\\n  setup <modo> --bloco N [--runtime R]      Edita o bloco (runtimes: claude-bg, codex, grok);\\n        [--model M] [--effort E] [--por Q]       evento setup_configured no ledger do projeto\\n        [--fallback R:M[:E],...]                  ordem de fallback de runtime do bloco (I-33)\\n  accounts list [--json]                    Perfis de conta por runtime, sem segredo (I-33)\\n  accounts add <id> --runtime R --dir D     Cria o perfil e roda o login do proprio CLI com o env\\n        [--sem-login] [--device-auth]            do perfil (nunca copia credencial; codigo de dispositivo so no grok)\\n  accounts remove <id>                      Desativa o perfil (diretorio e login ficam onde estao)\\n  accounts check [<id>] [--detalhe] [--json] Confere o login de cada perfil e marca o store\\n  accounts limite <id> [<1-64>|nenhum] [--json]\\n                                            Limite de sessoes vivas do perfil nesta maquina (RM-117); sem valor,\\n                                            mostra limite e ocupacao; sem limite, o rodizio por carga segue igual\\n  accounts esgotamentos [--desde 7d] [--json]\\n                                            Despachos numa conta que outro projeto desta maquina viu esgotada\\n                                            (RM-040), so leitura: conta opaca, perfil pelo id, sem diretorio\\n  setup [<modo>] --reset                    Volta o modo (ou tudo) ao default\\n  setup sandbox [confirmar <postura>|revogar]  Postura de sandbox desta maquina (RM-047): runtime.sandbox que afrouxa\\n                                            (danger-full-access) so despacha com a confirmacao local, fora do git\\n  setup worktree [confirmar [<dir>]|revogar]  Pasta das worktrees desta maquina (RM-047): worktree.dir fora da raiz\\n                                            so cria checkout com a confirmacao local, fora do git\\n  setup versionar                           Leva o setup que vale para orkastery.setup.json: por PR, vale em\\n                                            todas as maquinas e passa a ser o arquivo editado (I-52)\\n\\n  thread new <nome> --modo <MODO>           Cria a thread, o slug de 3 partes e o ledger\\n        [--exige-runtime-diferente]              o CHECK precisa de runtime que o GO nao usou\\n        [--done \\\"<criterio> :: <comando>\\\"]       criterio de pronto EXECUTAVEL (use ;; para varios)\\n        [--slug S] [--assunto A] [--worktree auto|DIR] [--dry-run]\\n        [--sem-worktree]                         cria sem worktree (na branch base, o ship barra a entrega com\\n                                                 push_direto_na_base: block, o padrão do ork init); com\\n                                                 worktree.por_thread: true, a worktree nasce sem flag\\n        [--roadmap RM-NNN]                       com rede coletiva, reserva nela primeiro; sempre reserva localmente antes de criar\\n        [--pedido \\\"<texto>\\\"]                     guarda o pedido do builder (pedido.md, com sha256): o\\n                                                 prompt render usa quando falta --pedido (RM-059)",
+      "teste": "locale-f2a-snapshot",
+      "nome": "^locale pt-BR F2a:"
+    },
+    {
+      "id": "M12",
+      "claim": "C42",
+      "descricao": "volta o recibo F3b do claude-code ao frases.ts anterior",
+      "conteudo": "core/test/fixtures/locale-f3b-pt-BR.json",
+      "de": "mods/ork-torre/hooks/frases.ts sha:6d91db556cd25817",
+      "para": "mods/ork-torre/hooks/frases.ts sha:38ee694b2a73ddc5",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-RET caso 1:"
+    },
+    {
+      "id": "M13",
+      "claim": "C14",
+      "descricao": "retira baixa do contrato de prioridade",
+      "modulo": "types",
+      "de": "['alta', 'normal', 'baixa']",
+      "para": "['alta', 'normal']",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-T02 caso 1:"
+    },
+    {
+      "id": "M14",
+      "claim": "C15",
+      "descricao": "troca o padrao legado de normal para alta",
+      "modulo": "types",
+      "de": "exports.PRIORIDADE_PADRAO = 'normal';",
+      "para": "exports.PRIORIDADE_PADRAO = 'alta';",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P02 caso 1:"
+    },
+    {
+      "id": "M15",
+      "claim": "C16",
+      "descricao": "troca thread_priority_changed por evento incorreto",
+      "modulo": "ledger",
+      "de": "exports.TIPO_PRIORIDADE_ALTERADA = 'thread_priority_changed';",
+      "para": "exports.TIPO_PRIORIDADE_ALTERADA = 'thread_priority_set';",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-T02 caso 2:"
+    },
+    {
+      "id": "M16",
+      "claim": "C17",
+      "descricao": "diverge a mensagem inglesa da prioridade alterada",
+      "modulo": "locale-thread",
+      "de": "`Thread ${id}: priority ${de} -> ${para}. Event",
+      "para": "`Thread ${id}: prioridade ${de} -> ${para}. Event",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P06 caso 4:"
+    },
+    {
+      "id": "M17",
+      "claim": "C18",
+      "descricao": "descarta o sinal de fonte inconclusiva",
+      "modulo": "sessoes-contas",
+      "de": "completa: r.fontes.length > 0 && r.fontes.every(f => f.ok)",
+      "para": "completa: true",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P08 caso 1:"
+    },
+    {
+      "id": "M18",
+      "claim": "C19",
+      "descricao": "conserva reserva pendente orfa na reconciliacao",
+      "modulo": "perfil-admissao",
+      "de": "return vivo(r.pid) && provas.agoraMs - Date.parse(r.criadaEm) <= janelaMs;",
+      "para": "return true;",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P01 caso 4:"
+    },
+    {
+      "id": "M19",
+      "claim": "C20",
+      "descricao": "troca concurrency.profile-limit por recusa generica",
+      "modulo": "types",
+      "de": "exports.MOTIVO_LIMITE_DO_PERFIL = 'concurrency.profile-limit';",
+      "para": "exports.MOTIVO_LIMITE_DO_PERFIL = 'runtime.unavailable';",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P03 caso 2:"
+    },
+    {
+      "id": "M20",
+      "claim": "C21",
+      "descricao": "troca a politica pt-BR do motivo e deixa o retrato F2b da politica desatualizado",
+      "modulo": "locale-retry",
+      "de": "porque: 'o perfil de conta esta no limite de sessoes vivas: a vaga chega",
+      "para": "porque: 'o perfil de conta esta cheio: a vaga chega",
+      "teste": "locale-f2b-snapshot",
+      "nome": "^locale pt-BR F2b:"
+    },
+    {
+      "id": "M21",
+      "claim": "C22",
+      "descricao": "troca a descricao do pulse do motivo e deixa o retrato F2b da descricao desatualizado",
+      "modulo": "locale-pulse",
+      "de": "'concurrency.profile-limit': 'a thread aguarda vaga no perfil de conta",
+      "para": "'concurrency.profile-limit': 'a thread aguarda no perfil de conta",
+      "teste": "locale-f2b-snapshot",
+      "nome": "^locale pt-BR F2b:"
+    },
+    {
+      "id": "M22",
+      "claim": "C33",
+      "descricao": "remove o destino do motivo em fluxo-do-item.ts",
+      "modulo": "fluxo-do-item",
+      "de": "'concurrency.profile-limit': { destino: 'motivo_nao_ratificado' },",
+      "para": "",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-FLUXO caso 1:"
+    },
+    {
+      "id": "M23",
+      "claim": "C34",
+      "descricao": "troca o porque pt-BR do motivo na tabela do retry policy e deixa o retrato F3d desatualizado",
+      "modulo": "locale-retry",
+      "de": "a espera nunca troca autorizacao, perfil pedido nem prioridade'",
+      "para": "a espera nunca troca autorizacao'",
+      "teste": "locale-f3d-snapshot",
+      "nome": "^locale pt-BR F3d: correcao "
+    },
+    {
+      "id": "M24",
+      "claim": "C35",
+      "descricao": "remove a frase do motivo na Torre do adaptador",
+      "conteudo": "adapters/claude-code/mods/ork-torre/hooks/frases.ts",
+      "de": "  'concurrency.profile-limit': 'o perfil está no limite e a thread espera a vaga',\n",
+      "para": "",
+      "teste": "ork-torre",
+      "nome": "^frases: uma por motivo"
+    },
+    {
+      "id": "M25",
+      "claim": "C43",
+      "descricao": "remove a frase do motivo na copia de marketplace da Torre",
+      "conteudo": "marketplaces/claude-code/mods/ork-torre/hooks/frases.ts",
+      "de": "  'concurrency.profile-limit': 'o perfil está no limite e a thread espera a vaga',\n",
+      "para": "",
+      "teste": "marketplaces",
+      "nome": "^S1 "
+    },
+    {
+      "id": "M26",
+      "claim": "C37",
+      "descricao": "remove concurrency.profile-limit de MOTIVOS_DO_ORQUESTRADOR",
+      "modulo": "hitl-classificacao",
+      "de": "    'concurrency.profile-limit',\n]);",
+      "para": "]);",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-HITL caso 1:"
+    },
+    {
+      "id": "M27",
+      "claim": "C38",
+      "descricao": "remove concurrency.profile-limit da lista de espera automatica do pulse",
+      "modulo": "pulse",
+      "de": "'conducao.acao-necessaria', 'concurrency.profile-limit'].includes(p.motivo);",
+      "para": "'conducao.acao-necessaria'].includes(p.motivo);",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-HITL caso 2:"
+    },
+    {
+      "id": "M28",
+      "claim": "C23",
+      "descricao": "rompe a paridade entre o README ingles e a referencia inglesa na separacao das filas",
+      "conteudo": "docs/referencia/cli.en.md",
+      "de": "The cap is separate from `max_parallel_threads` and from the heavy queue",
+      "para": "The cap replaces `max_parallel_threads` and the heavy queue",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P07 caso 1:"
+    },
+    {
+      "id": "M29",
+      "claim": "C24",
+      "descricao": "rompe a paridade entre o README pt-BR e a referencia pt-BR na separacao das filas",
+      "conteudo": "docs/referencia/cli.md",
+      "de": "O limite é separado de `max_parallel_threads` e da fila pesada",
+      "para": "O limite substitui `max_parallel_threads` e a fila pesada",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P07 caso 1:"
+    },
+    {
+      "id": "M30",
+      "claim": "C25",
+      "descricao": "remove da referencia pt-BR o estado nao-consultada do JSON aditivo",
+      "conteudo": "docs/referencia/cli.md",
+      "de": "`conhecida`, `inconclusiva` ou `nao-consultada`",
+      "para": "`conhecida` ou `inconclusiva`",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P07 caso 1:"
+    },
+    {
+      "id": "M31",
+      "claim": "C26",
+      "descricao": "remove da referencia inglesa o estado nao-consultada do JSON aditivo",
+      "conteudo": "docs/referencia/cli.en.md",
+      "de": "`conhecida`, `inconclusiva` or `nao-consultada`",
+      "para": "`conhecida` or `inconclusiva`",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P07 caso 1:"
+    },
+    {
+      "id": "M32",
+      "claim": "C27",
+      "descricao": "remove do guia de contas a separacao de max_parallel_threads e da fila pesada",
+      "conteudo": "docs/guias/modos.md",
+      "de": "O limite é separado de\n`max_parallel_threads`",
+      "para": "O limite substitui\n`max_parallel_threads`",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P07 caso 2:"
+    },
+    {
+      "id": "M33",
+      "claim": "C28",
+      "descricao": "remove retomada e recuperacao da mesma vaga no guia de conducao",
+      "conteudo": "docs/guias/conducao-pela-sentinela.md",
+      "de": "despacho, retomada e recuperação aguardam a mesma vaga",
+      "para": "o despacho aguarda a vaga",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P07 caso 2:"
+    },
+    {
+      "id": "M34",
+      "claim": "C29",
+      "descricao": "duplica a entrada RM-117 no indice do roadmap",
+      "conteudo": "docs/roadmap/README.md",
+      "de": "\n<!-- ork-docs:indice:fim -->",
+      "para": "| [RM-117](RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md) | duplicada | | | | | |\n\n<!-- ork-docs:indice:fim -->",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P07 caso 3:"
+    },
+    {
+      "id": "M35",
+      "claim": "C30",
+      "descricao": "remove a entrada da RM-117 de Nao publicado",
+      "conteudo": "CHANGELOG.md",
+      "de": "- **Limite de sessões por perfil e prioridade entre threads (RM-117, alvo 0.6.24):**",
+      "para": "- **Limite de sessões por perfil e prioridade entre threads (alvo 0.6.24):**",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P07 caso 4:"
+    },
+    {
+      "id": "M36",
+      "claim": "C46",
+      "descricao": "reinsere na ocupacao a sessao vinculada que a leitura completa nao mostra",
+      "modulo": "perfil-admissao",
+      "de": "const sessoes = new Set(vivas);",
+      "para": "const sessoes = new Set(vivas); for (const r of daConta) if (r.estado === 'vinculada' && r.sessionId) sessoes.add(r.sessionId);",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P09 caso 1:"
+    },
+    {
+      "id": "M37",
+      "claim": "C48",
+      "descricao": "devolve a precedencia ao limite local antigo sobre o registro compartilhado da conta",
+      "modulo": "runtime-profiles",
+      "de": "if (!limites.has(chave))",
+      "para": "if (p.limiteSessoesVivas !== undefined || !limites.has(chave))",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P10 caso 1:"
+    },
+    {
+      "id": "M38",
+      "claim": "C50",
+      "descricao": "devolve o travessao a celula vazia das tabelas geradas pelo docs sincronizar",
+      "modulo": "docs",
+      "de": "exports.CELULA_VAZIA = 'sem registro';",
+      "para": "exports.CELULA_VAZIA = String.fromCharCode(0x2014);",
+      "teste": "docs",
+      "nome": "^RM117-P11 caso 1:"
+    },
+    {
+      "id": "M39",
+      "claim": "C54",
+      "descricao": "devolve o fail-open: registro compartilhado presente e invalido vira mapa vazio e o teto local antigo volta",
+      "modulo": "runtime-profiles",
+      "de": "throw new RegistroDeLimitesInvalido(arquivo);",
+      "para": "return new Map();",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P10 caso 2:"
+    }
+  ]
+}

@@ -121,6 +121,10 @@ export const RETRY_PT_BR = {
       porque: 'o sandbox nao conseguiu provar se o dono do lease esta vivo ou morto: ausencia de PID visivel nao prova orfandade, e reexecutar poderia abrir duas operacoes pesadas',
       correcao: 'espere com --esperar; se a observacao continuar inconclusiva, execute pela conducao o comando exato do pedido aberto',
     },
+    'concurrency.profile-limit': {
+      porque: 'o perfil de conta esta no limite de sessoes vivas: a vaga chega pela mesma fila da conta, por prioridade e antiguidade, e reexecutar agora so recebe a mesma recusa; a espera nunca troca autorizacao, perfil pedido nem prioridade',
+      correcao: 'repita com --esperar <min> para seguir quando a vaga abrir; ork accounts limite <perfil> mostra a ocupacao',
+    },
     'conducao.em-andamento': {
       porque: 'outra conducao executa na mesma worktree agora: a vez chega quando ela terminar, e furar a fila e o incidente de 19/09/2026',
       correcao: 'ork conducao status <thread> mostra quem conduz; repita o pedido com --esperar <min> para seguir sozinho quando liberar',
@@ -431,6 +435,10 @@ export const RETRY_EN: typeof RETRY_PT_BR = {
     'concurrency.lease-indeterminado': {
       porque: 'the sandbox could not prove whether the lease owner is alive or dead: an invisible PID does not prove orphanhood, and rerunning could open two heavy operations',
       correcao: 'wait with `--esperar`; if observation stays inconclusive, run the exact command from the open request through the conductor',
+    },
+    'concurrency.profile-limit': {
+      porque: 'the account profile is at its live session limit: the slot comes through the same account queue, by priority and age, and rerunning now only gets the same refusal; the wait never changes authorization, the requested profile or the priority',
+      correcao: 'repeat with `--esperar <min>` to go on when the slot opens; `ork accounts limite <profile>` shows the occupancy',
     },
     'conducao.em-andamento': {
       porque: 'another conduction runs on the same worktree now: the turn comes when it finishes, and jumping the queue is the 2026-09-19 incident',

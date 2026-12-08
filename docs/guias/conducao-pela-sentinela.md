@@ -68,6 +68,10 @@ A Sentinela não decide a fase sozinha: segue o `threads[].acao` do núcleo. No 
 
 Recusa que passa (outro condutor, projeto sem vaga, pedido aberto, falha) não queima o turno: a Sentinela tenta de novo depois de 3 min, e a mesma recusa seguida dobra a espera até 30 min. Só o despacho feito, ou o pedido repetido de quem já conduz, fica de vez.
 
+### A vaga do perfil (RM-117)
+
+Com perfil limitado por `ork accounts limite`, despacho, retomada e recuperação aguardam a mesma vaga por prioridade e antiguidade: `alta`, `normal`, `baixa`, depois a entrada mais antiga, depois o id da thread. A recusa `concurrency.profile-limit` é espera automática do orquestrador, grava `slot_refused` e nunca vira pergunta ao dono; nenhum adaptador é chamado sem vaga, nem com o perfil explícito do degrau outro-perfil. `ork thread prioridade <thread-id> alta` muda a vez da thread e grava `thread_priority_changed`.
+
 ### A barreira dos pedidos
 
 Sentinela, batida e Noctum usam `passoDaThread`. Antes de devolver `despachar`, essa função lê os

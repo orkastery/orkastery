@@ -422,6 +422,31 @@ export interface CreationOrigin {
   requestHash: string;
 }
 
+/**
+ * RM-117 (D10): a prioridade da thread na fila de vaga de um perfil de conta. Ausente (thread legada ou criada sem
+ * `--prioridade`) vale `normal`. Ela so decide a vez por uma vaga de perfil: nunca supera gate, prontidao, autorizacao,
+ * custo, limite do projeto, fila pesada ou pausa do dono.
+ */
+export const PRIORIDADES_DA_THREAD = ['alta', 'normal', 'baixa'] as const;
+export type PrioridadeDaThread = typeof PRIORIDADES_DA_THREAD[number];
+export const PRIORIDADE_PADRAO: PrioridadeDaThread = 'normal';
+
+export function prioridadeValida(v: unknown): v is PrioridadeDaThread {
+  return typeof v === 'string' && (PRIORIDADES_DA_THREAD as readonly string[]).includes(v);
+}
+
+/** RM-117 (D10): a prioridade efetiva; campo ausente ou fora do contrato vale `normal`. */
+export function prioridadeDaThread(t: { prioridade?: unknown }): PrioridadeDaThread {
+  return prioridadeValida(t.prioridade) ? t.prioridade : PRIORIDADE_PADRAO;
+}
+
+/**
+ * RM-117 (D12): a recusa tipada da admissao por perfil. O perfil de conta atingiu o limite de sessoes vivas (ou a fonte
+ * de sessoes nao concluiu com limite configurado), e o despacho espera a vez pela fila da conta.
+ */
+export const MOTIVO_LIMITE_DO_PERFIL = 'concurrency.profile-limit' as const;
+export type MotivoDeCapacidadeDoPerfil = typeof MOTIVO_LIMITE_DO_PERFIL;
+
 export interface Thread {
   /** Origem reservada pelo journal; ausente nas threads legadas. */
   creationOrigin?: CreationOrigin;
@@ -471,6 +496,8 @@ export interface Thread {
    * Ausente ou false: nada muda, e o despacho segue como sempre seguiu.
    */
   exigeRuntimeDiferente?: boolean;
+  /** RM-117 (D10): prioridade na fila de vaga do perfil; ausente vale `normal` (`prioridadeDaThread`). */
+  prioridade?: PrioridadeDaThread;
   /**
    * I-43 (D4, viga b): criterios de pronto EXECUTAVEIS.
    *
@@ -689,6 +716,11 @@ export type MotivoGate =
   | 'lease.resume-unavailable'
   /** A vida do dono do lease nao pode ser provada deste host/namespace; nunca equivale a orfao. */
   | 'concurrency.lease-indeterminado'
+  /**
+   * RM-117 (D12, D17): o perfil de conta esta no limite de sessoes vivas (ou o inventario nao concluiu com limite). E
+   * espera do orquestrador pela fila da conta, nunca decisao do dono.
+   */
+  | 'concurrency.profile-limit'
   /**
    * I-36 (RM-036, D2): outra conducao ja executa na worktree desta thread. Nao e reprovacao nem
    * falha: e a resposta util ao segundo pedido, com quem conduz e as tres acoes possiveis.

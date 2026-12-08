@@ -296,7 +296,7 @@ export function comporPulse(carregado: ManifestoCarregado, entrada: {
     if (p.motivo === 'human.pending' && p.fonte === 'ledger' && entregas?.doCondutor.gates.has(`${l.thread}|${p.fase}`)) continue;
     if (ehRegistro(l.thread)) {
       if (p.fonte === 'escalonador' || ['lease.busy', 'conducao.em-andamento', 'concurrency.limite', 'vaga.stale',
-        'runtime.silencio', 'concurrency.lease-indeterminado', 'conducao.acao-necessaria'].includes(p.motivo)) continue;
+        'runtime.silencio', 'concurrency.lease-indeterminado', 'conducao.acao-necessaria', 'concurrency.profile-limit'].includes(p.motivo)) continue;
       const sessoes = radar.sessoes.filter(s => s.thread?.id === l.thread && s.thread.fase === p.fase);
       // Escalada explícita de ledger não é apagada pela conclusão de uma sessão.
       if (p.fonte !== 'ledger' && sessoes.length > 0 && sessoes.every(s => s.jobVivo !== true &&
@@ -337,8 +337,9 @@ export function comporPulse(carregado: ManifestoCarregado, entrada: {
       } catch { item.evidencia.push('Pedido curto da escada indisponível; a correção acima vale.'); }
     }
     // I-45: vaga parada e sinal do escalonador (`ork board reap` devolve a vaga), nao pergunta ao dono.
+    // RM-117 (D17): o perfil no limite tambem e espera automatica, pela fila da conta.
     const esperaAutomatica=['lease.busy','conducao.em-andamento','concurrency.limite','runtime.rate-limited','vaga.stale',
-      'concurrency.lease-indeterminado','conducao.acao-necessaria'].includes(p.motivo);
+      'concurrency.lease-indeterminado','conducao.acao-necessaria','concurrency.profile-limit'].includes(p.motivo);
     (esperaAutomatica?automaticas:humanos).push(item);
   }
   // RM-063 (F5): o MASTER por omissao da varredura nao vira item do dono (I-45: a entrega sem nota fica na faixa

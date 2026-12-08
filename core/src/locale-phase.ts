@@ -59,6 +59,14 @@ export const PHASE_PT_BR = {
   correcao: (correcao: string) => `  correcao: ${correcao}`,
   vagaEnsaio: '  ensaio (--dry-run): nada foi gravado.',
   vagaLedger: (id: string) => `  evento slot_refused no ledger de ${id}; nenhuma sessao aberta.`,
+  // RM-117 (D12): a recusa por limite de sessoes vivas do perfil de conta.
+  perfilSemVaga: (perfil: string, ocupadas: number | null, limite: number, aFrente: number) =>
+    `concurrency.profile-limit: o perfil ${perfil} ` + (ocupadas === null
+      ? `tem limite ${limite} e o inventario de sessoes nao concluiu; inventario inconclusivo nunca vale vaga`
+      : `tem ${ocupadas} de ${limite} vaga(s) ocupada(s)${aFrente > 0 ? ` e ${aFrente} thread(s) a frente na fila` : ''}`),
+  perfilSemVagaCorrecao: (thread: string, perfil: string) =>
+    `espere a vez com --esperar <min> (a fila segue prioridade e antiguidade); ork accounts limite ${perfil} <n> muda o limite; ` +
+    `ork thread prioridade ${thread} alta muda a vez`,
   recusado: (erro: string) => `Despacho recusado: ${erro}`,
   baselinePendente: '  nenhuma sessao aberta; o ledger nao ganhou gate_blocked',
   bloqueado: (motivo: string) => `Despacho BLOQUEADO pelo gate tipado: ${motivo}`,
@@ -136,6 +144,13 @@ export const PHASE_EN: typeof PHASE_PT_BR = {
   correcao: (correcao) => `  fix: ${correcao}`,
   vagaEnsaio: '  dry run (--dry-run): nothing was written.',
   vagaLedger: (id) => `  slot_refused event in the ${id} ledger; no session opened.`,
+  perfilSemVaga: (perfil, ocupadas, limite, aFrente) =>
+    `concurrency.profile-limit: profile ${perfil} ` + (ocupadas === null
+      ? `has limit ${limite} and the session inventory did not finish; an inconclusive inventory never counts as a free slot`
+      : `has ${ocupadas} of ${limite} slot(s) in use${aFrente > 0 ? ` and ${aFrente} thread(s) ahead in the queue` : ''}`),
+  perfilSemVagaCorrecao: (thread, perfil) =>
+    `wait for the turn with --esperar <min> (the queue follows priority and age); ork accounts limite ${perfil} <n> changes the limit; ` +
+    `ork thread prioridade ${thread} alta changes the turn`,
   recusado: (erro) => `Dispatch refused: ${erro}`,
   baselinePendente: '  no session opened; the ledger did not get gate_blocked',
   bloqueado: (motivo) => `Dispatch BLOCKED by the typed gate: ${motivo}`,

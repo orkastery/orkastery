@@ -17,6 +17,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as adapter from './adapters/claude-bg';
 import { consultarContas, encerradaNaLista, estadosNasContas, SessaoDaConta } from './sessoes-contas';
+import { EstadoDaAdmissao, filasDosPerfis } from './perfil-admissao';
 import {
   esperandoPor,
   expirado,
@@ -224,6 +225,21 @@ export function sessoesQueOcupam(carregado: ManifestoCarregado, opcoes: { exceto
       runtime: atual.dono.tipo === 'sessao' ? atual.dono.runtime : null });
   }
   return ocupam.sort((a, b) => a.desde.localeCompare(b.desde));
+}
+
+/**
+ * RM-117 (D12): a espera pela vaga de cada perfil de conta, na ordem unica da admissao (prioridade alta, normal e baixa,
+ * entrada mais antiga, id da thread). E a apresentacao da fila compartilhada entre os projetos da maquina; o teto do
+ * projeto (`concurrency.max_parallel_threads`) e o portao de vaga acima nao mudam. Somente leitura.
+ */
+export interface EsperaPorPerfil { perfil: string; posicao: number; projeto: string; thread: string; prioridade: string; desde: string }
+export function esperaPorPerfil(estado?: EstadoDaAdmissao): EsperaPorPerfil[] {
+  const linhas: EsperaPorPerfil[] = [];
+  for (const fila of filasDosPerfis(estado).values()) {
+    fila.forEach((e, i) => linhas.push({ perfil: e.perfil, posicao: i + 1, projeto: e.projeto, thread: e.thread,
+      prioridade: e.prioridade, desde: e.entradaEm }));
+  }
+  return linhas.sort((a, b) => a.perfil.localeCompare(b.perfil) || a.posicao - b.posicao);
 }
 
 /** `--esperar`: espera a vaga do projeto ate o prazo. Devolve true quando ha vaga. */

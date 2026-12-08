@@ -124,6 +124,8 @@ export const MOTIVOS_DO_ORQUESTRADOR: readonly string[] = Object.freeze([
   'claims.failed', 'claims.unverifiable', 'ci.failed', 'hitl.formato',
   'lease.busy', 'vaga.stale', 'conducao.em-andamento', 'concurrency.limite',
   'concurrency.lease-indeterminado', 'conducao.acao-necessaria',
+  // RM-117 (D17): o perfil no limite espera a vaga pela fila da conta; o dono nao decide nada aqui.
+  'concurrency.profile-limit',
 ]);
 
 export function quemDecide(motivo: string | null | undefined): QuemDecide {

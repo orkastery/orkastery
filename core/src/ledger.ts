@@ -14,6 +14,20 @@ import { durableAppend } from './company-brain-journal';
 import { ErroDoCatalogo } from './locale';
 import { avisosDeArtefatoForaDoEstado, TIPO_AVISO_ARTEFATO_FORA_DO_ESTADO } from './phase-artifact-warning';
 
+/**
+ * RM-117 (D10): a alteracao de prioridade da thread. Fica fora de `TIPOS_DE_EVENTO` porque o catalogo exaustivo dos fatos
+ * do item (`fluxo-do-item.ts`) classifica so os eventos do ciclo; a prioridade muda a vez na fila, nao o ciclo.
+ */
+export const TIPO_PRIORIDADE_ALTERADA = 'thread_priority_changed';
+
+/** RM-117 (D10): grava a alteracao com o valor anterior, o novo, a origem e o instante. */
+export function registrarPrioridadeAlterada(dirThread: string, threadId: string,
+  dados: { de: string; para: string; origem: string; em: string }): EventoLedger {
+  if (!dados.de || !dados.para || !dados.origem || !Number.isFinite(Date.parse(dados.em)))
+    throw new Error('ledger.prioridade.incompleta: a alteracao de prioridade exige de, para, origem e instante');
+  return registrar(dirThread, threadId, TIPO_PRIORIDADE_ALTERADA, { ...dados });
+}
+
 /** Tipos de evento do ledger. B0 abriu a lista; o B1 acrescenta os seus. */
 export const TIPOS_DE_EVENTO = {
   // Bloco B0

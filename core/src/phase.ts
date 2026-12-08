@@ -44,7 +44,10 @@ import {
   Fase,
   FASES,
   InjecaoDeMemoria,
+  MOTIVO_LIMITE_DO_PERFIL,
+  MotivoDeCapacidadeDoPerfil,
   MotivoGate,
+  prioridadeDaThread,
   PedidoDeRetomada,
   SessaoDaThread,
   SinalDeFalhaDeConta,
@@ -57,9 +60,11 @@ import { formatarDataHora, legendaDoFuso, localizarTexto } from './horario';
 import {
   diretorioDoPerfil, lerPerfisComContas, marcarFalhaDePerfil, StoreDePerfis, perfilDeDespacho, PerfilDeDespacho, perfilDisponivel, perfisDoRuntime, POLITICA_PADRAO,
   PoliticaDeRotacao, politicaDeRotacao, proximoPerfilDisponivel, proximoPerfilPorCarga, registrarConferenciaInconclusiva,
-  registrarUsoDePerfil, runtimeComPerfil,
+  registrarUsoDePerfil, runtimeComPerfil, perfisSemVaga,
 } from './runtime-profiles';
-import { sessoesVivasPorPerfil } from './sessoes-contas';
+import { leiturasDosPerfis, sessoesVivasPorPerfil } from './sessoes-contas';
+import { admitirNoPerfil, liberarReserva, marcarReservaIncerta, ReservaDePerfil, sairDaFilaDoPerfil, threadAbertaNoDisco,
+  vincularReserva } from './perfil-admissao';
 import { nomeDaMaquina } from './maquina';
 import { caminhoDoTrabalho, garantirDiretorioDoTrabalho } from './trabalho-thread';
 import { diretorioDaThread } from './procedencia';
@@ -81,8 +86,12 @@ export interface EscolhaDePerfil {
   configurados: number;
   /** Perfis existem, mas nenhum pode receber este despacho agora. */
   erro?: string;
-  /** Motivo tipado do `erro`: cota esgotada, auth ausente ou indisponivel. */
+  /** Motivo tipado do `erro`: cota esgotada, auth ausente, indisponivel ou perfil sem vaga (com o detalhe em `semVaga`). */
   motivo?: MotivoGate;
+  /** RM-117 (D11): a reserva da vaga no perfil limitado, criada antes do adaptador; `null` sem limite. */
+  reserva?: ReservaDePerfil | null;
+  /** RM-117 (D12): a recusa por limite do perfil, com a ocupacao e a fila, para o ledger e o texto. */
+  semVaga?: { perfil: string; limite: number; ocupadas: number | null; aFrente: number; naFila: boolean; posicao: number | null };
 }
 
 /**
@@ -155,18 +164,38 @@ function cargaDoDespacho(carregado: ManifestoCarregado, runtime: string, politic
  * despacho. Sem perfil (ambiente do processo) ou em ensaio, nada e conferido.
  */
 export function perfilParaDespacho(carregado: ManifestoCarregado, thread: Thread, fase: Fase, runtime: string,
-  opcoes: { perfil?: string; excluir?: readonly string[]; dryRun?: boolean; origem: string }): EscolhaDePerfil {
+  opcoes: { perfil?: string; excluir?: readonly string[]; dryRun?: boolean; origem: string;
+    /** RM-117: com `--esperar`, a recusa por limite do perfil mantem a thread na fila da conta. */
+    esperar?: boolean }): EscolhaDePerfil {
   const { raiz } = carregado;
   const excluir = [...(opcoes.excluir ?? [])];
   const politica = politicaDeRotacao(carregado.manifesto);
   const carga = cargaDoDespacho(carregado, runtime, politica, opcoes.perfil);
+  // RM-117 (D12, D20): perfil limitado e cheio (ou com inventario inconclusivo) sai do rodizio automatico antes da
+  // escolha. Sem nenhum perfil limitado no runtime, nada e consultado e a escolha e a de antes.
+  // Com `--esperar`, nenhum perfil sai antes: cada candidato passa pela admissao, que poe a thread na fila da conta.
+  const semVaga = opcoes.perfil === undefined && opcoes.esperar !== true ? perfisSemVagaDoRuntime(carregado, runtime) : [];
+  excluir.push(...semVaga);
+  let recusaDoPerfil: EscolhaDePerfil | null = null;
   for (;;) {
     const escolha = escolherPerfil(raiz, runtime, { perfil: opcoes.perfil, excluir, politica, carga });
+    if (escolha.erro && opcoes.perfil === undefined && (recusaDoPerfil || semVaga.length > 0)) {
+      return recusaDoPerfil ?? recusaSemVaga(carregado, runtime, semVaga, escolha.configurados);
+    }
     if (escolha.erro || !escolha.perfil || opcoes.dryRun) return escolha;
     // RM-067 (F3): o grok nao tem conferencia de login sem ler a credencial; o despacho prova o login (semConferencia).
     const auth = runtime === 'claude-bg' ? authClaude(escolha.perfil) : runtime === 'codex' ? authCodex(escolha.perfil)
       : runtime === 'grok' ? authGrok(escolha.perfil) : { ok: false, detalhe: `runtime ${runtime} sem conferencia de login` };
-    if (auth.ok) return escolha;
+    if (auth.ok) {
+      // RM-117 (D11, D22): a vaga do perfil, pela mesma admissao, tambem para o perfil pedido (--perfil) ou escolhido
+      // pela escada: perfil cheio nunca recebe o adaptador.
+      const admissao = admitirDespacho(carregado, thread, fase, escolha, opcoes.esperar === true);
+      if (admissao.erro === undefined) return admissao;
+      if (opcoes.perfil !== undefined) return admissao;
+      recusaDoPerfil = admissao;
+      excluir.push(escolha.perfil.id);
+      continue;
+    }
     let motivo: MotivoGate, razao: string;
     if (auth.transitorio) {
       // A14: conferencia inconclusiva nao marca sem-auth: o perfil fica fora so deste despacho.
@@ -195,6 +224,57 @@ export function perfilParaDespacho(carregado: ManifestoCarregado, thread: Thread
     if (opcoes.perfil !== undefined) return { perfil: null, configurados: escolha.configurados, motivo,
       erro: `perfil "${opcoes.perfil}" ${auth.transitorio ? 'com conferencia de login inconclusiva' : auth.pago ? 'autenticado por provider pago' : 'sem login conferido'}: ${auth.detalhe}` };
   }
+}
+
+/** RM-117: o limite efetivo do perfil escolhido (o do projeto, ou o que outro projeto gravou para a conta). */
+function limiteDoPerfil(raiz: string, perfil: PerfilDeDespacho): number | null {
+  return lerPerfisComContas(raiz).perfis.find((p) => p.id === perfil.id && p.runtime === perfil.runtime)?.limiteSessoesVivas ?? null;
+}
+
+/** RM-117 (D12, D20): os perfis limitados do runtime sem vaga pela leitura da fonte, antes da escolha. */
+function perfisSemVagaDoRuntime(carregado: ManifestoCarregado, runtime: string): string[] {
+  if (!runtimeComPerfil(runtime)) return [];
+  const limitados = perfisDoRuntime(lerPerfisComContas(carregado.raiz), runtime).filter((p) => p.limiteSessoesVivas !== undefined);
+  if (limitados.length === 0) return [];
+  const leituras = leiturasDosPerfis(carregado.raiz, runtime, { ids: limitados.map((p) => p.id),
+    staleMin: carregado.manifesto.concurrency.stale_after_min });
+  return perfisSemVaga(limitados, leituras);
+}
+
+/** RM-117: a recusa quando todos os perfis com vaga possivel estao no limite, antes de qualquer reserva. */
+function recusaSemVaga(carregado: ManifestoCarregado, runtime: string, semVaga: readonly string[],
+  configurados: number): EscolhaDePerfil {
+  const perfil = semVaga[0];
+  const limite = perfisDoRuntime(lerPerfisComContas(carregado.raiz), runtime).find((p) => p.id === perfil)?.limiteSessoesVivas ?? 0;
+  const leitura = runtimeComPerfil(runtime) ? leiturasDosPerfis(carregado.raiz, runtime, { ids: [perfil],
+    staleMin: carregado.manifesto.concurrency.stale_after_min }).get(perfil) : undefined;
+  const ocupadas = leitura?.completa ? leitura.vivas.length : null;
+  return { perfil: null, configurados, motivo: MOTIVO_LIMITE_DO_PERFIL,
+    semVaga: { perfil, limite, ocupadas, aFrente: 0, naFila: false, posicao: null },
+    erro: textoDoCatalogo((m) => m.phase.perfilSemVaga(perfil, ocupadas, limite, 0)) };
+}
+
+/**
+ * RM-117 (D11): a admissao do perfil escolhido, sob a trava da conta. Sem limite devolve a escolha como veio. Admitida, a
+ * escolha leva a reserva, e a thread sai das filas de outros perfis em que esperava. Recusada, o erro tipado.
+ */
+function admitirDespacho(carregado: ManifestoCarregado, thread: Thread, fase: Fase, escolha: EscolhaDePerfil,
+  esperar: boolean): EscolhaDePerfil {
+  const perfil = escolha.perfil!;
+  const limite = limiteDoPerfil(carregado.raiz, perfil);
+  if (limite === null) return { ...escolha, reserva: null };
+  const projeto = raizDoEstado(carregado.raiz);
+  const leitura = runtimeComPerfil(perfil.runtime) ? leiturasDosPerfis(carregado.raiz, perfil.runtime, { ids: [perfil.id],
+    staleMin: carregado.manifesto.concurrency.stale_after_min }).get(perfil.id) ?? null : null;
+  const r = admitirNoPerfil({ perfil, limite, projeto, thread: thread.id, fase, prioridade: prioridadeDaThread(thread),
+    leitura, esperar, staleMin: carregado.manifesto.concurrency.stale_after_min, threadAberta: threadAbertaNoDisco });
+  if (r.admitido) {
+    sairDaFilaDoPerfil(projeto, thread.id);
+    return { ...escolha, reserva: r.reserva };
+  }
+  return { perfil: null, configurados: escolha.configurados, motivo: MOTIVO_LIMITE_DO_PERFIL,
+    semVaga: { perfil: r.perfil, limite: r.limite, ocupadas: r.ocupadas, aFrente: r.aFrente, naFila: r.naFila, posicao: r.posicao },
+    erro: textoDoCatalogo((m) => m.phase.perfilSemVaga(r.perfil, r.ocupadas, r.limite, r.aFrente)) };
 }
 
 /**
@@ -771,7 +851,7 @@ export interface ResultadoRun {
   /** Gate tipado reprovou antes do despacho (bloco B1). */
   bloqueado: boolean;
   /** RM-037 (defeito 3): `concurrency.limite` e a recusa do portao de vaga do projeto. */
-  motivo: MotivoGate | 'concurrency.limite' | 'baseline.pendente' | null;
+  motivo: MotivoGate | 'concurrency.limite' | MotivoDeCapacidadeDoPerfil | 'baseline.pendente' | null;
   violacoes: ViolacaoDePolicy[];
   /** Bloco B3: pedido criado na fila duravel quando o despacho morreu por rate limit. */
   naFila?: PedidoDeRetomada | null;
@@ -856,10 +936,16 @@ export function rodarFase(carregado: ManifestoCarregado, threadId: string, opcoe
         r = rodar(retida);
       } finally { retida.devolver(); }
     }
-    const esperavel = r.motivo === 'conducao.em-andamento' || r.motivo === 'concurrency.limite';
-    if (!esperavel || !prazo || Date.now() >= prazo) return r;
+    const esperavel = r.motivo === 'conducao.em-andamento' || r.motivo === 'concurrency.limite' ||
+      r.motivo === MOTIVO_LIMITE_DO_PERFIL;
+    if (!esperavel || !prazo || Date.now() >= prazo) {
+      // RM-117: quem desiste da espera pelo perfil sai da fila da conta; nenhuma entrada fica para tras.
+      if (r.motivo === MOTIVO_LIMITE_DO_PERFIL && prazo && !opcoes.dryRun) sairDaFilaDoPerfil(raizDoEstado(carregado.raiz), threadId);
+      return r;
+    }
     // S-5 do CHECK 3: a vaga pode ter sido tomada entre a espera e a tomada; espera um pouco antes de repetir.
-    if (r.motivo === 'concurrency.limite') dormir(Math.min(2000, Math.max(0, prazo - Date.now())));
+    // RM-117: a vaga do perfil tambem; a entrada da thread na fila da conta e renovada a cada tentativa.
+    if (r.motivo === 'concurrency.limite' || r.motivo === MOTIVO_LIMITE_DO_PERFIL) dormir(Math.min(2000, Math.max(0, prazo - Date.now())));
   }
 }
 
@@ -1023,6 +1109,10 @@ function rodarFaseSobLock(
       vaga: semVaga };
   };
   let conducao: ConducaoTomada | null = null;
+  // RM-117 (D11): a reserva da vaga no perfil limitado. Sem sessao, o `finally` a libera; adaptador que lanca deixa o
+  // lancamento incerto contado; sessao aberta (mesmo com erro depois do id) vincula a reserva.
+  let reservaDoPerfil: ReservaDePerfil | null = null;
+  let desfechoDaReserva = 'liberar' as 'liberar' | 'incerta' | 'vinculada';
   if (opcoes.dryRun) {
     // O ensaio nao toma nada, mas diz a verdade: com conducao em andamento, o despacho real seria recusado.
     const atual = conducaoDaThread(raiz, thread.id);
@@ -1100,8 +1190,26 @@ function rodarFaseSobLock(
     // despacho nao sai pela conta errada: o prompt ja gravado fica registrado para a rotacao do
     // retry (outro runtime da ordem de fallback, ou a fila), com o motivo tipado.
     let escolha: EscolhaDePerfil;
-    try { escolha = perfilParaDespacho(carregado, thread, fase, runtime, { perfil: opcoes.perfil, dryRun: opcoes.dryRun, origem: 'phase.run' }); }
+    try { escolha = perfilParaDespacho(carregado, thread, fase, runtime, { perfil: opcoes.perfil, dryRun: opcoes.dryRun, origem: 'phase.run',
+      esperar: (opcoes.esperarMs ?? 0) > 0 }); }
     catch (e) { escolha = { perfil: null, configurados: 0, erro: (e as Error).message }; }
+    reservaDoPerfil = escolha.reserva ?? null;
+    if (escolha.semVaga) {
+      // RM-117 (D12): perfil no limite e sem alternativa. Nada roda e nada e cobrado: o `slot_refused` tipado e a prova,
+      // fora da conta de atividade da thread, e o prompt ja gravado fica para a vez na fila.
+      const semVaga = escolha.semVaga;
+      const correcao = textoDoCatalogo((m) => m.phase.perfilSemVagaCorrecao(thread.id, semVaga.perfil));
+      if (!opcoes.dryRun) {
+        registrar(dir, thread.id, TIPOS_DE_EVENTO.vagaRecusada, { gate: 'phase.dispatch', motivo: MOTIVO_LIMITE_DO_PERFIL, fase, slug,
+          runtime, perfil: semVaga.perfil, limite: semVaga.limite, ocupadas: semVaga.ocupadas, aFrente: semVaga.aFrente,
+          naFila: semVaga.naFila, posicao: semVaga.posicao, detalhe: escolha.erro, correcao, ...promptNoLedger,
+          evidencia: 'sessoes vivas da conta pela fonte do accounts check --detalhe e reservas sob a trava da conta' });
+      }
+      return { thread, slug, promptPath, promptSha256: sha, comando: [], sessionId: null,
+        verificada: false, pausaAoFim: pausaNaThread(thread, fase), dryRun: opcoes.dryRun === true,
+        runtime, model, effort, bloqueado: true, motivo: MOTIVO_LIMITE_DO_PERFIL, violacoes,
+        erro: `${escolha.erro}; ${correcao}`, correcao };
+    }
     if (escolha.erro) {
       const motivo = escolha.motivo ?? 'runtime.unavailable';
       const erro = perfilPedido
@@ -1214,6 +1322,7 @@ function rodarFaseSobLock(
     let resultado: ResultadoDeDespacho;
     try { resultado = rt.despachar(pedidoAoRuntime); }
     catch (e) {
+      desfechoDaReserva = 'incerta';
       // RM-063 (F3): o adaptador que lanca (o daemon do runtime fora do ar) deixa no ledger a falha do despacho com o
       // prompt e o sha256, e o gate tipado que o `ork retry run` le; o erro segue para quem chamou, como antes.
       if (!opcoes.dryRun) {
@@ -1227,6 +1336,10 @@ function rodarFaseSobLock(
       throw e;
     }
     const comum = dadosDoDespacho(ctx, resultado.comando);
+    if (reservaDoPerfil && resultado.sessionId) {
+      desfechoDaReserva = 'vinculada';
+      try { vincularReserva(reservaDoPerfil.id, resultado.sessionId); } catch { /* a reserva pendente segue contando pelo dono */ }
+    }
 
     if (opcoes.dryRun) {
       return {
@@ -1403,6 +1516,11 @@ function rodarFaseSobLock(
     // Despacho que nao virou sessao devolve a conducao, com o que a tomada consumiu (reserva do canal, sessao
     // blocked sucedida); o que virou ja a entregou a sessao, e devolver entao nao faz nada.
     conducao?.devolver();
+    if (reservaDoPerfil && desfechoDaReserva !== 'vinculada') {
+      try {
+        if (desfechoDaReserva === 'incerta') marcarReservaIncerta(reservaDoPerfil.id); else liberarReserva(reservaDoPerfil.id);
+      } catch { /* a reserva pendente sai pela reconciliacao do dono morto */ }
+    }
   }
 }
 

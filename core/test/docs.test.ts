@@ -391,7 +391,46 @@ test('tabela de estado editada a mao reprova; sincronizar regera a partir do fro
     // Tabela colada no marcador reprova no markdownlint (MD058): o bloco gerado tem linha em branco em volta.
     const texto = fs.readFileSync(path.join(p.dir, rel), 'utf8');
     assert.match(texto, /<!-- ork-docs:estado:inicio -->\n\n\| Dimensão \|/);
-    assert.match(texto, /\| Pendente \| — \| 2026-09-24 \| Julio \|\n\n<!-- ork-docs:estado:fim -->/);
+    assert.match(texto, /\| Pendente \| sem registro \| 2026-09-24 \| Julio \|\n\n<!-- ork-docs:estado:fim -->/);
+  } finally { p.limpar(); }
+});
+
+test('RM117-P11 caso 1: a celula vazia gerada nao traz travessao; a pagina antiga com travessao segue valida e intacta', () => {
+  const p = projetoComDocs('docs-sem-travessao');
+  try {
+    const TRAVESSAO = String.fromCharCode(0x2014);
+    const rel = 'docs/roadmap/RM-001-rotacao.md', indice = 'docs/produto/README.md';
+    escrever(p.dir, indice, '# Produto\n\n<!-- ork-docs:indice:inicio -->\n<!-- ork-docs:indice:fim -->\n');
+    sincronizarDocs(p.dir, { escrever: true, agora: () => AGORA });
+    const bloco = (texto: string, nome: string) => texto.slice(texto.indexOf(`<!-- ork-docs:${nome}:inicio -->`),
+      texto.indexOf(`<!-- ork-docs:${nome}:fim -->`));
+    const gerada = fs.readFileSync(path.join(p.dir, rel), 'utf8');
+    const geradoIndice = fs.readFileSync(path.join(p.dir, indice), 'utf8');
+    assert.ok(bloco(gerada, 'estado').includes('| sem registro |'), 'a evidencia vazia e texto');
+    assert.ok(bloco(geradoIndice, 'indice').includes('| sem registro |'), 'o pai vazio do indice e texto');
+    for (const texto of [bloco(gerada, 'estado'), bloco(gerada, 'relance'), bloco(geradoIndice, 'indice')]) {
+      assert.equal(texto.includes(TRAVESSAO), false, 'nenhuma tabela gerada traz travessao');
+    }
+    assert.deepEqual(regras(verificarDocs(p.dir, { semGit: true, ajudaDoCli: AJUDA }).achados), []);
+    // A pagina e o indice gerados antes da correcao: a celula vazia era o travessao sozinho.
+    const antiga = gerada.split('| sem registro |').join(`| ${TRAVESSAO} |`);
+    const indiceAntigo = geradoIndice.split('| sem registro |').join(`| ${TRAVESSAO} |`);
+    assert.notEqual(antiga, gerada);
+    fs.writeFileSync(path.join(p.dir, rel), antiga);
+    fs.writeFileSync(path.join(p.dir, indice), indiceAntigo);
+    assert.deepEqual(regras(verificarDocs(p.dir, { semGit: true, ajudaDoCli: AJUDA }).achados), [],
+      'a pagina antiga nao reprova so pelo travessao');
+    const r = sincronizarDocs(p.dir, { escrever: true, agora: () => AGORA });
+    assert.deepEqual([r.mudancas.filter((m) => m.id === 'RM-001'), r.indices], [[], []], 'nada a reescrever so por isso');
+    assert.equal(fs.readFileSync(path.join(p.dir, rel), 'utf8'), antiga);
+    assert.equal(fs.readFileSync(path.join(p.dir, indice), 'utf8'), indiceAntigo);
+    // A proxima regeracao real da pagina sai sem travessao.
+    fs.writeFileSync(path.join(p.dir, rel), antiga.replace('  testes: Em execução', '  testes: Aprovados'));
+    sincronizarDocs(p.dir, { escrever: true, agora: () => AGORA });
+    const regerada = fs.readFileSync(path.join(p.dir, rel), 'utf8');
+    assert.ok(bloco(regerada, 'estado').includes('| Testes | Aprovados | sem registro |'));
+    assert.equal(bloco(regerada, 'estado').includes(TRAVESSAO), false);
+    assert.equal(bloco(regerada, 'relance').includes(TRAVESSAO), false);
   } finally { p.limpar(); }
 });
 

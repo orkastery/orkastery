@@ -201,10 +201,11 @@ import { exigirModoVivo, extrairTagAposentadaDoPedido, extrairTagDoPedido, MODOS
 import { migrarModosAposentados, textoDaMigracaoModos } from './modos-migracao';
 import { editarBloco, lerSetup, resetarSetup, textoDaEntrevista, textoDoSetup, versionarSetup } from './setup';
 import {
-  adicionarPerfil, desativarPerfil, expirarPerfisVencidos, lerPerfis, lerPerfisComContas, linhasDePerfis,
+  adicionarPerfil, definirLimiteDoPerfil, desativarPerfil, expirarPerfisVencidos, LIMITE_SESSOES_MAXIMO, limiteDeSessoesValido, lerPerfis, lerPerfisComContas, linhasDePerfis,
   marcarFalhaDePerfil, perfilDeDespacho, PerfilDeDespacho, perfisComHorario, prepararDiretorioDoPerfil, reativarPerfil,
-  registrarConferenciaInconclusiva, tipoDeLimiteDoPerfil, VARIAVEL_DO_PERFIL,
+  registrarConferenciaInconclusiva, tipoDeLimiteDoPerfil, vagaDoPerfil, VARIAVEL_DO_PERFIL,
 } from './runtime-profiles';
+import { leiturasDosPerfis } from './sessoes-contas';
 import { ambienteDoPerfil as ambienteDoPerfilClaude, conferirAuth as conferirAuthClaude } from './adapters/claude-bg';
 import { ambienteDoDespacho as ambienteDoDespachoCodex, conferirAuth as conferirAuthCodex } from './adapters/codex';
 import { ambienteDoFilho as ambienteDoFilhoGrok, comandoDeLogin as comandoDeLoginGrok, conferirAuth as conferirAuthGrok } from './adapters/grok';
@@ -239,7 +240,7 @@ import { criarPortaDaFabricaNoShip } from './ship-fabrica';
 import { consultarCi, executarBundleCi, executarCi, executarCiDaBranch, prepararBundleDaThread, publicarAvisoDaPolitica } from './ci';
 import { ambienteDeCi } from './forja/ambiente-de-ci';
 import { contextoDaVarredura, mergeBase, relatorioDoDadoPrivado, varrerArvore, varrerDiff } from './dado-privado';
-import { avisoDaWorktree, avisoDeThreadSemBase, avisoDeWorktreeQueFalharia, caminhoThread, canalDaSessao, dirThread, exigirFase, lerThread,
+import { alterarPrioridade, avisoDaWorktree, avisoDeThreadSemBase, avisoDeWorktreeQueFalharia, caminhoThread, canalDaSessao, dirThread, exigirFase, lerThread,
   linhaDaWorktree, listarIds, novaThread, pedidoDaThread, pedidoDeWorktree, PedidoDeWorktree, prepararPedido, resumoDaThread, tabelaDeThreads,
   threadsDaListagem,
 } from './thread';
@@ -268,7 +269,8 @@ import type { ReferenciaDaAtestacao } from './rede-empresa-atestacao';
 import { lerLedger } from './ledger';
 import { avisosDeArtefatoRegistrados } from './phase-artifact-warning';
 import { gateDeTokens, textoDoGateDeTokens } from './tokens';
-import { ClasseDeFalha, ColecaoDoOrk, DependenciaExternaDaClaim, Fase, FASES, FonteDeMedida, Modo, MotivoGate, UniversoDaBusca } from './types';
+import { ClasseDeFalha, ColecaoDoOrk, DependenciaExternaDaClaim, Fase, FASES, FonteDeMedida, Modo, MotivoGate, prioridadeDaThread,
+  PrioridadeDaThread, prioridadeValida, UniversoDaBusca } from './types';
 import { PreparoDasDependencias, ultimaLinhaDoPreparo } from './dependencias-da-worktree';
 import { ESPERA_DA_FILA_PESADA_MS, gravarBaseline, linhasDaBaseline, textoDoVerify, verificar } from './verify';
 import { ErroDaFilaPesada, OcupanteDaFila } from './fila-pesada';
@@ -588,6 +590,13 @@ function comandoThread(args: Args): number {
         ? exigirModoVivo(brutoModo)
         : carregado.manifesto.conduction.default_mode;
     } catch (e) { console.error((e as Error).message); return 2; }
+    // RM-117 (D10): `--prioridade alta|normal|baixa`; valor invalido e erro de uso, antes da reserva do roadmap.
+    let prioridade: PrioridadeDaThread | undefined;
+    if (args.opcoes.prioridade !== undefined) {
+      const bruto = texto(args.opcoes.prioridade);
+      if (!prioridadeValida(bruto)) { console.error(mt.prioridadeInvalida(String(bruto ?? ''))); return 2; }
+      prioridade = bruto;
+    }
     // I-43 (D4, viga a): a exigencia de validacao cruzada e declarada na criacao e
     // fica gravada na thread, em vez de morar num envelope a parte.
     const exigeRuntimeDiferente = args.opcoes['exige-runtime-diferente'] === true;
@@ -654,6 +663,7 @@ function comandoThread(args: Args): number {
         fatias: brutoFatias !== undefined ? Number(brutoFatias) : undefined,
         exigeRuntimeDiferente,
         doneWhen,
+        ...(prioridade !== undefined ? { prioridade } : {}),
         roadmap: itemDoRoadmap?.trim().toUpperCase(),
         ...(pedidoDoBuilder !== undefined ? { pedido: pedidoDoBuilder } : {}),
       }));
@@ -681,6 +691,7 @@ function comandoThread(args: Args): number {
     if (reservaDoItem) console.log(mt.roadmapReservado(reservaDoItem.item, reservaDoItem.reserva?.maquina));
     if (coberturaColetiva) console.log(textoDaCoberturaEmpresa(coberturaColetiva, localeAtivo()));
     console.log(resumoDaThread(thread));
+    if (thread.prioridade !== undefined) console.log(mt.prioridadeNaCriacao(thread.prioridade));
     console.log('');
     console.log(mt.slugEm3Partes(descreverSlug(thread.slug)));
     const linhaDaWorktreeNova = linhaDaWorktree(criada.worktreePor, gravada, variante);
@@ -722,6 +733,29 @@ function comandoThread(args: Args): number {
       return 0;
     }
     console.log(tabelaDeThreads(carregado.raiz, { todas }));
+    return 0;
+  }
+  if (sub === 'prioridade') {
+    // RM-117 (D10): sem valor, mostra; com valor, altera e grava thread_priority_changed. O JSON e o mesmo nos dois.
+    const carregado = exigirManifesto();
+    const mt = msg().thread;
+    const id = args.posicionais[2], bruto = args.posicionais[3];
+    if (!id || args.posicionais.length > 4 || (args.opcoes.json !== undefined && args.opcoes.json !== true)) {
+      console.error(mt.usoPrioridade);
+      return 2;
+    }
+    if (bruto !== undefined && !prioridadeValida(bruto)) { console.error(mt.prioridadeInvalida(bruto)); return 2; }
+    if (bruto === undefined) {
+      const thread = lerThread(carregado.raiz, id);
+      const valor = prioridadeDaThread(thread), explicita = thread.prioridade !== undefined;
+      console.log(args.opcoes.json === true ? JSON.stringify({ thread: id, prioridade: valor, explicita }, null, 2)
+        : mt.prioridadeAtual(id, valor, explicita));
+      return 0;
+    }
+    const r = comLocale('pt-BR', () => alterarPrioridade(carregado.raiz, id, bruto, `cli:${canalDoProcesso()}`));
+    if (args.opcoes.json === true) {
+      console.log(JSON.stringify({ thread: id, prioridade: r.para, explicita: true, anterior: r.de, alterada: r.alterada }, null, 2));
+    } else console.log(r.alterada ? mt.prioridadeAlterada(id, r.de, r.para) : mt.prioridadeMantida(id, r.para));
     return 0;
   }
   if (sub === 'status') {
@@ -901,6 +935,51 @@ function comandoAccounts(args: Args): number {
     console.log(ma.resultadoAdd(id, perfil.runtime, dir, auth.semConferencia ? ma.semConferenciaAdd(detalhe(auth)) : auth.ok ? ma.conferido
       : auth.transitorio ? ma.inconclusivaAdd(detalhe(auth))
       : auth.pago ? ma.pagoAdd(detalhe(auth)) : ma.semLoginAdd(detalhe(auth))));
+    return 0;
+  }
+  if (sub === 'limite') {
+    // RM-117 (D9): `ork accounts limite <id> [<n>|nenhum]`. Sem valor, mostra o limite e a ocupacao lida da mesma fonte
+    // do `accounts check --detalhe`; inventario inconclusivo e dito como tal, nunca como zero.
+    const id = args.posicionais[2], bruto = args.posicionais[3];
+    if (!id || args.posicionais.length > 4 || (args.opcoes.json !== undefined && args.opcoes.json !== true)) {
+      console.error(ma.usoLimite);
+      return 2;
+    }
+    let novo: number | null | undefined;
+    if (bruto !== undefined) {
+      novo = bruto === 'nenhum' || bruto === 'none' ? null
+        : /^[0-9]{1,3}$/.test(bruto) ? limiteDeSessoesValido(Number(bruto)) : null;
+      if (novo === null && bruto !== 'nenhum' && bruto !== 'none') { console.error(ma.limiteInvalido(bruto, LIMITE_SESSOES_MAXIMO)); return 2; }
+    }
+    if (novo !== undefined) {
+      let perfil, anterior: number | null;
+      // GO-FIX 2 (B3): registro compartilhado invalido recusa ja na leitura do valor anterior, pela mesma saida.
+      try {
+        anterior = lerPerfisComContas(raiz).perfis.find(p => p.id === id)?.limiteSessoesVivas ?? null;
+        perfil = comLocale('pt-BR', () => definirLimiteDoPerfil(raiz, id, novo as number | null));
+      } catch (e) { console.error(mensagemDoErro(e)); return 1; }
+      if (args.opcoes.json === true) {
+        console.log(JSON.stringify({ perfil: id, runtime: perfil.runtime, limiteSessoesVivas: perfil.limiteSessoesVivas ?? null, anterior }, null, 2));
+      } else console.log(perfil.limiteSessoesVivas !== undefined ? ma.limiteDefinido(id, perfil.limiteSessoesVivas) : ma.limiteRetirado(id));
+      return 0;
+    }
+    const perfil = lerPerfisComContas(raiz).perfis.find(p => p.id === id);
+    if (!perfil) { console.error(mensagemDoErro(new ErroDoCatalogo((m) => m.accounts.perfilNaoExiste(id)))); return 1; }
+    const limite = perfil.limiteSessoesVivas ?? null;
+    let ocupacao: { estado: 'conhecida' | 'inconclusiva' | 'nao-consultada'; vivas: number | null } = { estado: 'nao-consultada', vivas: null };
+    if (limite !== null) {
+      const leitura = leiturasDosPerfis(raiz, perfil.runtime, { ids: [id],
+        staleMin: carregado.manifesto.concurrency.stale_after_min }).get(id) ?? null;
+      const vaga = vagaDoPerfil(perfil, leitura ? { ocupadas: leitura.vivas.length, completa: leitura.completa } : null);
+      ocupacao = vaga === 'inconclusivo' ? { estado: 'inconclusiva', vivas: null } : { estado: 'conhecida', vivas: leitura!.vivas.length };
+    }
+    if (args.opcoes.json === true) {
+      console.log(JSON.stringify({ perfil: id, runtime: perfil.runtime, limiteSessoesVivas: limite, ocupacao }, null, 2));
+      return 0;
+    }
+    console.log(limite === null ? ma.limiteAusente(id) : ma.limiteFinito(id, limite));
+    if (ocupacao.estado === 'conhecida') console.log(ma.ocupacaoConhecida(ocupacao.vivas!, limite!));
+    if (ocupacao.estado === 'inconclusiva') console.log(ma.ocupacaoInconclusiva);
     return 0;
   }
   if (sub === 'remove') {

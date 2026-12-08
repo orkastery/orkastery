@@ -210,3 +210,45 @@ export function sessoesVivasPorPerfil(raiz: string, runtime: RuntimeComPerfil, s
   }
   return carga;
 }
+
+
+/**
+ * RM-117 (D13): a leitura de sessoes vivas de UM perfil, com a completude da propria fonte. E a mesma consulta do
+ * `ork accounts check --detalhe` (`consultarContas`), feita conta por conta para que a falha de uma fonte fique com o
+ * perfil dela. Fonte que falha deixa `completa: false`: a contagem nunca vira zero por falta de leitura.
+ */
+export interface LeituraDoPerfil {
+  perfil: string;
+  /** Ids das sessoes vivas que a fonte mostrou na conta do perfil. */
+  vivas: string[];
+  /** Todas as fontes da conta responderam (a lista vazia de uma fonte que respondeu vale zero). */
+  completa: boolean;
+  fontes: FonteDeSessoes[];
+}
+
+export type ConsultaDeContas = typeof consultarContas;
+
+/** RM-117 (D13): as leituras dos perfis do runtime; `ids` restringe aos perfis que precisam dela (os com limite). */
+export function leiturasDosPerfis(raiz: string, runtime: RuntimeComPerfil,
+  opcoes: { ids?: readonly string[]; staleMin?: number; agoraMs?: number; consultar?: ConsultaDeContas } = {}):
+  Map<string, LeituraDoPerfil> {
+  const consultar = opcoes.consultar ?? consultarContas;
+  const leituras = new Map<string, LeituraDoPerfil>();
+  let contas: ContaDeSessoes[];
+  try { contas = contasDeSessoes(raiz).contas.filter(c => c.runtime === runtime && c.perfil); }
+  catch { return leituras; }
+  for (const conta of contas) {
+    const id = conta.perfil!.id;
+    if (opcoes.ids && !opcoes.ids.includes(id)) continue;
+    let r: ReturnType<ConsultaDeContas>;
+    try { r = consultar(raiz, { contas: [conta], staleMin: opcoes.staleMin, agoraMs: opcoes.agoraMs }); }
+    catch (e) {
+      leituras.set(id, { perfil: id, vivas: [], completa: false,
+        fontes: [{ origem: `${conta.runtime} (perfil ${id})`, ok: false, detalhe: (e as Error).message }] });
+      continue;
+    }
+    const vivas = [...new Set(r.sessoes.filter(s => s.viva && s.perfil === id).map(s => s.sessionId))].sort();
+    leituras.set(id, { perfil: id, vivas, completa: r.fontes.length > 0 && r.fontes.every(f => f.ok), fontes: r.fontes });
+  }
+  return leituras;
+}

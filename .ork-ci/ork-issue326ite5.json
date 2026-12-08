@@ -1,0 +1,1279 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-issue326ite5",
+  "branch": "ork/ork-issue326ite5-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-issue326ite5",
+      "fase": "GOAL",
+      "arquivo": "core/src/phase.ts",
+      "alegacao": "Com limite 2 e cinco threads disputando o mesmo perfil, inclusive entre projetos e sob concorrência, a admissão nunca mantém mais de duas sessões vivas vinculadas ao perfil.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P01 3 \"^RM117-P01\""
+      ],
+      "criadoEm": "2026-12-08T05:32:42.996Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-issue326ite5",
+      "fase": "GOAL",
+      "arquivo": "core/src/board.ts",
+      "alegacao": "A fila de vaga do perfil despacha prioridade alta antes de normal e baixa, desempata pela entrada mais antiga e lê prioridade ausente como normal.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P02 3 \"^RM117-P02\""
+      ],
+      "criadoEm": "2026-12-08T05:32:43.055Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-issue326ite5",
+      "fase": "GOAL",
+      "arquivo": "core/src/phase.ts",
+      "alegacao": "Perfil no limite fica fora do rodízio por carga; sem alternativa o ledger recebe motivo tipado e --esperar concede a vaga pela prioridade e antiguidade.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P03 3 \"^RM117-P03\""
+      ],
+      "criadoEm": "2026-12-08T05:32:43.113Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-issue326ite5",
+      "fase": "GOAL",
+      "arquivo": "core/src/runtime-profiles.ts",
+      "alegacao": "Perfil sem limite preserva o rodízio por carga anterior, registro legado continua legível e o JSON existente recebe somente campos aditivos.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P04 3 \"^RM117-P04\""
+      ],
+      "criadoEm": "2026-12-08T05:32:43.183Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-issue326ite5",
+      "fase": "GOAL",
+      "arquivo": "core/src/retry.ts",
+      "alegacao": "Retomada automática e recuperação não chamam adaptador em perfil sem vaga e obedecem à mesma ordem de espera do despacho comum.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P05 2 \"^RM117-P05\""
+      ],
+      "criadoEm": "2026-12-08T05:32:43.248Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-issue326ite5",
+      "fase": "GOAL",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "As famílias accounts e thread configuram, mostram e alteram limite e prioridade em pt-BR e inglês, com JSON aditivo e evento de alteração no ledger.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P06 4 \"^RM117-P06\""
+      ],
+      "criadoEm": "2026-12-08T05:32:43.308Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-issue326ite5",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md",
+      "alegacao": "A página RM-117, o índice, os guias e referências bilíngues e o CHANGELOG Não publicado documentam limite, prioridade, compatibilidade e relação com RM-056 e RM-076 sem afirmar release.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P07 4 \"^RM117-P07\""
+      ],
+      "criadoEm": "2026-12-08T05:32:43.370Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-issue326ite5",
+      "fase": "GOAL",
+      "arquivo": "core/test/rm117-limite-prioridade.test.ts",
+      "alegacao": "A prova usa relógio, registro, sessões, projeto e adaptadores falsos, não toca recursos reais da máquina e recusa admissão quando o inventário é inconclusivo.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P08 1 \"^RM117-P08\""
+      ],
+      "criadoEm": "2026-12-08T05:32:43.422Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-accounts.ts",
+      "alegacao": "As mensagens novas de limite de sessões do perfil têm paridade pt-BR e inglês e distinguem limite finito, ausência de limite e inventário inconclusivo.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P06 4 '^RM117-P06'"
+      ],
+      "criadoEm": "2026-12-08T05:44:43.732Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/src/types.ts",
+      "alegacao": "O contrato tipado aceita prioridade alta, normal e baixa, lê ausência como normal e reconhece a recusa concurrency.profile-limit.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P02 3 '^RM117-P02'"
+      ],
+      "criadoEm": "2026-12-08T05:44:44.069Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/src/thread.ts",
+      "alegacao": "Threads novas persistem a prioridade pedida, threads legadas valem normal e alterações válidas são gravadas sem reescrever histórico.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P06 4 '^RM117-P06'"
+      ],
+      "criadoEm": "2026-12-08T05:44:44.142Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/src/ledger.ts",
+      "alegacao": "A alteração de prioridade gera o evento thread_priority_changed com valor anterior, novo valor, origem e instante.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P06 4 '^RM117-P06'"
+      ],
+      "criadoEm": "2026-12-08T05:44:44.208Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-thread.ts",
+      "alegacao": "Criação, consulta e alteração de prioridade têm mensagens equivalentes em pt-BR e inglês e recusam valor inválido.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P06 4 '^RM117-P06'"
+      ],
+      "criadoEm": "2026-12-08T05:44:44.283Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/src/sessoes-contas.ts",
+      "alegacao": "A contagem por perfil expõe completude da mesma leitura de sessões usada por accounts check --detalhe e nunca converte fonte inconclusiva em zero.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P08 1 '^RM117-P08'"
+      ],
+      "criadoEm": "2026-12-08T05:44:44.360Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/src/perfil-admissao.ts",
+      "alegacao": "A admissão serializada por conta soma sessões vivas e reservas pendentes, limita concorrência entre projetos e reconcilia sucesso, falha e lançamento incerto.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P01 3 '^RM117-P01'"
+      ],
+      "criadoEm": "2026-12-08T05:44:44.421Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-phase.ts",
+      "alegacao": "A recusa e a espera por capacidade do perfil mostram concurrency.profile-limit e a correção equivalente em pt-BR e inglês.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P03 3 '^RM117-P03'"
+      ],
+      "criadoEm": "2026-12-08T05:44:44.498Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-retry.ts",
+      "alegacao": "A política de retry trata concurrency.profile-limit como espera automática pela mesma fila, sem trocar autorização ou furar prioridade.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P05 2 '^RM117-P05'"
+      ],
+      "criadoEm": "2026-12-08T05:44:44.556Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-pulse.ts",
+      "alegacao": "O pulse descreve em pt-BR e inglês que a thread aguarda vaga do perfil e não a confunde com o limite do projeto.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P05 2 '^RM117-P05'"
+      ],
+      "criadoEm": "2026-12-08T05:44:44.643Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "README.md",
+      "alegacao": "O guia inglês de contas e condução documenta limite por perfil, prioridade, compatibilidade e inventário inconclusivo sem prometer publicação.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P07 4 '^RM117-P07'"
+      ],
+      "criadoEm": "2026-12-08T05:44:44.719Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "README.pt-BR.md",
+      "alegacao": "O guia pt-BR de contas e condução documenta limite por perfil, prioridade, compatibilidade e inventário inconclusivo sem prometer publicação.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P07 4 '^RM117-P07'"
+      ],
+      "criadoEm": "2026-12-08T05:44:44.776Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "A referência pt-BR descreve accounts limite, thread prioridade, JSON aditivo, ordem de espera e recusa tipada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P07 4 '^RM117-P07'"
+      ],
+      "criadoEm": "2026-12-08T05:44:44.834Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/cli.en.md",
+      "alegacao": "A referência inglesa descreve accounts limite, thread prioridade, JSON aditivo, ordem de espera e recusa tipada com paridade.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P07 4 '^RM117-P07'"
+      ],
+      "criadoEm": "2026-12-08T05:44:44.904Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/modos.md",
+      "alegacao": "O guia de contas explica capacidade por perfil, ausência de limite e separação de max_parallel_threads e da fila pesada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P07 4 '^RM117-P07'"
+      ],
+      "criadoEm": "2026-12-08T05:44:44.949Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/conducao-pela-sentinela.md",
+      "alegacao": "O guia de condução explica que despacho, retomada e recuperação aguardam a mesma vaga por prioridade e antiguidade.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P07 4 '^RM117-P07'"
+      ],
+      "criadoEm": "2026-12-08T05:44:45.003Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice do roadmap contém uma única entrada sincronizada para RM-117.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P07 4 '^RM117-P07'"
+      ],
+      "criadoEm": "2026-12-08T05:44:45.069Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "Não publicado registra a candidata RM-117 sem afirmar release, implantação ou ganho não medido.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P07 4 '^RM117-P07'"
+      ],
+      "criadoEm": "2026-12-08T05:44:45.125Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/src/fluxo-do-item.ts",
+      "alegacao": "A tabela total de motivos do fluxo reconhece concurrency.profile-limit sem quebrar a compilacao tipada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build"
+      ],
+      "criadoEm": "2026-12-08T07:10:31.822Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/test/fixtures/locale-f3d-pt-BR.json",
+      "alegacao": "O retrato F3d muda somente nas entradas cli retry policy e cli retry policy de motivo desconhecido afetadas por concurrency.profile-limit.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/casa-temporaria.cjs node --test --test-name-pattern='^locale pt-BR F3d: correcao' core/dist-test/test/locale-f3d-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-08T07:10:31.888Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C35",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "adapters/claude-code/mods/ork-torre/hooks/frases.ts",
+      "alegacao": "A Torre do adaptador tem uma frase curta para concurrency.profile-limit e continua com o mesmo conjunto de motivos tipados do nucleo.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/ork-torre.test.js"
+      ],
+      "criadoEm": "2026-12-08T07:10:31.939Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C37",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/src/hitl-classificacao.ts",
+      "alegacao": "concurrency.profile-limit pertence ao orquestrador e nunca entra em MOTIVOS_DE_ESCALACAO_HUMANA.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-HITL 1 '^RM117-HITL caso 1:'"
+      ],
+      "criadoEm": "2026-12-08T07:10:32.049Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C38",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/src/pulse.ts",
+      "alegacao": "O pulse mantém concurrency.profile-limit nas listas de espera automatica e não o apresenta como decisão do dono.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-HITL 1 '^RM117-HITL caso 2:'"
+      ],
+      "criadoEm": "2026-12-08T07:10:32.098Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C39",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/test/fixtures/locale-f2b-pt-BR.json",
+      "alegacao": "O retrato F2b muda somente nas entradas retry: a politica inteira e pulse: descricao de cada motivo afetadas por concurrency.profile-limit.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test --test-name-pattern='^locale pt-BR F2b:' core/dist-test/test/locale-f2b-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-08T07:10:32.140Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C40",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-ajuda.ts",
+      "alegacao": "A ajuda pública ensina o limite do perfil e a prioridade da thread com os mesmos comandos do CLI em pt-BR e inglês.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test --test-name-pattern='^locale pt-BR F2a:' core/dist-test/test/locale-f2a-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-08T07:57:50.807Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C41",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/test/fixtures/locale-f2a-pt-BR.json",
+      "alegacao": "O retrato F2a muda somente nas entradas de ajuda e thread afetadas pela RM-117 e continua verde sem regeneração ampla.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test --test-name-pattern='^locale pt-BR F2a:' core/dist-test/test/locale-f2a-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-08T07:57:50.859Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C42",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/test/fixtures/locale-f3b-pt-BR.json",
+      "alegacao": "O retrato F3b muda somente nas entradas de accounts e thread afetadas pela RM-117 e na entrada cli adapter: recibo do claude-code alterada pela frase da Torre.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/casa-temporaria.cjs node --test --test-name-pattern='^locale pt-BR F3b:' core/dist-test/test/locale-f3b-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-08T07:57:50.904Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C43",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "marketplaces/claude-code/mods/ork-torre/hooks/frases.ts",
+      "alegacao": "A cópia de marketplace da Torre tem a mesma frase curta para concurrency.profile-limit e permanece sincronizada com o adaptador.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node --test --test-name-pattern='^S1 ' core/dist-test/test/marketplaces.test.js && TZ=UTC node core/scripts/gerar-marketplaces.cjs --verificar"
+      ],
+      "criadoEm": "2026-12-08T07:57:50.950Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C44",
+      "thread": "ork-issue326ite5",
+      "fase": "PLAN",
+      "arquivo": "core/test/mutantes/rm117-limite-prioridade.json",
+      "alegacao": "A especificação RM-117 liga cada claim ao mutante de produto correspondente, e a execução agregada de M01 a M35 propaga sobrevivência, erro ou controle vermelho.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node -e 'const {spawnSync}=require(\"node:child_process\");for(let n=1;n<=35;n++){const id=\"M\"+String(n).padStart(2,\"0\");const r=spawnSync(process.execPath,[\"core/scripts/mutante.cjs\",\"core/test/mutantes/rm117-limite-prioridade.json\",id],{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(r.status!==0)process.exit(r.status??1)}'"
+      ],
+      "criadoEm": "2026-12-08T07:57:51.003Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C45",
+      "thread": "ork-issue326ite5",
+      "fase": "GO",
+      "arquivo": "core/src/ci.ts",
+      "alegacao": "O bundle de CI da thread vem da fonte versionada do ork ci prepare (core/src/ci.ts), cujo contrato ork.ci-bundle/v1 com claims, derivacao e recibo da rodada verde e provado pela suite de CI; o bundle derivado e recibo da conducao (D18).",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node --test core/dist-test/test/ci.test.js"
+      ],
+      "criadoEm": "2026-12-08T10:34:21.150Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C46",
+      "thread": "ork-issue326ite5",
+      "fase": "GO",
+      "arquivo": "core/src/perfil-admissao.ts",
+      "alegacao": "Uma reserva vinculada cuja sessão não aparece numa leitura completa das sessões vivas libera a vaga na hora, antes de concurrency.stale_after_min; com leitura incompleta a reserva continua e a admissão recusa.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P09 1 '^RM117-P09' && TZ=Pacific/Auckland node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P09 1 '^RM117-P09'"
+      ],
+      "criadoEm": "2026-12-08T11:11:48.244Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C47",
+      "thread": "ork-issue326ite5",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm117-limite-prioridade.json",
+      "alegacao": "Mutante M36, que reinsere na ocupação a sessão vinculada ausente da leitura completa, morre no caso RM117-P09.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm117-limite-prioridade.json M36"
+      ],
+      "criadoEm": "2026-12-08T11:11:51.713Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C48",
+      "thread": "ork-issue326ite5",
+      "fase": "GO",
+      "arquivo": "core/src/runtime-profiles.ts",
+      "alegacao": "O teto de sessões vivas é único por conta entre projetos da máquina: o valor do registro compartilhado, sempre gravado antes do store local, vence o local antigo, a retirada chega aos outros projetos e a falha ao publicar recusa com runtime.profiles.invalid sem aplicar nem dizer que aplicou.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P10 1 '^RM117-P10' && TZ=Pacific/Auckland node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P10 1 '^RM117-P10'"
+      ],
+      "criadoEm": "2026-12-08T11:17:29.745Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C49",
+      "thread": "ork-issue326ite5",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm117-limite-prioridade.json",
+      "alegacao": "Mutante M37, que devolve a precedência ao limite local antigo sobre o registro compartilhado da conta, morre no caso RM117-P10.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm117-limite-prioridade.json M37"
+      ],
+      "criadoEm": "2026-12-08T11:17:33.214Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C50",
+      "thread": "ork-issue326ite5",
+      "fase": "GO",
+      "arquivo": "core/src/docs.ts",
+      "alegacao": "As tabelas geradas por ork docs sincronizar escrevem a célula vazia como texto, sem travessão; a página e o índice gerados antes com o travessão sozinho na célula seguem válidos e não são reescritos só por isso, e a próxima regeração real sai sem travessão.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/docs.test.js RM117-P11 1 '^RM117-P11'"
+      ],
+      "criadoEm": "2026-12-08T11:24:01.388Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C51",
+      "thread": "ork-issue326ite5",
+      "fase": "GO",
+      "arquivo": "core/test/docs.test.ts",
+      "alegacao": "A suíte de documentação como código prova a célula vazia sem travessão na tabela regerada a partir do frontmatter e na equivalência com a página antiga.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/docs.test.js RM117-P11 1 '^RM117-P11' && TZ=UTC node --test --test-name-pattern='^tabela de estado editada a mao reprova' core/dist-test/test/docs.test.js"
+      ],
+      "criadoEm": "2026-12-08T11:24:03.726Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C52",
+      "thread": "ork-issue326ite5",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm117-limite-prioridade.json",
+      "alegacao": "Mutante M38, que devolve o travessão à célula vazia das tabelas geradas pelo docs sincronizar, morre no caso RM117-P11.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm117-limite-prioridade.json M38"
+      ],
+      "criadoEm": "2026-12-08T11:24:05.558Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C53",
+      "thread": "ork-issue326ite5",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md",
+      "alegacao": "A página RM-117 não contém travessão em nenhuma linha, inclusive na tabela de estado gerada.",
+      "negativa": true,
+      "verificar": [
+        "node -e 'const t=require(\"fs\").readFileSync(\"docs/roadmap/RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md\",\"utf8\");if(t.length<1000||!t.includes(\"| sem registro |\"))process.exit(2);process.exit(t.includes(String.fromCharCode(0x2014))?1:0)'"
+      ],
+      "criadoEm": "2026-12-08T11:24:07.760Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C54",
+      "thread": "ork-issue326ite5",
+      "fase": "GO",
+      "arquivo": "core/src/runtime-profiles.ts",
+      "alegacao": "Registro compartilhado de limites presente e inválido (JSON, modo, contrato ou entrada fora do contrato) falha fechado: a leitura, o despacho e a gravação recusam com runtime.profiles.invalid, nenhuma reserva é admitida acima do teto, o arquivo não é regravado e nenhuma entrada se perde; só o registro ausente deixa valer o limite local de cada projeto.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P10 1 '^RM117-P10 caso 2:' && TZ=Pacific/Auckland node core/scripts/conferir-casos.cjs core/dist-test/test/rm117-limite-prioridade.test.js RM117-P10 1 '^RM117-P10 caso 2:'"
+      ],
+      "criadoEm": "2026-12-08T12:43:36.663Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C55",
+      "thread": "ork-issue326ite5",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm117-limite-prioridade.json",
+      "alegacao": "Mutante M39, que devolve o fail-open do registro compartilhado de limites presente e inválido (mapa vazio e teto local antigo), morre no caso RM117-P10 caso 2.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm117-limite-prioridade.json M39"
+      ],
+      "criadoEm": "2026-12-08T12:43:38.440Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-issue326ite5",
+    "head": "63b87261fec244147a44683b26bb4ebc4458ca53",
+    "verifyRun": "1f4f60f1-4c31-4668-9489-122b9da73cbd",
+    "claimsSha256": "eb7d9feb7da7e645423780fa6f17e60977abe06d828df866f9a37d53e2d88a3d"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "63b87261fec244147a44683b26bb4ebc4458ca53",
+    "sha256": "031047550ad2dc0c8e6daf6c7a0803a41f6d5314da7e55c4cf6f45264437d330"
+  }
+}

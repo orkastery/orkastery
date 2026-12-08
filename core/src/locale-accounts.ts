@@ -151,6 +151,25 @@ export const ACCOUNTS_PT_BR = {
   cotaExigePrazo: 'runtime.profiles.invalid: cota esgotada exige esgotadoAte',
   registroInvalido: 'runtime.profiles.invalid: registro de contas invalido',
   contaInvalida: 'runtime.profiles.invalid: conta compartilhada invalida',
+  // RM-117 (GO-FIX 1, B2): o teto e um so por conta; sem o registro compartilhado, nada e aplicado.
+  limiteNaoPublicado: (id: string) => `runtime.profiles.invalid: o limite do perfil ${id} nao chegou ao registro ` +
+    'compartilhado das contas; nada foi aplicado, e os outros projetos seguem com o teto anterior',
+  // RM-117 (GO-FIX 2, B3): registro presente e invalido falha fechado; ausente segue com o store do projeto.
+  limitesCompartilhadosInvalidos: (arquivo: string) => `runtime.profiles.invalid: o registro compartilhado de limites ` +
+    `${arquivo} existe e esta invalido (dono, modo 0600 na pasta 0700, tamanho, contrato ork.limites-de-contas/v1 ou ` +
+    'JSON); nenhum despacho e admitido e nada e regravado. Corrija o arquivo, ou apague-o e grave de novo o limite de ' +
+    'cada conta com ork accounts limite',
+  // RM-117 (D9): o limite de sessoes vivas do perfil (`ork accounts limite`).
+  usoLimite: 'uso: ork accounts limite <id> [<1-64>|nenhum] [--json]',
+  limiteInvalido: (valor: string, maximo: number) =>
+    `limite invalido: ${valor}; use um inteiro de 1 a ${maximo}, ou nenhum para retirar o limite`,
+  limiteDefinido: (id: string, limite: number) =>
+    `Perfil ${id}: limite de ${limite} sessao(oes) viva(s) nesta maquina. Despacho sem vaga recusa com concurrency.profile-limit ou espera com --esperar.`,
+  limiteRetirado: (id: string) => `Perfil ${id}: sem limite de sessoes vivas; o rodizio por carga segue como antes.`,
+  limiteFinito: (id: string, limite: number) => `Perfil ${id}: limite de ${limite} sessao(oes) viva(s).`,
+  limiteAusente: (id: string) => `Perfil ${id}: sem limite de sessoes vivas.`,
+  ocupacaoConhecida: (vivas: number, limite: number) => `  ocupadas agora: ${vivas} de ${limite}.`,
+  ocupacaoInconclusiva: '  inventario inconclusivo: a ocupacao do perfil e desconhecida, e o despacho limitado aguarda a fonte responder.',
 };
 
 export type MensagensDeAccounts = typeof ACCOUNTS_PT_BR;
@@ -265,4 +284,20 @@ export const ACCOUNTS_EN: MensagensDeAccounts = {
   cotaExigePrazo: 'runtime.profiles.invalid: an exhausted quota needs `esgotadoAte`',
   registroInvalido: 'runtime.profiles.invalid: invalid account registry',
   contaInvalida: 'runtime.profiles.invalid: invalid shared account',
+  limiteNaoPublicado: (id) => `runtime.profiles.invalid: the limit of profile ${id} did not reach the shared ` +
+    'account registry; nothing was applied, and the other projects keep the previous cap',
+  limitesCompartilhadosInvalidos: (arquivo) => `runtime.profiles.invalid: the shared limit registry ${arquivo} exists ` +
+    'and is invalid (owner, mode 0600 in a 0700 folder, size, contract ork.limites-de-contas/v1 or JSON); no dispatch ' +
+    'is admitted and nothing is rewritten. Fix the file, or delete it and record each account limit again with ' +
+    'ork accounts limite',
+  usoLimite: 'usage: ork accounts limite <id> [<1-64>|nenhum] [--json]',
+  limiteInvalido: (valor, maximo) =>
+    `invalid limit: ${valor}; use an integer from 1 to ${maximo}, or nenhum to remove the limit`,
+  limiteDefinido: (id, limite) =>
+    `Profile ${id}: limit of ${limite} live session(s) on this machine. A dispatch without a free slot is refused with concurrency.profile-limit or waits with --esperar.`,
+  limiteRetirado: (id) => `Profile ${id}: no live session limit; load rotation works as before.`,
+  limiteFinito: (id, limite) => `Profile ${id}: limit of ${limite} live session(s).`,
+  limiteAusente: (id) => `Profile ${id}: no live session limit.`,
+  ocupacaoConhecida: (vivas, limite) => `  in use now: ${vivas} of ${limite}.`,
+  ocupacaoInconclusiva: '  inconclusive inventory: the profile occupancy is unknown, and a limited dispatch waits for the source to answer.',
 };
