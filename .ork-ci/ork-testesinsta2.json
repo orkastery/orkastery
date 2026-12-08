@@ -1,0 +1,265 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-testesinsta2",
+  "branch": "ork/ork-testesinsta2-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C2",
+      "thread": "ork-testesinsta2",
+      "fase": "GOAL",
+      "arquivo": "core/test/despacho-grok.test.ts",
+      "alegacao": "O GD3 passa 20 vezes seguidas, isolado, com zero falhas e sem a casa real.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do HOME=/nonexistent-ork-rm118 node core/scripts/conferir-casos.cjs core/dist-test/test/despacho-grok.test.js GD 1 '^GD3:' || exit 1; done"
+      ],
+      "criadoEm": "2026-12-08T05:28:53.485Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-testesinsta2",
+      "fase": "GOAL",
+      "arquivo": "core/test/session-watcher-controller.test.ts",
+      "alegacao": "O caso do worker real sobre app-server falso (close observado e um unico phase_result apos replay e concorrencia) passa 20 vezes seguidas, isolado, com zero falhas e sem a casa real.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do HOME=/nonexistent-ork-rm118 env -u NODE_TEST_CONTEXT node --test --test-reporter=tap --test-name-pattern='worker real sobre app-server falso' core/dist-test/test/session-watcher-controller.test.js | grep -qx '# pass 1' || exit 1; done"
+      ],
+      "criadoEm": "2026-12-08T05:28:58.107Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-testesinsta2",
+      "fase": "GOAL",
+      "arquivo": "core/test/rm067-grok-mcp-externo.test.ts",
+      "alegacao": "O GX4 passa 10 vezes seguidas, isolado, com zero falhas e sem a casa real.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && for i in 1 2 3 4 5 6 7 8 9 10; do HOME=/nonexistent-ork-rm118 node core/scripts/conferir-casos.cjs core/dist-test/test/rm067-grok-mcp-externo.test.js GX 1 '^GX4:' || exit 1; done"
+      ],
+      "criadoEm": "2026-12-08T05:29:02.439Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-testesinsta2",
+      "fase": "GOAL",
+      "arquivo": "core/instabilidade.json",
+      "alegacao": "Nenhuma correcao usa quarentena ou pulo: o registro de instabilidade segue sem entradas e os tres arquivos de teste tratados nao tem skip nem todo.",
+      "negativa": true,
+      "verificar": [
+        "node -e \"const r=JSON.parse(require('fs').readFileSync('core/instabilidade.json','utf8')); process.exit(Array.isArray(r.entradas)&&r.entradas.length===0?0:1)\" && ! grep -nE '[.]skip[(]|skip: *true|[.]todo[(]|todo: *true' core/test/despacho-grok.test.ts core/test/session-watcher-controller.test.ts core/test/rm067-grok-mcp-externo.test.ts"
+      ],
+      "criadoEm": "2026-12-08T05:29:04.914Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-testesinsta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O indice do roadmap tem a linha da RM-118 e a conferencia de docs nao acusa divergencia entre o indice e as paginas.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && grep -qF '| [RM-118](RM-118-testes-instaveis-com-causa-provada.md) |' docs/roadmap/README.md && node core/dist/index.js docs verificar --json | node -e 'const r=JSON.parse(require(\"fs\").readFileSync(0,\"utf8\"));process.exit(r.achados.some((a)=>a.regra===\"docs.paridade.indice\")?1:0)'"
+      ],
+      "criadoEm": "2026-12-08T05:29:10.581Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-testesinsta2",
+      "fase": "GO",
+      "arquivo": "core/test/despacho-grok.test.ts",
+      "alegacao": "RM118-GD3: PLAN e GO concluem somente depois de decisão, claim e artefato produzidos pela própria sessão e vinculados ao dispatchId; o caso focado passa sem consultar a casa real.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC HOME=/nonexistent-ork-rm118 node core/scripts/conferir-casos.cjs core/dist-test/test/despacho-grok.test.js RM118-GD3 1 '^RM118-GD3:'"
+      ],
+      "criadoEm": "2026-12-08T08:00:36.920Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-testesinsta2",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md",
+      "alegacao": "A página RM-118 registra GX4 como causa não reproduzida, documenta R6 e ledger.jsonl.hitl-lock e declara que não há correção nesta fatia.",
+      "negativa": true,
+      "verificar": [
+        "node -e 'const s=require(\"node:fs\").readFileSync(\"docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md\",\"utf8\");process.exit(s.includes(\"GX4\")&&s.includes(\"causa não reproduzida\")&&s.includes(\"ledger.jsonl.hitl-lock\")&&s.includes(\"R6\")&&s.includes(\"sem correção nesta fatia\")?0:1)'"
+      ],
+      "criadoEm": "2026-12-08T08:00:37.016Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-testesinsta2",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md",
+      "alegacao": "A página RM-118 pertence à thread, liga a fatia à RM-037, registra causa provada para GD3 e worker, GX4 não reproduzido e o estado dos demais casos.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const s=require(\"node:fs\").readFileSync(\"docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md\",\"utf8\");const termos=[\"id: RM-118\",\"thread: ork-testesinsta2\",\"RM-037-verify-rapido-e-confiavel.md\",\"RM118-GD3\",\"RM118-SW\",\"phase.no-work-evidence\",\"GX4\",\"causa não reproduzida\",\"AC17\",\"cli-b4\",\"ship-publicar\",\"security-scan-ship\",\"GD9\",\"GM10\",\"RM-105\"];process.exit(termos.every(t=>s.includes(t))?0:1)'"
+      ],
+      "criadoEm": "2026-12-08T08:00:37.104Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-testesinsta2",
+      "fase": "GO",
+      "arquivo": "core/test/session-watcher-controller.test.ts",
+      "alegacao": "RM118-SW usa evidência no primeiro instante posterior ao despacho, fecha o worker real uma única vez pela fonte controller.close e preserva o intervalo estrito provado por RM111-P08.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC HOME=/nonexistent-ork-rm118 node core/scripts/conferir-casos.cjs core/dist-test/test/session-watcher-controller.test.js RM118-SW 1 '^RM118-SW:' && TZ=UTC HOME=/nonexistent-ork-rm118 node core/scripts/conferir-casos.cjs core/dist-test/test/rm111-recuperacao-e-evidencia.test.js RM111-P08 1 '^RM111-P08 '"
+      ],
+      "criadoEm": "2026-12-08T08:04:50.256Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-testesinsta2",
+    "head": "2d476c8bd73f27a6a82d7a074b4c42a46869c105",
+    "verifyRun": "2b3bebe6-472c-4e54-8276-62d7cfadf95e",
+    "claimsSha256": "72b2d53b9142054b4a08202d4bca966abb470cf2788994139aaf18eb8bf73ca9"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "2d476c8bd73f27a6a82d7a074b4c42a46869c105",
+    "sha256": "edfb328d1c1527f6970066a42df0b0c09b039f127d0ee9b5bd522ff05941cf50"
+  }
+}
