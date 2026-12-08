@@ -350,7 +350,10 @@ test('RM118-SW: evidencia posterior ao despacho fecha o worker real uma unica ve
     assert.equal(phaseResults[0].ok, true);
     assert.equal(phaseResults[0].exitCode, 0);
     assert.equal(phaseResults[0].exitCodeFonte, 'controller.close');
+    assert.equal(phaseResults[0].duracaoFonte, 'controller.close');
+    assert.equal((phaseResults[0].tokens as any).disponivel, true);
     assert.equal(phaseResults[0].fonteVencedora, 'rollout');
+    assert.equal(fs.existsSync(path.join(sim.runtimeHome, 'recebido.jsonl')), false);
   } finally { sim.restaurar(); p.limpar(); fs.rmSync(sim.dir, { recursive: true, force: true }); }
 });
 
