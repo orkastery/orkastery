@@ -72,6 +72,15 @@
       "para": "{ 'claude-code': true }",
       "teste": "rm116-hitl-local-macos",
       "nome": "^RM116-CHANNEL: ork_hitl_pending"
+    },
+    {
+      "id": "M09-doctor",
+      "descricao": "ignora a falha da prova local no doctor",
+      "modulo": "doctor",
+      "de": "const resultado = provar(raiz);",
+      "para": "const resultado = { ok: true };",
+      "teste": "rm116-hitl-local-macos",
+      "nome": "^RM116-CHANNEL: doctor"
     }
   ]
 }

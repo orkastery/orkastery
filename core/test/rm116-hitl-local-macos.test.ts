@@ -20,6 +20,8 @@ import { prepararRelatorioJUnit, lerRelatorioJUnit } from '../src/junit';
 import { provarAcessoLocal } from '../src/hitl-local-receipt';
 import { ofertaDeCanais } from '../src/hitl-canais';
 import { ofertaDoPedido } from '../src/hitl-presentation';
+import { checarCanalLocal } from '../src/doctor';
+import { comLocale } from '../src/locale';
 
 function temporario(nome: string): { raiz: string; limpar(): void } {
   const raiz = fs.mkdtempSync(path.join(os.tmpdir(), `ork-rm116-${nome}-`));
@@ -308,6 +310,10 @@ test('RM116-CHANNEL: oferta do pedido transporta codigo, detalhe e correcao da p
     assert.equal(falha.motivo, 'hitl.canal.prova-local-falhou');
     assert.match(falha.detalhe ?? '', /escrita e leitura/);
     assert.match(falha.correcao ?? '', /hermes/);
+    const falhaEn = comLocale('en', () => ofertaDoPedido(q, ['claude-code'], undefined,
+      { 'claude-code': false }).find(o => o.canal === 'claude-code')!);
+    assert.match(falhaEn.detalhe ?? '', /write and read/);
+    assert.match(falhaEn.correcao ?? '', /hermes/);
     assert.equal(ofertaDoPedido(q, ['claude-code'], undefined, { 'claude-code': true })
       .find(o => o.canal === 'claude-code')?.estado, 'disponivel');
   } finally { p.limpar(); }
@@ -339,4 +345,30 @@ test('RM116-CHANNEL: ork_hitl_pending publica a falha da prova local no JSON', a
   } finally {
     await client.close(); await server.close(); p.limpar();
   }
+});
+
+test('RM116-CHANNEL: doctor usa o mesmo codigo e explicita quando nao mede', () => {
+  const p = projetoTemporario('rm116-doctor-canal');
+  try {
+    let chamadas = 0;
+    const falha = checarCanalLocal(p.dir, (raiz) => {
+      chamadas += 1;
+      assert.equal(raiz, p.dir);
+      return { ok: false, codigo: 'hitl.canal.prova-local-falhou' };
+    });
+    assert.equal(chamadas, 1);
+    assert.equal(falha.nivel, 'warn');
+    assert.match(falha.detalhe, /^hitl\.canal\.prova-local-falhou:/);
+    assert.match(falha.correcao ?? '', /hermes/);
+    const falhaEn = comLocale('en', () => checarCanalLocal(p.dir,
+      () => ({ ok: false, codigo: 'hitl.canal.prova-local-falhou' })));
+    assert.match(falhaEn.detalhe, /write and read/);
+    assert.match(falhaEn.correcao ?? '', /hermes/);
+
+    const ok = checarCanalLocal(p.dir, () => ({ ok: true }));
+    assert.equal(ok.nivel, 'ok');
+    const fora = checarCanalLocal(null, () => { throw new Error('nao deve sondar'); });
+    assert.equal(fora.nivel, 'warn');
+    assert.match(fora.detalhe, /nao medido/);
+  } finally { p.limpar(); }
 });
