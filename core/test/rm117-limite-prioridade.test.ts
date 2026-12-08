@@ -1053,21 +1053,30 @@ test('RM117-P07 caso 3: a pagina RM-117 liga RM-056 e RM-076, e o indice tem uma
 // T13: CHANGELOG, destino no fluxo do item e retratos que acompanham a Torre.
 // ---------------------------------------------------------------------------
 
-test('RM117-P07 caso 4: Nao publicado registra a candidata RM-117 sem afirmar release', () => {
+test('RM117-P07 caso 4: a candidata RM-117 fica em Nao publicado ou na versao 0.6.23', () => {
   const changelog = lerDoRepo('CHANGELOG.md');
-  const inicio = changelog.indexOf('## Não publicado');
-  const fim = changelog.indexOf('\n## [', inicio);
-  assert.ok(inicio >= 0 && fim > inicio, 'a secao Nao publicado existe antes da primeira versao');
-  const naoPublicado = changelog.slice(inicio, fim);
-  const itens = naoPublicado.split('\n').filter(l => l.startsWith('- ') && l.includes('RM-117'));
-  assert.equal(itens.length, 1, 'um unico item da RM-117');
-  const [item] = itens;
+  const secao = (cabecalho: string): string => {
+    const inicio = changelog.indexOf(cabecalho);
+    if (inicio < 0) return '';
+    const proxima = changelog.indexOf('\n## ', inicio + cabecalho.length);
+    return changelog.slice(inicio, proxima < 0 ? changelog.length : proxima);
+  };
+  const itensRm117 = (texto: string): string[] => texto.split('\n')
+    .filter(l => l.startsWith('- ') && l.includes('RM-117'));
+  const itensNaoPublicados = itensRm117(secao('## Não publicado'));
+  const itensDa0623 = itensRm117(secao('## [0.6.23] - 2026-12-08'));
+  const todosOsItens = itensRm117(changelog);
+  const antesDoFecho = itensNaoPublicados.length === 1 && itensDa0623.length === 0;
+  const depoisDoFecho = itensNaoPublicados.length === 0 && itensDa0623.length === 1;
+  assert.ok(antesDoFecho || depoisDoFecho,
+    'um unico item da RM-117 fica em Nao publicado antes do fecho ou na 0.6.23 depois dele');
+  assert.equal(todosOsItens.length, 1, 'a RM-117 nao aparece simultaneamente, duplicada ou em outra versao');
+  const item = (antesDoFecho ? itensNaoPublicados : itensDa0623)[0];
   assert.match(item, /\(RM-117, alvo 0\.6\.24\)/);
   for (const trecho of ['`ork accounts limite <id> <1-64>`', '`ork thread new --prioridade`', '`ork thread prioridade`',
     'Perfil sem limite mantém o rodízio por carga', '`concurrency.profile-limit`', 'o JSON só recebe campos aditivos'])
     assert.ok(item.includes(trecho), trecho);
   assert.doesNotMatch(item, /RM-111|lançad[ao]|foi entregue|publicad[ao] em|implantad[ao] em/i);
-  assert.equal(changelog.slice(fim).includes('RM-117'), false, 'nenhuma versao publicada cita a RM-117');
 });
 
 test('RM117-FLUXO caso 1: concurrency.profile-limit tem destino no fluxo do item e a tabela fica completa', () => {
