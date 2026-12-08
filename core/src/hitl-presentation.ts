@@ -14,6 +14,7 @@ import { Canal, CanalOferecido, ofertaDeCanais, ofertaNativa, reservaDoPedido } 
 import { provenNativeOffer } from './hitl-native-offer';
 import { formatarDataHoraRotulada, formatarPrazo } from './horario';
 import { entradaDoPedido, montarPedidoCurto, textoDoPedidoCurto } from './hitl-curto';
+import { localeAtivo } from './locale';
 
 /**
  * I-35: prazo do pedido no fuso do dono, absoluto e rotulado, para JSON de exibição
@@ -148,10 +149,25 @@ export function pedidoHitlAberto(raiz: string, id: string, fase: string | null, 
  * MCP viva conhecida por quem chama. O Pulse, que roda em cron e nao e uma conexao MCP,
  * passa a lista vazia de proposito: dizer `disponivel` ali seria inventar uma conexao.
  */
+export type CanalApresentado = CanalOferecido & { detalhe?: string; correcao?: string };
+
+function localizarFalhaDaProvaLocal(canal: CanalOferecido): CanalApresentado {
+  if (canal.motivo !== 'hitl.canal.prova-local-falhou') return canal;
+  return localeAtivo() === 'en'
+    ? { ...canal,
+      detalhe: 'the local write and read proof did not finish with the same bytes',
+      correcao: 'configure hermes as the response channel or fix the private folder and query again' }
+    : { ...canal,
+      detalhe: 'a prova local de escrita e leitura nao terminou com os mesmos bytes',
+      correcao: 'configure hermes como canal de resposta ou corrija a pasta privada e repita a consulta' };
+}
+
 export function ofertaDoPedido(pedido: PedidoHitlQualquer, conexoesMcp: readonly Canal[] = [],
-  nativo?: { callback: unknown; raiz: string }): readonly CanalOferecido[] {
+  nativo?: { callback: unknown; raiz: string },
+  provaLocal?: Partial<Record<'claude-code' | 'codex', boolean>>): readonly CanalApresentado[] {
   validarPedidoHitl(pedido);
-  const channels = ofertaDeCanais({ env: process.env as Record<string, string | undefined>, conexoesMcp });
+  const channels = ofertaDeCanais({ env: process.env as Record<string, string | undefined>, conexoesMcp, provaLocal })
+    .map(localizarFalhaDaProvaLocal);
   if (nativo === undefined) return channels;
   const proved = provenNativeOffer(pedido, nativo.callback);
   // Reserva lida na hora da oferta: callback provada não anuncia canal que o ingresso recusaria.

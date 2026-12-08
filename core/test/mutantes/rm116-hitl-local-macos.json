@@ -63,6 +63,15 @@
       "para": "if (false)",
       "teste": "hitl-canais",
       "nome": "^D12:"
+    },
+    {
+      "id": "M08-pending",
+      "descricao": "ignora a falha da prova local ao montar ork_hitl_pending",
+      "modulo": "mcp-server",
+      "de": "provaLocal === undefined ? undefined : { 'claude-code': provaLocal }",
+      "para": "{ 'claude-code': true }",
+      "teste": "rm116-hitl-local-macos",
+      "nome": "^RM116-CHANNEL: ork_hitl_pending"
     }
   ]
 }

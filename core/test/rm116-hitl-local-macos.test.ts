@@ -19,6 +19,7 @@ import { prepararPrompt } from '../src/telemetria-prompt';
 import { prepararRelatorioJUnit, lerRelatorioJUnit } from '../src/junit';
 import { provarAcessoLocal } from '../src/hitl-local-receipt';
 import { ofertaDeCanais } from '../src/hitl-canais';
+import { ofertaDoPedido } from '../src/hitl-presentation';
 
 function temporario(nome: string): { raiz: string; limpar(): void } {
   const raiz = fs.mkdtempSync(path.join(os.tmpdir(), `ork-rm116-${nome}-`));
@@ -295,4 +296,47 @@ test('RM116-CHANNEL: claude-code exige prova e codex conserva a regra de conexao
   assert.deepEqual(comProva.slice(0, 2).map(o => [o.canal, o.estado]), [
     ['claude-code', 'disponivel'], ['codex', 'disponivel'],
   ]);
+});
+
+test('RM116-CHANNEL: oferta do pedido transporta codigo, detalhe e correcao da prova', () => {
+  const p = projetoTemporario('rm116-oferta-pedido');
+  try {
+    const { q } = pedido(p, 'oferta com prova');
+    const falha = ofertaDoPedido(q, ['claude-code'], undefined, { 'claude-code': false })
+      .find(o => o.canal === 'claude-code')!;
+    assert.equal(falha.estado, 'indisponivel');
+    assert.equal(falha.motivo, 'hitl.canal.prova-local-falhou');
+    assert.match(falha.detalhe ?? '', /escrita e leitura/);
+    assert.match(falha.correcao ?? '', /hermes/);
+    assert.equal(ofertaDoPedido(q, ['claude-code'], undefined, { 'claude-code': true })
+      .find(o => o.canal === 'claude-code')?.estado, 'disponivel');
+  } finally { p.limpar(); }
+});
+
+test('RM116-CHANNEL: ork_hitl_pending publica a falha da prova local no JSON', async () => {
+  const p = projetoTemporario('rm116-pending-prova');
+  const { t } = pedido(p, 'pending sem prova');
+  const privada = path.join(p.dir, '.orkastery', 'private');
+  const fora = path.join(p.dir, 'privada-SIMULADA');
+  fs.mkdirSync(fora, { mode: 0o700 });
+  if (fs.existsSync(privada)) fs.rmSync(privada, { recursive: true, force: true });
+  fs.symlinkSync(fora, privada);
+  const server = criarServidorMcp({ projeto: p.dir, host: 'claude-code' });
+  const client = new Client({ name: 'cliente-SIMULADO-pending-rm116', version: '1' });
+  const [ct, st] = InMemoryTransport.createLinkedPair();
+  try {
+    await server.connect(st); await client.connect(ct);
+    const resposta = await client.callTool({ name: 'ork_hitl_pending', arguments: { threadId: t.id } });
+    assert.notEqual(resposta.isError, true, JSON.stringify(resposta.content));
+    const texto = (resposta.content as Array<{ type: string; text?: string }>)[0]?.text ?? '{}';
+    const json = JSON.parse(texto) as { pendencias: Array<{ canais: Array<{
+      canal: string; estado: string; motivo: string; detalhe?: string; correcao?: string }> }> };
+    const canal = json.pendencias[0].canais.find(o => o.canal === 'claude-code')!;
+    assert.equal(canal.estado, 'indisponivel');
+    assert.equal(canal.motivo, 'hitl.canal.prova-local-falhou');
+    assert.match(canal.detalhe ?? '', /escrita e leitura/);
+    assert.match(canal.correcao ?? '', /hermes/);
+  } finally {
+    await client.close(); await server.close(); p.limpar();
+  }
 });
