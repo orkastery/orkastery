@@ -50,6 +50,9 @@ Uso: ork [--projeto <nome|caminho>] <comando> [argumentos]
         [--sem-login] [--device-auth]            do perfil (nunca copia credencial; codigo de dispositivo so no grok)
   accounts remove <id>                      Desativa o perfil (diretorio e login ficam onde estao)
   accounts check [<id>] [--detalhe] [--json] Confere o login de cada perfil e marca o store
+  accounts limite <id> [<1-64>|nenhum] [--json]
+                                            Limite de sessoes vivas do perfil nesta maquina (RM-117); sem valor,
+                                            mostra limite e ocupacao; sem limite, o rodizio por carga segue igual
   accounts esgotamentos [--desde 7d] [--json]
                                             Despachos numa conta que outro projeto desta maquina viu esgotada
                                             (RM-040), so leitura: conta opaca, perfil pelo id, sem diretorio
@@ -71,6 +74,9 @@ Uso: ork [--projeto <nome|caminho>] <comando> [argumentos]
         [--roadmap RM-NNN]                       com rede coletiva, reserva nela primeiro; sempre reserva localmente antes de criar
         [--pedido "<texto>"]                     guarda o pedido do builder (pedido.md, com sha256): o
                                                  prompt render usa quando falta --pedido (RM-059)
+        [--prioridade alta|normal|baixa]         vez na fila de vaga do perfil (RM-117); ausente vale normal
+  thread prioridade <thread-id> [alta|normal|baixa] [--json]
+                                            Mostra ou altera a prioridade; a alteracao grava thread_priority_changed
   thread list [--todas] [--json]            Threads NAO fechadas do projeto (--todas inclui as fechadas)
   thread close <id> --motivo orfa|engano|superada --por Q --justificativa J
   thread entrega <id> --arquivo A --sha256 H --por Q
@@ -480,6 +486,9 @@ Usage: ork [--projeto <name|path>] <command> [arguments]
         [--sem-login] [--device-auth]            env (never copies a credential; device code only for grok)
   accounts remove <id>                      Deactivates the profile (directory and login stay where they are)
   accounts check [<id>] [--detalhe] [--json] Checks the login of each profile and marks the store
+  accounts limite <id> [<1-64>|none] [--json]
+                                            Live session limit of the profile on this machine (RM-117); without a value,
+                                            shows the limit and the occupancy; without a limit, load rotation is unchanged
   accounts esgotamentos [--desde 7d] [--json]
                                             Dispatches on an account that another project on this machine saw exhausted
                                             (RM-040), read only: opaque account, profile by id, no directory
@@ -501,6 +510,9 @@ Usage: ork [--projeto <name|path>] <command> [arguments]
         [--roadmap RM-NNN]                       with a collective network, reserves there first; always reserves locally before creating
         [--pedido "<text>"]                      saves the builder request (pedido.md, with sha256):
                                                  prompt render uses it when --pedido is missing (RM-059)
+        [--prioridade alta|normal|baixa]         turn in the profile slot queue (RM-117); missing means normal
+  thread prioridade <thread-id> [alta|normal|baixa] [--json]
+                                            Shows or changes the priority; a change writes thread_priority_changed
   thread list [--todas] [--json]            Project threads that are NOT closed (--todas includes the closed ones)
   thread close <id> --motivo orfa|engano|superada --por Q --justificativa J
   thread entrega <id> --arquivo A --sha256 H --por Q
