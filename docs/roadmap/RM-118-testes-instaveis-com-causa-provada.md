@@ -94,14 +94,14 @@ GX4 fica com **causa não reproduzida** e **sem correção nesta fatia**. A reto
 
 ## Fatia 2
 
-A fatia 2 contém uma causa reproduzida e uma janela reproduzida no auxiliar de inspeção. A fixture do controller agora limita os filhos que cria e encerra pelo vínculo exato. A inspeção do percurso de arquivos do teste do grok externo aceita somente a subpasta que desaparece entre a listagem e a visita, mas o processo que a remove durante o encerramento real desse caso ainda não foi identificado. Os outros casos permanecem sem correção porque a ordem antiga não caiu ou porque o controle não isolou a causa proposta.
+A fatia 2 contém uma causa reproduzida. A fixture do controller agora limita os filhos que cria e encerra pelo vínculo exato. Em GX4, a causa não foi reproduzida e não há correção nesta fatia. A retomada exige um caso forçado que identifique o processo que remove a subpasta durante o encerramento real e reproduza ENOENT sem depender de carga. Os outros casos permanecem sem correção porque a ordem antiga não caiu ou porque o controle não isolou a causa proposta.
 
 O alvo desta fatia é 0.6.24 na noite de 08/12, horário de Brasília. Se os gates não terminarem nessa janela, o alvo passa para 0.6.25 na noite de 09/12.
 
 | Caso | Estado | Prova ou condição de retomada |
 | --- | --- | --- |
 | Processos órfãos do app-server falso | causa reproduzida | RM118-F2-ORFAO e RM118-F2-REAPER capturam worker e app-server nos spawns próprios, exigem término da rodada alvo e preservam a rodada alheia. M-F2-ORFAO e M-F2-REAPER retiram a contenção compartilhada. |
-| GX4 | causa não reproduzida | RM118-F2-GX4 força a janela no auxiliar e M-F2-GX4 prova seu tratamento restrito de ENOENT. Retomar o GX4 quando um controle identificar o processo que remove a subpasta durante o encerramento real. |
+| GX4 | causa não reproduzida | Sem correção nesta fatia. A retomada exige um caso forçado que identifique o processo que remove a subpasta durante o encerramento real e reproduza ENOENT sem depender de carga. |
 | AC17 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente com controle que escolha o recibo incorreto na ordem antiga. |
 | AC18 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se uma chave desconhecida for aceita ou variar pela posição. |
 | AC19 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se a janela variar pela ordem de leitura. |
@@ -121,7 +121,7 @@ O alvo desta fatia é 0.6.24 na noite de 08/12, horário de Brasília. Se os gat
 | fixture Python do Docker | causa não reproduzida | O controle existente permaneceu verde. Retomar somente se o desaparecimento entre detecção e leitura derrubar a ordem antiga. |
 | RM-105 | causa não reproduzida | Os controles de interrupção permaneceram verdes. Retomar somente se o proprietário sair depois da captura e antes da adoção, com consumidor alheio preservado. |
 
-Nenhum caso sem causa reproduzida recebeu correção, claim nova, mutante, quarentena, pulo, repetição automática, prazo maior ou asserção relaxada.
+Nenhum caso sem causa reproduzida recebeu correção, claim nova, mutante, quarentena, pulo, repetição automática, prazo maior ou asserção relaxada. GX4 permanece sem correção. A retomada exige um caso forçado que identifique o processo que remove a subpasta durante o encerramento real e reproduza ENOENT sem depender de carga.
 
 ## Resultados observados
 

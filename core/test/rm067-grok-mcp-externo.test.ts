@@ -47,43 +47,18 @@ function confirmarEventoConvertido<T>(evento: T): T {
 }
 
 /** Os arquivos comuns sob estas pastas (sem seguir link) que contem o texto: o token nunca pode aparecer em nenhum. */
-function arquivosCom(texto: string, pastas: string[], antesDeVisitar?: (caminho: string) => void): string[] {
+function arquivosCom(texto: string, pastas: string[]): string[] {
   const achados: string[] = [];
-  const visitar = (pasta: string, tolerarAusencia: boolean) => {
-    let entradas: fs.Dirent[];
-    try { entradas = fs.readdirSync(pasta, { withFileTypes: true }); }
-    catch (e) {
-      if ((e as NodeJS.ErrnoException).code === 'ENOENT' && tolerarAusencia) return;
-      throw e;
-    }
-    for (const e of entradas) {
+  const visitar = (pasta: string) => {
+    for (const e of fs.readdirSync(pasta, { withFileTypes: true })) {
       const caminho = path.join(pasta, e.name);
-      if (e.isDirectory()) { antesDeVisitar?.(caminho); visitar(caminho, true); }
+      if (e.isDirectory()) visitar(caminho);
       else if (e.isFile() && fs.readFileSync(caminho).includes(texto)) achados.push(caminho);
     }
   };
-  for (const pasta of pastas) visitar(pasta, false);
+  for (const pasta of pastas) visitar(pasta);
   return achados;
 }
-
-test('RM118-F2-GX4: a inspeção tolera somente a subpasta que desaparece entre listagem e visita', () => {
-  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm118-gx4-'));
-  const desaparece = path.join(raiz, 'desaparece');
-  const permanece = path.join(raiz, 'permanece');
-  try {
-    fs.mkdirSync(desaparece);
-    fs.mkdirSync(permanece);
-    fs.writeFileSync(path.join(desaparece, 'antes.txt'), 'sem o alvo');
-    fs.writeFileSync(path.join(permanece, 'estavel.txt'), 'sem o alvo');
-    assert.deepEqual(arquivosCom('alvo-ausente', [raiz], caminho => {
-      if (caminho === desaparece) fs.rmSync(caminho, { recursive: true });
-    }), []);
-    assert.throws(() => arquivosCom('alvo-ausente', [desaparece]), { code: 'ENOENT' });
-    assert.throws(() => arquivosCom('alvo-ausente', [path.join(raiz, '\0')]));
-  } finally {
-    fs.rmSync(raiz, { recursive: true, force: true });
-  }
-});
 
 interface Bancada {
   p: ProjetoDeTeste;
