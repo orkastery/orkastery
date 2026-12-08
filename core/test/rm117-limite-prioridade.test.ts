@@ -839,3 +839,39 @@ test('RM117-P07 caso 1: cada README diz o mesmo contrato que a referencia do seu
     assert.ok(refEn.includes(campo) && refPt.includes(campo), `campo JSON ${campo} nas duas referencias`);
   }
 });
+
+// ---------------------------------------------------------------------------
+// T12: guias, pagina RM-117 e indice do roadmap.
+// ---------------------------------------------------------------------------
+
+const PAGINA_RM117 = 'docs/roadmap/RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md';
+
+test('RM117-P07 caso 2: os guias explicam a capacidade por perfil e a mesma vaga para despacho, retomada e recuperacao', () => {
+  const modos = lerDoRepo('docs/guias/modos.md');
+  for (const trecho of ['Capacidade por perfil (RM-117)', '`ork accounts limite <id> <1-64>`',
+    'Perfil sem limite mantém o rodízio por carga igual', '`concurrency.profile-limit` e nenhum adaptador é chamado',
+    'Inventário de sessões\ninconclusivo nunca vale vaga livre',
+    'O limite é separado de\n`max_parallel_threads`, que conta threads do projeto, e da fila pesada do verify, que segue igual'])
+    assert.ok(modos.includes(trecho), `modos.md: ${trecho}`);
+  const conducao = lerDoRepo('docs/guias/conducao-pela-sentinela.md');
+  for (const trecho of ['### A vaga do perfil (RM-117)',
+    'despacho, retomada e recuperação aguardam a mesma vaga por prioridade e antiguidade',
+    '`alta`, `normal`, `baixa`, depois a entrada mais antiga, depois o id da thread',
+    'grava `slot_refused` e nunca vira pergunta ao dono', 'nem com o perfil explícito do degrau outro-perfil'])
+    assert.ok(conducao.includes(trecho), `conducao-pela-sentinela.md: ${trecho}`);
+});
+
+test('RM117-P07 caso 3: a pagina RM-117 liga RM-056 e RM-076, e o indice tem uma unica entrada para ela', () => {
+  const pagina = lerDoRepo(PAGINA_RM117);
+  assert.match(pagina, /^id: RM-117$/m);
+  assert.match(pagina, /^titulo: Limite de sessões por perfil e prioridade entre threads$/m);
+  assert.match(pagina, /^  thread: ork-issue326ite5$/m);
+  assert.match(pagina, /a RM-056 dá o rodízio por carga que a admissão preserva; a RM-076 dá a fila pesada, que segue separada/);
+  assert.match(pagina, /Este estado não afirma publicação ou implantação\./);
+  assert.match(pagina, /^  deploy: Não implantado$/m);
+  const indice = lerDoRepo('docs/roadmap/README.md');
+  const linhas = indice.split('\n').filter(l => l.includes('[RM-117]'));
+  assert.equal(linhas.length, 1, 'uma unica entrada no indice');
+  assert.ok(linhas[0].includes(`(${path.basename(PAGINA_RM117)})`), 'a entrada liga a pagina');
+  assert.match(linhas[0], /\| Limite de sessões por perfil e prioridade entre threads \|/);
+});

@@ -261,6 +261,14 @@ retoma com
 fase, `HEAD`, estado da worktree, claims e rodada. Perfil não é eixo de independência do
 CHECK: dois perfis do mesmo runtime não viram dois avaliadores.
 
+Capacidade por perfil (RM-117): `ork accounts limite <id> <1-64>` limita as sessões vivas que o
+perfil sustenta nesta máquina, contando as sessões vivas da fonte do `ork accounts check --detalhe`
+e as reservas sob a trava da conta. Perfil sem limite mantém o rodízio por carga igual, e nada é
+consultado. O perfil no limite sai do rodízio automático; sem outro perfil com vaga, o despacho
+recusa com `concurrency.profile-limit` e nenhum adaptador é chamado. Inventário de sessões
+inconclusivo nunca vale vaga livre e recusa só perfil com limite. O limite é separado de
+`max_parallel_threads`, que conta threads do projeto, e da fila pesada do verify, que segue igual.
+
 ---
 
 ## Um Maestro, vários canais (I-36)
