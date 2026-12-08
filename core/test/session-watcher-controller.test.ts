@@ -85,10 +85,13 @@ test('ordem do close', async () => {
   assert.deepEqual(await fechou, [23, null]);
 });
 `);
-  const rodar = (ordem: 'antiga' | 'nova') => spawnSync(process.execPath,
-    ['--test', '--experimental-test-isolation=none', '--test-reporter=tap', arquivo], {
-      encoding: 'utf8', env: { ...process.env, ORK_RM118_ORDEM_CLOSE: ordem },
-    });
+  const rodar = (ordem: 'antiga' | 'nova') => {
+    const env: NodeJS.ProcessEnv = { ...process.env, ORK_RM118_ORDEM_CLOSE: ordem };
+    delete env.NODE_TEST_CONTEXT;
+    return spawnSync(process.execPath,
+      ['--test', '--experimental-test-isolation=none', '--test-reporter=tap', arquivo],
+      { encoding: 'utf8', env });
+  };
   try {
     const antiga = rodar('antiga');
     assert.equal(antiga.status, 1, antiga.stdout + antiga.stderr);
