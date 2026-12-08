@@ -4,11 +4,12 @@ import * as path from 'node:path';
 import { createHash } from 'node:crypto';
 import { dirTemporario } from './apoio';
 import { DespachoCodexPedido, despachar } from '../src/adapters/codex';
-import { controleDoController, lerEstadoController } from '../src/adapters/codex-controller';
+import { controleDoController, encerrarController, lerEstadoController } from '../src/adapters/codex-controller';
 import { estadoProcesso, identidadeProcesso, IdentidadeProcesso } from '../src/adapters/codex-runner';
 
 export function controllerSimulado(raiz?: string,
   opcoes: { launcherExec?: boolean; cenario?: string; capturarEnv?: { arquivo: string; nomes: string[] };
+    duracaoMaximaMs?: number;
     /** I-33 (D12): linha real de rollout que o cenario `sem-credito` grava como fim do turno; `sem-credito-commit`
      * (N1) antes faz `git commit` pelo shell na worktree, sem passar pelo ledger. */
     fixture?: string } = {}) {
@@ -58,11 +59,17 @@ if(r.method==='turn/interrupt'){if(cenario==='stop-codex')wroll({type:'event_msg
   process.env.CODEX_HOME = runtimeHome;
   const prompt = 'pergunta SIMULADA';
   const vinculo = { thread: 'ork-controller', fase: 'GO', promptSha256: createHash('sha256').update(prompt).digest('hex') };
-  const dispatch = (mudancas: Partial<DespachoCodexPedido> = {}) => despachar({ nome: 'simulado', cwd: dir, logDir: path.join(dir, 'sessoes'), prompt, vinculo, esperaMs: 5000, ...mudancas });
+  const dispatch = (mudancas: Partial<DespachoCodexPedido> = {}) => despachar({ nome: 'simulado', cwd: dir,
+    logDir: path.join(dir, 'sessoes'), prompt, vinculo, esperaMs: 5000,
+    duracaoMaximaMs: opcoes.duracaoMaximaMs ?? 8_000, ...mudancas });
   const rollout = path.join(runtimeHome, 'rollout.jsonl');
   return { dir, runtimeHome, rollout, prompt, vinculo, dispatch,
     controle: (r: ReturnType<typeof dispatch>) => controleDoController(r.controlador!, vinculo, r.sessionId!, dir),
     estado: (r: ReturnType<typeof dispatch>) => lerEstadoController(r.controlador!),
+    encerrar: (r: ReturnType<typeof dispatch>) => {
+      const estado = lerEstadoController(r.controlador!);
+      return encerrarController(r.controlador!, estado.vinculo, estado.instancia);
+    },
     restaurar: () => { for (const [k, v] of Object.entries(antigos)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } },
   };
 }

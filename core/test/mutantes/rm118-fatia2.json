@@ -1,0 +1,14 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M-F2-ORFAO",
+      "descricao": "retira o limite próprio da fixture e deixa o controller destacado após a saída do teste",
+      "arquivo": "core/dist-test/test/controller-simulado.js",
+      "de": "duracaoMaximaMs: opcoes.duracaoMaximaMs ?? 8_000, ...mudancas",
+      "para": "duracaoMaximaMs: opcoes.duracaoMaximaMs ?? 60_000, ...mudancas",
+      "teste": "session-watcher-controller",
+      "nome": "^RM118-F2-ORFAO:"
+    }
+  ]
+}

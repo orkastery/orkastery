@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
+import { once } from 'node:events';
 import { projetoTemporario } from './apoio';
 import { controllerSimulado, esperarCondicao } from './controller-simulado';
 import { novaThread, gravarThread, dirThread } from '../src/thread';
@@ -10,7 +11,8 @@ import { lerLedger, registrar } from '../src/ledger';
 import { BLOCO_WATCH_BYTES, observarSessao } from '../src/session-watcher';
 import { executarRetry, planejarRetry } from '../src/retry';
 import { spawn, execFileSync } from 'node:child_process';
-import { identidadeDoProcesso, lerEstadoController, IdentidadeProcesso } from '../src/adapters/codex-controller';
+import { identidadeDoProcesso, lerEstadoController, processoTerminou, IdentidadeProcesso,
+  EstadoController } from '../src/adapters/codex-controller';
 
 const BASE = Date.parse('2026-09-01T00:00:00.000Z');
 const SID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
@@ -27,6 +29,69 @@ function processoProprio(cwd: string): { identidade: IdentidadeProcesso; encerra
     catch { return; }
     filho.kill('SIGKILL');
   } };
+}
+
+interface ReciboControllerIsolado {
+  controlador: string;
+  dir: string;
+  estado: EstadoController;
+}
+
+function iniciarControllerIsolado(dir: string) {
+  const recibo = path.join(path.dirname(dir), 'controller-isolado.json');
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const roteiro = `
+const fs=require('node:fs');
+const {controllerSimulado}=require(process.argv[1]);
+const sim=controllerSimulado(process.argv[2]);
+try {
+  const r=sim.dispatch({esperaMs:20000});
+  if(!r.ok)throw new Error(r.erro||'despacho recusado');
+  fs.writeFileSync(process.argv[3],JSON.stringify({controlador:r.controlador,dir:sim.dir,estado:sim.estado(r)}));
+  sim.restaurar();
+  process.exit(23);
+} catch(e) {
+  fs.writeFileSync(process.argv[3]+'.erro',String(e&&e.stack||e));
+  process.exitCode=1;
+}`;
+  const filho = spawn(process.execPath, ['-e', roteiro, path.join(__dirname, 'controller-simulado.js'), dir, recibo],
+    { env, stdio: ['ignore', 'ignore', 'pipe'] });
+  if (!filho.pid) throw new Error('fixture isolada sem pid capturado');
+  const identidade = identidadeDoProcesso(filho.pid);
+  let stderr = '';
+  filho.stderr?.on('data', b => { stderr += String(b); });
+  return { filho, identidade, recibo, stderr: () => stderr };
+}
+
+async function lerReciboController(arquivo: string, tetoMs = 20_000): Promise<ReciboControllerIsolado> {
+  const fim = Date.now() + tetoMs;
+  while (!fs.existsSync(arquivo) && Date.now() < fim) {
+    if (fs.existsSync(arquivo + '.erro')) throw new Error(fs.readFileSync(arquivo + '.erro', 'utf8'));
+    await new Promise(resolve => setTimeout(resolve, 25));
+  }
+  if (!fs.existsSync(arquivo)) throw new Error('controller isolado não publicou as identidades');
+  return JSON.parse(fs.readFileSync(arquivo, 'utf8')) as ReciboControllerIsolado;
+}
+
+function identidadesDoRecibo(recibo: ReciboControllerIsolado): IdentidadeProcesso[] {
+  return [recibo.estado.processoController, recibo.estado.processoRuntime]
+    .filter((id): id is IdentidadeProcesso => id !== undefined);
+}
+
+async function esperarTerminoCapturado(ids: readonly IdentidadeProcesso[], tetoMs = 12_000): Promise<void> {
+  const fim = Date.now() + tetoMs;
+  while (ids.some(id => !processoTerminou(id)) && Date.now() < fim) await new Promise(resolve => setTimeout(resolve, 25));
+  assert.equal(ids.every(processoTerminou), true, 'somente as identidades capturadas da rodada devem terminar');
+}
+
+function guardiaoCapturado(ids: readonly IdentidadeProcesso[]): void {
+  for (const id of ids) {
+    if (processoTerminou(id)) continue;
+    try { process.kill(id.pid, 'SIGTERM'); } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ESRCH') throw e;
+    }
+  }
 }
 
 /** Controller governado sintético: mesma validação de fonte, estado sob controle do teste. */
@@ -355,6 +420,43 @@ test('RM118-SW: evidencia posterior ao despacho fecha o worker real uma unica ve
     assert.equal(phaseResults[0].fonteVencedora, 'rollout');
     assert.equal(fs.existsSync(path.join(sim.runtimeHome, 'recebido.jsonl')), false);
   } finally { sim.restaurar(); p.limpar(); fs.rmSync(sim.dir, { recursive: true, force: true }); }
+});
+
+test('RM118-F2-ORFAO: a fixture encerra worker e app-server depois da saída do processo de teste', async () => {
+  const raiz = fs.mkdtempSync(path.join(process.cwd(), '.ork-verify-tmp-rm118-'));
+  const dir = fs.mkdtempSync(path.join(raiz, 'ork-test-controller-'));
+  const isolado = iniciarControllerIsolado(dir);
+  let capturadas: IdentidadeProcesso[] = [];
+  try {
+    const recibo = await lerReciboController(isolado.recibo);
+    capturadas = identidadesDoRecibo(recibo);
+    assert.equal(capturadas.length, 2, 'worker e app-server têm identidade capturada nos spawns próprios');
+    const [saida] = await once(isolado.filho, 'close') as [number | null, NodeJS.Signals | null];
+    assert.equal(saida, 23, isolado.stderr());
+    assert.equal(isolado.filho.signalCode, null, isolado.stderr());
+    assert.equal(processoTerminou(isolado.identidade), true, 'o processo de teste saiu antes do fechamento normal');
+    await esperarTerminoCapturado(capturadas);
+    assert.equal(capturadas.some(id => !processoTerminou(id) && id.cwd.startsWith(dir)), false);
+
+    const controle = controllerSimulado(fs.mkdtempSync(path.join(raiz, 'ork-test-controller-')));
+    try {
+      const despacho = controle.dispatch({ esperaMs: 20_000 });
+      assert.equal(despacho.ok, true, despacho.erro);
+      const estado = controle.estado(despacho);
+      const ids = [estado.processoController, estado.processoRuntime]
+        .filter((id): id is IdentidadeProcesso => id !== undefined);
+      assert.equal(controle.encerrar(despacho).ok, true);
+      await esperarTerminoCapturado(ids);
+    } finally { controle.restaurar(); }
+  } finally {
+    guardiaoCapturado(capturadas);
+    if (!processoTerminou(isolado.identidade)) {
+      try { process.kill(isolado.identidade.pid, 'SIGKILL'); } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== 'ESRCH') throw e;
+      }
+    }
+    fs.rmSync(raiz, { recursive: true, force: true });
+  }
 });
 
 test('espera requestUserInput autenticada e viva não termina, inclusive além de 600000 ms', () => {
