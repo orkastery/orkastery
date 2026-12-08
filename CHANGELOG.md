@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Corrigido
+
+- **Aprovação local do Claude Code no macOS (RM-116, alvo 0.6.23 ou 0.6.24):** o acesso relativo validado preserva o caminho Linux por descritor e oferece fallback seguro sem `/proc/self/fd`; `claude-code` só fica disponível depois da prova de escrita e releitura, e `ork_hitl_pending`, `ork doctor` e `doctor --json` publicam a falha tipada e a correção localizada. O canal `codex` conserva a regra de conexão.
+
 ## [0.6.22] - 2026-12-06
 
 A 0.6.22 reúne consentimento Codex, visibilidade de contas, condução Auto e retomada nativa (RM-115, RM-114, RM-110 e RM-113).

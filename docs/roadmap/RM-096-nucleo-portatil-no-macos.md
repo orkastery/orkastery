@@ -54,6 +54,8 @@ sdlc:
 - **Entregáveis e critérios de aceite:** candidatos únicos garantem exclusão, recuperação após morte e prazo tipado; verify e CHECK paralelo compartilham o shell controlado; doctor bloqueia infraestrutura indisponível; o pacote instalado conclui demo e a primeira thread em `macos-latest`.
 - **Piloto, medição e critérios de expansão/interrupção:** o job de macOS é o piloto e o requisito para publicar. Expandir a documentação apenas após o verde do CI. Interromper se houver posse tomada por relógio, executor vindo do ambiente ou caminho do quickstart que não rode pelo pacote.
 
+A [RM-116](RM-116-aprovacao-local-do-claude-code-no-macos.md) fecha a portabilidade da aprovação local. Ela preserva o caminho Linux por descritor, acrescenta o fallback validado sem `/proc/self/fd` e só anuncia `claude-code` depois de escrever e reler os mesmos bytes na pasta privada.
+
 ### Fatias
 
 | Ordem | Fatia | Critério de aceite verificável |
