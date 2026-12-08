@@ -9,6 +9,24 @@
       "para": "fd = this.arquivos.abrir(alvo, flags | fs.constants.O_NOFOLLOW);\n                const aberto = this.arquivos.fstat(fd);\n                const atual = this.arquivos.lstat(alvo);\n                if (!aberto.isFile() || atual.isSymbolicLink())",
       "teste": "rm116-hitl-local-macos",
       "nome": "^RM116-PORT: recusa link"
+    },
+    {
+      "id": "M02-recibo",
+      "descricao": "elimina a releitura conferida do recibo local",
+      "modulo": "hitl-local-receipt",
+      "de": "if (!lido.bytes.equals(bytes))",
+      "para": "if (false)",
+      "teste": "rm116-hitl-local-macos",
+      "nome": "^RM116-HITL: sem proc grava"
+    },
+    {
+      "id": "M03-artefato",
+      "descricao": "remove a abertura validada da pasta docs do artefato MCP",
+      "modulo": "mcp-artifacts",
+      "de": "const docs = acesso.subdiretorio(rel, criar, 0o700);",
+      "para": "const docs = null;",
+      "teste": "rm116-hitl-local-macos",
+      "nome": "^RM116-CONSUMERS: documento MCP"
     }
   ]
 }

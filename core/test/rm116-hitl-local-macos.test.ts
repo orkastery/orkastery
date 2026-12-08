@@ -4,6 +4,16 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { AcessoDiretorioValidado, operacoesDeArquivoNoNode } from '../src/acesso-diretorio-validado';
+import { projetoTemporario, ProjetoDeTeste } from './apoio';
+import { dirThread, novaThread } from '../src/thread';
+import { registrar, lerLedger } from '../src/ledger';
+import { abrirPedidoGate } from '../src/hitl-gates';
+import { criarIngressoLocal } from '../src/hitl-local';
+import { escreverArtefatoMcp, lerArtefatoMcp } from '../src/mcp-artifacts';
+import { criarServidorMcp } from '../src/mcp-server';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 
 function temporario(nome: string): { raiz: string; limpar(): void } {
   const raiz = fs.mkdtempSync(path.join(os.tmpdir(), `ork-rm116-${nome}-`));
@@ -12,6 +22,25 @@ function temporario(nome: string): { raiz: string; limpar(): void } {
 
 function semAtalho(codigo: 'ENOENT' | 'ENOTDIR' = 'ENOENT'): () => never {
   return () => { throw Object.assign(new Error('atalho ausente'), { code: codigo }); };
+}
+
+async function semProc<T>(executar: () => Promise<T> | T): Promise<T> {
+  const realpath = fs.realpathSync as typeof fs.realpathSync & { native: typeof fs.realpathSync.native };
+  const original = realpath.native;
+  realpath.native = ((alvo: fs.PathLike, opcoes?: unknown) => {
+    if (typeof alvo === 'string' && alvo.startsWith('/proc/self/fd/')) {
+      throw Object.assign(new Error('proc ausente'), { code: 'ENOENT' });
+    }
+    return original(alvo, opcoes as never);
+  }) as typeof fs.realpathSync.native;
+  try { return await executar(); }
+  finally { realpath.native = original; }
+}
+
+function pedido(p: ProjetoDeTeste, nome: string) {
+  const t = novaThread(p.carregado, { nome, modo: 'classic' }).thread;
+  registrar(dirThread(p.dir, t.id), t.id, 'phase_result', { fase: 'GOAL', evidencia: 'fixture SIMULADA' });
+  return { t, q: abrirPedidoGate(p.dir, t.id) };
 }
 
 test('RM116-PORT: usa o atalho por descritor quando a capacidade existe', () => {
@@ -90,4 +119,109 @@ test('RM116-PORT: somente ausencia ou tipo de proc autorizam o fallback', () => 
       finally { acesso.fechar(); }
     }
   } finally { s.limpar(); }
+});
+
+test('RM116-HITL: sem proc grava, rele e recusa bytes divergentes antes do gate', async () => {
+  const p = projetoTemporario('rm116-hitl-fallback');
+  try {
+    const { t, q } = pedido(p, 'gate portatil');
+    await semProc(async () => {
+      const ingresso = criarIngressoLocal(p.dir, { host: 'claude-code', connectionId: 'conexao-SIMULADA' },
+        async () => ({ action: 'accept', content: { opcao: '1' } }));
+      await ingresso.solicitar(t.id, q.id);
+    });
+    const eventos = lerLedger(dirThread(p.dir, t.id));
+    const gate = eventos.find(e => e.tipo === 'human_gate');
+    assert.equal(gate?.estado, 'aprovado');
+    assert.equal(gate?.autorizadoPor, 'mcp-local:claude-code');
+    assert.equal(eventos.filter(e => e.tipo === 'human_gate').length, 1);
+    assert.equal(fs.readdirSync(path.join(dirThread(p.dir, t.id), 'hitl-ingress-local')).length, 1);
+  } finally { p.limpar(); }
+
+  const divergente = projetoTemporario('rm116-hitl-releitura');
+  const moduloFs = require('node:fs') as { readFileSync: typeof fs.readFileSync };
+  const original = moduloFs.readFileSync;
+  try {
+    const { t, q } = pedido(divergente, 'gate com divergencia');
+    moduloFs.readFileSync = ((alvo: fs.PathOrFileDescriptor, opcoes?: unknown) => {
+      const lido = original(alvo, opcoes as never);
+      if (Buffer.isBuffer(lido) && lido.subarray(0, 9).toString() === '{"dados":') return Buffer.concat([lido, Buffer.from('\n')]);
+      return lido;
+    }) as typeof fs.readFileSync;
+    const ingresso = criarIngressoLocal(divergente.dir,
+      { host: 'claude-code', connectionId: 'conexao-bytes-SIMULADA' },
+      async () => ({ action: 'accept', content: { opcao: '1' } }));
+    await assert.rejects(() => ingresso.solicitar(t.id, q.id), /hitl\.local\.evidencia-invalida/);
+    assert.equal(lerLedger(dirThread(divergente.dir, t.id)).some(e => e.tipo === 'human_gate'), false);
+  } finally {
+    moduloFs.readFileSync = original;
+    divergente.limpar();
+  }
+});
+
+test('RM116-HITL: troca da pasta por link nao grava recibo nem resposta', async () => {
+  const p = projetoTemporario('rm116-hitl-link');
+  try {
+    const { t, q } = pedido(p, 'gate com link');
+    const privada = path.join(p.dir, '.orkastery', 'private');
+    const fora = path.join(p.dir, 'cofre-SIMULADO');
+    fs.mkdirSync(fora, { mode: 0o700 });
+    fs.symlinkSync(fora, privada);
+    const ingresso = criarIngressoLocal(p.dir, { host: 'claude-code', connectionId: 'conexao-link-SIMULADA' },
+      async () => ({ action: 'accept', content: { opcao: '1' } }));
+    await assert.rejects(() => ingresso.solicitar(t.id, q.id));
+    assert.equal(lerLedger(dirThread(p.dir, t.id)).some(e => e.tipo === 'human_gate'), false);
+    assert.equal(fs.existsSync(path.join(dirThread(p.dir, t.id), 'hitl-ingress-local')), false);
+  } finally { p.limpar(); }
+});
+
+test('RM116-CONSUMERS: recibo local usa o acesso comum no fallback', async () => {
+  const p = projetoTemporario('rm116-consumer-recibo');
+  try {
+    const { t, q } = pedido(p, 'consumidor recibo');
+    await semProc(async () => {
+      const ingresso = criarIngressoLocal(p.dir, { host: 'codex', connectionId: 'conexao-consumer-SIMULADA' },
+        async () => ({ action: 'accept', content: { opcao: '1' } }));
+      await ingresso.solicitar(t.id, q.id);
+    });
+    assert.equal(lerLedger(dirThread(p.dir, t.id)).filter(e => e.tipo === 'human_gate').length, 1);
+  } finally { p.limpar(); }
+});
+
+test('RM116-CONSUMERS: documento MCP cria e rele docs sem proc', async () => {
+  const p = projetoTemporario('rm116-consumer-artifact');
+  try {
+    const t = novaThread(p.carregado, { nome: 'artefato portatil', modo: 'classic' }).thread;
+    await semProc(() => {
+      const gravado = escreverArtefatoMcp(p.dir, t.id, 'goal', '# objetivo portatil\n', null);
+      assert.equal(gravado.reciboOficial, false);
+      const lido = lerArtefatoMcp(p.dir, t.id, 'goal');
+      assert.equal(lido.conteudo, '# objetivo portatil\n');
+      assert.match(lido.sha256 ?? '', /^[a-f0-9]{64}$/);
+    });
+  } finally { p.limpar(); }
+});
+
+test('RM116-HITL: ork_request_decision atravessa a elicitation MCP e grava uma resposta', async () => {
+  const p = projetoTemporario('rm116-hitl-mcp');
+  const { t, q } = pedido(p, 'gate pela ferramenta');
+  const server = criarServidorMcp({ projeto: p.dir, host: 'claude-code' });
+  const client = new Client({ name: 'cliente-SIMULADO-rm116', version: '1' }, { capabilities: { elicitation: { form: {} } } });
+  const [ct, st] = InMemoryTransport.createLinkedPair();
+  try {
+    client.setRequestHandler(ElicitRequestSchema, async (requisicao) => {
+      const esquema = (requisicao.params as unknown as { requestedSchema: {
+        properties?: { opcao?: { oneOf?: Array<{ const?: unknown }> } } } }).requestedSchema;
+      const opcao = String(esquema.properties?.opcao?.oneOf?.[0]?.const ?? '');
+      return { action: 'accept' as const, content: { opcao } };
+    });
+    await server.connect(st); await client.connect(ct);
+    await semProc(async () => {
+      const resposta = await client.callTool({ name: 'ork_request_decision', arguments: { threadId: t.id, pedidoId: q.id } });
+      assert.notEqual(resposta.isError, true, JSON.stringify(resposta.content));
+    });
+    assert.equal(lerLedger(dirThread(p.dir, t.id)).filter(e => e.tipo === 'human_gate').length, 1);
+  } finally {
+    await client.close(); await server.close(); p.limpar();
+  }
 });

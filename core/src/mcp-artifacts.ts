@@ -10,6 +10,7 @@ import {adicionarClaim,AutorDaRetirada,ErroDaRetirada,lerClaims,MotivoTipoDaReti
 import {Claim,DependenciaExternaDaClaim,Fase} from './types';
 import {impressaoDosComandos} from './verify';
 import {registrar} from './ledger';
+import {AcessoDiretorioValidado,comDiretorioValidado} from './acesso-diretorio-validado';
 
 export type DocumentoMcp='goal'|'plan'|'check';
 const fases:Record<DocumentoMcp,Fase>={goal:'GOAL',plan:'PLAN',check:'CHECK'};
@@ -41,41 +42,28 @@ function validarTipo(tipo:DocumentoMcp) {
   if(!Object.hasOwn(fases,tipo)) throw Error('mcp.artifact.kind.invalid');
 }
 /** Ancora cada componente existente com O_NOFOLLOW, inclusive docs. Nao segue link de worktree. */
-function comDocs<T>(raiz:string,id:string,acao:(dir:string|null)=>T,criar=false):T {
+function comDocs<T>(raiz:string,id:string,acao:(dir:AcessoDiretorioValidado|null)=>T,criar=false):T {
   validarId(id);
-  if(process.platform!=='linux') throw Error('runtime.unavailable: documentos MCP exigem descritores Linux');
   const canonico=path.resolve(raiz),destino=path.resolve(dirThread(canonico,id),'docs');
   const rel=path.relative(canonico,destino);
   if(rel.startsWith('..') || path.isAbsolute(rel)) throw Error('mcp.artifact.scope');
-  const fds:number[]=[];
-  try {
-    let fd=fs.openSync(canonico,fs.constants.O_RDONLY|fs.constants.O_DIRECTORY|fs.constants.O_NOFOLLOW);fds.push(fd);
-    const partes=rel.split(path.sep);
-    for(const [i,parte] of partes.entries()) {
-      const alvo=`/proc/self/fd/${fd}/${parte}`;
-      try {fd=fs.openSync(alvo,fs.constants.O_RDONLY|fs.constants.O_DIRECTORY|fs.constants.O_NOFOLLOW);}
-      catch(e) {
-        if((e as NodeJS.ErrnoException).code!=='ENOENT' || i!==partes.length-1) throw e;
-        if(!criar) return acao(null);
-        fs.mkdirSync(alvo,{mode:0o700});
-        fd=fs.openSync(alvo,fs.constants.O_RDONLY|fs.constants.O_DIRECTORY|fs.constants.O_NOFOLLOW);
-      }
-      fds.push(fd);
-    }
-    return acao(`/proc/self/fd/${fd}`);
-  } finally {for(const fd of fds.reverse()) fs.closeSync(fd);}
+  return comDiretorioValidado(canonico,(acesso)=>{
+    const docs=acesso.subdiretorio(rel,criar,0o700);
+    if(!docs) return acao(null);
+    try{return acao(docs);}finally{docs.fechar();}
+  });
 }
-function lerDocumento(file:string):Buffer|null {
-  let fd:number;
-  try {fd=fs.openSync(file,fs.constants.O_RDONLY|fs.constants.O_NOFOLLOW|fs.constants.O_NONBLOCK);}
-  catch(e) {if((e as NodeJS.ErrnoException).code==='ENOENT') return null;throw Error('mcp.artifact.unsafe');}
+function lerDocumento(dir:AcessoDiretorioValidado,nome:string):Buffer|null {
   try {
-    const st=fs.fstatSync(fd);
-    if(!st.isFile() || st.nlink!==1 || st.size>limite) throw Error('mcp.artifact.unsafe');
-    const bytes=fs.readFileSync(fd);
-    if(bytes.length>limite) throw Error('mcp.artifact.too-large');
-    return bytes;
-  } finally {fs.closeSync(fd);}
+    return dir.comArquivo(nome,fs.constants.O_RDONLY|fs.constants.O_NONBLOCK,arquivo=>{
+      const st=arquivo.estatuto;
+      if(!st.isFile() || st.nlink!==1 || st.size>limite) throw Error('mcp.artifact.unsafe');
+      const bytes=arquivo.lerArquivo();
+      if(bytes.length>limite) throw Error('mcp.artifact.too-large');
+      return bytes;
+    });
+  }
+  catch(e) {if((e as NodeJS.ErrnoException).code==='ENOENT') return null;throw Error('mcp.artifact.unsafe');}
 }
 function comEscrita<T>(raiz:string,id:string,executar:()=>T):T {
   validarId(id);
@@ -128,7 +116,7 @@ function comEscrita<T>(raiz:string,id:string,executar:()=>T):T {
 export function lerArtefatoMcp(raiz:string,id:string,tipo:DocumentoMcp) {
   validarTipo(tipo);validarArquivosEstadoMcp(raiz,id);lerThread(raiz,id);
   return comDocs(raiz,id,dir=>{
-    const bytes=dir?lerDocumento(path.join(dir,tipo+'.md')):null;
+    const bytes=dir?lerDocumento(dir,tipo+'.md'):null;
     return {tipo,arquivo:`docs/${tipo}.md`,sha256:bytes?hash(bytes):null,conteudo:bytes?.toString('utf8')??null};
   });
 }
@@ -143,15 +131,15 @@ export function escreverArtefatoMcp(raiz:string,id:string,tipo:DocumentoMcp,cont
     if(t.status==='fechada' || !blocoDaThread(t,t.faseAtual).fases.includes(fases[tipo])) throw Error('mcp.artifact.phase');
     return comDocs(raiz,id,dir=>{
     if(!dir) throw Error('mcp.artifact.directory');
-    const file=path.join(dir,tipo+'.md'),antes=lerDocumento(file);
+    const file=tipo+'.md',antes=lerDocumento(dir,file);
     if((antes?hash(antes):null)!==esperado) throw Error('mcp.artifact.stale');
-    const temp=path.join(dir,'.mcp-document-'+randomUUID());
+    const temp='.mcp-document-'+randomUUID();
     try {
-      fs.writeFileSync(temp,conteudo,{flag:'wx',mode:0o600});
-      const atual=lerDocumento(file);
+      dir.criarArquivoExclusivo(temp,0o600,arquivo=>arquivo.escreverArquivo(conteudo));
+      const atual=lerDocumento(dir,file);
       if((atual?hash(atual):null)!==esperado) throw Error('mcp.artifact.stale');
-      fs.renameSync(temp,file);
-    } finally {fs.rmSync(temp,{force:true});}
+      dir.renomear(temp,file);
+    } finally {if(dir.estatuto(temp))dir.remover(temp);}
     const sha256=hash(conteudo);
     registrar(dirThread(raiz,id),id,'phase_artifact_written',{
       fase:t.faseAtual,arquivo:`docs/${tipo}.md`,sha256,...(despacho?{despacho}:{})});
