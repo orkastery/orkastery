@@ -63,9 +63,14 @@ test('D12: a oferta diz por quais canais da para responder e por que os outros n
   assert.ok(semNada.filter(o => o.transporte === 'telegram').every(o => o.motivo.startsWith('hitl.credencial:')));
   assert.ok(semNada.filter(o => o.transporte === 'mcp-local').every(o => o.motivo.startsWith('hitl.canal.sem-conexao')));
 
-  const comTudo = ofertaDeCanais({ env: telegram, conexoesMcp: ['claude-code', 'codex'] });
+  const comTudo = ofertaDeCanais({ env: telegram, conexoesMcp: ['claude-code', 'codex'],
+    provaLocal: { 'claude-code': true } });
   assert.deepEqual(comTudo.map(o => o.canal), [...ORDEM_DOS_CANAIS]);
   assert.ok(comTudo.every(o => o.estado === 'disponivel' && o.motivo === ''));
+  const conectadoSemProva = ofertaDeCanais({ env: telegram, conexoesMcp: ['claude-code', 'codex'] });
+  assert.equal(conectadoSemProva.find(o => o.canal === 'claude-code')?.estado, 'indisponivel');
+  assert.equal(conectadoSemProva.find(o => o.canal === 'claude-code')?.motivo, 'hitl.canal.prova-local-falhou');
+  assert.equal(conectadoSemProva.find(o => o.canal === 'codex')?.estado, 'disponivel');
 
   // Credencial parcial nao deixa metade do canal funcionar: ela nomeia o que falta.
   const parcial = ofertaDeCanais({ env: { ...telegram, ORK_HITL_TELEGRAM_CHATS: '' }, conexoesMcp: ['codex'] });

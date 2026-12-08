@@ -3,6 +3,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
 import { redigirRepresentacoesDeSegredo } from './policies';
+import { AcessoDiretorioValidado, ArquivoRelativoAberto, operacoesDeArquivoNoNode,
+  OperacoesDeArquivoRelativo } from './acesso-diretorio-validado';
 
 export const MAXIMO_DO_PROMPT_TELEMETRIA = 4 * 1024 * 1024;
 export const VERSAO_DA_REMOCAO_DO_PROMPT = 'ork.telemetria-redacao/v1' as const;
@@ -56,6 +58,9 @@ function falhaDeArquivo(erro: unknown): ResultadoDoPrompt {
   const codigo = codigoDoErro(erro);
   if (codigo === 'ENOENT') return { estado: 'lacuna', motivo: 'file_missing' };
   if (codigo === 'ELOOP' || codigo === 'ENOTDIR') return { estado: 'lacuna', motivo: 'unsafe_path' };
+  if ((erro as Error | undefined)?.message?.startsWith('acesso.diretorio.')) {
+    return { estado: 'lacuna', motivo: 'unsafe_path' };
+  }
   return { estado: 'bloqueio', motivo: 'prompt_io_transient' };
 }
 
@@ -77,15 +82,27 @@ function ancestraisSemLink(raiz: string, arquivo: string, io: ArquivosDoPrompt):
   return null;
 }
 
-function lerAteOTeto(fd: number, io: ArquivosDoPrompt, teto: number): Buffer {
+function lerAteOTeto(arquivo: ArquivoRelativoAberto, teto: number): Buffer {
   const buffer = Buffer.alloc(teto + 1);
   let total = 0;
   while (total < buffer.length) {
-    const lidos = io.ler(fd, buffer, total, buffer.length - total, total);
+    const lidos = arquivo.ler(buffer, total, buffer.length - total, total);
     if (lidos === 0) break;
     total += lidos;
   }
   return buffer.subarray(0, total);
+}
+
+function operacoesDoPrompt(io: ArquivosDoPrompt): OperacoesDeArquivoRelativo {
+  return { ...operacoesDeArquivoNoNode,
+    realpath: (caminho) => io.realpath(caminho),
+    lstat: (caminho) => io.lstat(caminho),
+    abrir: (caminho, flags, modo) => flags & fs.constants.O_DIRECTORY
+      ? operacoesDeArquivoNoNode.abrir(caminho, flags, modo) : io.abrir(caminho, flags),
+    fstat: (descritor) => io.fstat(descritor),
+    fechar: (descritor) => io.fechar(descritor),
+    ler: (descritor, buffer, offset, tamanho, posicao) => io.ler(descritor, buffer, offset, tamanho, posicao ?? 0),
+  };
 }
 
 function decodificarUtf8(bytes: Buffer): string | null {
@@ -112,6 +129,7 @@ export function prepararPrompt(entrada: EntradaDoPrompt): ResultadoDoPrompt {
       typeof entrada.promptSha256 !== 'string' || !/^[0-9a-f]{64}$/iu.test(entrada.promptSha256)) {
     return { estado: 'lacuna', motivo: 'metadata_missing' };
   }
+  const promptSha256 = entrada.promptSha256;
   const io = entrada.arquivos ?? arquivosDoPromptNoNode;
   const teto = entrada.teto ?? MAXIMO_DO_PROMPT_TELEMETRIA;
   const raizLexica = path.resolve(entrada.raizPrompts);
@@ -131,44 +149,45 @@ export function prepararPrompt(entrada: EntradaDoPrompt): ResultadoDoPrompt {
   const raizEsperada = path.resolve(raizThreadCanonica, path.relative(raizThreadLexica, raizLexica));
   if (raizCanonica !== raizEsperada) return { estado: 'lacuna', motivo: 'unsafe_path' };
 
-  let fd: number;
-  try { fd = io.abrir(arquivo, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW); }
+  let acesso: AcessoDiretorioValidado;
+  try { acesso = AcessoDiretorioValidado.abrir(raizCanonica, { arquivos: operacoesDoPrompt(io) }); }
   catch (erro) { return falhaDeArquivo(erro); }
   try {
-    let aberto: string, stat: fs.Stats;
-    try { aberto = io.realpathDoDescritor(fd); stat = io.fstat(fd); }
+    const relativo = path.relative(raizLexica, arquivo);
+    if (!relativo) return { estado: 'lacuna', motivo: 'invalid_type' };
+    let inicial: fs.Stats | null;
+    try { inicial = acesso.estatuto(relativo); }
     catch (erro) { return falhaDeArquivo(erro); }
-    const esperado = path.resolve(raizCanonica, path.relative(raizLexica, arquivo));
-    if (!contido(raizCanonica, aberto) || aberto !== esperado) return { estado: 'lacuna', motivo: 'unsafe_path' };
-    if (!stat.isFile()) return { estado: 'lacuna', motivo: 'invalid_type' };
-    if (stat.size > teto) return { estado: 'lacuna', motivo: 'too_large' };
-
-    let bytes: Buffer;
-    try { bytes = lerAteOTeto(fd, io, teto); }
-    catch (erro) { return falhaDeArquivo(erro); }
-    if (bytes.length > teto) return { estado: 'lacuna', motivo: 'too_large' };
-    const sha = createHash('sha256').update(bytes).digest('hex');
-    if (sha.toLowerCase() !== entrada.promptSha256.toLowerCase()) {
-      return { estado: 'lacuna', motivo: 'hash_mismatch' };
-    }
-    const texto = decodificarUtf8(bytes);
-    if (texto === null) return { estado: 'lacuna', motivo: 'invalid_encoding' };
-
-    const semSegredo = redigirRepresentacoesDeSegredo(texto, '[segredo omitido]', teto);
-    if (!semSegredo.ok) return { estado: 'bloqueio', motivo: 'prompt_redaction_failed' };
-    let privado: RedacaoPrivadaDoPrompt;
-    try { privado = entrada.redigirPrivado(semSegredo.texto); }
-    catch { return { estado: 'bloqueio', motivo: 'prompt_redaction_failed' }; }
-    if (!privado.ok || typeof privado.texto !== 'string') {
-      return { estado: 'bloqueio', motivo: 'prompt_redaction_failed' };
-    }
-    const posCondicao = redigirRepresentacoesDeSegredo(privado.texto, '[segredo omitido]', teto);
-    if (!posCondicao.ok || posCondicao.total > 0) {
-      return { estado: 'bloqueio', motivo: 'prompt_redaction_failed' };
-    }
-    return { estado: 'conteudo', texto: privado.texto, tamanhoOriginal: bytes.length,
-      tamanhoExportado: Buffer.byteLength(privado.texto), versaoDaRemocao: VERSAO_DA_REMOCAO_DO_PROMPT };
-  } finally {
-    try { io.fechar(fd); } catch { /* descritor já fechado: nenhum dado entra no retorno */ }
-  }
+    if (!inicial) return { estado: 'lacuna', motivo: 'file_missing' };
+    if (inicial.isSymbolicLink()) return { estado: 'lacuna', motivo: 'unsafe_path' };
+    if (!inicial.isFile()) return { estado: 'lacuna', motivo: 'invalid_type' };
+    try {
+      return acesso.comArquivo(relativo, fs.constants.O_RDONLY, (aberto) => {
+        const stat = aberto.estatuto;
+        if (stat.size > teto) return { estado: 'lacuna', motivo: 'too_large' } as ResultadoDoPrompt;
+        let bytes: Buffer;
+        try { bytes = lerAteOTeto(aberto, teto); }
+        catch (erro) { return falhaDeArquivo(erro); }
+        if (bytes.length > teto) return { estado: 'lacuna', motivo: 'too_large' };
+        const final = io.fstat(aberto.descritor);
+        if (final.size !== stat.size || final.mtimeMs !== stat.mtimeMs || final.ctimeMs !== stat.ctimeMs) {
+          return { estado: 'lacuna', motivo: 'unsafe_path' };
+        }
+        const sha = createHash('sha256').update(bytes).digest('hex');
+        if (sha.toLowerCase() !== promptSha256.toLowerCase()) return { estado: 'lacuna', motivo: 'hash_mismatch' };
+        const texto = decodificarUtf8(bytes);
+        if (texto === null) return { estado: 'lacuna', motivo: 'invalid_encoding' };
+        const semSegredo = redigirRepresentacoesDeSegredo(texto, '[segredo omitido]', teto);
+        if (!semSegredo.ok) return { estado: 'bloqueio', motivo: 'prompt_redaction_failed' };
+        let privado: RedacaoPrivadaDoPrompt;
+        try { privado = entrada.redigirPrivado(semSegredo.texto); }
+        catch { return { estado: 'bloqueio', motivo: 'prompt_redaction_failed' }; }
+        if (!privado.ok || typeof privado.texto !== 'string') return { estado: 'bloqueio', motivo: 'prompt_redaction_failed' };
+        const posCondicao = redigirRepresentacoesDeSegredo(privado.texto, '[segredo omitido]', teto);
+        if (!posCondicao.ok || posCondicao.total > 0) return { estado: 'bloqueio', motivo: 'prompt_redaction_failed' };
+        return { estado: 'conteudo', texto: privado.texto, tamanhoOriginal: bytes.length,
+          tamanhoExportado: Buffer.byteLength(privado.texto), versaoDaRemocao: VERSAO_DA_REMOCAO_DO_PROMPT };
+      });
+    } catch (erro) { return falhaDeArquivo(erro); }
+  } finally { acesso.fechar(); }
 }

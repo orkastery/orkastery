@@ -1,0 +1,95 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M01-identidade",
+      "descricao": "remove a conferencia de identidade do arquivo depois da abertura",
+      "modulo": "acesso-diretorio-validado",
+      "de": "fd = this.arquivos.abrir(alvo, flags | fs.constants.O_NOFOLLOW);\n                const aberto = this.arquivos.fstat(fd);\n                const atual = this.arquivos.lstat(alvo);\n                if (!aberto.isFile() || atual.isSymbolicLink() || !mesmaIdentidade(identidade(aberto), atual))",
+      "para": "fd = this.arquivos.abrir(alvo, flags | fs.constants.O_NOFOLLOW);\n                const aberto = this.arquivos.fstat(fd);\n                const atual = this.arquivos.lstat(alvo);\n                if (!aberto.isFile() || atual.isSymbolicLink())",
+      "teste": "rm116-hitl-local-macos",
+      "nome": "^RM116-PORT: recusa link"
+    },
+    {
+      "id": "M02-recibo",
+      "descricao": "elimina a releitura conferida do recibo local",
+      "modulo": "hitl-local-receipt",
+      "de": "if (!lido.bytes.equals(bytes))",
+      "para": "if (false)",
+      "teste": "rm116-hitl-local-macos",
+      "nome": "^RM116-HITL: sem proc grava"
+    },
+    {
+      "id": "M03-artefato",
+      "descricao": "remove a abertura validada da pasta docs do artefato MCP",
+      "modulo": "mcp-artifacts",
+      "de": "const docs = acesso.subdiretorio(rel, criar, 0o700);",
+      "para": "const docs = null;",
+      "teste": "rm116-hitl-local-macos",
+      "nome": "^RM116-CONSUMERS: documento MCP"
+    },
+    {
+      "id": "M04-prompt",
+      "descricao": "remove o acesso comum da leitura do prompt de telemetria",
+      "modulo": "telemetria-prompt",
+      "de": "acesso = acesso_diretorio_validado_1.AcessoDiretorioValidado.abrir(raizCanonica, { arquivos: operacoesDoPrompt(io) });",
+      "para": "throw new Error('prompt sem acesso validado');",
+      "teste": "rm116-hitl-local-macos",
+      "nome": "^RM116-CONSUMERS: telemetria"
+    },
+    {
+      "id": "M05-junit",
+      "descricao": "remove o acesso comum do relatorio JUnit",
+      "modulo": "junit",
+      "de": "const acesso = acesso_diretorio_validado_1.AcessoDiretorioValidado.abrir(pai);",
+      "para": "throw new Error('junit sem acesso validado');",
+      "teste": "rm116-hitl-local-macos",
+      "nome": "^RM116-CONSUMERS: JUnit"
+    },
+    {
+      "id": "M06-prova",
+      "descricao": "remove a prova local simulada do cenario omnicanal",
+      "modulo": "cenarios-hitl",
+      "de": "provaLocal: { 'claude-code': true }",
+      "para": "provaLocal: {}",
+      "teste": "eval-hitl",
+      "nome": "^filtro ausente"
+    },
+    {
+      "id": "M07-sem-prova",
+      "descricao": "declara claude-code disponivel sem prova local",
+      "modulo": "hitl-canais",
+      "de": "if (d.canal === 'claude-code' && ambiente.provaLocal?.['claude-code'] !== true)",
+      "para": "if (false)",
+      "teste": "hitl-canais",
+      "nome": "^D12:"
+    },
+    {
+      "id": "M08-pending",
+      "descricao": "ignora a falha da prova local ao montar ork_hitl_pending",
+      "modulo": "mcp-server",
+      "de": "provaLocal === undefined ? undefined : { 'claude-code': provaLocal }",
+      "para": "{ 'claude-code': true }",
+      "teste": "rm116-hitl-local-macos",
+      "nome": "^RM116-CHANNEL: ork_hitl_pending"
+    },
+    {
+      "id": "M09-doctor",
+      "descricao": "ignora a falha da prova local no doctor",
+      "modulo": "doctor",
+      "de": "const resultado = provar(raiz);",
+      "para": "const resultado = { ok: true };",
+      "teste": "rm116-hitl-local-macos",
+      "nome": "^RM116-CHANNEL: doctor"
+    },
+    {
+      "id": "M10-narrativa",
+      "descricao": "contradiz a plataforma da aprovacao local no changelog",
+      "conteudo": "CHANGELOG.md",
+      "de": "Aprovação local do Claude Code no macOS",
+      "para": "Aprovação local do Claude Code no Linux",
+      "teste": "rm116-hitl-local-macos",
+      "nome": "^RM116-DOCS:"
+    }
+  ]
+}

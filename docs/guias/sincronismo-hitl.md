@@ -390,6 +390,19 @@ quais canais dá para responder um pedido aberto e por que os outros não servem
 (`hitl.credencial` com as variáveis que faltam, `hitl.canal.sem-conexao`). Sem oferta não
 existe escolha de canal, e D12 seria só uma tabela.
 
+Desde a RM-116, conexão viva é necessária e não suficiente para `claude-code`. A consulta cria
+um temporário exclusivo em `.orkastery/private`, escreve bytes aleatórios, sincroniza, relê pelo
+acesso relativo validado, compara os bytes e remove o temporário. Só então o canal fica
+`disponivel`. Falha usa `hitl.canal.prova-local-falhou`; `ork_hitl_pending` acrescenta detalhe e
+correção localizados, com `hermes` como alternativa configurável. O canal `codex` conserva a
+regra anterior de conexão.
+
+A prova usa o mesmo acesso relativo no Linux e no macOS. No Linux, `/proc/self/fd` continua sendo
+usado quando a sonda o confirma. Sem esse caminho, o fallback confere a cadeia sem links e a
+identidade da pasta antes e depois de cada operação. Trocar a pasta por link simbólico é recusado
+em qualquer plataforma. A prova não cria pedido, resposta, evento de ledger nem recibo oficial.
+O `ork doctor` mede a mesma capacidade e o `doctor --json` publica o mesmo código.
+
 ### O que isto NÃO prova
 
 O cenário `fx-omnicanal` é SIMULADO, em sandbox git: ele prova que os quatro recibos são

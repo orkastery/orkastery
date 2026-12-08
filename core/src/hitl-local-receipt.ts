@@ -9,6 +9,7 @@ import { lerLedger } from './ledger';
 import { alvoDoPedido, escolhasDoPedido, PedidoHitl, PedidoHitlQualquer, validarPedidoHitl,
   VereditoGate, vereditoDoGate } from './hitl-contract';
 import { reciboDoAtestado, reciboDoMaterial } from './hitl-local-atestado';
+import { comDiretorioValidado, InjecaoDoAcessoRelativo } from './acesso-diretorio-validado';
 
 export interface AtestacaoLocal {
   raiz: string; thread: string; pedidoId: string; contexto: string; pedidoSha256: string;
@@ -82,6 +83,48 @@ function diretorioPrivado(file: string): fs.Stats {
   return validarDiretorio(file, 0o700);
 }
 
+export type ResultadoDaProvaLocal = { ok: true; executada?: false } |
+  { ok: false; codigo: 'hitl.canal.prova-local-falhou' };
+
+/**
+ * Prova somente a capacidade de escrita e releitura. Nao cria pedido, resposta, recibo ou
+ * evento de ledger, e o temporario exclusivo sempre sai antes do retorno.
+ */
+export function provarAcessoLocal(raiz: string, injecao: InjecaoDoAcessoRelativo = {},
+  bytes: Buffer = randomBytes(32)): ResultadoDaProvaLocal {
+  const estado = path.join(raizDoEstado(raiz), '.orkastery');
+  const pasta = path.join(estado, 'private');
+  const nome = `.prova-local-${randomUUID()}.tmp`;
+  try {
+    const stEstado = fs.lstatSync(estado);
+    if (!stEstado.isDirectory() || stEstado.isSymbolicLink() || fs.realpathSync(estado) !== estado) {
+      throw new Error('hitl.local.evidencia-invalida');
+    }
+    try { fs.lstatSync(pasta); }
+    catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return { ok: true, executada: false };
+      throw e;
+    }
+    validarDiretorio(pasta, 0o700);
+    return comDiretorioValidado(pasta, (diretorio) => {
+      try {
+        diretorio.criarArquivoExclusivo(nome, 0o600, (arquivo) => {
+          arquivo.escreverArquivo(bytes);
+          arquivo.sincronizar();
+        });
+        const lidos = diretorio.comArquivo(nome, fs.constants.O_RDONLY, (arquivo) => arquivo.lerArquivo());
+        if (!lidos.equals(bytes)) throw new Error('hitl.local.prova-divergente');
+        return { ok: true } as const;
+      } finally {
+        if (diretorio.estatuto(nome)) diretorio.remover(nome);
+        diretorio.sincronizar();
+      }
+    }, injecao);
+  } catch {
+    return { ok: false, codigo: 'hitl.canal.prova-local-falhou' };
+  }
+}
+
 /** RM-058 (N1): exportada só para o arco #Noctum derivar a subchave dele (`noctum-arco.ts`). */
 export function chaveLocal(raiz: string, criar: boolean): Buffer {
   const estado = path.join(raizDoEstado(raiz), '.orkastery');
@@ -90,35 +133,30 @@ export function chaveLocal(raiz: string, criar: boolean): Buffer {
     throw new Error('hitl.local.chave-invalida');
   }
   const pasta = path.join(estado, 'private');
-  const pastaSt = criar ? diretorioPrivado(pasta) : validarDiretorio(pasta, 0o700);
-  const dfd = fs.openSync(pasta, fs.constants.O_RDONLY | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW);
-  const file = `/proc/self/fd/${dfd}/hitl-local-signing.key`;
-  try {
+  criar ? diretorioPrivado(pasta) : validarDiretorio(pasta, 0o700);
+  return comDiretorioValidado(pasta, (acesso) => {
     if (criar) {
-      const temp = `/proc/self/fd/${dfd}/.${randomUUID()}.tmp`;
+      const temp = `.${randomUUID()}.tmp`;
       try {
-        const fd = fs.openSync(temp, fs.constants.O_WRONLY | fs.constants.O_CREAT |
-          fs.constants.O_EXCL | fs.constants.O_NOFOLLOW, 0o600);
-        try {
-          fs.writeFileSync(fd, randomBytes(32).toString('hex') + '\n');
-          fs.fsyncSync(fd);
-        } finally { fs.closeSync(fd); }
-        try { fs.linkSync(temp, file); }
+        acesso.criarArquivoExclusivo(temp, 0o600, (arquivo) => {
+          arquivo.escreverArquivo(randomBytes(32).toString('hex') + '\n');
+          arquivo.sincronizar();
+        });
+        try { acesso.ligar(temp, 'hitl-local-signing.key'); }
         catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e; }
-        finally { fs.unlinkSync(temp); }
-        fs.fsyncSync(dfd);
+        finally { acesso.remover(temp); }
+        acesso.sincronizar();
       } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e; }
     }
-    const fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
-    try {
-      const st = fs.fstatSync(fd), atual = fs.lstatSync(pasta);
-      if (!st.isFile() || st.nlink !== 1 || st.uid !== uid() || (st.mode & 0o777) !== 0o600 ||
-          atual.dev !== pastaSt.dev || atual.ino !== pastaSt.ino) throw new Error('hitl.local.chave-invalida');
-      const raw = fs.readFileSync(fd, 'utf8');
+    return acesso.comArquivo('hitl-local-signing.key', fs.constants.O_RDONLY, (arquivo) => {
+      const st = arquivo.estatuto;
+      if (!st.isFile() || st.nlink !== 1 || st.uid !== uid() || (st.mode & 0o777) !== 0o600)
+        throw new Error('hitl.local.chave-invalida');
+      const raw = arquivo.lerArquivo().toString('utf8');
       if (!/^[a-f0-9]{64}\n$/.test(raw)) throw new Error('hitl.local.chave-invalida');
       return Buffer.from(raw.trim(), 'hex');
-    } finally { fs.closeSync(fd); }
-  } finally { fs.closeSync(dfd); }
+    });
+  });
 }
 
 const assinatura = (chave: Buffer, dados: DadosReciboLocal | DadosReciboLocalSessao | DadosReciboLocalNota | DadosIngressoLocalSessao): string =>
@@ -130,21 +168,18 @@ function referencia(thread: string, nome: string): string {
 
 function lerRecibo<D>(raiz: string, thread: string, nome: string): { bytes: Buffer; dados: D; assinatura: string } {
   const pasta = path.join(dirThread(raiz, thread), 'hitl-ingress-local');
-  const pastaSt = validarDiretorio(pasta, 0o700);
-  const dfd = fs.openSync(pasta, fs.constants.O_RDONLY | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW);
-  try {
-    const fd = fs.openSync(`/proc/self/fd/${dfd}/${nome}`, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
-    try {
-      const st = fs.fstatSync(fd), atual = fs.lstatSync(pasta);
-      if (!st.isFile() || st.nlink !== 1 || st.uid !== uid() || (st.mode & 0o777) !== 0o600 ||
-          atual.dev !== pastaSt.dev || atual.ino !== pastaSt.ino) throw new Error('hitl.local.evidencia-invalida');
-      const bytes = fs.readFileSync(fd);
+  validarDiretorio(pasta, 0o700);
+  return comDiretorioValidado(pasta, (acesso) =>
+    acesso.comArquivo(nome, fs.constants.O_RDONLY, (arquivo) => {
+      const st = arquivo.estatuto;
+      if (!st.isFile() || st.nlink !== 1 || st.uid !== uid() || (st.mode & 0o777) !== 0o600)
+        throw new Error('hitl.local.evidencia-invalida');
+      const bytes = arquivo.lerArquivo();
       const recibo = JSON.parse(bytes.toString('utf8')) as { dados?: D; assinatura?: string };
       if (!recibo.dados || !/^[a-f0-9]{64}$/.test(recibo.assinatura ?? '') ||
           Object.keys(recibo).sort().join(',') !== 'assinatura,dados') throw new Error('hitl.local.evidencia-invalida');
       return { bytes, dados: recibo.dados, assinatura: recibo.assinatura! };
-    } finally { fs.closeSync(fd); }
-  } finally { fs.closeSync(dfd); }
+    }));
 }
 
 /** O nome do recibo e determinado pela conexao e pela solicitacao, nunca pelo conteudo. */
@@ -160,25 +195,21 @@ function gravarRecibo<D extends DadosReciboLocal | DadosReciboLocalSessao | Dado
 ): { arquivo: string; sha256: string; recibo: string } {
   const chave = chaveLocal(raiz, true);
   const pasta = path.join(dirThread(raiz, thread), 'hitl-ingress-local');
-  const pastaSt = diretorioPrivado(pasta);
+  diretorioPrivado(pasta);
   const sig = assinatura(chave, dados), bytes = Buffer.from(JSON.stringify({ dados, assinatura: sig }) + '\n');
-  const dfd = fs.openSync(pasta, fs.constants.O_RDONLY | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW);
-  try {
-    const file = `/proc/self/fd/${dfd}/${nome}`;
-    const temp = `/proc/self/fd/${dfd}/.${randomUUID()}.tmp`;
+  comDiretorioValidado(pasta, (acesso) => {
+    const temp = `.${randomUUID()}.tmp`;
     try {
-      const fd = fs.openSync(temp, fs.constants.O_WRONLY | fs.constants.O_CREAT |
-        fs.constants.O_EXCL | fs.constants.O_NOFOLLOW, 0o600);
-      try { fs.writeFileSync(fd, bytes); fs.fsyncSync(fd); }
-      finally { fs.closeSync(fd); }
-      try { fs.linkSync(temp, file); }
+      acesso.criarArquivoExclusivo(temp, 0o600, (arquivo) => {
+        arquivo.escreverArquivo(bytes);
+        arquivo.sincronizar();
+      });
+      try { acesso.ligar(temp, nome); }
       catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e; }
-      finally { fs.unlinkSync(temp); }
-      fs.fsyncSync(dfd);
+      finally { acesso.remover(temp); }
+      acesso.sincronizar();
     } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e; }
-    const atual = fs.lstatSync(pasta);
-    if (atual.dev !== pastaSt.dev || atual.ino !== pastaSt.ino) throw new Error('hitl.local.evidencia-invalida');
-  } finally { fs.closeSync(dfd); }
+  });
   const lido = lerRecibo<D>(raiz, thread, nome);
   if (!lido.bytes.equals(bytes)) throw new Error('hitl.local.evidencia-invalida');
   return { arquivo: referencia(thread, nome), sha256: sha(bytes), recibo: sha(sig) };

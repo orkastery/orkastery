@@ -45,6 +45,7 @@ import { comTravaPortatil } from './trava-portatil';
 import { resolverShellDoVerify } from './shell-do-verify';
 import type { ShellDoVerify } from './types';
 import { capacidadeDoRuntimeNoProjeto } from './runtime-context';
+import { provarAcessoLocal, type ResultadoDaProvaLocal } from './hitl-local-receipt';
 
 const real = (dir: string): string => { try { return fs.realpathSync(dir); } catch { return path.resolve(dir); } };
 
@@ -565,6 +566,22 @@ export function checarSecurityScan(carregado: ManifestoCarregado | null, probe: 
   return { nome, nivel: 'warn', detalhe: m.securityScanSemFerramenta(lista), correcao: m.securityScanCorrecao(nativos) };
 }
 
+type ProvarCanalLocal = (raiz: string) => ResultadoDaProvaLocal;
+
+/** A mesma prova que condiciona o canal local, sem criar pedido, resposta ou recibo. */
+export function checarCanalLocal(raiz: string | null,
+  provar: ProvarCanalLocal = provarAcessoLocal): Check | null {
+  const nome = 'canal local';
+  if (!raiz) return { nome, nivel: 'warn', detalhe: msg().doctor.canalLocalNaoMedido,
+    correcao: msg().doctor.canalLocalNaoMedidoCorrecao };
+  const resultado = provar(raiz);
+  if (resultado.ok && resultado.executada === false) return null;
+  if (resultado.ok) return { nome, nivel: 'ok', detalhe: msg().doctor.canalLocalOk };
+  return { nome, nivel: 'warn',
+    detalhe: `${resultado.codigo}: ${msg().doctor.canalLocalFalhou}`,
+    correcao: msg().doctor.canalLocalCorrecao };
+}
+
 /**
  * Roda todos os checks a partir do diretorio informado. RM-031: `analisadores` e o check do grafo
  * (`checarAnalisadoresDoGrafo` do CLI do grafo), que o `index.ts` passa: fora da familia do grafo so
@@ -671,6 +688,8 @@ export function checar(dirInicial: string = process.cwd(), nomesHerdados = nomes
       // Ensaio de 03/10/2026 (RM-049): fora de repositorio, o `ork init` recusa; a correcao diz onde roda-lo.
       correcao: dentroDeRepo ? msg().doctor.rodeInit : msg().doctor.entreNoRepoEInit,
     });
+    const canalLocal = checarCanalLocal(null);
+    if (canalLocal) checks.push(canalLocal);
   } else {
     checks.push({
       nome: 'manifesto',
@@ -837,6 +856,9 @@ export function checar(dirInicial: string = process.cwd(), nomesHerdados = nomes
     checks.push(checarContas(carregado.raiz));
     // I-33 (D7): umask e permissoes do estado, na mesma regra do sensor (sem bits 0o022).
     checks.push(...sondasDeAmbiente(carregado.raiz));
+    // A8: pasta ausente e o estado normal anterior ao primeiro recibo; a prova so roda quando ela existe.
+    const canalLocal = checarCanalLocal(carregado.erros.length === 0 ? carregado.raiz : null);
+    if (canalLocal) checks.push(canalLocal);
     // A forja do remoto (identidade, alcance, TLS, CLI, login, servidor, escopo, projeto, capacidades): so com o
     // manifesto valido, e so quando a entrada do CLI a passa, como os analisadores.
     if (forja && carregado.erros.length === 0) checks.push(...forja(carregado));

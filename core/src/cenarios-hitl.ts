@@ -112,7 +112,7 @@ export const CENARIOS_HITL: readonly Cenario[] = [
       const semIngresso = lerLedger(dirThread(s.dir, tr.id)).filter(e => e.tipo === 'human_gate').length;
       // Oferta ao humano: com credencial e conexoes, os quatro ficam disponiveis.
       const oferta = ofertaDeCanais({ env: process.env as Record<string, string | undefined>,
-        conexoesMcp: ['claude-code', 'codex'] });
+        conexoesMcp: ['claude-code', 'codex'], provaLocal: { 'claude-code': true } });
       return { simulado: true, canaisRegistrados: registro.canais, transportes: registro.transportes,
         chavesIndependentes: registro.chaves,
         aprovados: aprovados.length, canaisDistinguiveis: new Set(lidos).size,

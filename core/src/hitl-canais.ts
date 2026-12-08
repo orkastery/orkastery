@@ -273,6 +273,8 @@ export interface AmbienteDeCanais {
   env?: Record<string, string | undefined>;
   /** Canais com conexao MCP viva neste instante, informados pelo servidor. */
   conexoesMcp?: readonly Canal[];
+  /** Resultado injetado da prova real. Nesta RM, somente claude-code o exige. */
+  provaLocal?: Partial<Record<'claude-code' | 'codex', boolean>>;
 }
 
 /** Oferta adicional; disponibilidade exige vínculo privado e callback homologado pelo host. */
@@ -329,6 +331,10 @@ export function ofertaDeCanais(ambiente: AmbienteDeCanais = {}): readonly CanalO
     if (d.transporte === 'mcp-local' && !conexoes.has(d.canal)) {
       return { canal: d.canal, transporte: d.transporte, estado: 'indisponivel' as const,
         motivo: 'hitl.canal.sem-conexao: nenhuma sessao MCP deste host esta ligada a esta thread' };
+    }
+    if (d.canal === 'claude-code' && ambiente.provaLocal?.['claude-code'] !== true) {
+      return { canal: d.canal, transporte: d.transporte, estado: 'indisponivel' as const,
+        motivo: 'hitl.canal.prova-local-falhou' };
     }
     return { canal: d.canal, transporte: d.transporte, estado: 'disponivel' as const, motivo: '' };
   });
