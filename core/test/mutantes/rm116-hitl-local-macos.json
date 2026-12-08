@@ -45,6 +45,24 @@
       "para": "throw new Error('junit sem acesso validado');",
       "teste": "rm116-hitl-local-macos",
       "nome": "^RM116-CONSUMERS: JUnit"
+    },
+    {
+      "id": "M06-prova",
+      "descricao": "remove a prova local simulada do cenario omnicanal",
+      "modulo": "cenarios-hitl",
+      "de": "provaLocal: { 'claude-code': true }",
+      "para": "provaLocal: {}",
+      "teste": "eval-hitl",
+      "nome": "^filtro ausente"
+    },
+    {
+      "id": "M07-sem-prova",
+      "descricao": "declara claude-code disponivel sem prova local",
+      "modulo": "hitl-canais",
+      "de": "if (d.canal === 'claude-code' && ambiente.provaLocal?.['claude-code'] !== true)",
+      "para": "if (false)",
+      "teste": "hitl-canais",
+      "nome": "^D12:"
     }
   ]
 }

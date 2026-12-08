@@ -9,7 +9,7 @@ import { lerLedger } from './ledger';
 import { alvoDoPedido, escolhasDoPedido, PedidoHitl, PedidoHitlQualquer, validarPedidoHitl,
   VereditoGate, vereditoDoGate } from './hitl-contract';
 import { reciboDoAtestado, reciboDoMaterial } from './hitl-local-atestado';
-import { comDiretorioValidado } from './acesso-diretorio-validado';
+import { comDiretorioValidado, InjecaoDoAcessoRelativo } from './acesso-diretorio-validado';
 
 export interface AtestacaoLocal {
   raiz: string; thread: string; pedidoId: string; contexto: string; pedidoSha256: string;
@@ -81,6 +81,43 @@ function diretorioPrivado(file: string): fs.Stats {
   try { fs.mkdirSync(file, { mode: 0o700 }); }
   catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e; }
   return validarDiretorio(file, 0o700);
+}
+
+export type ResultadoDaProvaLocal = { ok: true } |
+  { ok: false; codigo: 'hitl.canal.prova-local-falhou' };
+
+/**
+ * Prova somente a capacidade de escrita e releitura. Nao cria pedido, resposta, recibo ou
+ * evento de ledger, e o temporario exclusivo sempre sai antes do retorno.
+ */
+export function provarAcessoLocal(raiz: string, injecao: InjecaoDoAcessoRelativo = {},
+  bytes: Buffer = randomBytes(32)): ResultadoDaProvaLocal {
+  const estado = path.join(raizDoEstado(raiz), '.orkastery');
+  const pasta = path.join(estado, 'private');
+  const nome = `.prova-local-${randomUUID()}.tmp`;
+  try {
+    const stEstado = fs.lstatSync(estado);
+    if (!stEstado.isDirectory() || stEstado.isSymbolicLink() || fs.realpathSync(estado) !== estado) {
+      throw new Error('hitl.local.evidencia-invalida');
+    }
+    diretorioPrivado(pasta);
+    return comDiretorioValidado(pasta, (diretorio) => {
+      try {
+        diretorio.criarArquivoExclusivo(nome, 0o600, (arquivo) => {
+          arquivo.escreverArquivo(bytes);
+          arquivo.sincronizar();
+        });
+        const lidos = diretorio.comArquivo(nome, fs.constants.O_RDONLY, (arquivo) => arquivo.lerArquivo());
+        if (!lidos.equals(bytes)) throw new Error('hitl.local.prova-divergente');
+        return { ok: true } as const;
+      } finally {
+        if (diretorio.estatuto(nome)) diretorio.remover(nome);
+        diretorio.sincronizar();
+      }
+    }, injecao);
+  } catch {
+    return { ok: false, codigo: 'hitl.canal.prova-local-falhou' };
+  }
 }
 
 /** RM-058 (N1): exportada só para o arco #Noctum derivar a subchave dele (`noctum-arco.ts`). */

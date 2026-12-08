@@ -17,6 +17,8 @@ import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { createHash } from 'node:crypto';
 import { prepararPrompt } from '../src/telemetria-prompt';
 import { prepararRelatorioJUnit, lerRelatorioJUnit } from '../src/junit';
+import { provarAcessoLocal } from '../src/hitl-local-receipt';
+import { ofertaDeCanais } from '../src/hitl-canais';
 
 function temporario(nome: string): { raiz: string; limpar(): void } {
   const raiz = fs.mkdtempSync(path.join(os.tmpdir(), `ork-rm116-${nome}-`));
@@ -258,4 +260,39 @@ test('RM116-CONSUMERS: JUnit remove e le o relatorio sem proc pelo acesso comum'
     assert.equal(resultado.relatorio?.testes, 1);
     assert.equal(fs.existsSync(path.join(s.raiz, 'resultado.xml')), false);
   } finally { s.limpar(); }
+});
+
+test('RM116-CHANNEL: prova local limpa o temporario no sucesso e nas falhas', () => {
+  const p = projetoTemporario('rm116-prova-local');
+  try {
+    const privada = path.join(p.dir, '.orkastery', 'private');
+    const antes = fs.existsSync(privada) ? fs.readdirSync(privada).sort() : [];
+    assert.deepEqual(provarAcessoLocal(p.dir), { ok: true });
+    assert.deepEqual(fs.readdirSync(privada).sort(), antes);
+
+    const falhaEscrita = { ...operacoesDeArquivoNoNode,
+      escreverArquivo() { throw Object.assign(new Error('falha simulada'), { code: 'EIO' }); } };
+    assert.deepEqual(provarAcessoLocal(p.dir, { arquivos: falhaEscrita }),
+      { ok: false, codigo: 'hitl.canal.prova-local-falhou' });
+    assert.deepEqual(fs.readdirSync(privada).sort(), antes);
+
+    const bytesTrocados = { ...operacoesDeArquivoNoNode,
+      lerArquivo(fd: number) { const b = operacoesDeArquivoNoNode.lerArquivo(fd); return Buffer.concat([b, Buffer.from('x')]); } };
+    assert.deepEqual(provarAcessoLocal(p.dir, { arquivos: bytesTrocados }),
+      { ok: false, codigo: 'hitl.canal.prova-local-falhou' });
+    assert.deepEqual(fs.readdirSync(privada).sort(), antes);
+    assert.equal(fs.existsSync(path.join(dirThread(p.dir, 'inexistente'), 'hitl-ingress-local')), false);
+  } finally { p.limpar(); }
+});
+
+test('RM116-CHANNEL: claude-code exige prova e codex conserva a regra de conexao', () => {
+  const semProva = ofertaDeCanais({ conexoesMcp: ['claude-code', 'codex'] });
+  assert.deepEqual(semProva.slice(0, 2).map(o => [o.canal, o.estado, o.motivo]), [
+    ['claude-code', 'indisponivel', 'hitl.canal.prova-local-falhou'],
+    ['codex', 'disponivel', ''],
+  ]);
+  const comProva = ofertaDeCanais({ conexoesMcp: ['claude-code', 'codex'], provaLocal: { 'claude-code': true } });
+  assert.deepEqual(comProva.slice(0, 2).map(o => [o.canal, o.estado]), [
+    ['claude-code', 'disponivel'], ['codex', 'disponivel'],
+  ]);
 });
