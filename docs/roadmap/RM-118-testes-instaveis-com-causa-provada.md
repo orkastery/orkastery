@@ -94,7 +94,7 @@ GX4 fica com **causa não reproduzida** e **sem correção nesta fatia**. A reto
 
 ## Fatia 2
 
-A fatia 2 contém duas causas reproduzidas. A fixture do controller agora limita os filhos que cria e encerra pelo vínculo exato. A inspeção de GX4 aceita somente a subpasta que desaparece entre a listagem e a visita. Os outros casos permanecem sem correção porque a ordem antiga não caiu ou porque o controle não isolou a causa proposta.
+A fatia 2 contém duas causas reproduzidas. A fixture do controller agora limita os filhos que cria e encerra pelo vínculo exato. A inspeção do percurso de arquivos do teste do grok externo aceita somente a subpasta que desaparece entre a listagem e a visita. Os outros casos permanecem sem correção porque a ordem antiga não caiu ou porque o controle não isolou a causa proposta.
 
 O alvo desta fatia é 0.6.24 na noite de 08/12, horário de Brasília. Se os gates não terminarem nessa janela, o alvo passa para 0.6.25 na noite de 09/12.
 
