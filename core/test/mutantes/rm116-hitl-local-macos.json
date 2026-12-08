@@ -81,6 +81,15 @@
       "para": "const resultado = { ok: true };",
       "teste": "rm116-hitl-local-macos",
       "nome": "^RM116-CHANNEL: doctor"
+    },
+    {
+      "id": "M10-narrativa",
+      "descricao": "contradiz a plataforma da aprovacao local no changelog",
+      "conteudo": "CHANGELOG.md",
+      "de": "Aprovação local do Claude Code no macOS",
+      "para": "Aprovação local do Claude Code no Linux",
+      "teste": "rm116-hitl-local-macos",
+      "nome": "^RM116-DOCS:"
     }
   ]
 }

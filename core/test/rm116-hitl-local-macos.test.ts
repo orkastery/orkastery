@@ -372,3 +372,25 @@ test('RM116-CHANNEL: doctor usa o mesmo codigo e explicita quando nao mede', () 
     assert.match(fora.detalhe, /nao medido/);
   } finally { p.limpar(); }
 });
+
+test('RM116-DOCS: narrativa publica declara prova local portatil nos dez caminhos', () => {
+  const raiz = path.resolve(__dirname, '../../..');
+  const esperados = new Map<string, string>([
+    ['README.md', 'Local approval on macOS:'],
+    ['README.pt-BR.md', 'Aprovação local no macOS:'],
+    ['docs/roadmap/RM-096-nucleo-portatil-no-macos.md',
+      '[RM-116](RM-116-aprovacao-local-do-claude-code-no-macos.md)'],
+    ['docs/comecar/quickstart.md', 'hitl.canal.prova-local-falhou'],
+    ['CHANGELOG.md', 'Aprovação local do Claude Code no macOS'],
+    ['docs/referencia/cli.md', 'O check "canal local"'],
+    ['docs/referencia/cli.en.md', 'The "local channel" check'],
+    ['docs/guias/sincronismo-hitl.md', 'Desde a RM-116'],
+    ['docs/roadmap/RM-116-aprovacao-local-do-claude-code-no-macos.md', 'id: RM-116'],
+    ['docs/roadmap/README.md', '[RM-116](RM-116-aprovacao-local-do-claude-code-no-macos.md)'],
+  ]);
+  assert.equal(esperados.size, 10);
+  for (const [arquivo, trecho] of esperados) {
+    const conteudo = fs.readFileSync(path.join(raiz, arquivo), 'utf8');
+    assert.ok(conteudo.includes(trecho), `${arquivo} declara ${trecho}`);
+  }
+});
