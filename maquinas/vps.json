@@ -4,8 +4,30 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.22",
-  "publicadoEm": "2026-12-08T16:34:42.730Z",
+  "publicadoEm": "2026-12-08T16:35:23.727Z",
   "threads": [
+    {
+      "id": "ork-rm118fatia2",
+      "nome": "rm118 fatia2",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-rm118fatia2-full",
+      "atualizadaEm": "2026-12-08T16:35:15.817Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-08T16:35:22.815Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
+      }
+    },
     {
       "id": "ork-versao0623",
       "nome": "versao 0623",
