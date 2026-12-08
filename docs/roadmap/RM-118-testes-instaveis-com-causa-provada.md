@@ -6,7 +6,7 @@ categoria: melhoria
 pai: RM-037
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-08T06:36:22-03:00
+atualizado_em: 2026-12-08T16:06:29-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -16,14 +16,15 @@ estado:
   exposicao: Flag desligada
   habilitacao: Pendente
 sdlc:
-  thread: ork-testesinsta2
+  thread: ork-rm118fatia2
   modo: "#Auto"
   fase: SHIP
   status: aberta
 evidencias:
   codigo:
-    commit: 728b6db
+    commit: 1ec5278
     pr: null
+    anteriores: 728b6db (thread ork-testesinsta2)
 ---
 
 # RM-118: Testes instáveis com causa provada
@@ -91,6 +92,37 @@ GX4 fica com **causa não reproduzida** e **sem correção nesta fatia**. A reto
 | GM10 | Hipótese mantida, sem correção |
 | RM-105 | Hipótese mantida, sem correção |
 
+## Fatia 2
+
+A fatia 2 contém duas causas reproduzidas. A fixture do controller agora limita os filhos que cria e encerra pelo vínculo exato. A inspeção de GX4 aceita somente a subpasta que desaparece entre a listagem e a visita. Os outros casos permanecem sem correção porque a ordem antiga não caiu ou porque o controle não isolou a causa proposta.
+
+O alvo desta fatia é 0.6.24 na noite de 08/12, horário de Brasília. Se os gates não terminarem nessa janela, o alvo passa para 0.6.25 na noite de 09/12.
+
+| Caso | Estado | Prova ou condição de retomada |
+| --- | --- | --- |
+| Processos órfãos do app-server falso | causa reproduzida | RM118-F2-ORFAO e RM118-F2-REAPER capturam worker e app-server nos spawns próprios, exigem término da rodada alvo e preservam a rodada alheia. M-F2-ORFAO e M-F2-REAPER retiram a contenção compartilhada. |
+| GX4 | causa reproduzida | RM118-F2-GX4 força a subpasta a desaparecer entre listagem e visita. M-F2-GX4 retira o tratamento restrito de ENOENT. Outro erro continua propagado. |
+| AC17 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente com controle que escolha o recibo incorreto na ordem antiga. |
+| AC18 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se uma chave desconhecida for aceita ou variar pela posição. |
+| AC19 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se a janela variar pela ordem de leitura. |
+| AC20 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se o MASTER externo for atribuído ao arco pela ordem. |
+| AC21 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se uma injeção inválida for materializada pela ordem. |
+| AC22 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se a fronteira final do ciclo variar. |
+| AC23 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se a descoberta substituir a data comprovada. |
+| AC24 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se uma sessão sem confirmação nativa for promovida. |
+| AC25 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se falha de leitura fabricar ausência ou perder a lacuna. |
+| AC26 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se um registro anterior ou alheio for escolhido. |
+| AC27 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se F11 terminar antes do recibo ou ignorar o primeiro ato válido. |
+| AC28 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se F10 ou F11 reutilizar alvo anterior. |
+| eval do cli-b4 | causa não reproduzida | O controle não concluiu na janela da sessão e não provou estado compartilhado. Retomar com controle focal que termine e varie apenas a ordem das chamadas. |
+| ship-publicar | causa não reproduzida | A execução não isolou o subcaso observado. Retomar com controle focal da fronteira entre conferência local e observação remota. |
+| security-scan-ship | causa não reproduzida | Os casos da fronteira permaneceram verdes. A falha observada no shell local veio da restrição de execução do sandbox e não da ordem entre relatório, cobertura, baseline e resposta. |
+| GM10 | causa não reproduzida | O controle existente permaneceu verde. Retomar somente se a identidade ou a visibilidade mudar entre inspeção e escrita. |
+| fixture Python do Docker | causa não reproduzida | O controle existente permaneceu verde. Retomar somente se o desaparecimento entre detecção e leitura derrubar a ordem antiga. |
+| RM-105 | causa não reproduzida | Os controles de interrupção permaneceram verdes. Retomar somente se o proprietário sair depois da captura e antes da adoção, com consumidor alheio preservado. |
+
+Nenhum caso sem causa reproduzida recebeu correção, claim nova, mutante, quarentena, pulo, repetição automática, prazo maior ou asserção relaxada.
+
 ## Resultados observados
 
 O GO executou os casos focados no HEAD `2d476c8b`. A mesma bateria passou no Node 20 e no Node 22, e a rodada oficial do verify ficou verde nesse HEAD. Um verify novo no HEAD final continua sendo o gate de entrega.
@@ -126,13 +158,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-12-08 | Manutenção do núcleo |
-| Documentação | Em revisão | — | 2026-12-08 | Manutenção do núcleo |
-| Código | Mesclado | commit `728b6db` | 2026-12-08 | Manutenção do núcleo |
-| Testes | Em execução | — | 2026-12-08 | Manutenção do núcleo |
-| Deploy | Não implantado | — | 2026-12-08 | Manutenção do núcleo |
-| Exposição | Flag desligada | — | 2026-12-08 | Manutenção do núcleo |
-| Habilitação | Pendente | — | 2026-12-08 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-08 | Manutenção do núcleo |
+| Documentação | Em revisão | sem registro | 2026-12-08 | Manutenção do núcleo |
+| Código | Mesclado | commit `1ec5278` · anteriores: 728b6db (thread ork-testesinsta2) | 2026-12-08 | Manutenção do núcleo |
+| Testes | Em execução | sem registro | 2026-12-08 | Manutenção do núcleo |
+| Deploy | Não implantado | sem registro | 2026-12-08 | Manutenção do núcleo |
+| Exposição | Flag desligada | sem registro | 2026-12-08 | Manutenção do núcleo |
+| Habilitação | Pendente | sem registro | 2026-12-08 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 

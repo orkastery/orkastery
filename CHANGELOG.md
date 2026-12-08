@@ -12,6 +12,7 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ### Corrigido
 
+- **Testes instáveis com causa provada, fatia 2 (RM-118, alvo 0.6.24):** a fixture do controller encerra o worker e o app-server falso que criou mesmo quando o processo de teste sai antes do fechamento normal, preserva outra rodada viva e a inspeção de GX4 tolera somente a subpasta que desaparece entre listagem e visita.
 - **Aprovação local do Claude Code no macOS (RM-116, alvo 0.6.23 ou 0.6.24):** o acesso relativo validado preserva o caminho Linux por descritor e oferece fallback seguro sem `/proc/self/fd`; `claude-code` só fica disponível depois da prova de escrita e releitura, e `ork_hitl_pending`, `ork doctor` e `doctor --json` publicam a falha tipada e a correção localizada. O canal `codex` conserva a regra de conexão.
 
 ## [0.6.22] - 2026-12-06
