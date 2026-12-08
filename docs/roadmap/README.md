@@ -144,5 +144,6 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-113](RM-113-retomada-automatica-de-fase-sem-sessao-viva.md) | Retomada automática de fase sem sessão viva | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-06 |
 | [RM-114](RM-114-visibilidade-das-contas-por-perfil.md) | Visibilidade das contas por perfil | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-06 |
 | [RM-115](RM-115-consentimento-do-codex-sem-sessao-interativa.md) | Consentimento do Codex sem sessão interativa | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-06 |
+| [RM-118](RM-118-testes-instaveis-com-causa-provada.md) | Testes instáveis com causa provada | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-08 |
 
 <!-- ork-docs:indice:fim -->

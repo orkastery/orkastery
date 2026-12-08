@@ -296,7 +296,7 @@ test('worker real sobre app-server falso dá close observado e um único phase_r
     registrar(dir,t.id,'phase_dispatch',{ts:despachadaEm,fase:'GO',sessionId:r.sessionId!,runtime:'codex'});
     registrar(dir, t.id, 'session_sensor_registered', { fase: 'GO', sessionId: r.sessionId!,
       despachoEm: despachadaEm, controlador: r.controlador!, cwd: p.dir });
-    registrar(dir,t.id,'claim_added',{fase:'GO',sessionId:r.sessionId!,fonte:'ork sessions event',
+    registrar(dir,t.id,'claim_added',{ts:new Date(Date.parse(despachadaEm)+1).toISOString(),fase:'GO',sessionId:r.sessionId!,fonte:'ork sessions event',
       claim:'fixture-work',arquivo:'fixture',alegacao:'trabalho sintetico'});
     esperarCondicao(() => !!lerEstadoController(r.controlador!).processoEncerrado, 20000);
     // Concorrência e replay: várias observações, nenhuma duplicação de resultado.
@@ -316,6 +316,44 @@ test('worker real sobre app-server falso dá close observado e um único phase_r
     assert.equal(fs.existsSync(path.join(sim.runtimeHome, 'recebido.jsonl')), false);
     console.log(JSON.stringify({ phaseResults: 1, exitCodeFonte: resultado.exitCodeFonte,
       bytesLidos: resultados.map(x => x.bytesLidos) }));
+  } finally { sim.restaurar(); p.limpar(); fs.rmSync(sim.dir, { recursive: true, force: true }); }
+});
+
+test('RM118-SW: evidencia posterior ao despacho fecha o worker real uma unica vez', () => {
+  const p = projetoTemporario('watcher-controller-rm118');
+  const t = novaThread(p.carregado, { nome: 'watch-rm118', modo: 'auto' }).thread;
+  const dir = dirThread(p.dir, t.id);
+  const sim = controllerSimulado();
+  try {
+    const prompt = 'FINALIZAR-SIMULADO agora';
+    const vinculo = { thread: t.id, fase: 'GO', promptSha256: createHash('sha256').update(prompt).digest('hex') };
+    const r = sim.dispatch({ prompt, vinculo, cwd: p.dir, logDir: path.join(dir, 'sessoes'), esperaMs: 20000 });
+    assert.equal(r.ok, true, r.erro);
+    const relogioDoDespacho = Date.now();
+    const despachadaEm = new Date(relogioDoDespacho).toISOString();
+    const evidenciaEm = new Date(relogioDoDespacho + 1).toISOString();
+    t.sessoes.push({ sessionId: r.sessionId!, slug: t.slug, fase: 'GO', bloco: 'GO', runtime: 'codex',
+      despachadaEm, promptPath: '', promptSha256: vinculo.promptSha256, verificada: true });
+    gravarThread(p.dir, t);
+    registrar(dir,t.id,'phase_dispatch',{ts:despachadaEm,fase:'GO',sessionId:r.sessionId!,runtime:'codex'});
+    registrar(dir, t.id, 'session_sensor_registered', { fase: 'GO', sessionId: r.sessionId!,
+      despachoEm: despachadaEm, controlador: r.controlador!, cwd: p.dir });
+    registrar(dir,t.id,'claim_added',{ts:evidenciaEm,fase:'GO',sessionId:r.sessionId!,fonte:'ork sessions event',
+      claim:'fixture-work',arquivo:'fixture',alegacao:'trabalho sintetico'});
+    esperarCondicao(() => !!lerEstadoController(r.controlador!).processoEncerrado, 20000);
+    const resultados = [0, 1, 2, 3].map(() => observarSessao(p.carregado, r.sessionId!));
+    const eventos = lerLedger(dir);
+    const phaseResults = eventos.filter(e => e.tipo === 'phase_result');
+    assert.equal(phaseResults.length, 1);
+    assert.equal(resultados.some(x => x.concluido), true);
+    assert.equal(phaseResults[0].classificacao, 'fase_concluida');
+    assert.equal(phaseResults[0].ok, true);
+    assert.equal(phaseResults[0].exitCode, 0);
+    assert.equal(phaseResults[0].exitCodeFonte, 'controller.close');
+    assert.equal(phaseResults[0].duracaoFonte, 'controller.close');
+    assert.equal((phaseResults[0].tokens as any).disponivel, true);
+    assert.equal(phaseResults[0].fonteVencedora, 'rollout');
+    assert.equal(fs.existsSync(path.join(sim.runtimeHome, 'recebido.jsonl')), false);
   } finally { sim.restaurar(); p.limpar(); fs.rmSync(sim.dir, { recursive: true, force: true }); }
 });
 
