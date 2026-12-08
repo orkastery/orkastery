@@ -66,6 +66,33 @@ export interface PerfilDeRuntime {
   ultimaFalha: FalhaDePerfil | null;
   ultimoUso: string | null;
   criadoEm: string;
+  /**
+   * RM-117 (D9): teto opcional de sessoes vivas da conta nesta maquina. Ausente vale sem limite, e o registro legado
+   * continua igual: o campo so aparece no store e no `--json` quando o dono o configura (`ork accounts limite`).
+   */
+  limiteSessoesVivas?: number;
+}
+
+/** RM-117 (D9): o maior teto aceito; acima disso o limite deixa de proteger a conta e vira erro de digitacao. */
+export const LIMITE_SESSOES_MAXIMO = 64;
+
+/** RM-117 (D9): inteiro de 1 a `LIMITE_SESSOES_MAXIMO`, ou `null` quando o valor nao serve como limite. */
+export function limiteDeSessoesValido(v: unknown): number | null {
+  return typeof v === 'number' && Number.isSafeInteger(v) && v >= 1 && v <= LIMITE_SESSOES_MAXIMO ? v : null;
+}
+
+/**
+ * RM-117 (D13, D20): a vaga de um perfil diante da leitura de sessoes vivas da conta. Sem limite, nada muda: a leitura
+ * nem e decisiva, e a fonte inconclusiva preserva o comportamento anterior. Com limite, a fonte inconclusiva nunca vale
+ * zero: o perfil fica sem vaga conhecida (`inconclusivo`) ate a leitura concluir.
+ */
+export type VagaDoPerfil = 'sem-limite' | 'livre' | 'cheio' | 'inconclusivo';
+export function vagaDoPerfil(p: Pick<PerfilDeRuntime, 'limiteSessoesVivas'>,
+  leitura: { ocupadas: number; completa: boolean } | null): VagaDoPerfil {
+  const limite = p.limiteSessoesVivas;
+  if (limite === undefined) return 'sem-limite';
+  if (!leitura || !leitura.completa) return 'inconclusivo';
+  return leitura.ocupadas < limite ? 'livre' : 'cheio';
 }
 
 export interface StoreDePerfis { contrato: typeof CONTRATO_PERFIS; perfis: PerfilDeRuntime[] }
@@ -186,7 +213,7 @@ export function caminhoDoStore(raiz: string): string {
   return path.join(pastaPrivada(raiz), ARQUIVO_PERFIS);
 }
 
-function validarPasta(pasta: string): fs.Stats {
+export function validarPasta(pasta: string): fs.Stats {
   const st = fs.lstatSync(pasta);
   if (!st.isDirectory() || st.isSymbolicLink() || st.uid !== uid() || (st.mode & 0o777) !== 0o700 ||
       fs.realpathSync(pasta) !== pasta) throw new ErroDoCatalogo((m) => m.accounts.pastaPrivada);
@@ -217,7 +244,8 @@ function validarPerfil(v: unknown): PerfilDeRuntime {
   const o = v as Record<string, unknown>;
   const despacho = validarPerfilDeDespacho({ id: o.id, runtime: o.runtime,
     ...Object.fromEntries(CAMPOS_DE_DIRETORIO.filter(c => o[c] !== undefined).map(c => [c, o[c]])) });
-  const permitidos = ['id', 'runtime', ...CAMPOS_DE_DIRETORIO, 'estado', 'esgotadoAte', 'ultimaFalha', 'ultimoUso', 'criadoEm'];
+  const permitidos = ['id', 'runtime', ...CAMPOS_DE_DIRETORIO, 'estado', 'esgotadoAte', 'ultimaFalha', 'ultimoUso', 'criadoEm',
+    'limiteSessoesVivas'];
   if (Object.keys(o).some(k => !permitidos.includes(k))) throw new ErroDoCatalogo((m) => m.accounts.campoInesperado);
   if (!ESTADOS_DE_PERFIL.includes(o.estado as EstadoDePerfil)) throw new ErroDoCatalogo((m) => m.accounts.estadoDesconhecido);
   let ultimaFalha: FalhaDePerfil | null = null;
@@ -228,8 +256,15 @@ function validarPerfil(v: unknown): PerfilDeRuntime {
       throw new ErroDoCatalogo((m) => m.accounts.ultimaFalhaInvalida);
     ultimaFalha = { motivo: f.motivo, em: data(f.em, 'ultimaFalha.em') as string, detalhe: f.detalhe };
   }
+  // RM-117 (D9): o limite so existe quando configurado; valor fora do contrato reprova o registro inteiro.
+  let limite: number | null = null;
+  if (o.limiteSessoesVivas !== undefined) {
+    limite = limiteDeSessoesValido(o.limiteSessoesVivas);
+    if (limite === null) throw new ErroDoCatalogo((m) => m.accounts.perfilInvalido);
+  }
   return { ...despacho, estado: o.estado as EstadoDePerfil, esgotadoAte: data(o.esgotadoAte, 'esgotadoAte'),
-    ultimaFalha, ultimoUso: data(o.ultimoUso, 'ultimoUso'), criadoEm: data(o.criadoEm, 'criadoEm') as string };
+    ultimaFalha, ultimoUso: data(o.ultimoUso, 'ultimoUso'), criadoEm: data(o.criadoEm, 'criadoEm') as string,
+    ...(limite !== null ? { limiteSessoesVivas: limite } : {}) };
 }
 
 /** Conteudo validado; ids unicos e diretorio unico por runtime. */
@@ -273,7 +308,7 @@ function gravarStore(pasta: string, pastaSt: fs.Stats, store: StoreDePerfis): vo
 }
 
 /** Gravacao atomica de um arquivo 0600 numa pasta privada ja conferida (temp, fsync, rename). */
-function gravarArquivoPrivado(pasta: string, pastaSt: fs.Stats, arquivo: string, conteudo: string): void {
+export function gravarArquivoPrivado(pasta: string, pastaSt: fs.Stats, arquivo: string, conteudo: string): void {
   const temp = path.join(pasta, `.${arquivo}.${randomUUID()}.tmp`);
   const fd = fs.openSync(temp, fs.constants.O_WRONLY | fs.constants.O_CREAT | fs.constants.O_EXCL | fs.constants.O_NOFOLLOW, 0o600);
   try {
@@ -324,7 +359,7 @@ function quebrarLockVelho(lock: string, donoObservado: string | null): void {
  * dizer "livre agora" e volta ao `mkdir`, nunca vira erro da atualizacao. A espera tem jitter para
  * nao formar comboio e prazo folgado; so o prazo estourado vira `runtime.profiles.busy`.
  */
-function comLockDoStore<T>(pasta: string, executar: () => T, arquivo: string = ARQUIVO_PERFIS): T {
+export function comLockDoStore<T>(pasta: string, executar: () => T, arquivo: string = ARQUIVO_PERFIS): T {
   const lock = path.join(pasta, `${arquivo}.lock`), dono = path.join(lock, 'pid');
   const prazo = Date.now() + PRAZO_DO_LOCK_MS, pausa = new Int32Array(new SharedArrayBuffer(4));
   for (;;) {
@@ -442,6 +477,19 @@ export function desativarPerfil(raiz: string, id: string): PerfilDeRuntime {
   return atualizarPerfis(raiz, store => {
     const p = exigirPerfil(store, id);
     p.estado = 'desativado';
+    return { ...p };
+  });
+}
+
+/**
+ * RM-117 (D9): grava ou retira o teto de sessoes vivas do perfil. `null` retira o campo, e o registro volta a ser o
+ * legado (sem limite). Valor fora do contrato e recusado antes de qualquer gravacao.
+ */
+export function definirLimiteDoPerfil(raiz: string, id: string, limite: number | null): PerfilDeRuntime {
+  if (limite !== null && limiteDeSessoesValido(limite) === null) throw new ErroDoCatalogo((m) => m.accounts.perfilInvalido);
+  return atualizarPerfis(raiz, store => {
+    const p = exigirPerfil(store, id);
+    if (limite === null) delete p.limiteSessoesVivas; else p.limiteSessoesVivas = limite;
     return { ...p };
   });
 }
@@ -634,7 +682,7 @@ export function lerContasCompartilhadas(): ContaCompartilhada[] {
   }
 }
 
-function garantirPastaDasContas(): { pasta: string; st: fs.Stats } {
+export function garantirPastaDasContas(): { pasta: string; st: fs.Stats } {
   const pasta = pastaDasContas();
   fs.mkdirSync(pasta, { recursive: true, mode: 0o700 });
   fs.chmodSync(pasta, 0o700);
