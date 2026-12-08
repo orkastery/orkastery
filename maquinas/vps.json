@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.22",
-  "publicadoEm": "2026-12-08T07:15:04.149Z",
+  "publicadoEm": "2026-12-08T07:17:10.734Z",
   "threads": [
     {
       "id": "ork-issue326ite5",
@@ -23,9 +23,9 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-08T07:16:40.666Z",
+        "motivo": "sessão 01a2546e encerrada (completed)"
       }
     },
     {
@@ -54,22 +54,22 @@
       "id": "ork-testesinsta2",
       "nome": "testes instaveis",
       "modo": "#Auto",
-      "fase": "CHECK",
+      "fase": "PLAN",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-testesinsta2-full",
-      "atualizadaEm": "2026-12-08T06:54:02.737Z",
+      "atualizadaEm": "2026-12-08T07:17:10.231Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": "claude-bg",
-      "modelo": "opus",
-      "esforco": "high",
+      "runtime": "codex",
+      "modelo": "gpt-5.6-sol",
+      "esforco": "xhigh",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-08T07:13:35.964Z",
-        "motivo": "sessão 4fa16a63 encerrada (stopped)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     }
   ]
