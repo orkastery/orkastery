@@ -6,11 +6,11 @@ categoria: melhoria
 pai: RM-037
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-08T05:00:00-03:00
+atualizado_em: 2026-12-08T06:36:22-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
-  codigo: Em execução
+  codigo: Mesclado
   testes: Em execução
   deploy: Não implantado
   exposicao: Flag desligada
@@ -18,11 +18,11 @@ estado:
 sdlc:
   thread: ork-testesinsta2
   modo: "#Auto"
-  fase: GO
+  fase: SHIP
   status: aberta
 evidencias:
   codigo:
-    commit: null
+    commit: 728b6db
     pr: null
 ---
 
@@ -34,7 +34,7 @@ evidencias:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Em execução | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -122,13 +122,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | PLAN e CHECK da thread | 2026-12-08 | Manutenção do núcleo |
-| Documentação | Em revisão | Página RM-118 | 2026-12-08 | Manutenção do núcleo |
-| Código | Em execução | Casos focados da thread | 2026-12-08 | Manutenção do núcleo |
-| Testes | Em execução | RM118-GD3 e RM118-SW | 2026-12-08 | Manutenção do núcleo |
-| Deploy | Não implantado | Nenhum | 2026-12-08 | Manutenção do núcleo |
-| Exposição | Flag desligada | Nenhuma | 2026-12-08 | Manutenção do núcleo |
-| Habilitação | Pendente | Nenhuma | 2026-12-08 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | — | 2026-12-08 | Manutenção do núcleo |
+| Documentação | Em revisão | — | 2026-12-08 | Manutenção do núcleo |
+| Código | Mesclado | commit `728b6db` | 2026-12-08 | Manutenção do núcleo |
+| Testes | Em execução | — | 2026-12-08 | Manutenção do núcleo |
+| Deploy | Não implantado | — | 2026-12-08 | Manutenção do núcleo |
+| Exposição | Flag desligada | — | 2026-12-08 | Manutenção do núcleo |
+| Habilitação | Pendente | — | 2026-12-08 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
