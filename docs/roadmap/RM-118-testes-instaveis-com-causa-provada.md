@@ -43,14 +43,14 @@ evidencias:
 - **Público e problema/oportunidade:** testes do núcleo podiam falhar conforme a ordem entre o encerramento da sessão, a gravação de evidência e a observação do watcher.
 - **Evidências e fonte:** o CHECK da thread reproduziu R2 a R10. R7 e R8 exercitaram a rota MCP externa real. R9 controlou a mesma rota sem as chamadas de trabalho.
 - **Objetivo/OKR:** retirar a corrida dos casos com causa reproduzida sem mudar a política de trabalho próprio da [RM-037](RM-037-verify-rapido-e-confiavel.md) e da RM-111.
-- **Hipótese:** se a fixture produzir decisão, claim e artefato pela própria sessão antes do terminal, então GD3 e GD5 deixam de depender de gravação posterior feita pelo teste.
+- **Hipótese:** se a fixture produzir decisão, claim e artefato pela própria sessão antes do terminal, então GD3, GD5 e o primeiro cenário do GD9 deixam de depender de gravação posterior feita pelo teste.
 - **Métrica principal / linha de base / meta / janela / fonte:** claims focadas e verify oficial verdes no mesmo HEAD da candidata.
 - **Métricas de proteção:** nenhuma quarentena, pulo, repetição interna, prazo ampliado ou relaxamento do intervalo estrito da RM-111.
 
 ## Escopo e validação
 
-- **Incluído:** GD3, GD5, RM118-GD3 e o worker real coberto por RM118-SW.
-- **Fora de escopo:** corrigir GX4, AC17, cli-b4, ship-publicar, security-scan-ship, GD9, GM10 e RM-105 sem causa reproduzida.
+- **Incluído:** GD3, GD5, RM118-GD3, o primeiro cenário do GD9 e o worker real coberto por RM118-SW.
+- **Fora de escopo:** corrigir GX4, AC17, cli-b4, ship-publicar, security-scan-ship, GM10 e RM-105 sem causa reproduzida.
 - **Entregáveis e critérios de aceite:** casos focados com contagem exata, repetição externa declarada, documentação em paridade e verify oficial verde.
 - **Piloto, medição e critérios de expansão/interrupção:** qualquer falha do RM111-P08 ou ausência de vínculo com o dispatchId interrompe a fatia.
 
@@ -63,6 +63,10 @@ R2 reproduziu `phase.no-work-evidence` quando o watcher observou o terminal ante
 R7 executou PLAN e GO pela rota MCP externa real. A sessão chamou `ork_decision_record`, `ork_claim_add` e `ork_artifact_write`, e os três eventos levaram o dispatchId do despacho. R8 aplicou a mesma rota aos casos GD3 e GD5.
 
 R9 é o controle da ordem antiga. Sem as três chamadas MCP, PLAN termina em `artifact.missing` e GO termina em `phase.no-work-evidence`. O RM118-GD3 cobre PLAN e GO e exige `fase_concluida` somente depois dos eventos vinculados.
+
+### GD9
+
+O controle do primeiro cenário espera o resultado antes de registrar a claim sintética tardia e reproduz `phase.no-work-evidence`. O caso positivo usa a mesma rota MCP externa do GD3: decisão, claim e artefato são produzidos pela sessão antes do terminal. A política continua negando o comando fora da lista e o cenário fecha `fase_concluida` somente depois dos três eventos próprios.
 
 ### Worker real
 
@@ -84,7 +88,6 @@ GX4 fica com **causa não reproduzida** e **sem correção nesta fatia**. A reto
 | cli-b4 | Hipótese mantida, sem correção |
 | ship-publicar | Hipótese mantida, sem correção |
 | security-scan-ship | Hipótese mantida, sem correção |
-| GD9 | Hipótese mantida, sem correção |
 | GM10 | Hipótese mantida, sem correção |
 | RM-105 | Hipótese mantida, sem correção |
 

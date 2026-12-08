@@ -270,15 +270,32 @@ test('GD8: no PLAN que fecha o bloco, o grok vai em read-only pelo phase run e p
 });
 
 test('GD9: pelo grok falso, comando fora da lista deixa a fase seguir ou bloqueia tipado quando encerra a sessao', () => {
-  const continua = cenario('permissao-continua');
+  const corrida = cenario('permissao-corrida');
+  try {
+    corrida.stub!.comandoTerminal('sh -c \'printf controle\'');
+    corrida.stub!.artefato(path.join(corrida.dir, 'docs', 'plan.md'));
+    const antigo = rodarFase(corrida.p.carregado, corrida.t.id,
+      { fase: 'PLAN', prompt: PROMPT, runtime: 'grok', model: 'grok-modelo' });
+    assert.ok(antigo.sessionId, antigo.erro);
+    esperarEventoDepoisDaFronteira(() => resultadoDa(corrida, antigo.sessionId!) ?? null,
+      'phase_result do controle da corrida no GD9', 20_000);
+    const resultadoAntigo = resultadoDa(corrida, antigo.sessionId!)!;
+    registrar(corrida.dir, corrida.t.id, 'claim_added', { fase: 'PLAN', sessionId: antigo.sessionId,
+      fonte: 'ork sessions event', claim: 'fixture-work-tardia', arquivo: 'fixture', alegacao: 'trabalho sintetico tardio' });
+    assert.equal(resultadoAntigo.classificacao, 'gate_blocked');
+    assert.equal(resultadoAntigo.motivo, 'phase.no-work-evidence');
+  } finally { corrida.limpar(); }
+
+  const continua = cenario('permissao-continua', true, 'auto', true);
   const marca = path.join(continua.stub!.dir, 'comando-fora-rodou');
   try {
     continua.stub!.comandoTerminal(`sh -c 'printf executou > ${marca}'`);
     continua.stub!.artefato(path.join(continua.dir, 'docs', 'plan.md'));
-    const segue = despachar(continua, 'PLAN');
+    const segue = despacharComTrabalhoMcp(continua, 'PLAN');
     assert.ok(segue.sessionId, segue.erro);
-    esperarEventoDepoisDaFronteira(() => resultadoDa(continua, segue.sessionId!) ?? null,
-      'phase_result da política Grok permissiva', 20_000);
+    const mcp = continua.stub!.mcpResultado();
+    assert.deepEqual(mcp?.chamadas.map((chamada) => [chamada.nome, chamada.isError]),
+      [['ork_decision_record', false], ['ork_claim_add', false], ['ork_artifact_write', false]]);
     assert.equal(continua.stub!.comandoTerminalNegado(), true);
     assert.equal(fs.existsSync(marca), false, 'a política negou antes de executar');
     assert.equal(resultadoDa(continua, segue.sessionId!)!.classificacao, 'fase_concluida');
