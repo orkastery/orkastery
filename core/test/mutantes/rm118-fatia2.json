@@ -23,7 +23,7 @@
       "id": "M-F2-GX4",
       "descricao": "deixa de tolerar a subpasta que desaparece entre a listagem e a visita",
       "arquivo": "core/dist-test/test/rm067-grok-mcp-externo.test.js",
-      "de": "if (e.code === 'ENOENT')\n                return;",
+      "de": "if (e.code === 'ENOENT' && tolerarAusencia)\n                return;",
       "para": "if (false)\n                return;",
       "teste": "rm067-grok-mcp-externo",
       "nome": "^RM118-F2-GX4:"

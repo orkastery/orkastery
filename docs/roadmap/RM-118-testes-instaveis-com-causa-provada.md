@@ -94,14 +94,14 @@ GX4 fica com **causa não reproduzida** e **sem correção nesta fatia**. A reto
 
 ## Fatia 2
 
-A fatia 2 contém duas causas reproduzidas. A fixture do controller agora limita os filhos que cria e encerra pelo vínculo exato. A inspeção do percurso de arquivos do teste do grok externo aceita somente a subpasta que desaparece entre a listagem e a visita. Os outros casos permanecem sem correção porque a ordem antiga não caiu ou porque o controle não isolou a causa proposta.
+A fatia 2 contém uma causa reproduzida e uma janela reproduzida no auxiliar de inspeção. A fixture do controller agora limita os filhos que cria e encerra pelo vínculo exato. A inspeção do percurso de arquivos do teste do grok externo aceita somente a subpasta que desaparece entre a listagem e a visita, mas o processo que a remove durante o encerramento real do GX4 ainda não foi identificado. Os outros casos permanecem sem correção porque a ordem antiga não caiu ou porque o controle não isolou a causa proposta.
 
 O alvo desta fatia é 0.6.24 na noite de 08/12, horário de Brasília. Se os gates não terminarem nessa janela, o alvo passa para 0.6.25 na noite de 09/12.
 
 | Caso | Estado | Prova ou condição de retomada |
 | --- | --- | --- |
 | Processos órfãos do app-server falso | causa reproduzida | RM118-F2-ORFAO e RM118-F2-REAPER capturam worker e app-server nos spawns próprios, exigem término da rodada alvo e preservam a rodada alheia. M-F2-ORFAO e M-F2-REAPER retiram a contenção compartilhada. |
-| GX4 | causa reproduzida | RM118-F2-GX4 força a subpasta a desaparecer entre listagem e visita. M-F2-GX4 retira o tratamento restrito de ENOENT. Outro erro continua propagado. |
+| GX4 | causa não reproduzida | RM118-F2-GX4 força a janela no auxiliar e M-F2-GX4 prova seu tratamento restrito de ENOENT. Retomar o GX4 quando um controle identificar o processo que remove a subpasta durante o encerramento real. |
 | AC17 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente com controle que escolha o recibo incorreto na ordem antiga. |
 | AC18 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se uma chave desconhecida for aceita ou variar pela posição. |
 | AC19 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se a janela variar pela ordem de leitura. |
@@ -144,7 +144,7 @@ No GO, `build:test` compilou o HEAD e os comandos focados chegaram às asserçõ
 
 - **Prioridade / método / pontuação / justificativa / data:** alvo 0.6.24, com possibilidade de 0.6.23 se todos os gates ficarem verdes antes do corte; execução por tarefas atômicas do PLAN aprovado.
 - **Horizonte / alvo / previsão / confiança / marcos:** GD3 e GD5, worker real, documentação, verify e CHECK independente.
-- **Dependências e bloqueios (ID, owner, próxima revisão):** RM-037 e RM-111 preservam os contratos de verify e evidência. GX4 espera uma reprodução determinística.
+- **Dependências e bloqueios (ID, owner, próxima revisão):** RM-037 e RM-111 preservam os contratos de verify e evidência. GX4 espera a identificação do processo que remove a subpasta durante o encerramento real.
 - **Premissas / riscos / mitigação:** uma repetição verde não prova a causa. Somente um controle que cai com a ordem antiga autoriza a correção.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** D1 a D3 estão no PLAN e no ledger da thread.
 

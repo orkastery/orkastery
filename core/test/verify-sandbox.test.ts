@@ -200,7 +200,7 @@ test('timeout recolhe neto setsid e nenhum processo marcado sobrevive', { skip: 
 });
 
 test('RM118-F2-REAPER: a limpeza encerra a rodada própria e preserva a rodada alheia viva', async () => {
-  const raiz = fs.mkdtempSync(path.join(process.cwd(), '.ork-verify-tmp-rm118-reaper-'));
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-verify-tmp-rm118-reaper-'));
   const dirAlheia = fs.mkdtempSync(path.join(raiz, 'ork-test-controller-alheia-'));
   const dirAlvo = fs.mkdtempSync(path.join(raiz, 'ork-test-controller-alvo-'));
   const alheia = iniciarRodadaController(dirAlheia, 'manter', 30_000);

@@ -49,25 +49,25 @@ function confirmarEventoConvertido<T>(evento: T): T {
 /** Os arquivos comuns sob estas pastas (sem seguir link) que contem o texto: o token nunca pode aparecer em nenhum. */
 function arquivosCom(texto: string, pastas: string[], antesDeVisitar?: (caminho: string) => void): string[] {
   const achados: string[] = [];
-  const visitar = (pasta: string) => {
+  const visitar = (pasta: string, tolerarAusencia: boolean) => {
     let entradas: fs.Dirent[];
     try { entradas = fs.readdirSync(pasta, { withFileTypes: true }); }
     catch (e) {
-      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return;
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT' && tolerarAusencia) return;
       throw e;
     }
     for (const e of entradas) {
       const caminho = path.join(pasta, e.name);
-      if (e.isDirectory()) { antesDeVisitar?.(caminho); visitar(caminho); }
+      if (e.isDirectory()) { antesDeVisitar?.(caminho); visitar(caminho, true); }
       else if (e.isFile() && fs.readFileSync(caminho).includes(texto)) achados.push(caminho);
     }
   };
-  for (const pasta of pastas) visitar(pasta);
+  for (const pasta of pastas) visitar(pasta, false);
   return achados;
 }
 
 test('RM118-F2-GX4: a inspeção tolera somente a subpasta que desaparece entre listagem e visita', () => {
-  const raiz = fs.mkdtempSync(path.join(process.cwd(), '.ork-rm118-gx4-'));
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm118-gx4-'));
   const desaparece = path.join(raiz, 'desaparece');
   const permanece = path.join(raiz, 'permanece');
   try {
@@ -78,11 +78,9 @@ test('RM118-F2-GX4: a inspeção tolera somente a subpasta que desaparece entre 
     assert.deepEqual(arquivosCom('alvo-ausente', [raiz], caminho => {
       if (caminho === desaparece) fs.rmSync(caminho, { recursive: true });
     }), []);
-    fs.mkdirSync(desaparece);
-    fs.chmodSync(desaparece, 0o000);
-    assert.throws(() => arquivosCom('alvo-ausente', [desaparece]));
+    assert.throws(() => arquivosCom('alvo-ausente', [desaparece]), { code: 'ENOENT' });
+    assert.throws(() => arquivosCom('alvo-ausente', [path.join(raiz, '\0')]));
   } finally {
-    try { fs.chmodSync(desaparece, 0o700); } catch { /* já desapareceu */ }
     fs.rmSync(raiz, { recursive: true, force: true });
   }
 });
