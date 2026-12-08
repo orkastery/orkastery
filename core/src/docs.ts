@@ -428,8 +428,21 @@ const ROTULO_DA_DIMENSAO: Record<string, string> = {
   deploy: 'Deploy', exposicao: 'Exposição', habilitacao: 'Habilitação',
 };
 
+/**
+ * GO-FIX 1 da RM-117 (A1): a celula vazia das tabelas geradas por `ork docs sincronizar` e texto, sem travessao. As
+ * paginas geradas antes trazem o travessao sozinho na celula; ele vale o mesmo que `CELULA_VAZIA`, para que nenhuma
+ * pagina antiga reprove nem seja reescrita so por isso. A proxima regeracao real da pagina ja sai com o texto.
+ */
+export const CELULA_VAZIA = 'sem registro';
+const CELULA_VAZIA_LEGADA = /(?<=\| )\u2014(?= \|)/g;
+
+/** O conteudo atual equivale ao gerado: igual, ou igual depois de ler a celula vazia antiga como `CELULA_VAZIA`. */
+export function mesmoConteudoGerado(atual: string, gerado: string): boolean {
+  return atual === gerado || atual.replace(CELULA_VAZIA_LEGADA, CELULA_VAZIA) === gerado.replace(CELULA_VAZIA_LEGADA, CELULA_VAZIA);
+}
+
 function evidenciaDe(ev: ValorYaml | undefined): string {
-  if (ev === undefined || ev === null) return '—';
+  if (ev === undefined || ev === null) return CELULA_VAZIA;
   if (!ehMapa(ev)) return celula(ev);
   const partes: string[] = [];
   if (ev.commit !== undefined && ev.commit !== null) partes.push(`commit \`${String(ev.commit)}\``);
@@ -437,7 +450,7 @@ function evidenciaDe(ev: ValorYaml | undefined): string {
   for (const [k, v] of Object.entries(ev)) {
     if (k !== 'commit' && k !== 'pr' && v !== null && v !== undefined) partes.push(`${k}: ${celula(v)}`);
   }
-  return partes.length ? partes.join(' · ') : '—';
+  return partes.length ? partes.join(' · ') : CELULA_VAZIA;
 }
 
 /** Linha de relance: o estado inteiro numa tabela de uma linha, logo abaixo do "Em uma frase". */
@@ -452,7 +465,7 @@ export function renderizarRelance(d: Documento): string {
 export function renderizarEstado(d: Documento): string {
   const e = ehMapa(d.dados.estado) ? d.dados.estado : {};
   const ev = ehMapa(d.dados.evidencias) ? d.dados.evidencias : {};
-  const data = String(d.dados.atualizado_em ?? '').slice(0, 10) || '—';
+  const data = String(d.dados.atualizado_em ?? '').slice(0, 10) || CELULA_VAZIA;
   const L = ['| Dimensão | Estado | Evidência | Data | Responsável |', '| --- | --- | --- | --- | --- |'];
   for (const dim of Object.keys(DIMENSOES)) {
     L.push(`| ${ROTULO_DA_DIMENSAO[dim]} | ${celula(e[dim])} | ${evidenciaDe(ev[dim])} | ${data} | ${celula(d.dados.owner)} |`);
@@ -487,7 +500,7 @@ function verificarTabelasDeEstado(d: Documento, achados: Achado[]): void {
     const atual = blocoEntre(d.corpo, ini, fim);
     if (atual === null) {
       achados.push(erro(d.arquivo, d.id, 'docs.paridade.estado', (m) => m.faltaTabela(nome(m)), (m) => m.faltaTabelaCorrecao));
-    } else if (atual !== render(d)) {
+    } else if (!mesmoConteudoGerado(atual, render(d))) {
       achados.push(erro(d.arquivo, d.id, 'docs.paridade.estado', (m) => m.tabelaDiverge(nome(m)), (m) => m.tabelaDivergeCorrecao));
     }
   }
@@ -781,7 +794,7 @@ function verificarIndices(raiz: string, docs: Documento[], achados: Achado[]): v
       if (docs.length > 0) {
         achados.push(aviso(arquivo, undefined, 'docs.paridade.indice', (m) => m.indiceNaoGerado, (m) => m.indiceNaoGeradoCorrecao));
       }
-    } else if (atual !== gerar(docs)) {
+    } else if (!mesmoConteudoGerado(atual, gerar(docs))) {
       achados.push(erro(arquivo, undefined, 'docs.paridade.indice',
         (m) => m.indiceDiverge(false), (m) => m.indiceDivergeCorrecao));
     }
@@ -1081,7 +1094,7 @@ export function sincronizarDocs(raiz: string, opcoes: OpcoesDeSync = {}): { muda
   for (const d of docs.filter((x) => x.tipo === 'roadmap' && noEscopo(x))) {
     const novo = substituirBloco(substituirBloco(d.corpo, RELANCE_INI, RELANCE_FIM, renderizarRelance(d)),
       ESTADO_INI, ESTADO_FIM, renderizarEstado(d));
-    if (novo !== d.corpo) {
+    if (!mesmoConteudoGerado(d.corpo, novo)) {
       if (!mudancas.some((m) => m.id === d.id)) {
         mudancas.push({ id: d.id, arquivo: d.arquivo, campo: 'tabelas de estado', de: 'desatualizadas', para: 'regeradas', fonte: 'frontmatter' });
       }
@@ -1114,13 +1127,13 @@ function atualizarIndice(raiz: string, arquivo: string, tabela: string, escrever
   const f = atual.indexOf(FIM);
   if (i < 0 || f < i) return null;
   const novo = `${atual.slice(0, i + INICIO.length)}${entreMarcadores(tabela)}${atual.slice(f)}`;
-  if (novo === atual) return null;
+  if (mesmoConteudoGerado(atual, novo)) return null;
   if (escrever) fs.writeFileSync(abs, novo);
   return arquivo;
 }
 
 function celula(v: ValorYaml | undefined): string {
-  return String(v ?? '—').replace(/\|/g, '\\|');
+  return String(v ?? CELULA_VAZIA).replace(/\|/g, '\\|');
 }
 
 export function tabelaDoRoadmap(docs: Documento[]): string {
@@ -1130,7 +1143,7 @@ export function tabelaDoRoadmap(docs: Documento[]): string {
     const e = ehMapa(d.dados.estado) ? d.dados.estado : {};
     const data = String(d.dados.atualizado_em ?? '').slice(0, 10);
     L.push(`| [${d.id}](${path.posix.basename(d.arquivo)}) | ${celula(d.dados.titulo)} | ${celula(e.ciclo)} | `
-      + `${celula(e.codigo)} | ${celula(e.testes)} | ${celula(e.deploy)} | ${data || '—'} |`);
+      + `${celula(e.codigo)} | ${celula(e.testes)} | ${celula(e.deploy)} | ${data || CELULA_VAZIA} |`);
   }
   return L.join('\n');
 }
@@ -1142,7 +1155,7 @@ export function tabelaDoProduto(docs: Documento[]): string {
   const L = ['| ID | Nome | Tipo | Estado | Pai | Verificado |', '| --- | --- | --- | --- | --- | --- |'];
   for (const d of itens) {
     L.push(`| [${d.id}](${path.posix.basename(d.arquivo)}) | ${celula(d.dados.titulo)} | ${d.tipo} | ${celula(d.dados.estado)} | `
-      + `${celula(d.dados.pai)} | ${String(d.dados.verificado_em ?? '').slice(0, 10) || '—'} |`);
+      + `${celula(d.dados.pai)} | ${String(d.dados.verificado_em ?? '').slice(0, 10) || CELULA_VAZIA} |`);
   }
   return L.join('\n');
 }

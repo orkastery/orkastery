@@ -370,6 +370,16 @@
       "para": "if (p.limiteSessoesVivas !== undefined || !limites.has(chave))",
       "teste": "rm117-limite-prioridade",
       "nome": "^RM117-P10 caso 1:"
+    },
+    {
+      "id": "M38",
+      "claim": "C50",
+      "descricao": "devolve o travessao a celula vazia das tabelas geradas pelo docs sincronizar",
+      "modulo": "docs",
+      "de": "exports.CELULA_VAZIA = 'sem registro';",
+      "para": "exports.CELULA_VAZIA = String.fromCharCode(0x2014);",
+      "teste": "docs",
+      "nome": "^RM117-P11 caso 1:"
     }
   ]
 }

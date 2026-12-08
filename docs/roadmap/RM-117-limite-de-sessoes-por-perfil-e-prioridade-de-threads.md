@@ -76,13 +76,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-12-08 | Manutenção do núcleo |
-| Documentação | Em revisão | — | 2026-12-08 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-08 | Manutenção do núcleo |
+| Documentação | Em revisão | sem registro | 2026-12-08 | Manutenção do núcleo |
 | Código | Mesclado | commit `d79b71c` | 2026-12-08 | Manutenção do núcleo |
-| Testes | Em execução | — | 2026-12-08 | Manutenção do núcleo |
-| Deploy | Não implantado | — | 2026-12-08 | Manutenção do núcleo |
-| Exposição | Flag desligada | — | 2026-12-08 | Manutenção do núcleo |
-| Habilitação | Pendente | — | 2026-12-08 | Manutenção do núcleo |
+| Testes | Em execução | sem registro | 2026-12-08 | Manutenção do núcleo |
+| Deploy | Não implantado | sem registro | 2026-12-08 | Manutenção do núcleo |
+| Exposição | Flag desligada | sem registro | 2026-12-08 | Manutenção do núcleo |
+| Habilitação | Pendente | sem registro | 2026-12-08 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
