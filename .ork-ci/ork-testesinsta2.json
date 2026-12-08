@@ -237,6 +237,165 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-testesinsta2",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md",
+      "alegacao": "A página RM-118 e o índice do roadmap permanecem em paridade integral no estado prospectivo de PR, sem qualquer erro aceito pelo verificador de documentação.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && TZ=America/Sao_Paulo node core/dist/index.js docs verificar --pr"
+      ],
+      "criadoEm": "2026-12-08T09:36:48.780Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-testesinsta2",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md",
+      "alegacao": "A página RM-118 descreve o relógio real usado pelo RM118-SW e registra os resultados verdes do GO nos Nodes 20 e 22, sem conservar o relato da cópia anterior ao GO.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const s=require(\"node:fs\").readFileSync(\"docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md\",\"utf8\");const ok=s.includes(\"usa `Date.now()`\")&&s.includes(\"primeiro instante posterior\")&&s.includes(\"HEAD `2d476c8b`\")&&s.includes(\"Node 20\")&&s.includes(\"Node 22\")&&s.includes(\"rodada oficial do verify ficou verde\")&&!s.includes(\"O CHECK executou a alteração em uma cópia da base antes do GO\")&&!s.includes(\"não chegou às asserções\");process.exit(ok?0:1)'"
+      ],
+      "criadoEm": "2026-12-08T09:37:56.396Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-testesinsta2",
+      "fase": "GO",
+      "arquivo": "core/test/despacho-grok.test.ts",
+      "alegacao": "GD9 controla a ordem antiga até obter phase.no-work-evidence e corrige o cenário permissivo pela rota MCP externa, com decisão, claim e artefato próprios antes de fase_concluida.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC HOME=/nonexistent-ork-rm118 node core/scripts/conferir-casos.cjs core/dist-test/test/despacho-grok.test.js GD 1 '^GD9:'"
+      ],
+      "criadoEm": "2026-12-08T09:38:40.898Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-testesinsta2",
+      "fase": "GO",
+      "arquivo": "core/test/despacho-grok.test.ts",
+      "alegacao": "As asserções de classificação do GD3, do GD5 e dos três resultados do GD9 incluem motivo e evidência na mensagem de falha.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node -e 'const s=require(\"node:fs\").readFileSync(\"core/test/despacho-grok.test.ts\",\"utf8\");const bloco=(a,b)=>s.slice(s.indexOf(\"test(\\u0027\"+a),b?s.indexOf(\"test(\\u0027\"+b):s.length);const conta=x=>(x.match(/JSON[.]stringify[(][{] motivo:/g)||[]).length;process.exit(conta(bloco(\"GD3:\",\"GD4:\"))===1&&conta(bloco(\"GD5:\",\"RM118-GD3:\"))===1&&conta(bloco(\"GD9:\",null))===3?0:1)'"
+      ],
+      "criadoEm": "2026-12-08T09:40:09.131Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-testesinsta2",
+      "fase": "GO",
+      "arquivo": "core/test/session-watcher-controller.test.ts",
+      "alegacao": "RM118-SW preserva as conferências da fixture original para duracaoFonte, tokens disponíveis e ausência de recebido.jsonl, além do resultado único e das fontes do controller.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && TZ=UTC HOME=/nonexistent-ork-rm118 node core/scripts/conferir-casos.cjs core/dist-test/test/session-watcher-controller.test.js RM118-SW 1 '^RM118-SW:'"
+      ],
+      "dependenciasExternas": [
+        "relogio"
+      ],
+      "criadoEm": "2026-12-08T09:40:42.285Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-testesinsta2",
+      "fase": "GO",
+      "arquivo": "core/test/despacho-grok.test.ts",
+      "alegacao": "GD9 passa em execuções isoladas repetidas e o arquivo despacho-grok inteiro permanece verde, sem pulo nem repetição interna.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && for rodada in a b c d; do TZ=UTC HOME=/nonexistent-ork-rm118 node core/scripts/conferir-casos.cjs core/dist-test/test/despacho-grok.test.js GD 1 '^GD9:' || exit 1; done && TZ=UTC HOME=/nonexistent-ork-rm118 node --test core/dist-test/test/despacho-grok.test.js"
+      ],
+      "criadoEm": "2026-12-08T10:58:28.065Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [],
@@ -253,13 +412,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-testesinsta2",
-    "head": "2d476c8bd73f27a6a82d7a074b4c42a46869c105",
-    "verifyRun": "2b3bebe6-472c-4e54-8276-62d7cfadf95e",
-    "claimsSha256": "72b2d53b9142054b4a08202d4bca966abb470cf2788994139aaf18eb8bf73ca9"
+    "head": "0128c6ddcac9f892c2d80bc9cadcc3e78dde363d",
+    "verifyRun": "a9e5697e-d645-4905-b0f7-8e0805bde056",
+    "claimsSha256": "4462635c6412c0fc2bc7500a230d58d4ac0de9cbdfb61c1247b6b9e5e52f902c"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "2d476c8bd73f27a6a82d7a074b4c42a46869c105",
-    "sha256": "edfb328d1c1527f6970066a42df0b0c09b039f127d0ee9b5bd522ff05941cf50"
+    "head": "0128c6ddcac9f892c2d80bc9cadcc3e78dde363d",
+    "sha256": "263a3c18a6c7589ab008325db7ee0e3b9c9e45031053e3c1534bbdb9f47545cc"
   }
 }
