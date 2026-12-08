@@ -350,6 +350,16 @@
       "para": "- **Limite de sessões por perfil e prioridade entre threads (alvo 0.6.24):**",
       "teste": "rm117-limite-prioridade",
       "nome": "^RM117-P07 caso 4:"
+    },
+    {
+      "id": "M36",
+      "claim": "C46",
+      "descricao": "reinsere na ocupacao a sessao vinculada que a leitura completa nao mostra",
+      "modulo": "perfil-admissao",
+      "de": "const sessoes = new Set(vivas);",
+      "para": "const sessoes = new Set(vivas); for (const r of daConta) if (r.estado === 'vinculada' && r.sessionId) sessoes.add(r.sessionId);",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P09 caso 1:"
     }
   ]
 }

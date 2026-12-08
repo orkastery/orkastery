@@ -23,8 +23,9 @@ import { main } from '../src/index';
 import * as sessoesContasModulo from '../src/sessoes-contas';
 import { spawn } from 'node:child_process';
 import {
-  admitirNoPerfil, compararNaFilaDoPerfil, EntradaNaFilaDoPerfil, lerEstadoDaAdmissao, liberarReserva, marcarReservaIncerta,
-  PedidoDeAdmissao, ReservaDePerfil, sairDaFilaDoPerfil, threadAbertaNoDisco, vincularReserva,
+  admitirNoPerfil, compararNaFilaDoPerfil, CONTRATO_ADMISSAO, EntradaNaFilaDoPerfil, EstadoDaAdmissao, lerEstadoDaAdmissao,
+  liberarReserva, marcarReservaIncerta, ocupacaoDaConta, PedidoDeAdmissao, reconciliarAdmissao, ReservaDePerfil,
+  sairDaFilaDoPerfil, threadAbertaNoDisco, vincularReserva,
 } from '../src/perfil-admissao';
 import { politicaDoMotivo, redespachar } from '../src/retry';
 import { MOTIVOS_DO_ORQUESTRADOR, quemDecide } from '../src/hitl-classificacao';
@@ -486,6 +487,36 @@ test('RM117-P01 caso 6: reserva e espera abandonadas saem por concurrency.stale_
   assert.equal(depois.admitido, true, 'passada a janela, a incerta e a espera sem renovar saem');
   assert.deepEqual(filaDe(perfil), []);
   assert.deepEqual(reservasDe(perfil).map(r => r.thread), ['prazo-3']);
+});
+
+test('RM117-P09 caso 1: sessao vinculada ausente da leitura completa libera a vaga na hora; leitura incompleta conserva', () => {
+  // A reproducao do B1 do CHECK rodada 1: vinte rodadas, nenhuma pode reter a vaga da sessao morta.
+  let retidas = 0;
+  for (let i = 0; i < 20; i++) {
+    const estado: EstadoDaAdmissao = { contrato: CONTRATO_ADMISSAO, fila: [], reservas: [{ id: 'r', chave: 'conta', perfil: 'p',
+      projeto: '/p', thread: 't', fase: 'GO', pid: 1, criadaEm: '2026-12-08T00:00:00.000Z', estado: 'vinculada',
+      sessionId: 'sessao-morta', desde: '2026-12-08T00:00:00.000Z' }] };
+    reconciliarAdmissao(estado, { agoraMs: Date.parse('2026-12-08T00:00:01.000Z'), staleMin: 30, pidVivo: () => false,
+      threadAberta: () => true });
+    if (ocupacaoDaConta(estado, 'conta', []) === 1) retidas++;
+  }
+  assert.equal(retidas, 0, 'sessao ausente da fonte completa nao segura vaga');
+  // O mesmo pela admissao sob a trava, bem antes de concurrency.stale_after_min.
+  const perfil = perfilFalso('p09-morta');
+  const um = admitirNoPerfil(pedido(perfil, 'morta-1', { limite: 1 }));
+  assert.ok(um.admitido && um.reserva);
+  vincularReserva(um.reserva!.id, 'sessao-morta', AGORA_MS);
+  const incompleta = admitirNoPerfil(pedido(perfil, 'morta-2', { limite: 1, agoraMs: AGORA_MS + MIN,
+    leitura: { vivas: [], completa: false } }));
+  assert.equal(incompleta.admitido, false, 'leitura incompleta nunca admite');
+  assert.deepEqual(reservasDe(perfil).map(r => [r.thread, r.estado]), [['morta-1', 'vinculada']],
+    'leitura incompleta conserva a reserva vinculada');
+  assert.equal(admitirNoPerfil(pedido(perfil, 'morta-2', { limite: 1, agoraMs: AGORA_MS + MIN,
+    leitura: { vivas: ['sessao-morta'], completa: true } })).admitido, false, 'a sessao listada segue ocupando');
+  const livre = admitirNoPerfil(pedido(perfil, 'morta-2', { limite: 1, agoraMs: AGORA_MS + MIN }));
+  assert.equal(livre.admitido, true, 'a leitura completa sem a sessao devolve a vaga antes do prazo');
+  assert.deepEqual(reservasDe(perfil).map(r => [r.thread, r.estado]), [['morta-2', 'pendente']],
+    'a reserva da sessao morta saiu do estado');
 });
 
 test('RM117-P02 caso 2: a ordem unica e alta, normal, baixa, depois a entrada mais antiga, depois o id', () => {

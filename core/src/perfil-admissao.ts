@@ -7,9 +7,10 @@
  * trava portatil desse arquivo (`comLockDoStore`, mkdir atomico com dono e quebra do dono morto). A chave e a da conta
  * (`chaveDaConta`): runtime mais o caminho real do diretorio do perfil.
  *
- * Ocupa vaga, sob a trava: cada sessao viva que a fonte da conta mostrou (`leiturasDosPerfis`), cada reserva vinculada a
- * uma sessao que a fonte ainda nao mostra, e cada reserva pendente ou incerta. A sessao que ja aparece na fonte e tambem
- * tem reserva vinculada conta uma vez.
+ * Ocupa vaga, sob a trava: cada sessao viva que a fonte da conta mostrou (`leiturasDosPerfis`) e cada reserva pendente
+ * ou incerta. A reserva vinculada conta pela sessao dela: se a sessao aparece na fonte, conta uma vez; se a leitura
+ * completa da fonte nao a mostra, a sessao morreu e a reserva sai na hora, sem esperar `concurrency.stale_after_min`
+ * (GO-FIX 1, B1). Leitura incompleta nunca admite, e a reserva vinculada fica ate a leitura concluir ou o prazo vencer.
  *
  * A reserva nasce antes do adaptador. Sucesso vincula o `sessionId`; falha conclusiva antes da sessao libera; lancamento
  * incerto fica contado ate a reconciliacao. Sai da conta, sob a trava (D21): a reserva pendente cujo processo dono
@@ -174,13 +175,13 @@ export function reconciliarAdmissao(estado: EstadoDaAdmissao, provas: ProvasDaRe
 }
 
 /**
- * Vagas ocupadas na conta: as sessoes vivas da fonte unidas as sessoes das reservas vinculadas (a mesma sessao conta uma
- * vez), mais as reservas que ainda nao tem sessao (pendente e incerta).
+ * Vagas ocupadas na conta diante de uma leitura COMPLETA da fonte: as sessoes vivas dela, mais as reservas que ainda nao
+ * tem sessao (pendente e incerta). A reserva vinculada nao soma por si: a sessao dela ou esta em `vivas` (e ja contou uma
+ * vez) ou morreu, e a vaga e livre (GO-FIX 1, B1).
  */
 export function ocupacaoDaConta(estado: EstadoDaAdmissao, chave: string, vivas: readonly string[]): number {
   const daConta = estado.reservas.filter((r) => r.chave === chave);
   const sessoes = new Set<string>(vivas);
-  for (const r of daConta) if (r.estado === 'vinculada' && r.sessionId) sessoes.add(r.sessionId);
   const semSessao = daConta.filter((r) => r.estado !== 'vinculada' || !r.sessionId).length;
   return sessoes.size + semSessao;
 }
@@ -211,6 +212,18 @@ export type ResultadoDaAdmissao =
       inconclusivo: boolean; naFila: boolean; posicao: number | null; aFrente: number; detalhe: string };
 
 /**
+ * GO-FIX 1 (B1): diante de uma leitura completa da conta, a reserva vinculada cuja sessao a fonte nao mostra sai do
+ * estado: a sessao morreu e a vaga volta na hora. Devolve quantas sairam.
+ */
+export function liberarVinculadasAusentes(estado: EstadoDaAdmissao, chave: string, vivas: readonly string[]): number {
+  const mostradas = new Set<string>(vivas);
+  const antes = estado.reservas.length;
+  estado.reservas = estado.reservas.filter((r) => !(r.chave === chave && r.estado === 'vinculada' && r.sessionId !== null &&
+    !mostradas.has(r.sessionId)));
+  return antes - estado.reservas.length;
+}
+
+/**
  * D11, D12: a admissao atomica. Sem limite, admite sem tocar o estado (o comportamento de antes). Com limite, sob a
  * trava: reconcilia, conta a ocupacao e so admite quando ha vaga E nenhuma entrada mais bem colocada da fila desta conta
  * ficaria sem ela. Admitido, a reserva pendente nasce e a entrada da propria thread sai da fila.
@@ -224,6 +237,8 @@ export function admitirNoPerfil(pedido: PedidoDeAdmissao): ResultadoDaAdmissao {
   const chave = chaveDaConta(pedido.perfil);
   return comEstado((estado) => {
     reconciliarAdmissao(estado, { agoraMs, staleMin: pedido.staleMin, pidVivo: pedido.pidVivo, threadAberta: pedido.threadAberta });
+    const inconclusivo = !pedido.leitura || !pedido.leitura.completa;
+    if (!inconclusivo) liberarVinculadasAusentes(estado, chave, pedido.leitura!.vivas);
     // Uma tentativa anterior da mesma thread, pendente no mesmo processo, e substituida por esta.
     estado.reservas = estado.reservas.filter((r) => !(r.chave === chave && r.projeto === pedido.projeto &&
       r.thread === pedido.thread && r.estado === 'pendente' && r.pid === pid));
@@ -232,7 +247,6 @@ export function admitirNoPerfil(pedido: PedidoDeAdmissao): ResultadoDaAdmissao {
     const minha: EntradaNaFilaDoPerfil = { chave, perfil: pedido.perfil.id, projeto: pedido.projeto, thread: pedido.thread,
       prioridade: pedido.prioridade, entradaEm: existente?.entradaEm ?? agoraIso, vistaEm: agoraIso, pid };
     const aFrente = estado.fila.filter((e) => e.chave === chave && !mesma(e) && compararNaFilaDoPerfil(e, minha) < 0).length;
-    const inconclusivo = !pedido.leitura || !pedido.leitura.completa;
     const ocupadas = inconclusivo ? null : ocupacaoDaConta(estado, chave, pedido.leitura!.vivas);
     if (ocupadas !== null && ocupadas + aFrente < limite) {
       const reserva: ReservaDePerfil = { id: randomUUID(), chave, perfil: pedido.perfil.id, projeto: pedido.projeto,
