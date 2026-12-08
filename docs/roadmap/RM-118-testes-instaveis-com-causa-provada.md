@@ -94,7 +94,7 @@ GX4 fica com **causa não reproduzida** e **sem correção nesta fatia**. A reto
 
 ## Fatia 2
 
-A fatia 2 contém uma causa reproduzida. A fixture do controller agora limita os filhos que cria e encerra pelo vínculo exato. Em GX4, a causa não foi reproduzida e não há correção nesta fatia. A retomada exige um caso forçado que identifique o processo que remove a subpasta durante o encerramento real e reproduza ENOENT sem depender de carga. Os outros casos permanecem sem correção porque a ordem antiga não caiu ou porque o controle não isolou a causa proposta.
+A fatia 2 contém uma causa reproduzida em Processos órfãos do app-server falso. A fixture do controller agora limita os filhos que cria e encerra pelo vínculo exato. Em GX4, a causa não foi reproduzida e não há correção nesta fatia. A retomada exige um caso forçado que identifique o processo que remove a subpasta durante o encerramento real e reproduza ENOENT sem depender de carga. Os outros casos permanecem sem correção porque a ordem antiga não caiu ou porque o controle não isolou a causa proposta.
 
 O alvo desta fatia é 0.6.24 na noite de 08/12, horário de Brasília. Se os gates não terminarem nessa janela, o alvo passa para 0.6.25 na noite de 09/12.
 
