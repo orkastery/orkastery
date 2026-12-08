@@ -34,10 +34,10 @@
     {
       "id": "M23",
       "claim": "C34",
-      "descricao": "troca a correcao pt-BR do motivo e deixa o retrato F3d do retry policy desatualizado",
+      "descricao": "troca o porque pt-BR do motivo na tabela do retry policy e deixa o retrato F3d desatualizado",
       "modulo": "locale-retry",
-      "de": "correcao: 'repita com --esperar <min> para seguir quando a vaga abrir;",
-      "para": "correcao: 'repita com --esperar <min>;",
+      "de": "a espera nunca troca autorizacao, perfil pedido nem prioridade'",
+      "para": "a espera nunca troca autorizacao'",
       "teste": "locale-f3d-snapshot",
       "nome": "^locale pt-BR F3d: correcao "
     },
