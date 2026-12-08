@@ -291,7 +291,6 @@ test('GD9: pelo grok falso, comando fora da lista deixa a fase seguir ou bloquei
   const marca = path.join(continua.stub!.dir, 'comando-fora-rodou');
   try {
     continua.stub!.comandoTerminal(`sh -c 'printf executou > ${marca}'`);
-    continua.stub!.artefato(path.join(continua.dir, 'docs', 'plan.md'));
     const segue = despacharComTrabalhoMcp(continua, 'PLAN');
     assert.ok(segue.sessionId, segue.erro);
     const mcp = continua.stub!.mcpResultado();
