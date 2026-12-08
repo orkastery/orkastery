@@ -26,7 +26,13 @@ import {
   admitirNoPerfil, compararNaFilaDoPerfil, EntradaNaFilaDoPerfil, lerEstadoDaAdmissao, liberarReserva, marcarReservaIncerta,
   PedidoDeAdmissao, ReservaDePerfil, sairDaFilaDoPerfil, threadAbertaNoDisco, vincularReserva,
 } from '../src/perfil-admissao';
-import { redespachar } from '../src/retry';
+import { politicaDoMotivo, redespachar } from '../src/retry';
+import { MOTIVOS_DO_ORQUESTRADOR, quemDecide } from '../src/hitl-classificacao';
+import { MOTIVOS_DE_ESCALACAO_HUMANA } from '../src/hitl-gates';
+import { comporPulse } from '../src/pulse';
+import { montarMonitor } from '../src/orquestracao';
+import { varrerSessoes } from '../src/hitl';
+import { registrar } from '../src/ledger';
 import { createHash } from 'node:crypto';
 import { esperaPorPerfil } from '../src/board';
 import { PerfilDeDespacho } from '../src/runtime-profiles';
@@ -752,4 +758,39 @@ test('RM117-P05 caso 3: o perfil explicito do degrau outro-perfil atravessa a ad
     assert.equal(livre.ok, true, livre.detalhe);
     assert.deepEqual(despachosDe(p, thread.id).map(e => (e.perfil as { id: string }).id), ['livre']);
   } finally { fonte.restaurar(); claude.restaurar(); p.limpar(); }
+});
+
+// ---------------------------------------------------------------------------
+// T9: a espera pela vaga do perfil e do orquestrador, nunca do dono.
+// ---------------------------------------------------------------------------
+
+test('RM117-HITL caso 1: concurrency.profile-limit e do orquestrador, com espera automatica e fora da escalacao humana', () => {
+  assert.equal(quemDecide('concurrency.profile-limit'), 'orquestrador');
+  assert.equal(MOTIVOS_DO_ORQUESTRADOR.includes('concurrency.profile-limit'), true);
+  assert.equal((MOTIVOS_DE_ESCALACAO_HUMANA as readonly string[]).includes('concurrency.profile-limit'), false);
+  const politica = politicaDoMotivo('concurrency.profile-limit');
+  assert.deepEqual([politica.acao, politica.automatica], ['esperar-janela', true]);
+  assert.equal(quemDecide('motivo.sem-classificacao'), 'dono', 'o padrao continua o dono');
+});
+
+test('RM117-HITL caso 2: o pulse poe a espera pela vaga do perfil na faixa automatica, e nunca na fila do dono', () => {
+  const p = projetoTemporario('rm117-hitl-pulse');
+  try {
+    const comum = novaThread(p.carregado, { nome: 'comum', modo: 'auto' }).thread;
+    const adotada = novaThread(p.carregado, { nome: 'adotada', modo: 'auto' }).thread;
+    adotada.origem = 'adocao';
+    gravarThread(p.dir, adotada);
+    for (const t of [comum, adotada]) {
+      registrar(dirThread(p.dir, t.id), t.id, 'gate_blocked', { gate: 'phase.dispatch', fase: 'GO',
+        motivo: 'concurrency.profile-limit', detalhe: 'concurrency.profile-limit: o perfil unico tem 1 de 1 vaga(s) ocupada(s)' });
+    }
+    const quando = '2026-12-08T12:00:00Z';
+    const monitor = montarMonitor(p.carregado, { agora: quando });
+    const radar = varrerSessoes({ raiz: p.dir, semLogs: true, agora: quando, consulta: { ok: true, sessoes: [], detalhe: '' } });
+    const pulse = comporPulse(p.carregado, { radar, monitor, batch: [], orfas: [] });
+    const doMotivo = (itens: { motivo: string; thread: string | null }[]) =>
+      itens.filter(i => i.motivo === 'concurrency.profile-limit').map(i => i.thread);
+    assert.deepEqual(doMotivo(pulse.precisaDeHumanoAgora), [], 'o dono nao e chamado a decidir a vaga do perfil');
+    assert.deepEqual(doMotivo(pulse.acoesAutomaticas), [comum.id], 'a thread comum espera na faixa automatica');
+  } finally { p.limpar(); }
 });

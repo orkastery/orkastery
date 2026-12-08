@@ -1,0 +1,35 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M05",
+      "claim": "C5",
+      "descricao": "deixa o retry seguir sem vaga do perfil ate o adaptador",
+      "modulo": "retry",
+      "de": "if (escolha.semVaga) {",
+      "para": "if (false && escolha.semVaga) {",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P05 caso 1:"
+    },
+    {
+      "id": "M26",
+      "claim": "C37",
+      "descricao": "remove concurrency.profile-limit de MOTIVOS_DO_ORQUESTRADOR",
+      "modulo": "hitl-classificacao",
+      "de": "    'concurrency.profile-limit',\n]);",
+      "para": "]);",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-HITL caso 1:"
+    },
+    {
+      "id": "M27",
+      "claim": "C38",
+      "descricao": "remove concurrency.profile-limit da lista de espera automatica do pulse",
+      "modulo": "pulse",
+      "de": "'conducao.acao-necessaria', 'concurrency.profile-limit'].includes(p.motivo);",
+      "para": "'conducao.acao-necessaria'].includes(p.motivo);",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-HITL caso 2:"
+    }
+  ]
+}
