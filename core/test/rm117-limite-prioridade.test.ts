@@ -794,3 +794,48 @@ test('RM117-HITL caso 2: o pulse poe a espera pela vaga do perfil na faixa autom
     assert.deepEqual(doMotivo(pulse.acoesAutomaticas), [comum.id], 'a thread comum espera na faixa automatica');
   } finally { p.limpar(); }
 });
+
+// ---------------------------------------------------------------------------
+// T11: README e referencia bilingue com o mesmo contrato.
+// ---------------------------------------------------------------------------
+
+const RAIZ_DO_REPO = path.resolve(__dirname, '../../..');
+const lerDoRepo = (rel: string): string => fs.readFileSync(path.join(RAIZ_DO_REPO, rel), 'utf8');
+
+/** Os trechos normativos que cada README e a referencia do mesmo idioma dizem com as mesmas palavras. */
+const CONTRATO_PAREADO: ReadonlyArray<{ readme: string; referencia: string; trechos: readonly string[] }> = [
+  { readme: 'README.md', referencia: 'docs/referencia/cli.en.md', trechos: [
+    'ork accounts limite <id>', 'ork thread prioridade <thread-id>', '`concurrency.profile-limit`', '`thread_priority_changed`',
+    'A profile without a cap keeps the rotation by load unchanged',
+    'An inconclusive session inventory never counts as a free slot',
+    'with `--esperar` the thread waits in the account queue',
+    'The queue order is `alta`, `normal`, `baixa`, then the oldest entry, then the thread id',
+    'The cap is separate from `max_parallel_threads` and from the heavy queue',
+  ] },
+  { readme: 'README.pt-BR.md', referencia: 'docs/referencia/cli.md', trechos: [
+    'ork accounts limite <id>', 'ork thread prioridade <thread-id>', '`concurrency.profile-limit`', '`thread_priority_changed`',
+    'Perfil sem limite mantém o rodízio por carga igual',
+    'Inventário de sessões inconclusivo nunca vale vaga livre',
+    'com `--esperar`, a thread espera na fila da conta',
+    'A ordem da fila é `alta`, `normal`, `baixa`, depois a entrada mais antiga, depois o id da thread',
+    'O limite é separado de `max_parallel_threads` e da fila pesada',
+  ] },
+];
+
+test('RM117-P07 caso 1: cada README diz o mesmo contrato que a referencia do seu idioma, sem prometer publicacao', () => {
+  for (const { readme, referencia, trechos } of CONTRATO_PAREADO) {
+    const doReadme = lerDoRepo(readme), daReferencia = lerDoRepo(referencia);
+    for (const trecho of trechos) {
+      assert.ok(doReadme.includes(trecho), `${readme}: ${trecho}`);
+      assert.ok(daReferencia.includes(trecho), `${referencia}: ${trecho}`);
+    }
+    const daRm117 = (texto: string) => texto.split('\n').filter(l => l.includes('RM-117')).join('\n');
+    for (const texto of [daRm117(doReadme), daRm117(daReferencia)]) {
+      assert.doesNotMatch(texto, /\b0\.6\.2[3-9]\b|publicad[ao] em|released in|shipped in/i, 'sem prometer publicacao');
+    }
+  }
+  const refEn = lerDoRepo('docs/referencia/cli.en.md'), refPt = lerDoRepo('docs/referencia/cli.md');
+  for (const campo of ['limiteSessoesVivas', 'ocupacao', 'conhecida', 'inconclusiva', 'nao-consultada', 'explicita', 'anterior', 'alterada']) {
+    assert.ok(refEn.includes(campo) && refPt.includes(campo), `campo JSON ${campo} nas duas referencias`);
+  }
+});
