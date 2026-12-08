@@ -16,6 +16,9 @@ import {
   proximoPerfilPorCarga, StoreDePerfis, validarStore, vagaDoPerfil,
 } from '../src/runtime-profiles';
 import { ConsultaDeContas, leiturasDosPerfis } from '../src/sessoes-contas';
+import { lerLedger, TIPO_PRIORIDADE_ALTERADA } from '../src/ledger';
+import { alterarPrioridade, dirThread, gravarThread, lerThread, novaThread } from '../src/thread';
+import { prioridadeDaThread } from '../src/types';
 
 const AGORA = '2026-12-08T12:00:00.000Z';
 const AGORA_MS = Date.parse(AGORA);
@@ -121,5 +124,59 @@ test('RM117-P08 caso 1: leitura hermetica; fonte inconclusiva nunca vale zero e 
       'lista vazia de fonte que falhou nao e carga zero');
     const so = leiturasDosPerfis(p.dir, 'codex', { ids: ['parcial'], consultar: consultaFalsa({}) });
     assert.deepEqual([...so.keys()], ['parcial'], 'a leitura se restringe aos perfis pedidos');
+  } finally { p.limpar(); }
+});
+
+// ---------------------------------------------------------------------------
+// T2: persistencia e evento da prioridade.
+// ---------------------------------------------------------------------------
+
+test('RM117-P02 caso 1: thread legada sem prioridade vale normal e o thread.json nao e reescrito na leitura', () => {
+  const p = projetoTemporario('rm117-p02-legado');
+  try {
+    const { thread } = novaThread(p.carregado, { nome: 'legada', modo: 'auto' });
+    const bruto = JSON.parse(fs.readFileSync(path.join(dirThread(p.dir, thread.id), 'thread.json'), 'utf8')) as Record<string, unknown>;
+    assert.equal(Object.prototype.hasOwnProperty.call(bruto, 'prioridade'), false, 'thread sem pedido nasce sem o campo');
+    assert.equal(prioridadeDaThread(lerThread(p.dir, thread.id)), 'normal');
+    assert.equal(prioridadeDaThread({ prioridade: 'urgente' }), 'normal', 'valor fora do contrato vale normal');
+    assert.equal(prioridadeDaThread({}), 'normal');
+    assert.equal(lerLedger(dirThread(p.dir, thread.id)).some(e => e.tipo === TIPO_PRIORIDADE_ALTERADA), false);
+  } finally { p.limpar(); }
+});
+
+test('RM117-T02 caso 1: a criacao persiste a prioridade pedida e recusa valor fora do contrato', () => {
+  const p = projetoTemporario('rm117-t02-criacao');
+  try {
+    const alta = novaThread(p.carregado, { nome: 'alta', modo: 'auto', prioridade: 'alta' }).thread;
+    assert.equal(lerThread(p.dir, alta.id).prioridade, 'alta');
+    const baixa = novaThread(p.carregado, { nome: 'baixa', modo: 'auto', prioridade: 'baixa' }).thread;
+    assert.equal(prioridadeDaThread(lerThread(p.dir, baixa.id)), 'baixa');
+    assert.throws(() => novaThread(p.carregado, { nome: 'ruim', modo: 'auto', prioridade: 'urgente' as never }),
+      /thread\.prioridade\.invalida/);
+  } finally { p.limpar(); }
+});
+
+test('RM117-T02 caso 2: a alteracao grava o valor novo e thread_priority_changed sem reescrever o historico', () => {
+  const p = projetoTemporario('rm117-t02-alteracao');
+  try {
+    const { thread } = novaThread(p.carregado, { nome: 'alterada', modo: 'auto' });
+    const dir = dirThread(p.dir, thread.id);
+    const antes = fs.readFileSync(path.join(dir, 'ledger.jsonl'), 'utf8');
+    const r = alterarPrioridade(p.dir, thread.id, 'alta', 'cli', AGORA);
+    assert.deepEqual({ de: r.de, para: r.para, alterada: r.alterada }, { de: 'normal', para: 'alta', alterada: true });
+    assert.equal(lerThread(p.dir, thread.id).prioridade, 'alta');
+    const depois = fs.readFileSync(path.join(dir, 'ledger.jsonl'), 'utf8');
+    assert.ok(depois.startsWith(antes), 'o ledger so cresce');
+    const eventos = lerLedger(dir).filter(e => e.tipo === TIPO_PRIORIDADE_ALTERADA);
+    assert.equal(eventos.length, 1);
+    assert.equal(TIPO_PRIORIDADE_ALTERADA, 'thread_priority_changed');
+    assert.deepEqual({ de: eventos[0].de, para: eventos[0].para, origem: eventos[0].origem, em: eventos[0].em },
+      { de: 'normal', para: 'alta', origem: 'cli', em: AGORA });
+    assert.equal(alterarPrioridade(p.dir, thread.id, 'alta', 'cli', AGORA).alterada, false, 'o mesmo valor nao grava');
+    assert.throws(() => alterarPrioridade(p.dir, thread.id, 'maxima', 'cli'), /thread\.prioridade\.invalida/);
+    assert.equal(lerLedger(dir).filter(e => e.tipo === TIPO_PRIORIDADE_ALTERADA).length, 1);
+    const t = lerThread(p.dir, thread.id); delete t.prioridade; gravarThread(p.dir, t);
+    assert.equal(alterarPrioridade(p.dir, thread.id, 'normal', 'cli', AGORA).alterada, true,
+      'tornar explicito o normal da thread legada grava o campo e o evento');
   } finally { p.limpar(); }
 });

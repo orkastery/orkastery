@@ -15,10 +15,10 @@ import { montarSlug, normalizarAssuntoComDiagnostico, REGEX_SLUG, slugValido } f
 import { createHash } from 'node:crypto';
 import {
   BlocoDeLoop, CanalDeConducao, ConducaoAtual, CriterioDePronto, DefinicaoDeModo, EventoLedger, Fase, FASES, Manifesto, Modo, PedidoDaThread,
-  SessaoDaThread, Thread, VarianteDeCiclo,
+  PRIORIDADES_DA_THREAD, prioridadeDaThread, PrioridadeDaThread, prioridadeValida, SessaoDaThread, Thread, VarianteDeCiclo,
 } from './types';
 import { agora, COMMIT_DESCONHECIDO, exec, ignorarPastaNoGit, lerJson, shaCurto, tabela } from './util';
-import { lerLedger, registrar, TIPOS_DE_EVENTO } from './ledger';
+import { lerLedger, registrar, registrarPrioridadeAlterada, TIPOS_DE_EVENTO } from './ledger';
 import { estadoCanonico, raizDoEstado, vincularEstado } from './estado-thread';
 import { readCreationOperation, withCreationLock, writeCreationJson } from './creation-operation-store';
 import { formatarDataHoraRotulada } from './horario';
@@ -64,6 +64,30 @@ export function lerThread(raiz: string, id: string): Thread {
     throw new ErroDoCatalogo((m) => m.thread.naoEncontrada(id, dirThreads(raiz)));
   }
   return lerJson<Thread>(caminho);
+}
+
+/** RM-117 (D10): valor de prioridade aceito, ou a recusa tipada com os tres valores. */
+export function exigirPrioridade(v: unknown): PrioridadeDaThread {
+  // O CLI confere o valor antes e responde no locale do comando; aqui fica a defesa de quem chama direto.
+  if (!prioridadeValida(v)) throw new Error(`thread.prioridade.invalida: ${String(v)} (aceita ${PRIORIDADES_DA_THREAD.join(', ')})`);
+  return v;
+}
+
+/**
+ * RM-117 (D10): altera a prioridade da thread. O valor novo vai ao `thread.json` e o evento `thread_priority_changed`
+ * ao ledger, com o anterior, o novo, a origem e o instante; o historico nao e reescrito. Pedir o valor que ja vale nao
+ * grava nada (`alterada: false`).
+ */
+export function alterarPrioridade(raiz: string, id: string, nova: unknown, origem: string, em: string = agora()):
+  { thread: Thread; de: PrioridadeDaThread; para: PrioridadeDaThread; alterada: boolean } {
+  const para = exigirPrioridade(nova);
+  const thread = lerThread(raiz, id);
+  const de = prioridadeDaThread(thread);
+  if (de === para && thread.prioridade === para) return { thread, de, para, alterada: false };
+  thread.prioridade = para;
+  gravarThread(raiz, thread);
+  registrarPrioridadeAlterada(dirThread(raiz, id), id, { de, para, origem, em });
+  return { thread, de, para, alterada: true };
 }
 
 /** Grava a thread, sempre atualizando o carimbo de alteracao. */
@@ -412,6 +436,8 @@ export interface OpcoesNovaThread {
   adiarDependencias?: boolean;
   /** Adoção já validada por `adocao.ts`; a criação usa o sourceHead sem reler a origem móvel. */
   adocao?: NonNullable<Thread['adocao']>;
+  /** RM-117 (D10): `ork thread new --prioridade alta|normal|baixa`; ausente, a thread nasce sem o campo e vale normal. */
+  prioridade?: PrioridadeDaThread;
 }
 
 /** RM-059 (T6.0): o arquivo do pedido guardado, na pasta da thread. */
@@ -677,6 +703,7 @@ function criarThreadSerializada(carregado: ManifestoCarregado, opcoes: OpcoesNov
     worktree: opcoes.worktree ?? null,
     sessoes: [],
     ...(opcoes.exigeRuntimeDiferente === true ? { exigeRuntimeDiferente: true } : {}),
+    ...(opcoes.prioridade !== undefined ? { prioridade: exigirPrioridade(opcoes.prioridade) } : {}),
     ...(opcoes.doneWhen && opcoes.doneWhen.length > 0 ? { doneWhen: opcoes.doneWhen } : {}),
     ...(pedido ? { pedido: pedido.meta } : {}),
     decisoes: [],

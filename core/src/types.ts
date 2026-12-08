@@ -422,6 +422,24 @@ export interface CreationOrigin {
   requestHash: string;
 }
 
+/**
+ * RM-117 (D10): a prioridade da thread na fila de vaga de um perfil de conta. Ausente (thread legada ou criada sem
+ * `--prioridade`) vale `normal`. Ela so decide a vez por uma vaga de perfil: nunca supera gate, prontidao, autorizacao,
+ * custo, limite do projeto, fila pesada ou pausa do dono.
+ */
+export const PRIORIDADES_DA_THREAD = ['alta', 'normal', 'baixa'] as const;
+export type PrioridadeDaThread = typeof PRIORIDADES_DA_THREAD[number];
+export const PRIORIDADE_PADRAO: PrioridadeDaThread = 'normal';
+
+export function prioridadeValida(v: unknown): v is PrioridadeDaThread {
+  return typeof v === 'string' && (PRIORIDADES_DA_THREAD as readonly string[]).includes(v);
+}
+
+/** RM-117 (D10): a prioridade efetiva; campo ausente ou fora do contrato vale `normal`. */
+export function prioridadeDaThread(t: { prioridade?: unknown }): PrioridadeDaThread {
+  return prioridadeValida(t.prioridade) ? t.prioridade : PRIORIDADE_PADRAO;
+}
+
 export interface Thread {
   /** Origem reservada pelo journal; ausente nas threads legadas. */
   creationOrigin?: CreationOrigin;
@@ -471,6 +489,8 @@ export interface Thread {
    * Ausente ou false: nada muda, e o despacho segue como sempre seguiu.
    */
   exigeRuntimeDiferente?: boolean;
+  /** RM-117 (D10): prioridade na fila de vaga do perfil; ausente vale `normal` (`prioridadeDaThread`). */
+  prioridade?: PrioridadeDaThread;
   /**
    * I-43 (D4, viga b): criterios de pronto EXECUTAVEIS.
    *
