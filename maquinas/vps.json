@@ -4,28 +4,28 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.22",
-  "publicadoEm": "2026-12-08T20:00:06.231Z",
+  "publicadoEm": "2026-12-08T20:00:50.599Z",
   "threads": [
     {
       "id": "ork-rm118fatia2",
       "nome": "rm118 fatia2",
       "modo": "#Auto",
-      "fase": "GO",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-rm118fatia2-full",
-      "atualizadaEm": "2026-12-08T19:59:49.835Z",
+      "atualizadaEm": "2026-12-08T20:00:49.498Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "xhigh",
+      "runtime": "claude-bg",
+      "modelo": "opus",
+      "esforco": "high",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-08T19:09:07.269Z",
-        "motivo": "sessão 01a256ee encerrada (completed)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
