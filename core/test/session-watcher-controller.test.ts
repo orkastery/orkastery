@@ -329,8 +329,9 @@ test('RM118-SW: evidencia posterior ao despacho fecha o worker real uma unica ve
     const vinculo = { thread: t.id, fase: 'GO', promptSha256: createHash('sha256').update(prompt).digest('hex') };
     const r = sim.dispatch({ prompt, vinculo, cwd: p.dir, logDir: path.join(dir, 'sessoes'), esperaMs: 20000 });
     assert.equal(r.ok, true, r.erro);
-    const despachadaEm = new Date(BASE + 1000).toISOString();
-    const evidenciaEm = new Date(BASE + 1001).toISOString();
+    const relogioDoDespacho = Date.now();
+    const despachadaEm = new Date(relogioDoDespacho).toISOString();
+    const evidenciaEm = new Date(relogioDoDespacho + 1).toISOString();
     t.sessoes.push({ sessionId: r.sessionId!, slug: t.slug, fase: 'GO', bloco: 'GO', runtime: 'codex',
       despachadaEm, promptPath: '', promptSha256: vinculo.promptSha256, verificada: true });
     gravarThread(p.dir, t);
