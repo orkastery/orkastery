@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.22",
-  "publicadoEm": "2026-12-08T11:00:04.055Z",
+  "publicadoEm": "2026-12-08T11:07:14.668Z",
   "threads": [
     {
       "id": "ork-issue326ite5",
@@ -23,9 +23,9 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-08T11:07:03.031Z",
+        "motivo": "sessão 01a25538 encerrada (completed)"
       }
     },
     {
@@ -36,7 +36,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue337hitl-full",
-      "atualizadaEm": "2026-12-08T10:55:52.561Z",
+      "atualizadaEm": "2026-12-08T11:07:14.017Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -45,9 +45,9 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-08T09:36:01.491Z",
-        "motivo": "sessão 01a254b7 encerrada (completed)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
