@@ -1,0 +1,125 @@
+---
+id: RM-118
+tipo: roadmap
+titulo: Testes instáveis com causa provada
+categoria: melhoria
+pai: RM-037
+features: []
+owner: Manutenção do núcleo
+atualizado_em: 2026-12-08T05:00:00-03:00
+estado:
+  ciclo: Em desenvolvimento
+  documentacao: Em revisão
+  codigo: Em execução
+  testes: Em execução
+  deploy: Não implantado
+  exposicao: Flag desligada
+  habilitacao: Pendente
+sdlc:
+  thread: ork-testesinsta2
+  modo: "#Auto"
+  fase: GO
+  status: aberta
+evidencias:
+  codigo:
+    commit: null
+    pr: null
+---
+
+# RM-118: Testes instáveis com causa provada
+
+> **Em uma frase:** os testes instáveis recebem correção somente quando a ordem que causa a falha foi reproduzida e controlada.
+
+<!-- ork-docs:relance:inicio -->
+
+| Ciclo do item | Código | Testes | Deploy | Exposição |
+| --- | --- | --- | --- | --- |
+| Em desenvolvimento | Em execução | Em execução | Não implantado | Flag desligada |
+
+<!-- ork-docs:relance:fim -->
+
+## Problema e resultado
+
+- **Público e problema/oportunidade:** testes do núcleo podiam falhar conforme a ordem entre o encerramento da sessão, a gravação de evidência e a observação do watcher.
+- **Evidências e fonte:** o CHECK da thread reproduziu R2 a R10. R7 e R8 exercitaram a rota MCP externa real. R9 controlou a mesma rota sem as chamadas de trabalho.
+- **Objetivo/OKR:** retirar a corrida dos casos com causa reproduzida sem mudar a política de trabalho próprio da [RM-037](RM-037-verify-rapido-e-confiavel.md) e da RM-111.
+- **Hipótese:** se a fixture produzir decisão, claim e artefato pela própria sessão antes do terminal, então GD3 e GD5 deixam de depender de gravação posterior feita pelo teste.
+- **Métrica principal / linha de base / meta / janela / fonte:** claims focadas e verify oficial verdes no mesmo HEAD da candidata.
+- **Métricas de proteção:** nenhuma quarentena, pulo, repetição interna, prazo ampliado ou relaxamento do intervalo estrito da RM-111.
+
+## Escopo e validação
+
+- **Incluído:** GD3, GD5, RM118-GD3 e o worker real coberto por RM118-SW.
+- **Fora de escopo:** corrigir GX4, AC17, cli-b4, ship-publicar, security-scan-ship, GD9, GM10 e RM-105 sem causa reproduzida.
+- **Entregáveis e critérios de aceite:** casos focados com contagem exata, repetição externa declarada, documentação em paridade e verify oficial verde.
+- **Piloto, medição e critérios de expansão/interrupção:** qualquer falha do RM111-P08 ou ausência de vínculo com o dispatchId interrompe a fatia.
+
+## Causas e controles
+
+### GD3 e GD5
+
+R2 reproduziu `phase.no-work-evidence` quando o watcher observou o terminal antes da claim sintética que o próprio teste gravava depois do despacho. R3 mostrou a mesma causa no Node 20 e no Node 22. A causa é a ordem dos eventos da fixture, não a versão do Node.
+
+R7 executou PLAN e GO pela rota MCP externa real. A sessão chamou `ork_decision_record`, `ork_claim_add` e `ork_artifact_write`, e os três eventos levaram o dispatchId do despacho. R8 aplicou a mesma rota aos casos GD3 e GD5.
+
+R9 é o controle da ordem antiga. Sem as três chamadas MCP, PLAN termina em `artifact.missing` e GO termina em `phase.no-work-evidence`. O RM118-GD3 cobre PLAN e GO e exige `fase_concluida` somente depois dos eventos vinculados.
+
+### Worker real
+
+O RM118-SW cobre a fixture do worker real. A evidência precisa ser posterior ao despacho, e o RM111-P08 preserva o intervalo estrito da RM-111. R4 e R5 são registrados quando a tarefa do worker terminar.
+
+### GX4
+
+Em R6, a hipótese era uma trava transitória em `ledger.jsonl.hitl-lock`. A instrumentação não reproduziu ENOENT, não encontrou a trava nas amostras e observou que o servidor podia já ter encerrado. A participação do watcher ou do supervisor na janela permanece sem prova.
+
+GX4 fica com **causa não reproduzida** e **sem correção nesta fatia**. A retomada exige um caso forçado que identifique o processo e reproduza ENOENT sem depender de carga. A repetição C6 registra apenas o comportamento observado e pode reprovar pelo flake conhecido. Ela não prova correção.
+
+### Demais casos
+
+| Caso | Estado nesta fatia |
+| --- | --- |
+| AC17 | Hipótese mantida, sem correção |
+| cli-b4 | Hipótese mantida, sem correção |
+| ship-publicar | Hipótese mantida, sem correção |
+| security-scan-ship | Hipótese mantida, sem correção |
+| GD9 | Hipótese mantida, sem correção |
+| GM10 | Hipótese mantida, sem correção |
+| RM-105 | Hipótese mantida, sem correção |
+
+## Plano e decisões
+
+- **Prioridade / método / pontuação / justificativa / data:** alvo 0.6.24, com possibilidade de 0.6.23 se todos os gates ficarem verdes antes do corte; execução por tarefas atômicas do PLAN aprovado.
+- **Horizonte / alvo / previsão / confiança / marcos:** GD3 e GD5, worker real, documentação, verify e CHECK independente.
+- **Dependências e bloqueios (ID, owner, próxima revisão):** RM-037 e RM-111 preservam os contratos de verify e evidência. GX4 espera uma reprodução determinística.
+- **Premissas / riscos / mitigação:** uma repetição verde não prova a causa. Somente um controle que cai com a ordem antiga autoriza a correção.
+- **Decisões, alternativas e ADRs (ID, decisor, data, link):** D1 a D3 estão no PLAN e no ledger da thread.
+
+## Estado com evidências
+
+O item está em GO. Não há publicação, merge ou implantação afirmados nesta página.
+
+O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
+
+<!-- ork-docs:estado:inicio -->
+
+| Dimensão | Estado | Evidência | Data | Responsável |
+| --- | --- | --- | --- | --- |
+| Ciclo do item | Em desenvolvimento | PLAN e CHECK da thread | 2026-12-08 | Manutenção do núcleo |
+| Documentação | Em revisão | Página RM-118 | 2026-12-08 | Manutenção do núcleo |
+| Código | Em execução | Casos focados da thread | 2026-12-08 | Manutenção do núcleo |
+| Testes | Em execução | RM118-GD3 e RM118-SW | 2026-12-08 | Manutenção do núcleo |
+| Deploy | Não implantado | Nenhum | 2026-12-08 | Manutenção do núcleo |
+| Exposição | Flag desligada | Nenhuma | 2026-12-08 | Manutenção do núcleo |
+| Habilitação | Pendente | Nenhuma | 2026-12-08 | Manutenção do núcleo |
+
+<!-- ork-docs:estado:fim -->
+
+## Responsabilidades e histórico
+
+- **RACI (R / A / C / I):** R: sessão GO; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que mantêm o núcleo.
+- **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa o PLAN. O CHECK independente revisa o HEAD. Nenhum resultado humano é presumido.
+- **Próxima ação, responsável e prazo:** concluir as tarefas focadas e submeter o HEAD ao verify oficial; responsável: sessão GO.
+
+| Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
+| --- | --- | --- | --- |
+| 2026-12-08 | Item criado com correção restrita às causas reproduzidas | GOAL, PLAN e CHECK da thread | condução #Auto da thread |
