@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.22",
-  "publicadoEm": "2026-12-08T06:14:25.748Z",
+  "publicadoEm": "2026-12-08T06:32:38.790Z",
   "threads": [
     {
       "id": "ork-issue326ite5",
@@ -54,22 +54,22 @@
       "id": "ork-testesinsta2",
       "nome": "testes instaveis",
       "modo": "#Auto",
-      "fase": "GOAL",
+      "fase": "PLAN",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-testesinsta2-full",
-      "atualizadaEm": "2026-12-08T05:29:10.581Z",
+      "atualizadaEm": "2026-12-08T06:32:38.304Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": "claude-bg",
-      "modelo": "opus",
-      "esforco": "high",
+      "runtime": "codex",
+      "modelo": "gpt-5.6-sol",
+      "esforco": "xhigh",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-08T06:13:55.719Z",
-        "motivo": "sessão 48a2b579 caiu (runtime.unavailable)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     }
   ]
