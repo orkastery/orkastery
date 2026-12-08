@@ -130,7 +130,7 @@ test('GD3: o despacho real verifica a sessao, registra a fonte do grok e o watch
     assert.ok(c.eventos().some((e) => e.tipo === 'session_watcher_started' && e.sessionId === sid), 'watcher iniciado');
     const res = resultadoDa(c, sid)!;
     assert.equal(res.runtime, 'grok');
-    assert.equal(res.classificacao, 'fase_concluida');
+    assert.equal(res.classificacao, 'fase_concluida', JSON.stringify({ motivo: res.motivo, evidencia: res.evidencia }));
     assert.equal(res.exitCode, 0);
     assert.equal(res.stopReason, 'end_turn');
     assert.equal(res.origem, 'sessions.watch');
@@ -171,7 +171,7 @@ test('GD5: o GO pelo grok guarda na fonte o HEAD da worktree lido antes do despa
     assert.equal(registro.head, head);
     assert.equal(registro.artefato, undefined, 'o GO nao tem artefato de documento');
     const res = resultadoDa(c, r.sessionId!)!;
-    assert.equal(res.classificacao, 'fase_concluida');
+    assert.equal(res.classificacao, 'fase_concluida', JSON.stringify({ motivo: res.motivo, evidencia: res.evidencia }));
     assert.equal(res.motivo, null, 'GO limpo, sem commit e com HEAD igual conclui pelo resultado tipado');
     assert.equal((res.provaOrk as { resultado?: string }).resultado, 'go.sem-mudanca');
   } finally { c.limpar(); }
@@ -282,7 +282,8 @@ test('GD9: pelo grok falso, comando fora da lista deixa a fase seguir ou bloquei
     const resultadoAntigo = resultadoDa(corrida, antigo.sessionId!)!;
     registrar(corrida.dir, corrida.t.id, 'claim_added', { fase: 'PLAN', sessionId: antigo.sessionId,
       fonte: 'ork sessions event', claim: 'fixture-work-tardia', arquivo: 'fixture', alegacao: 'trabalho sintetico tardio' });
-    assert.equal(resultadoAntigo.classificacao, 'gate_blocked');
+    assert.equal(resultadoAntigo.classificacao, 'gate_blocked',
+      JSON.stringify({ motivo: resultadoAntigo.motivo, evidencia: resultadoAntigo.evidencia }));
     assert.equal(resultadoAntigo.motivo, 'phase.no-work-evidence');
   } finally { corrida.limpar(); }
 
@@ -298,7 +299,9 @@ test('GD9: pelo grok falso, comando fora da lista deixa a fase seguir ou bloquei
       [['ork_decision_record', false], ['ork_claim_add', false], ['ork_artifact_write', false]]);
     assert.equal(continua.stub!.comandoTerminalNegado(), true);
     assert.equal(fs.existsSync(marca), false, 'a política negou antes de executar');
-    assert.equal(resultadoDa(continua, segue.sessionId!)!.classificacao, 'fase_concluida');
+    const resultadoContinua = resultadoDa(continua, segue.sessionId!)!;
+    assert.equal(resultadoContinua.classificacao, 'fase_concluida',
+      JSON.stringify({ motivo: resultadoContinua.motivo, evidencia: resultadoContinua.evidencia }));
   } finally { continua.limpar(); }
 
   const encerra = cenario('permissao-encerra');
@@ -309,7 +312,7 @@ test('GD9: pelo grok falso, comando fora da lista deixa a fase seguir ou bloquei
     esperarEventoDepoisDaFronteira(() => resultadoDa(encerra, para.sessionId!) ?? null,
       'phase_result da política Grok bloqueada', 20_000);
     const res = resultadoDa(encerra, para.sessionId!)!;
-    assert.equal(res.classificacao, 'gate_blocked');
+    assert.equal(res.classificacao, 'gate_blocked', JSON.stringify({ motivo: res.motivo, evidencia: res.evidencia }));
     assert.equal(res.motivo, 'policy.violation');
     assert.equal(res.comandoNegado, 'curl https://example.invalid');
     assert.equal(res.evidencia, 'comando negado pela lista fechada do Grok: curl https://example.invalid');
