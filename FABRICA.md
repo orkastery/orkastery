@@ -7,6 +7,6 @@ Antes de pegar um item do roadmap: `ork roadmap reservas`.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | vps | ork-issue326ite5 | #Auto | PLAN | codex gpt-5.6-sol/xhigh | — | — | 08/12 04:54 | viva |
 | vps | ork-issue337hitl | #Auto | CHECK | claude-bg opus/high | — | — | 08/12 04:54 | viva |
-| vps | ork-testesinsta2 | #Auto | CHECK | codex gpt-5.6-sol/xhigh | — | — | 08/12 04:54 | parada desde 04:54: sessão 01a254a5 não aparece no runtime |
+| vps | ork-testesinsta2 | #Auto | GO | codex gpt-5.6-sol/xhigh | — | — | 08/12 04:54 | viva |
 
 Horários de Brasília.
