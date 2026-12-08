@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
@@ -10,7 +11,7 @@ import { novaThread, gravarThread, dirThread } from '../src/thread';
 import { lerLedger, registrar } from '../src/ledger';
 import { BLOCO_WATCH_BYTES, observarSessao } from '../src/session-watcher';
 import { executarRetry, planejarRetry } from '../src/retry';
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { identidadeDoProcesso, lerEstadoController, processoTerminou, IdentidadeProcesso,
   EstadoController } from '../src/adapters/codex-controller';
 
@@ -62,6 +63,41 @@ try {
   let stderr = '';
   filho.stderr?.on('data', b => { stderr += String(b); });
   return { filho, identidade, recibo, stderr: () => stderr };
+}
+
+function conferirOrdemDoClose(): void {
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm118-ordem-close-'));
+  const arquivo = path.join(raiz, 'ordem-close.cjs');
+  fs.writeFileSync(arquivo, `
+const { strict: assert } = require('node:assert');
+const { EventEmitter, once } = require('node:events');
+const { test } = require('node:test');
+test('ordem do close', async () => {
+  const filho = new EventEmitter();
+  const recibo = new Promise(resolve => setImmediate(() => {
+    filho.emit('close', 23, null);
+    resolve();
+  }));
+  let fechou;
+  if (process.env.ORK_RM118_ORDEM_CLOSE === 'nova') fechou = once(filho, 'close');
+  await recibo;
+  fechou ??= once(filho, 'close');
+  assert.deepEqual(await fechou, [23, null]);
+});
+`);
+  const rodar = (ordem: 'antiga' | 'nova') => spawnSync(process.execPath,
+    ['--test', '--experimental-test-isolation=none', '--test-reporter=tap', arquivo], {
+      encoding: 'utf8', env: { ...process.env, ORK_RM118_ORDEM_CLOSE: ordem },
+    });
+  try {
+    const antiga = rodar('antiga');
+    assert.equal(antiga.status, 1, antiga.stdout + antiga.stderr);
+    assert.match(antiga.stdout + antiga.stderr,
+      /cancelledByParent|Promise resolution is still pending but the event loop has already resolved/);
+    const nova = rodar('nova');
+    assert.equal(nova.status, 0, nova.stdout + nova.stderr);
+    assert.match(nova.stdout, /# cancelled 0/);
+  } finally { fs.rmSync(raiz, { recursive: true, force: true }); }
 }
 
 async function lerReciboController(arquivo: string, tetoMs = 20_000): Promise<ReciboControllerIsolado> {
@@ -422,16 +458,21 @@ test('RM118-SW: evidencia posterior ao despacho fecha o worker real uma unica ve
   } finally { sim.restaurar(); p.limpar(); fs.rmSync(sim.dir, { recursive: true, force: true }); }
 });
 
+test('CONTROLE-RM118-F2-ORFAO: o close nasce antes da leitura atrasada do recibo', () => {
+  conferirOrdemDoClose();
+});
+
 test('RM118-F2-ORFAO: a fixture encerra worker e app-server depois da saída do processo de teste', async () => {
-  const raiz = fs.mkdtempSync(path.join(process.cwd(), '.ork-verify-tmp-rm118-'));
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-verify-tmp-rm118-'));
   const dir = fs.mkdtempSync(path.join(raiz, 'ork-test-controller-'));
   const isolado = iniciarControllerIsolado(dir);
+  const fechou = once(isolado.filho, 'close');
   let capturadas: IdentidadeProcesso[] = [];
   try {
     const recibo = await lerReciboController(isolado.recibo);
     capturadas = identidadesDoRecibo(recibo);
     assert.equal(capturadas.length, 2, 'worker e app-server têm identidade capturada nos spawns próprios');
-    const [saida] = await once(isolado.filho, 'close') as [number | null, NodeJS.Signals | null];
+    const [saida] = await fechou as [number | null, NodeJS.Signals | null];
     assert.equal(saida, 23, isolado.stderr());
     assert.equal(isolado.filho.signalCode, null, isolado.stderr());
     assert.equal(processoTerminou(isolado.identidade), true, 'o processo de teste saiu antes do fechamento normal');
