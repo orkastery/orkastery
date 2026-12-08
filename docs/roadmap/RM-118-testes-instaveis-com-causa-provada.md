@@ -68,7 +68,7 @@ R9 é o controle da ordem antiga. Sem as três chamadas MCP, PLAN termina em `ar
 
 R4 reproduziu `phase.no-work-evidence` quando o despacho e a claim sintética receberam o mesmo carimbo. O primeiro instante representável posterior ao despacho fecha `fase_concluida` com um único `phase_result` e `controller.close` como fonte nativa do encerramento.
 
-O RM118-SW força as duas posições com relógio controlado e cobre a posição válida. R5 mostrou que aceitar o mesmo carimbo no produto derruba o RM111-P08. A correção fica somente na fixture, e o intervalo estrito da RM-111 permanece.
+O RM118-SW usa `Date.now()` para produzir a evidência no primeiro instante posterior ao despacho e cobre a posição válida. A posição com carimbo igual é a reprodução R4 e fica fora das claims. R5 mostrou que aceitar o mesmo carimbo no produto derruba o RM111-P08. A correção fica somente na fixture, e o intervalo estrito da RM-111 permanece.
 
 ### GX4
 
@@ -90,19 +90,20 @@ GX4 fica com **causa não reproduzida** e **sem correção nesta fatia**. A reto
 
 ## Resultados observados
 
-O CHECK executou a alteração em uma cópia da base antes do GO. Estes resultados são evidência da reprodução e orientaram o PLAN. O verify oficial no HEAD da candidata continua sendo o gate de entrega.
+O GO executou os casos focados no HEAD `2d476c8b`. A mesma bateria passou no Node 20 e no Node 22, e a rodada oficial do verify ficou verde nesse HEAD. Um verify novo no HEAD final continua sendo o gate de entrega.
 
-| Rota | Node 20 | Node 22 | Resultado observado |
+| Rota | Node 20 | Node 22 | Resultado da rodada verde do GO |
 | --- | --- | --- | --- |
-| R3, GD3 sem trabalho próprio | `phase.no-work-evidence` | `phase.no-work-evidence` | Mesma causa nas duas versões |
-| R7, RM118-GD3 por MCP externo | Passou | Passou | PLAN e GO fecharam `fase_concluida` com eventos vinculados |
-| R8, GD3 e GD5 por MCP externo | Passou | Passou | Os dois casos usaram trabalho da sessão |
-| R4, RM118-SW com carimbo posterior | Passou | Passou | Um `phase_result` com fonte `controller.close` |
-| R5, RM111-P08 | Passou | Passou | O intervalo estrito permaneceu verde |
+| RM118-GD3 por MCP externo | Passou | Passou | PLAN e GO fecharam `fase_concluida` com eventos vinculados |
+| GD3 e GD5 por MCP externo | Passou | Passou | Os dois casos usaram trabalho da sessão |
+| RM118-SW com carimbo posterior | Passou | Passou | Um `phase_result` com fonte `controller.close` |
+| Worker real sobre app-server falso | Passou | Passou | Replay e concorrência mantiveram um único resultado |
+| RM111-P08 | Passou | Passou | O intervalo estrito permaneceu verde |
+| GX4 | Passou | Passou | Repetição observada, sem afirmar correção |
 
 O controle R9 retirou as chamadas da própria sessão. PLAN voltou a `artifact.missing` e GO voltou a `phase.no-work-evidence`. Esse controle mostra que a ordem antiga cai e que o caso positivo não passa apenas pelo terminal do runtime.
 
-No GO, `build:test` compilou o HEAD. A execução focada local não chegou às asserções da rota externa porque o sandbox do processo recusou loopback. A decisão autônoma registrada exige que o worker nativo do verify reexecute C10 e C13 antes de qualquer avanço.
+No GO, `build:test` compilou o HEAD e os comandos focados chegaram às asserções da rota externa. As claims C2, C4, C6, C10 e C13 passaram na rodada oficial do verify, sem falha nos casos focados.
 
 ## Plano e decisões
 
