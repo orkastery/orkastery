@@ -27,6 +27,24 @@
       "para": "const docs = null;",
       "teste": "rm116-hitl-local-macos",
       "nome": "^RM116-CONSUMERS: documento MCP"
+    },
+    {
+      "id": "M04-prompt",
+      "descricao": "remove o acesso comum da leitura do prompt de telemetria",
+      "modulo": "telemetria-prompt",
+      "de": "acesso = acesso_diretorio_validado_1.AcessoDiretorioValidado.abrir(raizCanonica, { arquivos: operacoesDoPrompt(io) });",
+      "para": "throw new Error('prompt sem acesso validado');",
+      "teste": "rm116-hitl-local-macos",
+      "nome": "^RM116-CONSUMERS: telemetria"
+    },
+    {
+      "id": "M05-junit",
+      "descricao": "remove o acesso comum do relatorio JUnit",
+      "modulo": "junit",
+      "de": "const acesso = acesso_diretorio_validado_1.AcessoDiretorioValidado.abrir(pai);",
+      "para": "throw new Error('junit sem acesso validado');",
+      "teste": "rm116-hitl-local-macos",
+      "nome": "^RM116-CONSUMERS: JUnit"
     }
   ]
 }

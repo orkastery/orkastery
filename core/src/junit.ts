@@ -8,6 +8,7 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { AcessoDiretorioValidado, ArquivoRelativoAberto } from './acesso-diretorio-validado';
 import { TextDecoder } from 'node:util';
 import type { EvidenciaJUnit, Manifesto, MarcacaoDeRelogio, ResultadoDeComando } from './types';
 import { procurarSegredos } from './policies';
@@ -272,17 +273,8 @@ function casoMedeRelogio(nome: string, marcacao: MarcacaoDeRelogio | undefined):
   });
 }
 
-type DiretorioAncorado = { ok: true; descritor: number; alvo: string }
+type DiretorioAncorado = { ok: true; acesso: AcessoDiretorioValidado; nome: string }
   | { ok: false; estado: EvidenciaJUnit['estado']; motivo: string };
-
-function acessoAoDescritor(descritor: number): { atalho: string; real: string } | null {
-  for (const base of ['/proc/self/fd', '/dev/fd']) {
-    const atalho = path.join(base, String(descritor));
-    try { return { atalho, real: fs.realpathSync(atalho) }; }
-    catch { /* tenta o acesso por descritor que a plataforma oferece */ }
-  }
-  return null;
-}
 
 /**
  * Abre o diretorio pai sem seguir o ultimo link e ancora as operacoes no descritor. O realpath do
@@ -290,42 +282,37 @@ function acessoAoDescritor(descritor: number): { atalho: string; real: string } 
  */
 function abrirDiretorioAncorado(absoluto: string, raizReal: string): DiretorioAncorado {
   const pai = path.dirname(absoluto);
-  let descritor: number;
   try {
-    descritor = fs.openSync(pai, fs.constants.O_RDONLY | fs.constants.O_DIRECTORY | fs.constants.O_NOFOLLOW);
+    const st = fs.lstatSync(pai);
+    if (!st.isDirectory() || st.isSymbolicLink()) {
+      return { ok: false, estado: 'inseguro', motivo: 'o diretorio do relatorio nao e uma pasta real' };
+    }
   } catch (e) {
     const codigo = codigoDoErro(e);
     return { ok: false, estado: codigo === 'ENOENT' ? 'ausente' : codigo === 'ELOOP' || codigo === 'ENOTDIR' ? 'inseguro' : 'erro',
       motivo: `nao foi possivel ancorar o diretorio do relatorio (${codigo})` };
   }
   try {
-    const acesso = acessoAoDescritor(descritor);
-    if (!acesso) {
-      fs.closeSync(descritor);
-      return { ok: false, estado: 'erro', motivo: 'a plataforma nao oferece acesso ancorado ao relatorio' };
-    }
-    const info = fs.fstatSync(descritor);
-    const atual = fs.statSync(pai);
-    if (!info.isDirectory() || !dentro(raizReal, acesso.real) || atual.dev !== info.dev || atual.ino !== info.ino) {
-      fs.closeSync(descritor);
+    const acesso = AcessoDiretorioValidado.abrir(pai);
+    if (!dentro(raizReal, acesso.caminho)) {
+      acesso.fechar();
       return { ok: false, estado: 'inseguro', motivo: 'o diretorio do relatorio mudou ou sai da worktree' };
     }
-    return { ok: true, descritor, alvo: path.join(acesso.atalho, path.basename(absoluto)) };
+    return { ok: true, acesso, nome: path.basename(absoluto) };
   } catch (e) {
-    fs.closeSync(descritor);
     return { ok: false, estado: 'erro', motivo: `nao foi possivel validar o diretorio do relatorio (${codigoDoErro(e)})` };
   }
 }
 
 /** Le no maximo o teto mais um byte, suficiente para detectar crescimento sem alocacao aberta. */
-function lerComLimite(descritor: number): { bytes?: Buffer; excedeu: boolean } {
+function lerComLimite(arquivo: ArquivoRelativoAberto): { bytes?: Buffer; excedeu: boolean } {
   const partes: Buffer[] = [];
   let total = 0;
   while (total <= LIMITE_JUNIT_BYTES) {
     const tamanho = Math.min(64 * 1024, LIMITE_JUNIT_BYTES + 1 - total);
     if (tamanho === 0) break;
     const parte = Buffer.allocUnsafe(tamanho);
-    const lidos = fs.readSync(descritor, parte, 0, tamanho, null);
+    const lidos = arquivo.ler(parte, 0, tamanho, null);
     if (lidos === 0) break;
     partes.push(parte.subarray(0, lidos));
     total += lidos;
@@ -349,14 +336,14 @@ export function prepararRelatorioJUnit(cwd: string, caminho: string): RelatorioJ
       descarte: evidencia(caminho, pai.estado, pai.motivo) };
   }
   try {
-    const anterior = fs.lstatSync(pai.alvo, { throwIfNoEntry: false });
+    const anterior = pai.acesso.estatuto(pai.nome);
     if (!anterior) return { cwd, caminho, absoluto, raizReal, iniciadoEmMs: Date.now() };
     if (anterior.isDirectory()) {
       return { cwd, caminho, absoluto, raizReal, iniciadoEmMs: Date.now(),
         descarte: evidencia(caminho, 'inseguro', 'relatorio anterior nao e arquivo removivel') };
     }
-    fs.unlinkSync(pai.alvo);
-    if (fs.lstatSync(pai.alvo, { throwIfNoEntry: false })) {
+    pai.acesso.remover(pai.nome);
+    if (pai.acesso.estatuto(pai.nome)) {
       return { cwd, caminho, absoluto, raizReal, iniciadoEmMs: Date.now(),
         descarte: evidencia(caminho, 'erro', 'relatorio anterior permaneceu depois da remocao') };
     }
@@ -365,7 +352,7 @@ export function prepararRelatorioJUnit(cwd: string, caminho: string): RelatorioJ
     return { cwd, caminho, absoluto, raizReal, iniciadoEmMs: Date.now(),
       descarte: evidencia(caminho, 'erro', `nao foi possivel remover o relatorio anterior (${codigoDoErro(e)})`) };
   } finally {
-    fs.closeSync(pai.descritor);
+    pai.acesso.fechar();
   }
 }
 
@@ -384,54 +371,44 @@ export function lerRelatorioJUnit(preparado: RelatorioJUnitPreparado): { evidenc
     let descarteAposFechar: EvidenciaJUnit | undefined;
     let identidadeLida: { dev: number; ino: number } | undefined;
     try {
-      const inicial = fs.lstatSync(pai.alvo, { throwIfNoEntry: false });
+      const inicial = pai.acesso.estatuto(pai.nome);
       if (!inicial) descarteAposFechar = evidencia(caminho, 'ausente', 'o comando nao escreveu o relatorio');
       else if (!inicial.isFile() || inicial.isSymbolicLink()) {
         descarteAposFechar = evidencia(caminho, 'inseguro', 'o relatorio nao e arquivo regular');
       } else {
-        let descritor: number | undefined;
         try {
-          descritor = fs.openSync(pai.alvo,
-            fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
-          const info = fs.fstatSync(descritor);
-          const acesso = acessoAoDescritor(descritor);
-          const atual = fs.statSync(pai.alvo);
-          if (!acesso || !info.isFile() || !dentro(raizReal, acesso.real) ||
-              atual.dev !== info.dev || atual.ino !== info.ino) {
-            descarteAposFechar = evidencia(caminho, 'inseguro', 'o relatorio mudou durante a validacao de confinamento');
-          } else {
+          pai.acesso.comArquivo(pai.nome, fs.constants.O_RDONLY | fs.constants.O_NONBLOCK, (arquivo) => {
+            const info = arquivo.estatuto;
             identidadeLida = { dev: info.dev, ino: info.ino };
             if (info.mtimeMs + TOLERANCIA_MTIME_MS < preparado.iniciadoEmMs) {
               descarteAposFechar = evidencia(caminho, 'outra-rodada', 'o relatorio e anterior ao inicio do comando');
             } else if (info.size > LIMITE_JUNIT_BYTES) {
               descarteAposFechar = evidencia(caminho, 'invalido', `o relatorio excede ${LIMITE_JUNIT_BYTES} bytes`);
             } else {
-              const lido = lerComLimite(descritor);
+              const lido = lerComLimite(arquivo);
               if (lido.excedeu) descarteAposFechar = evidencia(caminho, 'invalido', `o relatorio excede ${LIMITE_JUNIT_BYTES} bytes`);
               else bytes = lido.bytes;
-              const final = fs.fstatSync(descritor);
+              const final = fs.fstatSync(arquivo.descritor);
               if (final.size !== info.size || final.mtimeMs !== info.mtimeMs || final.ctimeMs !== info.ctimeMs) {
                 descarteAposFechar = evidencia(caminho, 'inseguro', 'o relatorio mudou durante a leitura');
                 bytes = undefined;
               }
             }
-          }
+          });
         } catch (e) {
           const estado = codigoDoErro(e) === 'ELOOP' ? 'inseguro' : 'erro';
           descarteAposFechar = evidencia(caminho, estado, `nao foi possivel abrir o relatorio (${codigoDoErro(e)})`);
-        } finally {
-          if (descritor !== undefined) fs.closeSync(descritor);
         }
       }
-      const atual = fs.lstatSync(pai.alvo, { throwIfNoEntry: false });
+      const atual = pai.acesso.estatuto(pai.nome);
       if (identidadeLida && (!atual || !atual.isFile() || atual.isSymbolicLink() ||
           atual.dev !== identidadeLida.dev || atual.ino !== identidadeLida.ino)) {
         descarteAposFechar = evidencia(caminho, 'inseguro', 'o relatorio mudou antes da limpeza');
         bytes = undefined;
       }
-      if (atual && !atual.isDirectory()) fs.unlinkSync(pai.alvo);
+      if (atual && !atual.isDirectory()) pai.acesso.remover(pai.nome);
     } finally {
-      fs.closeSync(pai.descritor);
+      pai.acesso.fechar();
     }
     if (descarteAposFechar) return { evidencia: descarteAposFechar };
     if (!bytes) return { evidencia: evidencia(caminho, 'erro', 'o relatorio nao pode ser lido') };

@@ -14,6 +14,9 @@ import { criarServidorMcp } from '../src/mcp-server';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { createHash } from 'node:crypto';
+import { prepararPrompt } from '../src/telemetria-prompt';
+import { prepararRelatorioJUnit, lerRelatorioJUnit } from '../src/junit';
 
 function temporario(nome: string): { raiz: string; limpar(): void } {
   const raiz = fs.mkdtempSync(path.join(os.tmpdir(), `ork-rm116-${nome}-`));
@@ -224,4 +227,35 @@ test('RM116-HITL: ork_request_decision atravessa a elicitation MCP e grava uma r
   } finally {
     await client.close(); await server.close(); p.limpar();
   }
+});
+
+test('RM116-CONSUMERS: telemetria le prompt carimbado sem proc pelo acesso comum', async () => {
+  const s = temporario('consumer-prompt');
+  try {
+    const prompts = path.join(s.raiz, '.orkastery', 'threads', 'ork-teste', 'prompts');
+    fs.mkdirSync(prompts, { recursive: true });
+    const texto = 'prompt portatil sem dado privado';
+    const arquivo = path.join(prompts, 'go.md');
+    fs.writeFileSync(arquivo, texto);
+    const resultado = await semProc(() => prepararPrompt({ raizProjeto: s.raiz, raizPrompts: prompts,
+      promptPath: path.relative(s.raiz, arquivo), promptSha256: createHash('sha256').update(texto).digest('hex'),
+      redigirPrivado: (valor) => ({ ok: true, texto: valor }) }));
+    assert.equal(resultado.estado, 'conteudo');
+    if (resultado.estado === 'conteudo') assert.equal(resultado.texto, texto);
+  } finally { s.limpar(); }
+});
+
+test('RM116-CONSUMERS: JUnit remove e le o relatorio sem proc pelo acesso comum', async () => {
+  const s = temporario('consumer-junit');
+  try {
+    const resultado = await semProc(() => {
+      const preparado = prepararRelatorioJUnit(s.raiz, 'resultado.xml');
+      fs.writeFileSync(path.join(s.raiz, 'resultado.xml'),
+        '<testsuite tests="1" failures="0"><testcase name="portatil" time="0.001"/></testsuite>');
+      return lerRelatorioJUnit(preparado);
+    });
+    assert.equal(resultado.evidencia.estado, 'lido');
+    assert.equal(resultado.relatorio?.testes, 1);
+    assert.equal(fs.existsSync(path.join(s.raiz, 'resultado.xml')), false);
+  } finally { s.limpar(); }
 });
