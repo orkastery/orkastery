@@ -26,6 +26,7 @@ import { montarPanoramaDaRede, redeDoProjetoFixado, textoDoPanoramaDaRede } from
 import { jsonDaRede, textoDaRede } from './rede-status';
 import { controleNativo } from './hitl-sessions';
 import { criarIngressoLocal } from './hitl-local';
+import { provarAcessoLocal } from './hitl-local-receipt';
 import { criarIngressoDaNota } from './master-nota-local';
 import { CONTRATO_DA_ENTREGA, confirmarNoReceptor, conferirNoReceptor, LIMITE_DA_MENSAGEM, novaCaixaDeSaida } from './entrega-por-mod';
 import {lerArtefatoMcp,escreverArtefatoMcp,listarClaimsMcp,adicionarClaimMcp,retirarClaimMcp,validarArquivosEstadoMcp} from './mcp-artifacts';
@@ -192,9 +193,12 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
       ...t.sessoes.filter(s=>s.fase===t.faseAtual).map(s=>pedidoHitlAberto(raiz,id,t.faseAtual,s.sessionId))];
     // FX6: a oferta acompanha o pedido REAL. A conexao viva e ESTA: o host desta sessao MCP,
     // e so ele. Nenhum outro canal mcp-local sai `disponivel` daqui por suposicao.
-    return pedidos.filter(p=>p && eventos.some(e=>e.tipo==='hitl_requested' && e.contexto===contexto &&
-      (e.pedido as {id?:string})?.id===p.id)).map(p=>({pedido:p!,estado:estadoDoPedido(p!),
-        canais:ofertaDoPedido(p!,opcoes.host==='grok'?[]:[opcoes.host]),prazoLocal:prazoLocalDoPedido(p!)}));
+    const atuais=pedidos.filter(p=>p && eventos.some(e=>e.tipo==='hitl_requested' && e.contexto===contexto &&
+      (e.pedido as {id?:string})?.id===p.id));
+    const provaLocal=opcoes.host==='claude-code' && atuais.length>0 ? provarAcessoLocal(raiz).ok : undefined;
+    return atuais.map(p=>({pedido:p!,estado:estadoDoPedido(p!),
+      canais:ofertaDoPedido(p!,opcoes.host==='grok'?[]:[opcoes.host],undefined,
+        provaLocal===undefined?undefined:{'claude-code':provaLocal}),prazoLocal:prazoLocalDoPedido(p!)}));
   };
   const fases = (id:string) => {
     thread(id);

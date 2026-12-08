@@ -27,6 +27,12 @@ Jobs do CI instalam o tarball e percorrem worktree, `ork claims add` e `ork veri
 macOS; eles não são exigidos pela proteção atual da `main`. A publicação no npm exige a prova do macOS. O #Noctum continua em
 desenvolvimento e restrito ao Linux; o suporte descrito aqui cobre o núcleo do quickstart.
 
+No Claude Code, uma conexão MCP viva não basta para anunciar o canal local. O `ork` escreve e
+relê bytes na pasta privada validada e remove o temporário antes de oferecer o canal. No macOS,
+essa prova usa o fallback por caminho validado; no Linux, conserva o acesso por descritor. Falha
+aparece no `ork doctor` e no `ork_hitl_pending` com `hitl.canal.prova-local-falhou` e orientação
+para configurar `hermes` ou corrigir a pasta privada. A consulta não cria aprovação nem recibo.
+
 Só com o Codex: o setup padrão despacha todo bloco pelo `claude-bg`, e o `ork doctor` reprova a
 falta do `claude` enquanto algum bloco de modo permitido despachar por ele. Depois do `ork init`,
 passe cada bloco para o Codex com `ork setup <modo> --bloco N --runtime codex --model <modelo>`
