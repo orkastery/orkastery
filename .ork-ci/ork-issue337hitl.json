@@ -1,0 +1,759 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-issue337hitl",
+  "branch": "ork/ork-issue337hitl-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-issue337hitl",
+      "fase": "GOAL",
+      "arquivo": "core/src/acesso-diretorio-validado.ts",
+      "alegacao": "O acesso relativo a diretorio validado preserva o atalho por descritor no Linux e, sem proc, abre pelo caminho revalidado, recusando links simbolicos e divergencia de dispositivo ou inode.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-PORT 4"
+      ],
+      "criadoEm": "2026-12-08T05:06:24.462Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-issue337hitl",
+      "fase": "GOAL",
+      "arquivo": "core/src/hitl-local-receipt.ts",
+      "alegacao": "Sem proc, a aprovacao local grava e rele o recibo assinado e responde o gate uma unica vez; a troca da pasta por link simbolico nao grava nem aprova.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-HITL 3"
+      ],
+      "criadoEm": "2026-12-08T05:06:24.568Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-issue337hitl",
+      "fase": "GOAL",
+      "arquivo": "core/src/hitl-canais.ts",
+      "alegacao": "O canal mcp-local so fica disponivel depois de uma prova real de escrita e leitura; a falha aparece como indisponivel com motivo tipado no pending, no doctor e no JSON em pt-BR e ingles, com orientacao de outro canal.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-CHANNEL 5"
+      ],
+      "criadoEm": "2026-12-08T05:06:24.669Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-issue337hitl",
+      "fase": "GOAL",
+      "arquivo": "core/src/mcp-artifacts.ts",
+      "alegacao": "Recibos locais, artefatos MCP, prompts de telemetria e relatorios JUnit usam o mesmo acesso relativo portatil sem reduzir as recusas de troca de pasta, e o comportamento Linux permanece compativel.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-CONSUMERS 4"
+      ],
+      "criadoEm": "2026-12-08T05:06:24.737Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-issue337hitl",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-116-aprovacao-local-do-claude-code-no-macos.md",
+      "alegacao": "A RM-116, o indice, a relacao com a RM-096, os guias pareados de HITL e macOS e o changelog nao publicado descrevem apenas a disponibilidade comprovada do canal local.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build && npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-DOCS 1 && node core/dist/index.js docs verificar --pr"
+      ],
+      "criadoEm": "2026-12-08T05:06:24.815Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm116-hitl-local-macos.test.ts",
+      "alegacao": "A suite RM-116 agrupa por propriedade os casos portateis, recibos, quatro consumidores, canal local, doctor, JSON e narrativa, usando apenas plataforma e sistema de arquivos injetados; M01 a M10 derrubam as familias correspondentes.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-PORT 4 && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-HITL 3 && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-CONSUMERS 4 && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-CHANNEL 5 && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-DOCS 1 && TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const fs=require(\"node:fs\");const spec=\"core/test/mutantes/rm116-hitl-local-macos.json\";for(const mutante of JSON.parse(fs.readFileSync(spec,\"utf8\")).mutantes){const volta=spawnSync(process.execPath,[\"core/scripts/mutante.cjs\",spec,mutante.id],{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(volta.status!==0)process.exit(volta.status??2)}'"
+      ],
+      "criadoEm": "2026-12-08T05:23:13.974Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "core/test/mutantes/rm116-hitl-local-macos.json",
+      "alegacao": "A especificacao ork.mutantes/v1 da RM-116 altera somente fonte de produto ou documento e o laco agregado propaga a falha de qualquer mutante M01 a M10 que sobreviva ou nao se aplique.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const fs=require(\"node:fs\");const spec=\"core/test/mutantes/rm116-hitl-local-macos.json\";for(const mutante of JSON.parse(fs.readFileSync(spec,\"utf8\")).mutantes){const volta=spawnSync(process.execPath,[\"core/scripts/mutante.cjs\",spec,mutante.id],{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(volta.status!==0)process.exit(volta.status??2)}'"
+      ],
+      "criadoEm": "2026-12-08T05:23:14.090Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "core/src/telemetria-prompt.ts",
+      "alegacao": "A leitura do prompt usa o acesso relativo comum sem proc e preserva confinamento, tipo, teto, hash e recusa de troca de diretorio; M04-prompt desfaz a migracao e deve morrer.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-CONSUMERS 4 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M04-prompt && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M05-junit"
+      ],
+      "criadoEm": "2026-12-08T05:23:14.226Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "core/src/junit.ts",
+      "alegacao": "O relatorio JUnit usa o acesso relativo comum sem proc e preserva confinamento, remocao segura, tipo, teto e identidade; M05-junit desfaz a migracao e deve morrer.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-CONSUMERS 4 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M04-prompt && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M05-junit"
+      ],
+      "criadoEm": "2026-12-08T05:23:14.329Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "core/src/hitl-presentation.ts",
+      "alegacao": "A oferta de um pedido local transporta prova real, codigo tipado e texto localizado sem inferir disponibilidade da conexao; M08-pending remove a prova e deve morrer.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-CHANNEL 5 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M07-sem-prova && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M08-pending && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M09-doctor"
+      ],
+      "criadoEm": "2026-12-08T05:23:14.417Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "core/src/mcp-server.ts",
+      "alegacao": "ork_hitl_pending prova escrita e leitura pelo mesmo acesso antes de anunciar mcp-local e conserva o motivo tipado no JSON; M08-pending ignora a prova e deve morrer.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-CHANNEL 5 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M07-sem-prova && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M08-pending && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M09-doctor"
+      ],
+      "criadoEm": "2026-12-08T05:23:14.492Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "core/src/doctor.ts",
+      "alegacao": "ork doctor e doctor --json usam a mesma prova local e o mesmo codigo hitl.canal.prova-local-falhou; M09-doctor remove essa conferencia e deve morrer.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-CHANNEL 5 && TZ=UTC node --test core/dist-test/test/locale-f2a-snapshot.test.js && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M09-doctor"
+      ],
+      "criadoEm": "2026-12-08T05:23:14.557Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale.ts",
+      "alegacao": "As mensagens novas de prova local e correcao existem em pt-BR e ingles sem traduzir o codigo tipado; M09-doctor faz a superficie perder a mensagem provada e deve morrer.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-CHANNEL 5 && TZ=UTC node --test core/dist-test/test/locale-f2a-snapshot.test.js && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M09-doctor"
+      ],
+      "criadoEm": "2026-12-08T05:23:14.644Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "core/test/locale-f2a-snapshot.test.ts",
+      "alegacao": "O retrato congelado do doctor trata somente a nova entrada do canal local, sem regenerar ou alterar entradas alheias; M09-doctor remove a entrada e deve morrer na verificacao RM-116.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-CHANNEL 5 && TZ=UTC node --test core/dist-test/test/locale-f2a-snapshot.test.js && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M09-doctor"
+      ],
+      "criadoEm": "2026-12-08T05:23:14.733Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "A referencia pt-BR descreve a prova local no pending, no doctor e no JSON sem prometer disponibilidade por conexao; M10-narrativa contradiz o contrato e deve morrer.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-DOCS 1 && TZ=UTC node core/dist/index.js docs verificar --pr && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M10-narrativa"
+      ],
+      "criadoEm": "2026-12-08T05:23:14.875Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/cli.en.md",
+      "alegacao": "A referencia em ingles mantem paridade com a referencia pt-BR para prova local, motivo tipado e correcao; M10-narrativa contradiz o contrato e deve morrer.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-DOCS 1 && TZ=UTC node core/dist/index.js docs verificar --pr && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M10-narrativa"
+      ],
+      "criadoEm": "2026-12-08T05:23:14.941Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/sincronismo-hitl.md",
+      "alegacao": "O guia HITL ensina que mcp-local exige prova real e que a ausencia orienta configurar hermes sem contornar o gate; M10-narrativa contradiz o contrato e deve morrer.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-DOCS 1 && TZ=UTC node core/dist/index.js docs verificar --pr && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M10-narrativa"
+      ],
+      "criadoEm": "2026-12-08T05:23:15.043Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "docs/comecar/quickstart.md",
+      "alegacao": "O guia de inicio no macOS limita a prontidao local ao que a prova de escrita e leitura confirma; M10-narrativa contradiz esse limite e deve morrer.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-DOCS 1 && TZ=UTC node core/dist/index.js docs verificar --pr && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M10-narrativa"
+      ],
+      "criadoEm": "2026-12-08T05:23:15.140Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "README.md",
+      "alegacao": "O resumo publico em ingles limita o suporte macOS a aprovacao local comprovada e nao amplia a promessa do CI ou do Noctum; M10-narrativa derruba a matriz documental.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-DOCS 1 && TZ=UTC node core/dist/index.js docs verificar --pr && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M10-narrativa"
+      ],
+      "criadoEm": "2026-12-08T05:23:15.230Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "README.pt-BR.md",
+      "alegacao": "O resumo publico pt-BR mantem paridade com o ingles sobre aprovacao local comprovada no macOS; M10-narrativa derruba a matriz documental.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-DOCS 1 && TZ=UTC node core/dist/index.js docs verificar --pr && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M10-narrativa"
+      ],
+      "criadoEm": "2026-12-08T05:23:15.340Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-096-nucleo-portatil-no-macos.md",
+      "alegacao": "A RM-096 referencia a RM-116 como a fatia da aprovacao local sem reescrever seu escopo historico; M10-narrativa remove a relacao e deve morrer.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-DOCS 1 && TZ=UTC node core/dist/index.js docs verificar --pr && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M10-narrativa"
+      ],
+      "criadoEm": "2026-12-08T05:23:15.459Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O indice inclui a RM-116 uma unica vez com estado e titulo sincronizados; M10-narrativa remove a entrada e deve morrer.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-DOCS 1 && TZ=UTC node core/dist/index.js docs verificar --pr && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M10-narrativa"
+      ],
+      "criadoEm": "2026-12-08T05:23:15.549Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "Nao publicado registra a correcao RM-116 para o alvo condicional sem afirmar publicacao; M10-narrativa troca essa promessa e deve morrer.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-DOCS 1 && TZ=UTC node core/dist/index.js docs verificar --pr && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M10-narrativa"
+      ],
+      "criadoEm": "2026-12-08T05:23:15.637Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "core/test/fixtures/locale-f2a-pt-BR.json",
+      "alegacao": "O retrato pt-BR altera somente as entradas do doctor afetadas pelo novo check do canal local, sem regenerar outras entradas; M09-doctor remove a entrada provada e deve morrer.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-CHANNEL 5 && TZ=UTC node --test core/dist-test/test/locale-f2a-snapshot.test.js && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm116-hitl-local-macos.json M09-doctor"
+      ],
+      "criadoEm": "2026-12-08T05:24:10.783Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "core/test/hitl-canais.test.ts",
+      "alegacao": "O caso D12 exige prova local explícita para claude-code antes de anunciar mcp-local disponível, preserva codex no escopo atual e mantém as demais ofertas dos canais homologados.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/hitl-canais.test.js D 6 '^D12:'"
+      ],
+      "criadoEm": "2026-12-08T05:59:07.765Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "core/src/cenarios-hitl.ts",
+      "alegacao": "O cenário simulado fx-omnicanal injeta prova local simulada para claude-code, conserva codex sob a regra de conexão e mantém ofertaDisponivel igual a 4 sem consultar estado real.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node --test core/dist-test/test/eval-hitl.test.js && TZ=UTC node core/dist/index.js eval --so-cenarios"
+      ],
+      "criadoEm": "2026-12-08T06:38:40.514Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-issue337hitl",
+      "fase": "PLAN",
+      "arquivo": "core/test/mutantes/rm116-hitl-local-macos.json",
+      "alegacao": "A especificação ork.mutantes/v1 contém exatamente M01-identidade a M10-narrativa na ordem prevista antes de executar o laço, e o laço propaga qualquer falha.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node -e 'const{spawnSync}=require(\"node:child_process\");const fs=require(\"node:fs\");const spec=\"core/test/mutantes/rm116-hitl-local-macos.json\";const ids=JSON.parse(fs.readFileSync(spec,\"utf8\")).mutantes.map(m=>m.id);const esperados=[\"M01-identidade\",\"M02-recibo\",\"M03-artefato\",\"M04-prompt\",\"M05-junit\",\"M06-prova\",\"M07-sem-prova\",\"M08-pending\",\"M09-doctor\",\"M10-narrativa\"];if(JSON.stringify(ids)!==JSON.stringify(esperados))process.exit(1);for(const id of ids){const volta=spawnSync(process.execPath,[\"core/scripts/mutante.cjs\",spec,id],{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}});if(volta.status!==0)process.exit(volta.status??2)}'"
+      ],
+      "criadoEm": "2026-12-08T06:38:40.587Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-issue337hitl",
+      "fase": "GO",
+      "arquivo": "core/src/hitl-local-receipt.ts",
+      "alegacao": "A pasta privada ausente mantém o canal local disponível sem executar a prova nem criar a pasta; se a entrada existe, diretório, dono, modo 0700 e ausência de link continuam obrigatórios, e o fluxo tratado como darwin cria a pasta sob demanda pelo gravador validado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-DOCTOR-PRIVATE 2 && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm116-hitl-local-macos.test.js RM116-HITL 3 && TZ=UTC node --test core/dist-test/test/locale-f2a-snapshot.test.js core/dist-test/test/ork-mesa-prova.test.js"
+      ],
+      "criadoEm": "2026-12-08T12:40:42.943Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-issue337hitl",
+    "head": "cf5f9175a8972e6138ee55aa05c50946c892036b",
+    "verifyRun": "23ffa6d4-6e99-47c6-9c32-4bf727fe8b00",
+    "claimsSha256": "8a71a3840d744642c2a4a153b6ce5a0aa52cf8afb7135aa7304a6c8933a555e1"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "cf5f9175a8972e6138ee55aa05c50946c892036b",
+    "sha256": "85bde05050036c1a5a32a7ca0fcd80e9231f3529eeca8744d8b7f1469eb9a6c5"
+  }
+}
