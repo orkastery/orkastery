@@ -12,6 +12,56 @@
       "nome": "^RM117-P05 caso 1:"
     },
     {
+      "id": "M20",
+      "claim": "C21",
+      "descricao": "troca a politica pt-BR do motivo e deixa o retrato F2b da politica desatualizado",
+      "modulo": "locale-retry",
+      "de": "porque: 'o perfil de conta esta no limite de sessoes vivas: a vaga chega",
+      "para": "porque: 'o perfil de conta esta cheio: a vaga chega",
+      "teste": "locale-f2b-snapshot",
+      "nome": "^locale pt-BR F2b:"
+    },
+    {
+      "id": "M21",
+      "claim": "C22",
+      "descricao": "troca a descricao do pulse do motivo e deixa o retrato F2b da descricao desatualizado",
+      "modulo": "locale-pulse",
+      "de": "'concurrency.profile-limit': 'a thread aguarda vaga no perfil de conta",
+      "para": "'concurrency.profile-limit': 'a thread aguarda no perfil de conta",
+      "teste": "locale-f2b-snapshot",
+      "nome": "^locale pt-BR F2b:"
+    },
+    {
+      "id": "M23",
+      "claim": "C34",
+      "descricao": "troca a correcao pt-BR do motivo e deixa o retrato F3d do retry policy desatualizado",
+      "modulo": "locale-retry",
+      "de": "correcao: 'repita com --esperar <min> para seguir quando a vaga abrir;",
+      "para": "correcao: 'repita com --esperar <min>;",
+      "teste": "locale-f3d-snapshot",
+      "nome": "^locale pt-BR F3d: correcao "
+    },
+    {
+      "id": "M24",
+      "claim": "C35",
+      "descricao": "remove a frase do motivo na Torre do adaptador",
+      "conteudo": "adapters/claude-code/mods/ork-torre/hooks/frases.ts",
+      "de": "  'concurrency.profile-limit': 'o perfil está no limite e a thread espera a vaga',\n",
+      "para": "",
+      "teste": "ork-torre",
+      "nome": "^frases: uma por motivo"
+    },
+    {
+      "id": "M25",
+      "claim": "C43",
+      "descricao": "remove a frase do motivo na copia de marketplace da Torre",
+      "conteudo": "marketplaces/claude-code/mods/ork-torre/hooks/frases.ts",
+      "de": "  'concurrency.profile-limit': 'o perfil está no limite e a thread espera a vaga',\n",
+      "para": "",
+      "teste": "marketplaces",
+      "nome": "^S1 "
+    },
+    {
       "id": "M26",
       "claim": "C37",
       "descricao": "remove concurrency.profile-limit de MOTIVOS_DO_ORQUESTRADOR",

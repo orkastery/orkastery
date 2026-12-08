@@ -10,6 +10,7 @@ export const FRASE_DO_MOTIVO: Readonly<Record<string, string>> = {
   'claims.unverifiable': 'há claim sem comando de verificação',
   'claims.retirada-sem-substituta': 'uma retirada sem substituta espera sua decisão',
   'concurrency.lease-indeterminado': 'não foi possível provar se a vaga está livre',
+  'concurrency.profile-limit': 'o perfil está no limite e a thread espera a vaga',
   'conducao.acao-necessaria': 'a condução precisa executar uma ação',
   'policy.violation': 'uma policy de bloqueio foi violada',
   'runtime.autoconferencia': 'o CHECK caiu no mesmo runtime do GO',
