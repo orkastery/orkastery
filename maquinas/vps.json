@@ -4,6 +4,29 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.22",
-  "publicadoEm": "2026-12-08T03:00:07.779Z",
-  "threads": []
+  "publicadoEm": "2026-12-08T04:10:40.962Z",
+  "threads": [
+    {
+      "id": "ork-issue337hitl",
+      "nome": "issue337 hitl",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-issue337hitl-full",
+      "atualizadaEm": "2026-12-08T04:10:33.963Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-08T04:10:40.431Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
+      }
+    }
+  ]
 }
