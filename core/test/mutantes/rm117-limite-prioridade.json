@@ -360,6 +360,16 @@
       "para": "const sessoes = new Set(vivas); for (const r of daConta) if (r.estado === 'vinculada' && r.sessionId) sessoes.add(r.sessionId);",
       "teste": "rm117-limite-prioridade",
       "nome": "^RM117-P09 caso 1:"
+    },
+    {
+      "id": "M37",
+      "claim": "C48",
+      "descricao": "devolve a precedencia ao limite local antigo sobre o registro compartilhado da conta",
+      "modulo": "runtime-profiles",
+      "de": "if (!limites.has(chave))",
+      "para": "if (p.limiteSessoesVivas !== undefined || !limites.has(chave))",
+      "teste": "rm117-limite-prioridade",
+      "nome": "^RM117-P10 caso 1:"
     }
   ]
 }

@@ -13,7 +13,8 @@ import * as path from 'node:path';
 import { projetoTemporario, ProjetoDeTeste, runtimePorConta } from './apoio';
 import {
   adicionarPerfil, CONTRATO_PERFIS, definirLimiteDoPerfil, lerPerfis, LIMITE_SESSOES_MAXIMO, POLITICA_PADRAO,
-  proximoPerfilPorCarga, StoreDePerfis, validarStore, vagaDoPerfil,
+  proximoPerfilPorCarga, StoreDePerfis, validarStore, vagaDoPerfil, aplicarLimitesCompartilhados, chaveDaConta, perfilDeDespacho,
+  lerPerfisComContas,
 } from '../src/runtime-profiles';
 import { ConsultaDeContas, leiturasDosPerfis } from '../src/sessoes-contas';
 import { lerLedger, TIPO_PRIORIDADE_ALTERADA } from '../src/ledger';
@@ -283,6 +284,54 @@ test('RM117-P06 caso 2: accounts limite em ingles e JSON aditivo do registro e d
     assert.deepEqual(retirado, { perfil: 'beta', runtime: 'codex', limiteSessoesVivas: null, anterior: 3 });
     assert.match(cli(p.dir, ['accounts', 'limite', 'beta', 'x'], { lang: 'en_US.UTF-8' }).stderr, /^invalid limit: x; /);
   } finally { p.limpar(); }
+});
+
+test('RM117-P10 caso 1: o teto e um so por conta entre projetos; o compartilhado mais novo vence e a falha nao aplica', () => {
+  // A reproducao do B2 do CHECK rodada 1: projeto B com local 5 e compartilhado 2 admite so 2.
+  const dirConta = fs.mkdtempSync(path.join(os.tmpdir(), 'rm117-p10-conta-'));
+  const a = projetoTemporario('rm117-p10-a'), b = projetoTemporario('rm117-p10-b');
+  try {
+    const conta = path.join(dirConta, 'mesma-conta'); fs.mkdirSync(conta, { mode: 0o700 });
+    const local = (id: string, limite: number) => ({ ...perfilLegado(id), codexHome: conta, limiteSessoesVivas: limite }) as never;
+    const chave = chaveDaConta(perfilDeDespacho(local('a', 2)));
+    const efetivo = (id: string, limite: number) => aplicarLimitesCompartilhados({ contrato: CONTRATO_PERFIS,
+      perfis: [local(id, limite)] }, new Map([[chave, 2]])).perfis[0].limiteSessoesVivas;
+    assert.deepEqual([efetivo('a', 2), efetivo('b', 5)], [2, 2], 'o local antigo 5 nao vence o compartilhado 2');
+    const despachoB = perfilDeDespacho(local('b', 5));
+    const admissoes = [0, 1, 2, 3, 4].map(i => admitirNoPerfil(pedido(despachoB, `p10-t${i}`, { limite: efetivo('b', 5)!,
+      projeto: '/projeto-ficticio-b' })).admitido);
+    assert.deepEqual(admissoes, [true, true, false, false, false]);
+    // Pelo registro real dos dois projetos: B grava 5, depois A grava 2; a terceira reserva cai nos dois.
+    adicionarPerfil(a.dir, { id: 'conta-a', runtime: 'codex', dir: conta }, AGORA);
+    adicionarPerfil(b.dir, { id: 'conta-b', runtime: 'codex', dir: conta }, AGORA);
+    definirLimiteDoPerfil(b.dir, 'conta-b', 5);
+    definirLimiteDoPerfil(a.dir, 'conta-a', 2);
+    assert.equal(lerPerfis(b.dir).perfis[0].limiteSessoesVivas, 5, 'o store local de B ficou com o valor antigo');
+    const tetos = () => [lerPerfisComContas(a.dir).perfis[0].limiteSessoesVivas, lerPerfisComContas(b.dir).perfis[0].limiteSessoesVivas];
+    assert.deepEqual(tetos(), [2, 2], 'a gravacao mais nova vale nos dois projetos');
+    for (const [raiz, id] of [[a.dir, 'conta-a'], [b.dir, 'conta-b']] as const) {
+      const perfil = perfilDeDespacho(lerPerfisComContas(raiz).perfis[0]);
+      const limite = lerPerfisComContas(raiz).perfis[0].limiteSessoesVivas!;
+      const r = ['x1', 'x2', 'x3'].map(t => admitirNoPerfil(pedido(perfil, `${id}-${t}`, { limite, projeto: raiz })).admitido);
+      assert.deepEqual(r.slice(2), [false], `a terceira reserva cai em ${id}`);
+    }
+    definirLimiteDoPerfil(a.dir, 'conta-a', null);
+    assert.deepEqual(tetos(), [undefined, undefined], 'a retirada tambem chega ao outro projeto');
+    // Falha ao publicar no compartilhado: recusa tipada, nada aplicado e o comando nao diz que aplicou.
+    const original = process.env.ORK_CONTAS_DIR;
+    const bloqueio = path.join(dirConta, 'nao-e-pasta'); fs.writeFileSync(bloqueio, '');
+    process.env.ORK_CONTAS_DIR = bloqueio;
+    let saida: SaidaDoCli;
+    try { saida = cli(b.dir, ['accounts', 'limite', 'conta-b', '3']); }
+    finally { process.env.ORK_CONTAS_DIR = original; }
+    assert.equal(saida.status, 1);
+    assert.match(saida.stderr, /^runtime\.profiles\.invalid: o limite do perfil conta-b nao chegou ao registro compartilhado/);
+    assert.equal(saida.stdout, '', 'nenhuma mensagem de limite aplicado');
+    assert.equal(lerPerfis(b.dir).perfis[0].limiteSessoesVivas, 5, 'o store do projeto nao mudou');
+    assert.throws(() => { process.env.ORK_CONTAS_DIR = bloqueio; try { definirLimiteDoPerfil(b.dir, 'conta-b', 3); }
+      finally { process.env.ORK_CONTAS_DIR = original; } }, /runtime\.profiles\.invalid: o limite do perfil conta-b/);
+    assert.deepEqual(tetos(), [undefined, undefined]);
+  } finally { a.limpar(); b.limpar(); fs.rmSync(dirConta, { recursive: true, force: true }); }
 });
 
 test('RM117-P06 caso 3: thread new aceita --prioridade, recusa valor invalido e o status JSON leva o campo', () => {

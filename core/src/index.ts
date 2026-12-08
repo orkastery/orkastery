@@ -952,7 +952,7 @@ function comandoAccounts(args: Args): number {
       if (novo === null && bruto !== 'nenhum' && bruto !== 'none') { console.error(ma.limiteInvalido(bruto, LIMITE_SESSOES_MAXIMO)); return 2; }
     }
     if (novo !== undefined) {
-      const anterior = lerPerfis(raiz).perfis.find(p => p.id === id)?.limiteSessoesVivas ?? null;
+      const anterior = lerPerfisComContas(raiz).perfis.find(p => p.id === id)?.limiteSessoesVivas ?? null;
       let perfil;
       try { perfil = comLocale('pt-BR', () => definirLimiteDoPerfil(raiz, id, novo as number | null)); }
       catch (e) { console.error(mensagemDoErro(e)); return 1; }

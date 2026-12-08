@@ -484,17 +484,20 @@ export function desativarPerfil(raiz: string, id: string): PerfilDeRuntime {
 /**
  * RM-117 (D9): grava ou retira o teto de sessoes vivas do perfil. `null` retira o campo, e o registro volta a ser o
  * legado (sem limite). Valor fora do contrato e recusado antes de qualquer gravacao.
+ *
+ * GO-FIX 1 (B2): o teto e um so por conta entre os projetos da maquina. O valor vai primeiro ao registro compartilhado,
+ * sob a trava do store do projeto; so depois o store do projeto e gravado. Falha ao publicar recusa com
+ * `limiteNaoPublicado` e nada e aplicado: o comando nunca diz que aplicou um teto que os outros projetos nao veem.
  */
 export function definirLimiteDoPerfil(raiz: string, id: string, limite: number | null): PerfilDeRuntime {
   if (limite !== null && limiteDeSessoesValido(limite) === null) throw new ErroDoCatalogo((m) => m.accounts.perfilInvalido);
-  const p = atualizarPerfis(raiz, store => {
+  return atualizarPerfis(raiz, store => {
     const p = exigirPerfil(store, id);
     if (limite === null) delete p.limiteSessoesVivas; else p.limiteSessoesVivas = limite;
+    // D11: o teto e da conta; os outros projetos que despacham pelo mesmo diretorio passam a ve-lo.
+    publicarLimiteDaConta(p, limite);
     return { ...p };
   });
-  // D11: o teto e da conta; os outros projetos que despacham pelo mesmo diretorio passam a ve-lo.
-  publicarLimiteDaConta(p, limite);
-  return p;
 }
 
 /** Volta ao rodizio (login de assinatura conferido ou prazo de cota vencido). Perfil desativado so volta por `add`. */
@@ -760,8 +763,11 @@ export function lerPerfisComContas(raiz: string, agoraMs = Date.now()): StoreDeP
 export const CONTRATO_LIMITES = 'ork.limites-de-contas/v1';
 export const ARQUIVO_LIMITES = 'limites-de-contas.json';
 
-/** O limite de cada conta (`chaveDaConta`), gravado por `ork accounts limite` em qualquer projeto. Ilegivel vale vazio. */
-export function lerLimitesCompartilhados(): Map<string, number> {
+/**
+ * O limite de cada conta (`chaveDaConta`), gravado por `ork accounts limite` em qualquer projeto: um inteiro, ou `null`
+ * quando a ultima gravacao retirou o limite. Ilegivel vale vazio, e cada projeto segue com o proprio store.
+ */
+export function lerLimitesCompartilhados(): Map<string, number | null> {
   const pasta = pastaDasContas();
   try {
     const pastaSt = validarPasta(pasta);
@@ -773,14 +779,14 @@ export function lerLimitesCompartilhados(): Map<string, number> {
       const bruto = JSON.parse(fs.readFileSync(fd, 'utf8')) as { contrato?: unknown; limites?: unknown };
       if (bruto.contrato !== CONTRATO_LIMITES || !bruto.limites || typeof bruto.limites !== 'object') return new Map();
       return new Map(Object.entries(bruto.limites as Record<string, unknown>)
-        .filter((e): e is [string, number] => limiteDeSessoesValido(e[1]) !== null));
+        .filter((e): e is [string, number | null] => e[1] === null || limiteDeSessoesValido(e[1]) !== null));
     } finally { fs.closeSync(fd); }
   } catch { return new Map(); }
 }
 
 /**
- * Grava (ou retira, com `null`) o limite da conta no registro compartilhado. Melhor esforco: o store do projeto ja foi
- * gravado, e a falha aqui so deixa os outros projetos sem ver o limite ate a proxima gravacao.
+ * Grava o limite da conta no registro compartilhado; `null` grava a retirada, para que ela tambem chegue aos outros
+ * projetos. GO-FIX 1 (B2): a falha nao e engolida; vira `limiteNaoPublicado`, e quem chama nao aplica nada.
  */
 export function publicarLimiteDaConta(p: PerfilDeDespacho, limite: number | null): void {
   try {
@@ -788,24 +794,32 @@ export function publicarLimiteDaConta(p: PerfilDeDespacho, limite: number | null
     const { pasta, st } = garantirPastaDasContas();
     comLockDoStore(pasta, () => {
       const limites = lerLimitesCompartilhados();
-      if (limite === null) limites.delete(chave); else limites.set(chave, limite);
+      limites.set(chave, limite);
       gravarArquivoPrivado(pasta, st, ARQUIVO_LIMITES, JSON.stringify({ contrato: CONTRATO_LIMITES,
         limites: Object.fromEntries([...limites.entries()].sort((a, b) => a[0].localeCompare(b[0]))) }, null, 2) + '\n');
     }, ARQUIVO_LIMITES);
-  } catch { /* melhor esforco: o store do projeto ja tem o limite */ }
+  } catch {
+    throw new ErroDoCatalogo((m) => m.accounts.limiteNaoPublicado(p.id));
+  }
 }
 
 /**
- * O limite efetivo: o do store do projeto, ou, sem ele, o que outro projeto gravou para a mesma conta. Assim a conta tem
- * um so teto visto por todos os projetos da maquina, e o perfil legado sem limite em nenhum lugar segue sem limite.
+ * O limite efetivo da conta (GO-FIX 1, B2): o registro compartilhado e a fonte unica do teto. Como toda gravacao passa
+ * por ele antes do store do projeto, a entrada dele e sempre a mais nova, e vence o valor local antigo de qualquer
+ * projeto (inteiro aplica o teto, `null` retira). Sem entrada para a conta, ou com o registro ilegivel, vale o store do
+ * projeto, e o perfil legado sem limite em nenhum lugar segue sem limite.
  */
-export function aplicarLimitesCompartilhados(store: StoreDePerfis, limites: ReadonlyMap<string, number>): StoreDePerfis {
+export function aplicarLimitesCompartilhados(store: StoreDePerfis, limites: ReadonlyMap<string, number | null>): StoreDePerfis {
   if (limites.size === 0) return store;
   return { contrato: store.contrato, perfis: store.perfis.map((p) => {
-    if (p.limiteSessoesVivas !== undefined) return p;
-    let limite: number | undefined;
-    try { limite = limites.get(chaveDaConta(p)); } catch { return p; }
-    return limite === undefined ? p : { ...p, limiteSessoesVivas: limite };
+    let chave: string;
+    try { chave = chaveDaConta(p); } catch { return p; }
+    if (!limites.has(chave)) return p;
+    const limite = limites.get(chave)!;
+    if ((limite ?? undefined) === p.limiteSessoesVivas) return p;
+    const copia: PerfilDeRuntime = { ...p };
+    if (limite === null) delete copia.limiteSessoesVivas; else copia.limiteSessoesVivas = limite;
+    return copia;
   }) };
 }
 

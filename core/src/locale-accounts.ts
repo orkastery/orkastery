@@ -151,6 +151,9 @@ export const ACCOUNTS_PT_BR = {
   cotaExigePrazo: 'runtime.profiles.invalid: cota esgotada exige esgotadoAte',
   registroInvalido: 'runtime.profiles.invalid: registro de contas invalido',
   contaInvalida: 'runtime.profiles.invalid: conta compartilhada invalida',
+  // RM-117 (GO-FIX 1, B2): o teto e um so por conta; sem o registro compartilhado, nada e aplicado.
+  limiteNaoPublicado: (id: string) => `runtime.profiles.invalid: o limite do perfil ${id} nao chegou ao registro ` +
+    'compartilhado das contas; nada foi aplicado, e os outros projetos seguem com o teto anterior',
   // RM-117 (D9): o limite de sessoes vivas do perfil (`ork accounts limite`).
   usoLimite: 'uso: ork accounts limite <id> [<1-64>|nenhum] [--json]',
   limiteInvalido: (valor: string, maximo: number) =>
@@ -276,6 +279,8 @@ export const ACCOUNTS_EN: MensagensDeAccounts = {
   cotaExigePrazo: 'runtime.profiles.invalid: an exhausted quota needs `esgotadoAte`',
   registroInvalido: 'runtime.profiles.invalid: invalid account registry',
   contaInvalida: 'runtime.profiles.invalid: invalid shared account',
+  limiteNaoPublicado: (id) => `runtime.profiles.invalid: the limit of profile ${id} did not reach the shared ` +
+    'account registry; nothing was applied, and the other projects keep the previous cap',
   usoLimite: 'usage: ork accounts limite <id> [<1-64>|nenhum] [--json]',
   limiteInvalido: (valor, maximo) =>
     `invalid limit: ${valor}; use an integer from 1 to ${maximo}, or nenhum to remove the limit`,

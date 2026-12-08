@@ -56,12 +56,14 @@ evidencias:
 
 A ocupação de um perfil é a união das sessões vivas pela fonte do `ork accounts check --detalhe` com as reservas da conta. Inventário de sessões inconclusivo nunca vale vaga livre e recusa só perfil com limite. A ordem da fila é `alta`, `normal`, `baixa`, depois a entrada mais antiga, depois o id da thread. Despacho, retomada, recuperação e o perfil explícito do degrau outro-perfil passam pela mesma admissão, e nenhum adaptador é chamado sem vaga. A recusa é espera automática do orquestrador e nunca vira pergunta ao dono.
 
+O limite é um só por conta entre os projetos desta máquina: a gravação vai primeiro ao registro compartilhado das contas, o valor mais novo vence o valor local antigo, e a falha nesse registro recusa sem aplicar nada.
+
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** candidata da issue #326, item 5, executada em tarefas atômicas pelo PLAN aprovado da thread.
 - **Horizonte / alvo / previsão / confiança / marcos:** alvo 0.6.24. Marcos: limite e leitura, prioridade, CLI e ajuda, admissão, despacho, retry, HITL e pulse, retratos, referências, guias e roadmap.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** a RM-056 dá o rodízio por carga que a admissão preserva; a RM-076 dá a fila pesada, que segue separada; a RM-114 dá o inventário de sessões que a ocupação reutiliza.
-- **Premissas / riscos / mitigação:** fonte parcial pode parecer perfil vazio; a admissão trata leitura inconclusiva como sem vaga para perfil limitado. Reserva abandonada sai pelo dono morto, pelo fechamento da thread ou por `concurrency.stale_after_min`.
+- **Premissas / riscos / mitigação:** fonte parcial pode parecer perfil vazio; a admissão trata leitura inconclusiva como sem vaga para perfil limitado. Reserva abandonada sai pelo dono morto, pelo fechamento da thread ou por `concurrency.stale_after_min`; a reserva vinculada cuja sessão some de uma leitura completa sai na hora.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** as decisões D1 a D28 ficam no GOAL, no PLAN e no ledger da thread.
 
 ## Estado com evidências
