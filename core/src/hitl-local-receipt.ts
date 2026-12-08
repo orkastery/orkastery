@@ -36,8 +36,8 @@ interface DadosReciboLocalSessao {
 /** RM-106 (D10): reserva anterior à entrega, no contrato de ingresso já público. */
 interface DadosIngressoLocalSessao {
   contrato: 'ork.hitl-ingress/v1'; thread: string; pedidoId: string; pedidoSha256: string;
-  por: `mcp-local:${'claude-code'|'codex'}`; mensagem: string; recebidoEm: string;
-  recibo: string; respostaSha256: string; canal: 'claude-code'|'codex'; observadoEm: string;
+  por: `mcp-local:${'claude-code'|'codex'|'orkview'}`; mensagem: string; recebidoEm: string;
+  recibo: string; respostaSha256: string; canal: 'claude-code'|'codex'|'orkview'; observadoEm: string;
 }
 
 interface DadosReciboLocal {
@@ -269,7 +269,7 @@ export interface IngressoLocalDeSessao {
 
 /** O que o processo receptor pode aprender do ingresso assinado, sem receber o texto. */
 export interface IngressoLocalConfirmado {
-  host: 'claude-code'|'codex'; connectionId: string; requestId: string;
+  host: 'claude-code'|'codex'|'orkview'; connectionId: string; requestId: string;
   recebidoEm: string; pedidoSha256: string; respostaSha256: string; reciboEntrega: string;
 }
 
@@ -295,8 +295,8 @@ export function confirmarIngressoLocalSessao(raiz: string, thread: string,
         typeof evento.reciboIngresso !== 'string' || typeof evento.conexao !== 'string' ||
         typeof evento.solicitacao !== 'string' || typeof evento.recebidoEm !== 'string' ||
         typeof evento.pedidoSha256 !== 'string' || typeof evento.reciboEntrega !== 'string' ||
-        !['codex','claude-code'].includes(String(evento.canal))) return null;
-    const host = String(evento.canal) as 'codex'|'claude-code';
+        !['codex','claude-code','orkview'].includes(String(evento.canal))) return null;
+    const host = String(evento.canal) as 'codex'|'claude-code'|'orkview';
     const nome = sha(JSON.stringify([evento.conexao, evento.solicitacao])) + '-ingress.json';
     if (evento.ingresso !== referencia(thread, nome)) return null;
     const lido = lerRecibo<DadosIngressoLocalSessao>(raiz, thread, nome);
