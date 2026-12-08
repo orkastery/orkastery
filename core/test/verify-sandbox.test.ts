@@ -13,8 +13,91 @@ import { lerLedger } from '../src/ledger';
 import { dirThread, novaThread } from '../src/thread';
 import { commitar, projetoTemporario } from './apoio';
 import { semCodexSandbox } from './ambiente-de-teste';
+import { EstadoController, identidadeDoProcesso, IdentidadeProcesso,
+  processoTerminou } from '../src/adapters/codex-controller';
 
 const q = (s: string) => "'" + s.replace(/'/g, "'\\''") + "'";
+
+interface ReciboRodadaController {
+  controlador: string;
+  dir: string;
+  estado: EstadoController;
+}
+
+function iniciarRodadaController(dir: string, papel: 'abandonar' | 'manter', duracaoMaximaMs?: number) {
+  const recibo = path.join(path.dirname(dir), `controller-${papel}-${path.basename(dir)}.json`);
+  const roteiro = `
+const fs=require('node:fs');
+const {controllerSimulado}=require(process.argv[1]);
+const duracao=Number(process.argv[5]);
+const sim=controllerSimulado(process.argv[2],Number.isSafeInteger(duracao)&&duracao>0?{duracaoMaximaMs:duracao}:{});
+let r;
+try {
+  r=sim.dispatch({esperaMs:20000});
+  if(!r.ok)throw new Error(r.erro||'despacho recusado');
+  fs.writeFileSync(process.argv[3],JSON.stringify({controlador:r.controlador,dir:sim.dir,estado:sim.estado(r)}));
+  if(process.argv[4]==='abandonar'){
+    sim.restaurar();
+    process.exit(23);
+  }
+  process.on('message',mensagem=>{
+    if(mensagem!=='encerrar')return;
+    const resultado=sim.encerrar(r);
+    fs.writeFileSync(process.argv[3]+'.fim',JSON.stringify(resultado));
+    sim.restaurar();
+    process.exit(resultado.ok?0:1);
+  });
+} catch(e) {
+  fs.writeFileSync(process.argv[3]+'.erro',String(e&&e.stack||e));
+  sim.restaurar();
+  process.exitCode=1;
+}`;
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const filho = childProcess.spawn(process.execPath,
+    ['-e', roteiro, path.join(__dirname, 'controller-simulado.js'), dir, recibo, papel, String(duracaoMaximaMs ?? 0)],
+    { env, stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
+  if (!filho.pid) throw new Error('rodada isolada sem pid capturado');
+  const identidade = identidadeDoProcesso(filho.pid);
+  let stderr = '';
+  filho.stderr?.on('data', b => { stderr += String(b); });
+  const saida = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>(resolve => {
+    filho.once('close', (code, signal) => resolve({ code, signal }));
+  });
+  return { filho, identidade, recibo, saida, stderr: () => stderr };
+}
+
+async function lerReciboRodada(arquivo: string, tetoMs = 20_000): Promise<ReciboRodadaController> {
+  const fim = Date.now() + tetoMs;
+  while (!fs.existsSync(arquivo) && Date.now() < fim) {
+    if (fs.existsSync(arquivo + '.erro')) throw new Error(fs.readFileSync(arquivo + '.erro', 'utf8'));
+    await new Promise(resolve => setTimeout(resolve, 25));
+  }
+  if (!fs.existsSync(arquivo)) throw new Error('rodada isolada não publicou as identidades');
+  return JSON.parse(fs.readFileSync(arquivo, 'utf8')) as ReciboRodadaController;
+}
+
+function identidadesDaRodada(recibo: ReciboRodadaController): IdentidadeProcesso[] {
+  return [recibo.estado.processoController, recibo.estado.processoRuntime]
+    .filter((id): id is IdentidadeProcesso => id !== undefined);
+}
+
+async function esperarEstadoDasIdentidades(ids: readonly IdentidadeProcesso[], terminal: boolean,
+  tetoMs = 12_000): Promise<void> {
+  const fim = Date.now() + tetoMs;
+  const esperado = () => ids.every(id => processoTerminou(id) === terminal);
+  while (!esperado() && Date.now() < fim) await new Promise(resolve => setTimeout(resolve, 25));
+  assert.equal(esperado(), true, terminal ? 'a rodada alvo deixou identidade viva' : 'a rodada alheia terminou cedo');
+}
+
+function sinalizarIdentidadesCapturadas(ids: readonly IdentidadeProcesso[], sinal: NodeJS.Signals): void {
+  for (const id of ids) {
+    if (processoTerminou(id)) continue;
+    try { process.kill(id.pid, sinal); } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ESRCH') throw e;
+    }
+  }
+}
 
 test('argumentos do sandbox usam o shell controlado medido', () => {
   const args = argumentosDoExecutorSandbox({ fixture: true }, { caminho: '/usr/bin/bash', versao: '5.3.0-rc1' }, 'true');
@@ -114,6 +197,50 @@ test('timeout recolhe neto setsid e nenhum processo marcado sobrevive', { skip: 
     assert.equal(fs.existsSync(path.join(f.wt, 'tardio')), false, 'neto não escreve depois do timeout');
     for(const nome of ['.codex','.claude','.orkastery','.agents'])assert.equal(fs.existsSync(path.join(f.wt,nome)),false,'placeholder removido após recolher netos');
   } finally { e.fechar(); f.limpar(); }
+});
+
+test('RM118-F2-REAPER: a limpeza encerra a rodada própria e preserva a rodada alheia viva', async () => {
+  const raiz = fs.mkdtempSync(path.join(process.cwd(), '.ork-verify-tmp-rm118-reaper-'));
+  const dirAlheia = fs.mkdtempSync(path.join(raiz, 'ork-test-controller-alheia-'));
+  const dirAlvo = fs.mkdtempSync(path.join(raiz, 'ork-test-controller-alvo-'));
+  const alheia = iniciarRodadaController(dirAlheia, 'manter', 30_000);
+  const alvo = iniciarRodadaController(dirAlvo, 'abandonar');
+  let idsAlheia: IdentidadeProcesso[] = [];
+  let idsAlvo: IdentidadeProcesso[] = [];
+  try {
+    const [reciboAlheia, reciboAlvo] = await Promise.all([
+      lerReciboRodada(alheia.recibo), lerReciboRodada(alvo.recibo),
+    ]);
+    idsAlheia = identidadesDaRodada(reciboAlheia);
+    idsAlvo = identidadesDaRodada(reciboAlvo);
+    assert.equal(idsAlheia.length, 2);
+    assert.equal(idsAlvo.length, 2);
+    await esperarEstadoDasIdentidades(idsAlheia, false);
+    const saidaAlvo = await alvo.saida;
+    assert.deepEqual(saidaAlvo, { code: 23, signal: null }, alvo.stderr());
+    assert.equal(processoTerminou(alvo.identidade), true);
+    await esperarEstadoDasIdentidades(idsAlvo, true);
+    await esperarEstadoDasIdentidades(idsAlheia, false);
+    assert.equal(idsAlvo.some(id => !processoTerminou(id) && id.cwd.startsWith(dirAlvo)), false);
+    assert.equal(idsAlheia.every(id => !processoTerminou(id) && id.cwd.startsWith(dirAlheia)), true);
+  } finally {
+    if (!processoTerminou(alheia.identidade) && alheia.filho.connected) alheia.filho.send('encerrar');
+    const fimAlheia = await Promise.race([
+      alheia.saida,
+      new Promise<null>(resolve => setTimeout(() => resolve(null), 12_000)),
+    ]);
+    if (fimAlheia && fimAlheia.code !== 0) assert.fail(alheia.stderr());
+    sinalizarIdentidadesCapturadas(idsAlvo, 'SIGTERM');
+    sinalizarIdentidadesCapturadas(idsAlheia, 'SIGTERM');
+    for (const rodada of [alvo, alheia]) {
+      if (!processoTerminou(rodada.identidade)) {
+        try { process.kill(rodada.identidade.pid, 'SIGKILL'); } catch (e) {
+          if ((e as NodeJS.ErrnoException).code !== 'ESRCH') throw e;
+        }
+      }
+    }
+    fs.rmSync(raiz, { recursive: true, force: true });
+  }
 });
 
 test('limite de saída falha fechado e comando não recebe credenciais herdadas', { skip: semCodexSandbox() }, () => {

@@ -9,6 +9,15 @@
       "para": "duracaoMaximaMs: opcoes.duracaoMaximaMs ?? 60_000, ...mudancas",
       "teste": "session-watcher-controller",
       "nome": "^RM118-F2-ORFAO:"
+    },
+    {
+      "id": "M-F2-REAPER",
+      "descricao": "retira o limite próprio da rodada alvo e mantém suas identidades após a saída do teste",
+      "arquivo": "core/dist-test/test/controller-simulado.js",
+      "de": "duracaoMaximaMs: opcoes.duracaoMaximaMs ?? 8_000, ...mudancas",
+      "para": "duracaoMaximaMs: opcoes.duracaoMaximaMs ?? 60_000, ...mudancas",
+      "teste": "verify-sandbox",
+      "nome": "^RM118-F2-REAPER:"
     }
   ]
 }
