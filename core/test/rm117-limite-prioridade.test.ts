@@ -21,6 +21,13 @@ import { alterarPrioridade, dirThread, gravarThread, lerThread, novaThread } fro
 import { prioridadeDaThread } from '../src/types';
 import { main } from '../src/index';
 import * as sessoesContasModulo from '../src/sessoes-contas';
+import { spawn } from 'node:child_process';
+import {
+  admitirNoPerfil, compararNaFilaDoPerfil, EntradaNaFilaDoPerfil, lerEstadoDaAdmissao, liberarReserva, marcarReservaIncerta,
+  PedidoDeAdmissao, ReservaDePerfil, threadAbertaNoDisco, vincularReserva,
+} from '../src/perfil-admissao';
+import { esperaPorPerfil } from '../src/board';
+import { PerfilDeDespacho } from '../src/runtime-profiles';
 
 const AGORA = '2026-12-08T12:00:00.000Z';
 const AGORA_MS = Date.parse(AGORA);
@@ -309,4 +316,197 @@ test('RM117-P06 caso 4: thread prioridade mostra e altera, grava o evento e tem 
     assert.equal(cli(p.dir, ['thread', 'prioridade']).stderr, 'uso: ork thread prioridade <thread-id> [alta|normal|baixa] [--json]\n');
     assert.equal(lerLedger(dirThread(p.dir, thread.id)).filter(e => e.tipo === 'thread_priority_changed').length, 2);
   } finally { p.limpar(); }
+});
+
+// ---------------------------------------------------------------------------
+// T5: reserva atomica e ordem global de espera.
+// ---------------------------------------------------------------------------
+
+const MIN = 60_000;
+
+/** Um perfil falso por caso: a chave da conta e o caminho real de uma pasta temporaria propria. */
+function perfilFalso(nome: string): PerfilDeDespacho {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `rm117-conta-${nome}-`));
+  process.once('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
+  return { id: nome, runtime: 'codex', codexHome: dir };
+}
+
+function pedido(perfil: PerfilDeDespacho, thread: string, extra: Partial<PedidoDeAdmissao> = {}): PedidoDeAdmissao {
+  return { perfil, limite: 2, projeto: '/projeto-ficticio-a', thread, fase: 'GO', prioridade: 'normal',
+    leitura: { vivas: [], completa: true }, esperar: false, staleMin: 30, agoraMs: AGORA_MS, ...extra };
+}
+
+const reservasDe = (perfil: PerfilDeDespacho): ReservaDePerfil[] =>
+  lerEstadoDaAdmissao().reservas.filter(r => r.perfil === perfil.id);
+const filaDe = (perfil: PerfilDeDespacho): EntradaNaFilaDoPerfil[] =>
+  lerEstadoDaAdmissao().fila.filter(e => e.perfil === perfil.id);
+
+test('RM117-P01 caso 1: com limite 2, cinco threads de dois projetos nunca passam de duas vagas', () => {
+  const perfil = perfilFalso('p01-limite');
+  const threads = ['t1', 't2', 't3', 't4', 't5'];
+  const r = threads.map((t, i) => admitirNoPerfil(pedido(perfil, t, { projeto: i % 2 ? '/projeto-ficticio-b' : '/projeto-ficticio-a' })));
+  assert.deepEqual(r.map(x => x.admitido), [true, true, false, false, false]);
+  for (const x of r.slice(2)) {
+    assert.equal(x.admitido, false);
+    if (!x.admitido) {
+      assert.equal(x.motivo, 'concurrency.profile-limit');
+      assert.equal(x.ocupadas, 2);
+      assert.equal(x.naFila, false);
+    }
+  }
+  assert.equal(reservasDe(perfil).length, 2);
+  assert.equal(filaDe(perfil).length, 0, 'recusa imediata nao deixa entrada');
+  // A sessao vinculada que a fonte ja mostra conta uma vez: a terceira continua sem vaga.
+  const primeira = r[0].admitido ? r[0].reserva! : null;
+  vincularReserva(primeira!.id, 'sessao-1', AGORA_MS);
+  const ainda = admitirNoPerfil(pedido(perfil, 't3', { leitura: { vivas: ['sessao-1'], completa: true } }));
+  assert.equal(ainda.admitido, false);
+  // Uma sessao viva de fora do ork tambem ocupa: duas vivas e nenhuma reserva pendente ainda enchem o perfil.
+  const segunda = r[1].admitido ? r[1].reserva! : null;
+  liberarReserva(segunda!.id);
+  const comExterna = admitirNoPerfil(pedido(perfil, 't3', { leitura: { vivas: ['sessao-1', 'externa'], completa: true } }));
+  assert.equal(comExterna.admitido, false, 'sessao viva sem reserva conta');
+  const livre = admitirNoPerfil(pedido(perfil, 't3', { leitura: { vivas: ['sessao-1'], completa: true } }));
+  assert.equal(livre.admitido, true, 'liberada a segunda, a terceira entra');
+  assert.equal(reservasDe(perfil).length, 2);
+});
+
+test('RM117-P01 caso 2: cinco processos concorrentes no mesmo perfil admitem exatamente dois', async () => {
+  const perfil = perfilFalso('p01-concorrencia');
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'rm117-barreira-'));
+  try {
+    const modulo = path.resolve(__dirname, '../src/perfil-admissao.js');
+    const roteiro = `
+      const fs = require('node:fs'), path = require('node:path');
+      const m = require(${JSON.stringify(modulo)});
+      const [pasta, thread, projeto] = process.argv.slice(1);
+      const espera = new Int32Array(new SharedArrayBuffer(4));
+      while (!fs.existsSync(path.join(pasta, 'largar'))) Atomics.wait(espera, 0, 0, 2);
+      const r = m.admitirNoPerfil({ perfil: ${JSON.stringify(perfil)}, limite: 2, projeto, thread, fase: 'GO',
+        prioridade: 'normal', leitura: { vivas: [], completa: true }, esperar: false, staleMin: 30 });
+      fs.writeFileSync(path.join(pasta, thread), JSON.stringify({ admitido: r.admitido }));
+      while (!fs.existsSync(path.join(pasta, 'fim'))) Atomics.wait(espera, 0, 0, 5);`;
+    const filhos = ['c1', 'c2', 'c3', 'c4', 'c5'].map((t, i) => {
+      const filho = spawn(process.execPath, ['-e', roteiro, pasta, t, `/projeto-ficticio-${i % 3}`],
+        { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env } });
+      let erro = '';
+      filho.stderr.on('data', (d) => { erro += String(d); });
+      return { t, filho, fim: new Promise<number>((ok) => filho.on('close', (c) => { if (c) console.error(erro); ok(c ?? 1); })) };
+    });
+    fs.writeFileSync(path.join(pasta, 'largar'), '');
+    const prazo = Date.now() + 60_000;
+    while (filhos.some(f => !fs.existsSync(path.join(pasta, f.t))) && Date.now() < prazo) await new Promise(ok => setTimeout(ok, 20));
+    const resultados = filhos.map(f => JSON.parse(fs.readFileSync(path.join(pasta, f.t), 'utf8')) as { admitido: boolean });
+    assert.equal(resultados.filter(r => r.admitido).length, 2, 'a trava da conta serializa as cinco admissoes');
+    assert.equal(reservasDe(perfil).length, 2);
+    fs.writeFileSync(path.join(pasta, 'fim'), '');
+    assert.deepEqual(await Promise.all(filhos.map(f => f.fim)), [0, 0, 0, 0, 0]);
+  } finally { fs.rmSync(pasta, { recursive: true, force: true }); }
+});
+
+test('RM117-P01 caso 3: sucesso vincula, falha conclusiva libera e lancamento incerto segue contando', () => {
+  const perfil = perfilFalso('p01-ciclo');
+  const um = admitirNoPerfil(pedido(perfil, 'ciclo-1', { limite: 1 }));
+  assert.ok(um.admitido && um.reserva);
+  marcarReservaIncerta(um.reserva!.id, AGORA_MS);
+  assert.equal(reservasDe(perfil)[0].estado, 'incerta');
+  assert.equal(admitirNoPerfil(pedido(perfil, 'ciclo-2', { limite: 1 })).admitido, false, 'incerto ocupa a vaga');
+  vincularReserva(um.reserva!.id, 'sessao-ciclo', AGORA_MS);
+  assert.deepEqual([reservasDe(perfil)[0].estado, reservasDe(perfil)[0].sessionId], ['vinculada', 'sessao-ciclo'],
+    'a sessao confirmada depois do lancamento incerto vincula a reserva');
+  liberarReserva(um.reserva!.id);
+  const dois = admitirNoPerfil(pedido(perfil, 'ciclo-2', { limite: 1 }));
+  assert.ok(dois.admitido && dois.reserva, 'falha conclusiva devolve a vaga');
+  vincularReserva(dois.reserva!.id, 'sessao-dois', AGORA_MS);
+  assert.deepEqual([reservasDe(perfil)[0].estado, reservasDe(perfil)[0].sessionId], ['vinculada', 'sessao-dois']);
+  assert.equal(admitirNoPerfil(pedido(perfil, 'ciclo-3', { limite: 1, leitura: { vivas: ['sessao-dois'], completa: true } })).admitido,
+    false, 'sessao vinculada e listada ocupa uma vaga');
+  assert.equal(admitirNoPerfil(pedido(perfil, 'ciclo-3', { limite: 2, leitura: { vivas: ['sessao-dois'], completa: true } })).admitido,
+    true, 'e ocupa so uma');
+});
+
+test('RM117-P01 caso 4: reserva pendente sem dono vivo sai pela reconciliacao sob a trava', () => {
+  const perfil = perfilFalso('p01-dono');
+  const morto = 2 ** 30 + 7;
+  const vivo = (pid: number) => pid !== morto;
+  assert.equal(admitirNoPerfil(pedido(perfil, 'dono-1', { limite: 1, pid: morto, pidVivo: () => true })).admitido, true);
+  assert.equal(admitirNoPerfil(pedido(perfil, 'dono-2', { limite: 1, pidVivo: () => true })).admitido, false,
+    'com o dono vivo a reserva segura a vaga');
+  const depois = admitirNoPerfil(pedido(perfil, 'dono-2', { limite: 1, pidVivo: vivo }));
+  assert.equal(depois.admitido, true, 'o dono morto devolve a vaga');
+  assert.deepEqual(reservasDe(perfil).map(r => r.thread), ['dono-2']);
+  assert.equal(admitirNoPerfil(pedido(perfil, 'dono-3', { limite: 1, esperar: true, pid: morto, pidVivo: () => true })).admitido, false);
+  assert.equal(filaDe(perfil).length, 1);
+  admitirNoPerfil(pedido(perfil, 'dono-4', { limite: 1, pidVivo: vivo }));
+  assert.deepEqual(filaDe(perfil).map(e => e.thread), [], 'a espera de processo morto tambem sai');
+});
+
+test('RM117-P01 caso 5: thread fechada sai da fila e devolve a reserva', () => {
+  const perfil = perfilFalso('p01-fechada');
+  const p = projetoTemporario('rm117-p01-fechada');
+  try {
+    const { thread } = novaThread(p.carregado, { nome: 'fechada', modo: 'auto' });
+    assert.equal(threadAbertaNoDisco(p.dir, thread.id), true);
+    assert.equal(threadAbertaNoDisco(p.dir, 'ork-inexistente'), true, 'sem prova, a saida fica com o prazo');
+    assert.equal(admitirNoPerfil(pedido(perfil, thread.id, { projeto: p.dir, limite: 1 })).admitido, true);
+    assert.equal(admitirNoPerfil(pedido(perfil, 'espera-1', { limite: 1, esperar: true })).admitido, false);
+    assert.equal(admitirNoPerfil(pedido(perfil, 'espera-fechada', { projeto: p.dir, limite: 1, esperar: true })).admitido, false);
+    assert.equal(filaDe(perfil).length, 2);
+    const t = lerThread(p.dir, thread.id); t.status = 'fechada'; gravarThread(p.dir, t);
+    assert.equal(threadAbertaNoDisco(p.dir, thread.id), false);
+    const aberta = (projeto: string, id: string) => id !== 'espera-fechada' && threadAbertaNoDisco(projeto, id);
+    const r = admitirNoPerfil(pedido(perfil, 'espera-1', { limite: 1, esperar: true, threadAberta: aberta }));
+    assert.equal(r.admitido, true, 'a reserva da thread fechada saiu e a primeira da fila entrou');
+    assert.deepEqual(filaDe(perfil).map(e => e.thread), [], 'a entrada da thread fechada tambem saiu');
+  } finally { p.limpar(); }
+});
+
+test('RM117-P01 caso 6: reserva e espera abandonadas saem por concurrency.stale_after_min', () => {
+  const perfil = perfilFalso('p01-prazo');
+  const um = admitirNoPerfil(pedido(perfil, 'prazo-1', { limite: 1 }));
+  assert.ok(um.admitido && um.reserva);
+  marcarReservaIncerta(um.reserva!.id, AGORA_MS);
+  assert.equal(admitirNoPerfil(pedido(perfil, 'prazo-2', { limite: 1, esperar: true })).admitido, false);
+  const dentro = admitirNoPerfil(pedido(perfil, 'prazo-3', { limite: 1, agoraMs: AGORA_MS + 29 * MIN }));
+  assert.equal(dentro.admitido, false, 'dentro da janela a incerta conta e a espera de prazo-2 vale');
+  if (!dentro.admitido) assert.equal(dentro.aFrente, 1);
+  const depois = admitirNoPerfil(pedido(perfil, 'prazo-3', { limite: 1, agoraMs: AGORA_MS + 31 * MIN }));
+  assert.equal(depois.admitido, true, 'passada a janela, a incerta e a espera sem renovar saem');
+  assert.deepEqual(filaDe(perfil), []);
+  assert.deepEqual(reservasDe(perfil).map(r => r.thread), ['prazo-3']);
+});
+
+test('RM117-P02 caso 2: a ordem unica e alta, normal, baixa, depois a entrada mais antiga, depois o id', () => {
+  const e = (thread: string, prioridade: string, entradaEm: string): EntradaNaFilaDoPerfil => ({ chave: 'k', perfil: 'p',
+    projeto: '/p', thread, prioridade: prioridade as never, entradaEm, vistaEm: entradaEm, pid: 1 });
+  const fila = [e('b-baixa', 'baixa', '2026-12-08T10:00:00.000Z'), e('n-nova', 'normal', '2026-12-08T11:00:00.000Z'),
+    e('a-alta', 'alta', '2026-12-08T12:00:00.000Z'), e('n-velha', 'normal', '2026-12-08T09:00:00.000Z'),
+    e('n-empate-b', 'normal', '2026-12-08T10:30:00.000Z'), e('n-empate-a', 'normal', '2026-12-08T10:30:00.000Z'),
+    e('legado', undefined as never, '2026-12-08T10:15:00.000Z')];
+  assert.deepEqual([...fila].sort(compararNaFilaDoPerfil).map(x => x.thread),
+    ['a-alta', 'n-velha', 'legado', 'n-empate-a', 'n-empate-b', 'n-nova', 'b-baixa']);
+});
+
+test('RM117-P02 caso 3: a vaga liberada vai a quem esta a frente na fila, entre projetos', () => {
+  const perfil = perfilFalso('p02-fila');
+  const ocupado = { vivas: ['externa'], completa: true };
+  const esperar = (thread: string, prioridade: 'alta' | 'normal' | 'baixa', minutos: number, projeto: string) =>
+    admitirNoPerfil(pedido(perfil, thread, { limite: 1, esperar: true, prioridade, projeto, leitura: ocupado,
+      agoraMs: AGORA_MS + minutos * MIN }));
+  const b = esperar('q-baixa', 'baixa', 0, '/projeto-ficticio-a');
+  const n = esperar('q-normal', 'normal', 1, '/projeto-ficticio-b');
+  const a = esperar('q-alta', 'alta', 2, '/projeto-ficticio-c');
+  assert.ok(!b.admitido && !n.admitido && !a.admitido);
+  if (!a.admitido) assert.equal(a.posicao, 1, 'alta passa a frente de quem chegou antes');
+  assert.deepEqual(esperaPorPerfil().filter(x => x.perfil === perfil.id).map(x => [x.posicao, x.thread]),
+    [[1, 'q-alta'], [2, 'q-normal'], [3, 'q-baixa']]);
+  const livre = { vivas: [], completa: true };
+  const tentativa = (thread: string, prioridade: 'alta' | 'normal' | 'baixa', projeto: string) =>
+    admitirNoPerfil(pedido(perfil, thread, { limite: 1, esperar: true, prioridade, projeto, leitura: livre,
+      agoraMs: AGORA_MS + 3 * MIN }));
+  assert.equal(tentativa('q-baixa', 'baixa', '/projeto-ficticio-a').admitido, false, 'a baixa nao toma a vaga da alta');
+  assert.equal(tentativa('q-normal', 'normal', '/projeto-ficticio-b').admitido, false);
+  assert.equal(tentativa('q-alta', 'alta', '/projeto-ficticio-c').admitido, true);
+  assert.deepEqual(esperaPorPerfil().filter(x => x.perfil === perfil.id).map(x => x.thread), ['q-normal', 'q-baixa'],
+    'a antiguidade de quem espera nao muda com as tentativas');
 });

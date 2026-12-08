@@ -440,6 +440,13 @@ export function prioridadeDaThread(t: { prioridade?: unknown }): PrioridadeDaThr
   return prioridadeValida(t.prioridade) ? t.prioridade : PRIORIDADE_PADRAO;
 }
 
+/**
+ * RM-117 (D12): a recusa tipada da admissao por perfil. O perfil de conta atingiu o limite de sessoes vivas (ou a fonte
+ * de sessoes nao concluiu com limite configurado), e o despacho espera a vez pela fila da conta.
+ */
+export const MOTIVO_LIMITE_DO_PERFIL = 'concurrency.profile-limit' as const;
+export type MotivoDeCapacidadeDoPerfil = typeof MOTIVO_LIMITE_DO_PERFIL;
+
 export interface Thread {
   /** Origem reservada pelo journal; ausente nas threads legadas. */
   creationOrigin?: CreationOrigin;
