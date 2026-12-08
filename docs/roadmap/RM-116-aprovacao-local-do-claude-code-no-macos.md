@@ -6,23 +6,23 @@ categoria: melhoria
 pai: RM-096
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-08T09:20:00-03:00
+atualizado_em: 2026-12-08T09:29:22+00:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
-  codigo: Não iniciado
+  codigo: Mesclado
   testes: Em execução
   deploy: Não implantado
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
   codigo:
-    commit: null
+    commit: 6d69e8f
     pr: null
 sdlc:
   thread: ork-issue337hitl
   modo: "#Auto"
-  fase: GO
+  fase: SHIP
   status: aberta
 ---
 
@@ -34,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Não iniciado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -83,7 +83,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Em desenvolvimento | — | 2026-12-08 | Manutenção do núcleo |
 | Documentação | Em revisão | — | 2026-12-08 | Manutenção do núcleo |
-| Código | Não iniciado | — | 2026-12-08 | Manutenção do núcleo |
+| Código | Mesclado | commit `6d69e8f` | 2026-12-08 | Manutenção do núcleo |
 | Testes | Em execução | — | 2026-12-08 | Manutenção do núcleo |
 | Deploy | Não implantado | — | 2026-12-08 | Manutenção do núcleo |
 | Exposição | Flag desligada | — | 2026-12-08 | Manutenção do núcleo |
