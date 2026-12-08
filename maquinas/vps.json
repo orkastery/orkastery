@@ -4,28 +4,28 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.22",
-  "publicadoEm": "2026-12-08T18:30:04.724Z",
+  "publicadoEm": "2026-12-08T18:32:58.614Z",
   "threads": [
     {
       "id": "ork-rm118fatia2",
       "nome": "rm118 fatia2",
       "modo": "#Auto",
-      "fase": "CHECK",
+      "fase": "GO",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-rm118fatia2-full",
-      "atualizadaEm": "2026-12-08T18:12:51.932Z",
+      "atualizadaEm": "2026-12-08T18:32:57.868Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": "claude-bg",
-      "modelo": "opus",
-      "esforco": "high",
+      "runtime": "codex",
+      "modelo": "gpt-5.6-sol",
+      "esforco": "xhigh",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-08T18:21:28.545Z",
-        "motivo": "sessão 70dd3b1d encerrada (done)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
@@ -36,7 +36,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-versao0623-full",
-      "atualizadaEm": "2026-12-08T18:30:04.401Z",
+      "atualizadaEm": "2026-12-08T18:30:07.265Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
