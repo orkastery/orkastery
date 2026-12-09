@@ -91,6 +91,24 @@
       "para": "undefined, undefined, undefined, undefined, {}, undefined));",
       "teste": "rm080-f1-executor-unico",
       "nome": "^RM080-F1-ROTA: GO-FIX$"
+    },
+    {
+      "id": "M11",
+      "descricao": "o replay do CI deixa de passar a rodada ao executor",
+      "modulo": "ci-recibo-basico",
+      "de": "undefined, entrada.ambiente, undefined, {}, rodada);",
+      "para": "undefined, entrada.ambiente, undefined, {}, undefined);",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: CI replay$"
+    },
+    {
+      "id": "M12",
+      "descricao": "o bundle do CI duplica a rodada recebida",
+      "modulo": "ci",
+      "de": "const rodada = rodadaInformada ?? (0, executor_do_verify_1.criarRodadaDeSaida)(carregado.raiz, bundle.thread || 'ci-sem-thread');",
+      "para": "const rodada = undefined ?? (0, executor_do_verify_1.criarRodadaDeSaida)(carregado.raiz, bundle.thread || 'ci-sem-thread');",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: CI sem politica"
     }
   ]
 }

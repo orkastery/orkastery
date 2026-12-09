@@ -9,6 +9,7 @@ import type { Claim, CausaDoComando, DependenciaExternaDaClaim, ResultadoDeClaim
 import { evidenciaDoSecurityScan, executar, identidadeDoProduto, julgarResultadoDoVerify, prazoDoComando, verificarClaim,
   type ExecutorVerify, type JulgamentoVerify } from './verify';
 import { validarIdDaThread } from './slug';
+import { criarRodadaDeSaida, RodadaDeSaidaDoVerify } from './executor-do-verify';
 
 export const CONTRATO_PROJECAO_REPLAY_CI = 'ork.ci-projecao-replay/v1' as const;
 export const CONTRATO_RECIBO_RUNNER_CI = 'ork.ci-recibo-runner/v1' as const;
@@ -127,6 +128,14 @@ export interface OpcoesReplayCi {
   casaEfemera?: string;
   /** Receita externa ao PR/MR; `null` falha fechada quando a fonte protegida não pode ser lida. */
   receitaConfiavel?: ReceitaConfiavelReplayCi | null;
+  /** RM-080 F1: rodada única criada na fronteira do replay. */
+  rodada?: RodadaDeSaidaDoVerify;
+}
+
+/** Executor do replay ligado aos arquivos privados da rodada. */
+export function executorReplayDaRodada(rodada: RodadaDeSaidaDoVerify): ExecutorReplayCi {
+  return (entrada) => executar(entrada.nome, entrada.comando, entrada.cwd, entrada.prazoMs,
+    undefined, entrada.ambiente, undefined, {}, rodada);
 }
 
 export type EstadoDoReciboRunnerCi = 'presente' | 'invalido' | 'sha-divergente';
@@ -368,6 +377,7 @@ export function reexecutarProjecaoReplayCi(valor: unknown, opcoes: OpcoesReplayC
   }
   try {
     const inicioDaRodada = Date.now();
+    const rodada = opcoes.rodada ?? criarRodadaDeSaida(opcoes.raiz, projecao.thread);
     // rodada.check pertence à projeção não confiável e fica apenas no vínculo/hash do contrato v1.
     // O modo funcional vem do manifesto protegido, ou do manifesto do próprio checkout fora de PR/MR.
     const check = opcoes.receitaConfiavel === undefined
@@ -379,8 +389,7 @@ export function reexecutarProjecaoReplayCi(valor: unknown, opcoes: OpcoesReplayC
       TMPDIR: casa,
       ORK_CHECK_MODO: check,
     });
-    const executorBruto: ExecutorReplayCi = opcoes.executor ?? ((entrada) => executar(entrada.nome, entrada.comando,
-      entrada.cwd, entrada.prazoMs, undefined, entrada.ambiente));
+    const executorBruto: ExecutorReplayCi = opcoes.executor ?? executorReplayDaRodada(rodada);
     // No PR/MR, todos os campos do manifesto que participam do julgamento vêm da receita protegida. Os demais campos
     // de `opcoes.manifesto` não são consultados por este replay.
     const manifestoDosPrazos = opcoes.receitaConfiavel === undefined ? opcoes.manifesto : {

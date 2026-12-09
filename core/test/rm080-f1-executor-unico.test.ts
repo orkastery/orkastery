@@ -19,6 +19,9 @@ import {
 import type { ResultadoDeComando } from '../src/types';
 import { rodarEmParalelo } from '../src/check-paralelo';
 import { executarComandosDoReverify } from '../src/fix';
+import { executorReplayDaRodada } from '../src/ci-recibo-basico';
+import { rodarBundle, type BundleCi } from '../src/ci';
+import type { ManifestoCarregado } from '../src/manifest';
 
 function projeto(t: TestContext): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm080-f1-'));
@@ -82,7 +85,8 @@ test('RM080-F1-MUTANTES 1: catálogo declara o mutante inicial', () => {
     contrato: string; mutantes: Array<{ id: string }>;
   };
   assert.equal(catalogo.contrato, 'ork.mutantes/v1');
-  assert.deepEqual(catalogo.mutantes.map((m) => m.id), ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10']);
+  assert.deepEqual(catalogo.mutantes.map((m) => m.id),
+    ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'M12']);
 });
 
 function comandoNode(arquivo: string): string {
@@ -168,6 +172,47 @@ test('RM080-F1-ROTA: GO-FIX', (t) => {
   assert.equal(resultados.length, 2);
   assert.ok(resultados.every((r) => r.ok && r.saida?.referencia.startsWith('thread/gofix/')));
   assert.notEqual(resultados[0].saida?.referencia, resultados[1].saida?.referencia);
+});
+
+test('RM080-F1-ROTA: CI replay', (t) => {
+  const raiz = projeto(t);
+  const roteiro = path.join(raiz, 'replay.cjs');
+  fs.writeFileSync(roteiro, "process.stdout.write('replay-ok\\n')");
+  const rodada = criarRodadaDeSaida(raiz, 'thread', 'replay', () => 'e1');
+  const resultado = executorReplayDaRodada(rodada)({ nome: 'test', comando: comandoNode(roteiro), cwd: raiz,
+    prazoMs: 120_000, ambiente: process.env });
+  assert.equal(resultado.ok, true);
+  assert.deepEqual(resultado.saida, { referencia: 'thread/replay/e1' });
+});
+
+function carregadoDoCi(raiz: string): ManifestoCarregado {
+  return { raiz, caminho: path.join(raiz, 'orkastery.yaml'), legado: false, bytes: 0, erros: [], avisos: [], manifesto: {
+    verify: { timeout_ms: 120_000, timeout_ms_por_comando: {} }, worktree: { base_branch: 'main' },
+  } } as unknown as ManifestoCarregado;
+}
+
+function bundleDoCi(thread: string, comando: string): BundleCi {
+  return { schema: 'ork.ci-bundle/v1', thread, base: 'main', claims: [], commands: [{ name: 'test', command: comando }] };
+}
+
+test('RM080-F1-ROTA: CI sem politica com bundle', (t) => {
+  const raiz = projeto(t);
+  const roteiro = path.join(raiz, 'bundle.cjs');
+  fs.writeFileSync(roteiro, "process.stdout.write('bundle-ok\\n')");
+  const rodada = criarRodadaDeSaida(raiz, 'thread', 'bundle', () => 'e1');
+  const resultado = rodarBundle(carregadoDoCi(raiz), bundleDoCi('thread', comandoNode(roteiro)), 'a'.repeat(40), rodada);
+  assert.equal(resultado.ok, true);
+  assert.deepEqual(resultado.commands[0].saida, { referencia: 'thread/bundle/e1' });
+});
+
+test('RM080-F1-ROTA: CI sem politica sem thread', (t) => {
+  const raiz = projeto(t);
+  const roteiro = path.join(raiz, 'sem-thread.cjs');
+  fs.writeFileSync(roteiro, "process.stdout.write('sem-thread-ok\\n')");
+  const rodada = criarRodadaDeSaida(raiz, 'ci-sem-thread', 'branch', () => 'e1');
+  const resultado = rodarBundle(carregadoDoCi(raiz), bundleDoCi('', comandoNode(roteiro)), 'b'.repeat(40), rodada);
+  assert.equal(resultado.thread, '');
+  assert.deepEqual(resultado.commands[0].saida, { referencia: 'ci-sem-thread/branch/e1' });
 });
 
 test('RM080-F1-ANALISE: not ok no inicio', (t) => {
