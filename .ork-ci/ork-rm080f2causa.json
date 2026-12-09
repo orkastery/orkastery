@@ -601,9 +601,92 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm080-f2.json",
+      "alegacao": "Os mutantes M16 a M19 do GO-FIX 2, que aceitam falha do supervisor sem causa ou devolvem o contexto da rota às projeções públicas, são detectados.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M16 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M17 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M18 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M19"
+      ],
+      "criadoEm": "2026-12-09T11:41:59.682Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "A projeção redigida do verify, o estado terminal do MCP verify assíncrono e a verificação anexada ao SHIP levam a causa pública e nunca o contexto interno da rota.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-FIX 3 '^RM080-F2-FIX [467]:'"
+      ],
+      "criadoEm": "2026-12-09T11:42:01.733Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/src/locale-claims.ts",
+      "alegacao": "Todo erro do executor do sandbox, inclusive a resposta do supervisor com falha e causa divergentes, sai traduzido em inglês no claims conferir.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/locale-frases.test.js"
+      ],
+      "criadoEm": "2026-12-09T12:12:57.674Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
-  "deferredClaims": [],
+  "deferredClaims": [
+    {
+      "id": "C26",
+      "reason": "local-integration-required"
+    }
+  ],
   "commands": [
     {
       "name": "ci",
@@ -617,13 +700,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm080f2causa",
-    "head": "f6418db930a4b869a217f1ef3b757f37aad80b12",
-    "verifyRun": "db54c1a7-0b9c-49fb-a428-708c48b78113",
-    "claimsSha256": "651cf6eaff708c1bb7156c8d6a963b0e84a25ef6dddcad801b115a9dce7f9c71"
+    "head": "a560530f3e74d3c5a169693523fc91d43c74c947",
+    "verifyRun": "8249ebef-e0b6-4483-ad6f-cef2f779c5b7",
+    "claimsSha256": "b047b653e606a4f85beaad00d0b2169641b3816ef4b4166e37750add5824e7b0"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "f6418db930a4b869a217f1ef3b757f37aad80b12",
-    "sha256": "35964792962818c1a1dd5bce6d44370a0931893be825456a1e7ef8dcd77e9614"
+    "head": "a560530f3e74d3c5a169693523fc91d43c74c947",
+    "sha256": "b67b989a4e4d43c7ff175fd95c7025809d6309cbc1ad63d3542c9aec38d20ff0"
   }
 }
