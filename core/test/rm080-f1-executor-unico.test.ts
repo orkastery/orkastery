@@ -397,3 +397,17 @@ test('RM080-F1-VEREDITOS: referência é o único acréscimo semântico', (t) =>
   assert.equal(novo.trecho, 'falhou');
   assert.deepEqual(novo.saida, { referencia: 'thread/veredito/e1' });
 });
+
+test('RM080-F1-DOCS: a F1 e seu limite temporário estão documentados', () => {
+  const raiz = path.resolve(__dirname, '../..');
+  const pagina = fs.readFileSync(path.join(raiz, '../docs/roadmap/RM-080-saida-completa-e-causa-tipada-no-verify.md'), 'utf8');
+  const changelog = fs.readFileSync(path.join(raiz, '../CHANGELOG.md'), 'utf8');
+  const indiceRoadmap = fs.readFileSync(path.join(raiz, '../docs/roadmap/README.md'), 'utf8');
+  const indiceGeral = fs.readFileSync(path.join(raiz, '../docs/README.md'), 'utf8');
+  assert.match(pagina, /### F1, executor e saída únicos/);
+  assert.match(pagina, /\.orkastery\/private\/verify-saidas\/<thread>\/<rodada>\/<execucao>\//);
+  assert.match(pagina, /ainda não recebe a redação, a impressão de integridade nem a retenção finais/);
+  assert.match(changelog, /Executor e saída únicos no verify \(RM-080 F1, alvo 0\.6\.25\)/);
+  assert.match(indiceRoadmap, /RM-080-saida-completa-e-causa-tipada-no-verify\.md/);
+  assert.match(indiceGeral, /\[Roadmap\]\(roadmap\/README\.md\)/);
+});

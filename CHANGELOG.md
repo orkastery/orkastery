@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Alterado
+
+- **Executor e saída únicos no verify (RM-080 F1, alvo 0.6.25):** Classic, Agile, preparo, claims, baseline, GO-FIX, CI e caminhos MCP passam a gravar os dois fluxos integrais em uma rodada privada, sem mudar o veredito por volume. A F1 ainda não inclui redação, integridade e retenção finais.
+
 ## [0.6.23] - 2026-12-08
 
 A 0.6.23 inclui o limite de sessões por perfil e prioridade entre threads e corrige a aprovação local do Claude Code no macOS (RM-117 e RM-116).
