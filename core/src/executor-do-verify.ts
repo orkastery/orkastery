@@ -50,7 +50,8 @@ export function causaDoEncerramento(r: { code: number; signal: string | null; er
   if (estourou) return 'timeout';
   if (r.error === 'ENOENT' || r.code === 127) return 'nao-encontrado';
   if (r.falhaDeInfraestrutura) return 'infraestrutura';
-  if (r.signal || (r.comGrupo && r.code > 128 && r.code < 160)) return 'sinal';
+  const encerradoPorSinal = !!r.signal || (r.comGrupo && r.code > 128 && r.code < 160);
+  if (encerradoPorSinal) return 'sinal';
   return 'exit';
 }
 

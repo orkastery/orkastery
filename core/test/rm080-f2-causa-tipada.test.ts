@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { causaDoEncerramento } from '../src/executor-do-verify';
 import { criarProjecaoReplayCi, reexecutarProjecaoReplayCi } from '../src/ci-recibo-basico';
-import { linhasDaBaseline, resultadoDoProcesso, vereditoDaBaseline } from '../src/verify';
+import { julgarResultadoDoVerify, linhasDaBaseline, resultadoDoProcesso, vereditoDaBaseline } from '../src/verify';
 import type { Claim, Manifesto, ResultadoDeComando } from '../src/types';
 
 const manifesto = { verify: { timeout_ms: 5_000, timeout_ms_por_comando: {} } } as unknown as Manifesto;
@@ -70,6 +70,22 @@ test('RM080-F2-CAUSA 4: infraestrutura nomeia falha interna estruturada', () => 
     code: -1, signal: null, error: 'ENOENT', comGrupo: false, duracaoMs: 1, tetoMs: 5_000,
     falhaDeInfraestrutura: true,
   }), 'nao-encontrado');
+});
+
+test('RM080-F2-CAUSA 5: sinal cobre marca explícita e código do grupo', () => {
+  const base = { code: -1, signal: 'SIGTERM', comGrupo: false, duracaoMs: 1, tetoMs: 5_000 };
+  assert.equal(causaDoEncerramento(base), 'sinal');
+  assert.equal(causaDoEncerramento({ ...base, code: 143, signal: null, comGrupo: true }), 'sinal');
+});
+
+test('RM080-F2-VEREDITO 7: sinal mantém falha comum e não vira prazo', () => {
+  const resultado = resultadoDoProcesso('build', 'fixture', {
+    ok: false, code: 143, stdout: '', stderr: '', signal: null,
+  }, true, 1, 5_000);
+  const julgamento = julgarResultadoDoVerify({ claims: [], comandos: [resultado], baseline: null });
+  assert.equal(resultado.causa, 'sinal');
+  assert.deepEqual(julgamento.estouros, []);
+  assert.deepEqual(julgamento.motivos, ['verify.failed']);
 });
 
 for (const [rotulo, resultado] of [
