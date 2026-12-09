@@ -804,6 +804,8 @@ export interface RetesteDeRelogio {
   testes: string[];
   estado: 'passou' | 'reprovou' | 'sem-veredito' | 'sem-filtro';
   code?: number;
+  /** RM-080 F1: saída integral da segunda passagem, quando ela executou na rodada. */
+  saida?: { referencia: string };
 }
 
 /** RM-074 M12: por que a prova nominal das lanes nao substituiu um comando da claim. */
@@ -838,6 +840,8 @@ export interface ResultadoDeComando {
   code: number;
   /** Ultimas linhas da saida real, para a evidencia caber no ledger. */
   resumo: string;
+  /** RM-080 F1: referência relativa à raiz privada `verify-saidas`; ausente em resultados antigos. */
+  saida?: { referencia: string };
   /** I-37 (D8): os campos novos sao opcionais, para baseline antiga continuar legivel. */
   causa?: CausaDoComando;
   /** Prazo aplicado a este comando, resolvido uma vez por rodada (D3). */
@@ -889,6 +893,8 @@ export interface ResultadoDeComando {
   lane?: DecisaoDaClaimPelasLanes;
   /** RM-072 (D4): as lanes que compuseram o `test` do Agile. */
   lanes?: Array<{ lane: string; comando: string; ok: boolean; code: number; causa?: CausaDoComando; duracaoMs: number;
+    /** RM-080 F1: saída integral do comando que executou esta lane. */
+    saida?: { referencia: string };
     /** RM-037 (29/10/2026): nomes que esta lane extraiu do TAP; ausente em baselines antigas ou sem TAP. */
     testeQueCaiu?: string[];
     /** RM-081 F1: evidencia JUnit da propria lane, quando declarada. */

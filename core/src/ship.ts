@@ -50,6 +50,7 @@ import { abrirRatificacaoDoContratoPublico, ALVO_RATIFICACAO_D15_D16, escopoRati
   evidenciaDoPedidoSemScan, respostaBSemScanAindaVale } from './hitl-gates';
 import { sinalDaCiParaFabrica } from './forja/produtor';
 import type { PortaDaFabricaNoShip } from './ship-fabrica';
+import type { RodadaDeSaidaDoVerify } from './executor-do-verify';
 
 export interface OpcoesShip {
   /** Revalidação interna confiável; nunca exposta pela CLI/MCP como argumento. */
@@ -57,6 +58,8 @@ export interface OpcoesShip {
   revalidarGit?: (etapa: 'preparar' | 'merge' | 'push', arvore?: string) => void;
   /** Executor interno confiável; não é uma opção de CLI nem argumento MCP. */
   executorVerify?: ExecutorVerify;
+  /** RM-080 F1: a fronteira MCP compartilha a rodada do sandbox com o verify interno do SHIP. */
+  rodadaVerify?: RodadaDeSaidaDoVerify;
   /**
    * RM-058 N2 (GO-FIX 1, B1 do CHECK): quanto a verificação do ship espera a fila de recursos pesados. O worker do
    * `ork_ship` passa o que cabe no prazo dele; sem valor, vale o padrão curto do verify.
@@ -116,6 +119,11 @@ export interface OpcoesShip {
   ttlLeaseMs?: number;
   /** Fotografia consultiva obtida pela superfície antes da chamada; ship não relê a rede. */
   preflightEmpresa?: ResultadoPreflightEmpresa | null;
+}
+
+/** Ponte interna do SHIP para o verify; mantém executor e rodada na mesma operação. */
+export function opcoesDoVerifyDoShip(opcoes: Pick<OpcoesShip, 'executorVerify' | 'rodadaVerify'>) {
+  return { executor: opcoes.executorVerify, rodada: opcoes.rodadaVerify };
 }
 
 export interface Autorizacao {
@@ -813,7 +821,7 @@ export function ship(
   }
 
   // 3. Verificacao independente: reexecuta claims e comandos no HEAD real da thread.
-  const verificacao = verificar(carregado, threadId, { executor: opcoes.executorVerify,
+  const verificacao = verificar(carregado, threadId, { ...opcoesDoVerifyDoShip(opcoes),
     conducao: { filaPesada: { ...opcoes.avisoDaFilaPesada, esperarMs: opcoes.esperarFilaPesadaMs } } });
   r.verificacao = resultadoVerifyRedigido(verificacao);
   // O mock de teste dos leases devolve apenas `{ ok }`; trate a ausência como a lista vazia que um

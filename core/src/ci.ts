@@ -43,6 +43,7 @@ import { resolverExcecaoDeRecibo, type FonteProtegidaDaExcecao } from './excecao
 import { createHash } from 'node:crypto';
 import { rodadaVigente, type DerivacaoDoBundleCi, type ResultadoDaRodadaVigente } from './ci-bundle-derivacao';
 import { idDaThreadValido, validarIdDaThread } from './slug';
+import { criarRodadaDeSaida, RodadaDeSaidaDoVerify } from './executor-do-verify';
 
 export type EstadoCi = 'disabled' | 'success' | 'pending' | 'failure' | 'missing' | 'unavailable';
 
@@ -1105,20 +1106,25 @@ export function executarBundleCi(carregado: ManifestoCarregado, file = path.posi
   return rodarBundle(carregado, lerBundle(carregado.raiz, file));
 }
 
-function rodarBundle(carregado: ManifestoCarregado, bundle: BundleCi, head?: string) {
+export function rodarBundle(carregado: ManifestoCarregado, bundle: BundleCi, head?: string,
+  rodadaInformada?: RodadaDeSaidaDoVerify) {
   // O CI roda o mesmo preparo do `ork verify` local (I-54), uma vez e antes das claims: a claim
   // que passa na maquina de quem entrega passa aqui pelo mesmo caminho. Como no verify, o
   // preparo nao e condicao de claim; ele so deixa a compilacao pronta e sai no resultado.
+  const rodada = rodadaInformada ?? criarRodadaDeSaida(carregado.raiz, bundle.thread || 'ci-sem-thread');
   const comandoDoPreparo = carregado.manifesto.verify.preparo;
   const preparo = comandoDoPreparo
-    ? executar('preparo', comandoDoPreparo, carregado.raiz, prazoDoComando(carregado.manifesto, 'preparo'))
+    ? executar('preparo', comandoDoPreparo, carregado.raiz, prazoDoComando(carregado.manifesto, 'preparo'),
+      undefined, undefined, undefined, {}, rodada)
     : null;
-  const claims = bundle.claims.map((claim) => verificarClaim(claim, carregado.raiz, executorDoManifesto(carregado.manifesto)));
+  const claims = bundle.claims.map((claim) => verificarClaim(claim, carregado.raiz,
+    executorDoManifesto(carregado.manifesto, undefined, undefined, rodada)));
   // O comando lógico `ci` executa o script de testes hermético (`test:ci`) e herda o mesmo teto configurado
   // para `test`. Assim a suíte não volta silenciosamente ao default de 600 s no runner hospedado.
-  const doManifesto = executorDoManifesto(carregado.manifesto);
+  const doManifesto = executorDoManifesto(carregado.manifesto, undefined, undefined, rodada);
   const commands = bundle.commands.map((item) => item.name === 'ci'
-    ? executar(item.name, item.command, carregado.raiz, prazoDoComando(carregado.manifesto, 'test'))
+    ? executar(item.name, item.command, carregado.raiz, prazoDoComando(carregado.manifesto, 'test'),
+      undefined, undefined, undefined, {}, rodada)
     : doManifesto(item.name, item.command, carregado.raiz));
   const ok = claims.every((item) => item.verificado || item.motivo === 'claims.unverifiable') && commands.every((item) => item.ok);
   return { schema: 'ork.ci-run/v1' as const, ok, thread: bundle.thread, commit: head ?? commitReal(carregado.raiz), preparo, claims, commands };

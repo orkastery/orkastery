@@ -1,0 +1,1378 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm080f1exec",
+  "branch": "ork/ork-rm080f1exec-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-rm080f1exec",
+      "fase": "GOAL",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "Classic, Agile, preparo, claims, baseline, GO-FIX, CI e MCP delegam a execução de comandos ao mesmo contrato de executor, que associa cada execução à saída gravada da rodada.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-CAMINHOS 1"
+      ],
+      "criadoEm": "2026-12-08T22:14:09.734Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-rm080f1exec",
+      "fase": "GOAL",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "O executor do verify grava stdout e stderr completos no arquivo da rodada, e o volume da saída não altera aprovação, reprovação nem o código observado.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-SAIDAS 1"
+      ],
+      "criadoEm": "2026-12-08T22:14:09.914Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-rm080f1exec",
+      "fase": "GOAL",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "A migração preserva causa, executado, código, claims, comparação com baseline e julgamento final, acrescentando somente a referência necessária à saída e reutilizando o shell absoluto já resolvido.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-VEREDITOS 1"
+      ],
+      "criadoEm": "2026-12-08T22:14:10.048Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/util.ts",
+      "alegacao": "O teto legado fica observável pela prova e não decide o resultado novo.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-CONTRATO 3"
+      ],
+      "criadoEm": "2026-12-08T23:58:20.614Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/types.ts",
+      "alegacao": "A referência de saída é aditiva, relativa e opcional.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-CONTRATO 3"
+      ],
+      "criadoEm": "2026-12-08T23:58:20.704Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/rm080-f1-executor-unico.test.ts",
+      "alegacao": "A suíte contém contrato, rotas, agregadores e catálogo de mutantes.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-CONTRATO 3",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-MUTANTES 1"
+      ],
+      "criadoEm": "2026-12-08T23:58:20.772Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/executor-do-verify.ts",
+      "alegacao": "O contrato grava os dois fluxos completos e conserva o veredito.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-CONTRATO 3",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M1"
+      ],
+      "criadoEm": "2026-12-08T23:58:20.836Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm080-f1.json",
+      "alegacao": "O catálogo declara um mutante aplicável por rota.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-MUTANTES 1"
+      ],
+      "criadoEm": "2026-12-08T23:58:20.905Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "Classic, preparo, claims, baseline, reteste e claims com relatório usam a mesma rodada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 6 '^RM080-F1-ROTA: (Classic|preparo|claims|baseline|reteste Agile|claims com relatorio)$'",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M2",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M3",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M4",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M5",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M7",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M8"
+      ],
+      "criadoEm": "2026-12-09T00:12:33.406Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/redacao-saida.ts",
+      "alegacao": "A análise integral encontra falha no início sem materializar os arquivos.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ANALISE 1 '^RM080-F1-ANALISE: not ok no inicio$'",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M6"
+      ],
+      "criadoEm": "2026-12-09T00:12:33.457Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/rm080-f1-executor-unico.test.ts",
+      "alegacao": "A suíte cobre as rotas centrais, a análise integral e os agregadores de caminhos, saídas e vereditos.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 6 '^RM080-F1-ROTA: (Classic|preparo|claims|baseline|reteste Agile|claims com relatorio)$'",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ANALISE 1 '^RM080-F1-ANALISE: not ok no inicio$'",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-CAMINHOS 1",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-SAIDAS 1",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-VEREDITOS 1"
+      ],
+      "criadoEm": "2026-12-09T00:12:33.505Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm080-f1.json",
+      "alegacao": "O catálogo declara mutantes aplicáveis para a migração central e a análise integral.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-MUTANTES 1",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M2",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M3",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M4",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M5",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M6",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M7",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M8"
+      ],
+      "criadoEm": "2026-12-09T00:12:33.567Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/check-paralelo.ts",
+      "alegacao": "Agile conserva paralelismo e a projeção compatível, com arquivos completos na rodada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: Agile$'",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M9"
+      ],
+      "criadoEm": "2026-12-09T00:16:53.460Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/rm080-f1-executor-unico.test.ts",
+      "alegacao": "A suíte prova a rota Agile ligada à saída integral da rodada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: Agile$'"
+      ],
+      "criadoEm": "2026-12-09T00:16:53.655Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm080-f1.json",
+      "alegacao": "O catálogo declara o mutante da reserva de saída do Agile.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M9"
+      ],
+      "criadoEm": "2026-12-09T00:16:53.878Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/fix.ts",
+      "alegacao": "GO-FIX usa a mesma rodada no comando próprio e no verify completo.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: GO-FIX$'",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M10"
+      ],
+      "criadoEm": "2026-12-09T00:19:38.683Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/rm080-f1-executor-unico.test.ts",
+      "alegacao": "A suíte prova a rota GO-FIX com uma rodada compartilhada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: GO-FIX$'"
+      ],
+      "criadoEm": "2026-12-09T00:19:38.782Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm080-f1.json",
+      "alegacao": "O catálogo declara o mutante da rodada do GO-FIX.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M10"
+      ],
+      "criadoEm": "2026-12-09T00:19:38.903Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/ci-recibo-basico.ts",
+      "alegacao": "O replay de CI usa o executor único sem mudar recibo ou julgamento.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: CI replay$'",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M11"
+      ],
+      "criadoEm": "2026-12-09T00:22:58.901Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/ci.ts",
+      "alegacao": "O CI sem política migra preparo, claims e commands, com bundle e sem thread.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 2 '^RM080-F1-ROTA: CI sem politica(?: com bundle| sem thread)$'",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M12"
+      ],
+      "criadoEm": "2026-12-09T00:22:58.999Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/rm080-f1-executor-unico.test.ts",
+      "alegacao": "A suíte prova o replay e os dois caminhos do CI sem política.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: CI replay$'",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 2 '^RM080-F1-ROTA: CI sem politica(?: com bundle| sem thread)$'"
+      ],
+      "criadoEm": "2026-12-09T00:22:59.127Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm080-f1.json",
+      "alegacao": "O catálogo declara os mutantes das rotas de CI.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M11",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M12"
+      ],
+      "criadoEm": "2026-12-09T00:22:59.244Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/verify-sandbox.ts",
+      "alegacao": "Com rodada, o sandbox grava os fluxos completos sem ampliar escrita ou rede.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: sandbox$'",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M13"
+      ],
+      "criadoEm": "2026-12-09T00:31:31.666Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/rm080-f1-executor-unico.test.ts",
+      "alegacao": "A suíte prova o sandbox acima do teto próprio com veredito preservado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: sandbox$'"
+      ],
+      "criadoEm": "2026-12-09T00:31:31.840Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm080-f1.json",
+      "alegacao": "O catálogo declara o mutante da reserva de descritores do sandbox.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M13"
+      ],
+      "criadoEm": "2026-12-09T00:31:31.929Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm080-f1.json",
+      "alegacao": "O catálogo declara o mutante da ponte MCP verify.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M14"
+      ],
+      "criadoEm": "2026-12-09T00:33:11.977Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/rm080-f1-executor-unico.test.ts",
+      "alegacao": "A suíte prova a ponte da rodada no MCP verify.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: MCP verify$'"
+      ],
+      "criadoEm": "2026-12-09T00:33:12.076Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-verify.ts",
+      "alegacao": "MCP verify abre a rodada e mantém leases, prazo e retorno limitado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: MCP verify$'",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M14"
+      ],
+      "criadoEm": "2026-12-09T00:33:12.134Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-ship.ts",
+      "alegacao": "O worker do SHIP abre a rodada e injeta o sandbox ligado ao contrato.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: MCP SHIP$'",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M15"
+      ],
+      "criadoEm": "2026-12-09T00:38:14.854Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C31",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/ship.ts",
+      "alegacao": "O SHIP repassa ao verify interno a mesma rodada recebida do worker MCP.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: MCP SHIP$'"
+      ],
+      "criadoEm": "2026-12-09T00:38:15.122Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/rm080-f1-executor-unico.test.ts",
+      "alegacao": "A suíte prova a mesma rodada no sandbox MCP SHIP e na ponte do verify interno.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: MCP SHIP$'"
+      ],
+      "criadoEm": "2026-12-09T00:38:15.302Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm080-f1.json",
+      "alegacao": "O catálogo declara o mutante do transporte da rodada no MCP SHIP.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M15"
+      ],
+      "criadoEm": "2026-12-09T00:38:15.384Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm080-f1.json",
+      "alegacao": "O catálogo declara o mutante de claims conferir.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M16"
+      ],
+      "criadoEm": "2026-12-09T00:39:42.825Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C35",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/claims-conferir.ts",
+      "alegacao": "Claims conferir usa rodada própria e mantém a projeção atual.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: claims conferir$'",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M16"
+      ],
+      "criadoEm": "2026-12-09T00:39:42.889Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C36",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/rm080-f1-executor-unico.test.ts",
+      "alegacao": "A suíte prova a ponte da rodada em claims conferir.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: claims conferir$'"
+      ],
+      "criadoEm": "2026-12-09T00:39:42.937Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C37",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/claims.ts",
+      "alegacao": "A prova local de claim add usa rodada própria e mantém o aviso de policy.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: claim add$'",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M17"
+      ],
+      "criadoEm": "2026-12-09T00:48:24.355Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C38",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/auditrun.ts",
+      "alegacao": "Auditrun verifica claims pelo executor único sem mudar o julgamento.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: auditrun$'",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M18"
+      ],
+      "criadoEm": "2026-12-09T00:48:24.442Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C39",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/rm080-f1-executor-unico.test.ts",
+      "alegacao": "A suíte cobre as rotas auxiliares e os agregadores de caminho, saída e veredito.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: claim add$'",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: auditrun$'",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-CAMINHOS 1",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-SAIDAS 1",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-VEREDITOS 1"
+      ],
+      "criadoEm": "2026-12-09T00:48:24.529Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C40",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm080-f1.json",
+      "alegacao": "O catálogo declara mutantes aplicáveis para claim add e auditrun.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M17",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M18"
+      ],
+      "criadoEm": "2026-12-09T00:48:24.601Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C41",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice do roadmap referencia a RM-080 e permanece coerente após a sincronização.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-DOCS 1"
+      ],
+      "criadoEm": "2026-12-09T00:52:51.723Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C42",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-080-saida-completa-e-causa-tipada-no-verify.md",
+      "alegacao": "A seção F1 descreve o executor único, a saída privada e o limite temporário entregue.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-DOCS 1"
+      ],
+      "criadoEm": "2026-12-09T00:52:51.793Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C43",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/rm080-f1-executor-unico.test.ts",
+      "alegacao": "A suíte confere a documentação da F1, o changelog e os dois índices.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-DOCS 1"
+      ],
+      "criadoEm": "2026-12-09T00:52:51.866Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C44",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "docs/README.md",
+      "alegacao": "O índice geral encaminha ao índice canônico do roadmap.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-DOCS 1"
+      ],
+      "criadoEm": "2026-12-09T00:52:51.925Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C45",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "Não publicado registra a F1 sem atribuir capacidades das fatias posteriores.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-DOCS 1"
+      ],
+      "criadoEm": "2026-12-09T00:52:51.991Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C46",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/executor-do-verify.ts",
+      "alegacao": "A rodada de saída pode usar uma pasta privada informada sem consultar nem criar estado local do projeto.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: CI replay sem estado local$'",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M19"
+      ],
+      "criadoEm": "2026-12-09T01:41:39.790Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C47",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/ci-recibo-basico.ts",
+      "alegacao": "O replay de CI cria sua rodada de saída na casa efêmera e não grava em .orkastery do checkout.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/dist-test/test/rm089-f5-recibo-basico.test.js",
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: CI replay sem estado local$'",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M19"
+      ],
+      "criadoEm": "2026-12-09T01:41:39.859Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C48",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm080-f1.json",
+      "alegacao": "O catálogo declara o mutante que volta a criar a rodada no estado local do checkout.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M19"
+      ],
+      "criadoEm": "2026-12-09T01:41:39.924Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C49",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/test/rm080-f1-executor-unico.test.ts",
+      "alegacao": "A suíte F1 prova replay em checkout sem .orkastery, saída integral fora dele e permissões privadas.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: CI replay sem estado local$'"
+      ],
+      "criadoEm": "2026-12-09T01:41:40.013Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C50",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "O verificar real em Agile liga a mesma rodada ao grupo e ao reteste; ambos devolvem referência privada e preservam o código com saída acima do teto legado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: Agile pelo verificar conserva saída do grupo e do reteste$'",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M20",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M21"
+      ],
+      "criadoEm": "2026-12-09T03:35:50.203Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C51",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/check-agil.ts",
+      "alegacao": "O resultado agregado do Agile conserva a referência privada de cada lane e do reteste correspondente.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: Agile pelo verificar conserva saída do grupo e do reteste$'"
+      ],
+      "criadoEm": "2026-12-09T03:35:50.290Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [
+    {
+      "id": "C24",
+      "reason": "local-integration-required"
+    }
+  ],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-rm080f1exec",
+    "head": "b4a5b170b1a8877c49befd74047e3c6f23652c3c",
+    "verifyRun": "5cfe16e6-22d5-4507-896c-298994e15506",
+    "claimsSha256": "05ddcb9215b62bc93462d06eb8036d39cb1d15ae9d0477e17d8366341355d929"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "b4a5b170b1a8877c49befd74047e3c6f23652c3c",
+    "sha256": "361954eeaaca98b19bad02c5420a956fd8faa7c0505435ddcb10c20a33542cf8"
+  }
+}

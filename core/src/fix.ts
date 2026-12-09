@@ -42,6 +42,7 @@ import { commitReal, ConducaoDoVerify, cwdDaThread, executar, ResultadoVerify, v
 import { canalDoProcesso, comConducao, identidadeDoAmbiente, prazoDaVerificacao } from './conducao';
 import { msg } from './locale';
 import { redigirSegredos } from './hitl';
+import { criarRodadaDeSaida, RodadaDeSaidaDoVerify } from './executor-do-verify';
 
 export interface AchadoEstruturadoDoCheck {
   id: string;
@@ -474,6 +475,13 @@ export interface OpcoesReverify {
   conducao?: ConducaoDoVerify;
 }
 
+/** O comando próprio e o verify completo do CHECK-REVERIFY compartilham esta rodada. */
+export function executarComandosDoReverify(id: string, comandos: readonly string[], cwd: string,
+  rodada: RodadaDeSaidaDoVerify): ResultadoDeComando[] {
+  return comandos.map((cmd, i) => executar(`${id}.${i + 1}`, cmd, cwd,
+    undefined, undefined, undefined, undefined, {}, rodada));
+}
+
 /**
  * CHECK-REVERIFY: veredito POR CORRECAO mais o veredito final da rodada.
  *
@@ -518,6 +526,7 @@ function reverificarSobConducao(
   }
   const cobertura: 'completa' | 'parcial' = opcoes.parcial && !temTipoB ? 'parcial' : 'completa';
   const cwd = cwdDaThread(raiz, thread);
+  const rodadaDaSaida = criarRodadaDeSaida(raiz, threadId);
 
   const vereditos: VereditoDeCorrecao[] = correcoes.map((c) => {
     if (c.verificar.length === 0) {
@@ -530,7 +539,7 @@ function reverificarSobConducao(
         detalhe: 'sem comando proprio de verificacao: o veredito depende do verify completo',
       };
     }
-    const execucoes = c.verificar.map((cmd, i) => executar(`${c.id}.${i + 1}`, cmd, cwd));
+    const execucoes = executarComandosDoReverify(c.id, c.verificar, cwd, rodadaDaSaida);
     const falhou = execucoes.find((e) => !e.ok);
     return {
       correcao: c,
@@ -542,7 +551,9 @@ function reverificarSobConducao(
     };
   });
 
-  const verify = cobertura === 'completa' ? verificar(carregado, threadId, { conducao: { filaPesada: opcoes.conducao?.filaPesada } }) : null;
+  const verify = cobertura === 'completa' ? verificar(carregado, threadId, {
+    conducao: { filaPesada: opcoes.conducao?.filaPesada }, rodada: rodadaDaSaida,
+  }) : null;
   const parecer = lerParecerParaFix(raiz, threadId);
 
   for (const v of vereditos) {

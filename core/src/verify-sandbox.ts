@@ -12,6 +12,7 @@ import { ExecutorVerify, FUSO_DO_CI, TIMEOUT_VERIFY_MS } from './verify';
 import { exigirShellDoVerify } from './shell-do-verify';
 import type { ShellDoVerify } from './types';
 import { abrirTemporarioSupervisionado } from './temporarios';
+import { lerCaudaDaSaida, RodadaDeSaidaDoVerify } from './executor-do-verify';
 
 const MAX_OUTPUT = 1024 * 1024;
 
@@ -74,6 +75,51 @@ print(json.dumps({'code': -1 if state['failure'] else code,
     'stdout': stdout.decode(errors='replace'), 'stderr': stderr.decode(errors='replace'), 'failure': state['failure'], 'cleanupComplete': cleanup_complete}))
 `;
 
+/** Mesmo supervisor e mesma limpeza, com os dois fluxos já ligados aos descritores da rodada. */
+const SUPERVISOR_COM_RODADA = String.raw`
+import ctypes, json, os, signal, subprocess, sys, time
+p = json.load(sys.stdin)
+libc = ctypes.CDLL(None, use_errno=True)
+if libc.prctl(36, 1, 0, 0, 0) != 0:
+    raise OSError(ctypes.get_errno(), 'PR_SET_CHILD_SUBREAPER falhou')
+state = {'failure': None}
+def interrupted(_sig, _frame): state['failure'] = 'supervisor interrompido'
+signal.signal(signal.SIGTERM, interrupted)
+def cleanup():
+    deadline = time.monotonic() + 3
+    while True:
+        with open('/proc/self/task/' + str(os.getpid()) + '/children') as f:
+            children = [int(x) for x in f.read().split()]
+        for pid in children:
+            try: os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError: pass
+        try:
+            while True:
+                pid, _status = os.waitpid(-1, os.WNOHANG)
+                if pid == 0: break
+        except ChildProcessError: return True
+        if time.monotonic() >= deadline: return False
+        time.sleep(.005)
+code = -1
+try:
+    child = subprocess.Popen([p['bin'], *p['args']], cwd=p['cwd'], env=p['env'],
+        stdin=subprocess.DEVNULL, stdout=p['stdoutFd'], stderr=p['stderrFd'], start_new_session=True)
+    deadline = time.monotonic() + p['timeoutMs']/1000
+    while True:
+        if state['failure']: break
+        if time.monotonic() >= deadline:
+            state['failure'] = 'timeout do sandbox'; break
+        code = child.poll()
+        if code is not None: break
+        time.sleep(.025)
+except Exception as e: state['failure'] = 'sandbox indisponível: ' + str(e)
+finally:
+    cleanup_complete = cleanup()
+    if not cleanup_complete: state['failure'] = 'descendente do sandbox não encerrou no prazo'
+print(json.dumps({'code': -1 if state['failure'] else code,
+    'stdout': '', 'stderr': '', 'failure': state['failure'], 'cleanupComplete': cleanup_complete}))
+`;
+
 export interface OpcoesExecutorSandbox {
   worktree: string;
   /** Somente configuração interna. Nunca argumentos de ferramenta. */
@@ -82,8 +128,11 @@ export interface OpcoesExecutorSandbox {
   shellDoVerify?: ShellDoVerify | null;
   /** Binário do executor injetado somente por testes; produção usa o caminho fixo da instalação. */
   binarioSandbox?: string;
+  /** RM-080 F1: descritores da saída integral, reservados fora do sandbox. */
+  rodada?: RodadaDeSaidaDoVerify;
   executarSupervisor?: (entrada: { bin: string; args: string[]; cwd: string; env: Record<string, string>;
-    timeoutMs: number; maxOutput: number }) => { status: number | null; stdout: string; stderr: string; error?: Error };
+    timeoutMs: number; maxOutput: number; stdoutFd?: number; stderrFd?: number }) =>
+      { status: number | null; stdout: string; stderr: string; error?: Error };
 }
 export interface ResultadoSandbox extends ResultadoDeComando {
   stdout: string;
@@ -181,12 +230,19 @@ export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar:
         XDG_CACHE_HOME: path.join(home, '.cache'), npm_config_cache: path.join(home, '.npm') };
       const args = argumentosDoExecutorSandbox(estadoSandbox(worktree, scratch), shell, comando);
       consumidoresEncerrados=false;
-      const entrada = { bin, args, cwd: worktree, env, timeoutMs, maxOutput: MAX_OUTPUT };
-      const r = opcoes.executarSupervisor ? opcoes.executarSupervisor(entrada)
-        : spawnSync('/usr/bin/python3', ['-c', SUPERVISOR], {
-          input: JSON.stringify(entrada), cwd: isolamento, env, encoding: 'utf8', maxBuffer: 4 * MAX_OUTPUT,
-          timeout: timeoutMs + 5_000, killSignal: 'SIGTERM',
-        });
+      const reserva = opcoes.rodada ? opcoes.rodada.reservar() : null;
+      const entrada = { bin, args, cwd: worktree, env, timeoutMs, maxOutput: MAX_OUTPUT,
+        ...(reserva ? { stdoutFd: reserva.stdoutFd, stderrFd: reserva.stderrFd } : {}) };
+      let r: { status: number | null; stdout: string; stderr: string; error?: Error };
+      try {
+        r = opcoes.executarSupervisor ? opcoes.executarSupervisor(entrada)
+          : spawnSync('/usr/bin/python3', ['-c', reserva ? SUPERVISOR_COM_RODADA : SUPERVISOR], {
+            input: JSON.stringify(reserva ? { ...entrada, stdoutFd: 3, stderrFd: 4 } : entrada),
+            cwd: isolamento, env, encoding: 'utf8', maxBuffer: 4 * MAX_OUTPUT,
+            timeout: timeoutMs + 5_000, killSignal: 'SIGTERM',
+            ...(reserva ? { stdio: ['pipe', 'pipe', 'pipe', reserva.stdoutFd, reserva.stderrFd] } : {}),
+          });
+      } finally { reserva?.concluir(); }
       let resultado: { code: number; stdout: string; stderr: string; failure: string | null; cleanupComplete:boolean };
       try {
         if (r.error || r.status !== 0) throw new Error(r.error?.message ?? `supervisor saiu ${r.status}`);
@@ -200,10 +256,13 @@ export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar:
       } catch (e) {
         resultado = { code: -1, stdout: '', stderr: r.stderr ?? '', failure: `falha fechada do sandbox: ${String(e)}`,cleanupComplete:false };
       }
-      const stderr = resultado.stderr + (resultado.failure ? '\n' + resultado.failure : '');
-      const resumo = (resultado.stdout + '\n' + stderr).trim().split('\n').slice(-10).join('\n').slice(-800);
+      const stdout = reserva ? lerCaudaDaSaida(opcoes.rodada!, reserva.saida.referencia, 'stdout') : resultado.stdout;
+      const stderrDoComando = reserva ? lerCaudaDaSaida(opcoes.rodada!, reserva.saida.referencia, 'stderr') : resultado.stderr;
+      const stderr = stderrDoComando + (resultado.failure ? '\n' + resultado.failure : '');
+      const resumo = (stdout + '\n' + stderr).trim().split('\n').slice(-10).join('\n').slice(-800);
       return { nome, comando, ok: resultado.code === 0 && !resultado.failure, code: resultado.code,
-        resumo, stdout: resultado.stdout, stderr, executor: 'codex-sandbox', shell };
+        resumo, stdout, stderr, executor: 'codex-sandbox', shell,
+        ...(reserva ? { saida: reserva.saida } : {}) };
     } finally {
       if(!consumidoresEncerrados) {
         erroCleanup='cleanup incompleto: consumidores não comprovadamente encerrados; temporários preservados: '+isolamento;

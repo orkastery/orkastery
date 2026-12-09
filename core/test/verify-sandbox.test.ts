@@ -105,6 +105,23 @@ test('argumentos do sandbox usam o shell controlado medido', () => {
   assert.equal(args.includes('/bin/bash'), false);
 });
 
+test('RM080-F1-SANDBOX-LEGADO: sem rodada conserva projeção e limite do supervisor', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-sandbox-legado-'));
+  const wt = path.join(base, 'wt'); fs.mkdirSync(wt);
+  const bin = path.join(base, 'executor'); fs.writeFileSync(bin, '', { mode: 0o700 });
+  const executor = criarExecutorSandbox({ worktree: wt, binarioSandbox: bin,
+    shellDoVerify: { caminho: '/bin/bash', versao: 'teste' },
+    executarSupervisor: () => ({ status: 0, stdout: JSON.stringify({ code: 7, stdout: 'legado-out\n',
+      stderr: 'legado-err\n', failure: null, cleanupComplete: true }), stderr: '' }) });
+  try {
+    const resultado = executor.executar('legado', 'exit 7', wt) as ResultadoSandbox;
+    assert.equal(resultado.code, 7);
+    assert.equal(resultado.stdout, 'legado-out\n');
+    assert.equal(resultado.stderr, 'legado-err\n');
+    assert.equal(resultado.saida, undefined);
+  } finally { executor.fechar(); fs.rmSync(base, { recursive: true, force: true }); }
+});
+
 test('executor recusa binário sem execução e detecta troca de identidade antes do lançamento', () => {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-sandbox-bin-'));
   const wt = path.join(base, 'wt'); fs.mkdirSync(wt);

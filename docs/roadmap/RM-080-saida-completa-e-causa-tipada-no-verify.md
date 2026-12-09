@@ -76,6 +76,14 @@ O CHECK independente no `#Fast`, antes parte da RM-085, passa para a [RM-077](RM
 | F5 | Escopo causal | Processo da rodada e descendentes criados pelo verify pertencem ao mesmo escopo quando a plataforma permite; sem essa capacidade, o recibo informa a causa e não atribui contenção |
 | F6 | Retenção e limpeza | Política conserva o necessário para correção e auditoria, remove pelo ciclo declarado e nunca apaga artefato ainda referenciado por rodada ativa |
 
+### F1, executor e saída únicos
+
+A F1 liga Classic, Agile, preparo, claims, baseline, reteste, GO-FIX, CI com e sem política, sandbox, MCP verify, verify do SHIP, conferência de claims, prova local de claim add e auditrun a uma rodada recebida por argumento. Cada execução grava `stdout.log` e `stderr.log` integrais em `.orkastery/private/verify-saidas/<thread>/<rodada>/<execucao>/`, com diretórios privados e arquivos privados. A referência relativa é aditiva no resultado.
+
+Resumo e trecho continuam lendo somente a cauda. A análise de testes e falhas percorre os dois arquivos completos em fluxo, por linhas. Código de saída, causa, estado de execução, claims, baseline e julgamento conservam o contrato anterior, inclusive quando o volume supera o teto da captura legada.
+
+Este é o limite temporário da F1: a saída integral permanece privada e ainda não recebe a redação, a impressão de integridade nem a retenção finais. Seu conteúdo não é publicado no ledger, nos recibos, na CLI ou no retorno MCP.
+
 ### O que foi absorvido
 
 | Página de origem | Trabalho que fica na RM-080 | Trabalho que permanece fora |

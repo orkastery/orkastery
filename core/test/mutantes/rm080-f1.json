@@ -1,0 +1,195 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "descricao": "RM-080 F1: cada rota precisa conservar saída integral e veredito.",
+  "mutantes": [
+    {
+      "id": "M1",
+      "descricao": "o processo vermelho é promovido a verde",
+      "modulo": "executor-do-verify",
+      "de": "ok: code === 0,",
+      "para": "ok: true,",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-CONTRATO 2:"
+    },
+    {
+      "id": "M2",
+      "descricao": "o executor central ignora a rodada recebida",
+      "modulo": "verify",
+      "de": "const r = rodada && !dependencias.executar",
+      "para": "const r = false && !dependencias.executar",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: Classic$"
+    },
+    {
+      "id": "M3",
+      "descricao": "o resumo deixa de ler a cauda de stdout",
+      "modulo": "verify",
+      "de": "const stdout = rodada && referencia ?",
+      "para": "const stdout = false && referencia ?",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: Classic$"
+    },
+    {
+      "id": "M4",
+      "descricao": "o resumo deixa de ler a cauda de stderr",
+      "modulo": "verify",
+      "de": "const stderr = rodada && referencia ?",
+      "para": "const stderr = false && referencia ?",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: claims com relatorio$"
+    },
+    {
+      "id": "M5",
+      "descricao": "a referência privada some do resultado",
+      "modulo": "verify",
+      "de": "...(referencia ? { saida: { referencia } } : {}),",
+      "para": "...(false ? { saida: { referencia } } : {}),",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: Classic$"
+    },
+    {
+      "id": "M6",
+      "descricao": "a análise volta a considerar somente a cauda",
+      "modulo": "verify",
+      "de": "const analise = rodada && referencia ?",
+      "para": "const analise = false && referencia ?",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ANALISE: not ok no inicio$"
+    },
+    {
+      "id": "M7",
+      "descricao": "a baseline duplica a rodada recebida",
+      "modulo": "verify",
+      "de": "return informada === undefined ? (0, executor_do_verify_1.criarRodadaDeSaida)(raiz, threadId) : informada;",
+      "para": "return true ? (0, executor_do_verify_1.criarRodadaDeSaida)(raiz, threadId) : informada;",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: baseline$"
+    },
+    {
+      "id": "M8",
+      "descricao": "o verify duplica a rodada recebida",
+      "modulo": "verify",
+      "de": "return informada || (0, executor_do_verify_1.criarRodadaDeSaida)(raiz, threadId);",
+      "para": "return undefined || (0, executor_do_verify_1.criarRodadaDeSaida)(raiz, threadId);",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-CAMINHOS:"
+    },
+    {
+      "id": "M9",
+      "descricao": "o grupo Agile deixa de reservar as saídas no pai",
+      "modulo": "check-paralelo",
+      "de": "const reservas = opcoes.rodada ? itens.map(() => opcoes.rodada.reservar()) : [];",
+      "para": "const reservas = false ? itens.map(() => opcoes.rodada.reservar()) : [];",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: Agile$"
+    },
+    {
+      "id": "M10",
+      "descricao": "o CHECK-REVERIFY deixa de passar a rodada ao comando próprio",
+      "modulo": "fix",
+      "de": "undefined, undefined, undefined, undefined, {}, rodada));",
+      "para": "undefined, undefined, undefined, undefined, {}, undefined));",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: GO-FIX$"
+    },
+    {
+      "id": "M11",
+      "descricao": "o replay do CI deixa de passar a rodada ao executor",
+      "modulo": "ci-recibo-basico",
+      "de": "undefined, entrada.ambiente, undefined, {}, rodada);",
+      "para": "undefined, entrada.ambiente, undefined, {}, undefined);",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: CI replay$"
+    },
+    {
+      "id": "M12",
+      "descricao": "o bundle do CI duplica a rodada recebida",
+      "modulo": "ci",
+      "de": "const rodada = rodadaInformada ?? (0, executor_do_verify_1.criarRodadaDeSaida)(carregado.raiz, bundle.thread || 'ci-sem-thread');",
+      "para": "const rodada = undefined ?? (0, executor_do_verify_1.criarRodadaDeSaida)(carregado.raiz, bundle.thread || 'ci-sem-thread');",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: CI sem politica"
+    },
+    {
+      "id": "M13",
+      "descricao": "o sandbox deixa de reservar os descritores da rodada",
+      "modulo": "verify-sandbox",
+      "de": "const reserva = opcoes.rodada ? opcoes.rodada.reservar() : null;",
+      "para": "const reserva = false ? opcoes.rodada.reservar() : null;",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: sandbox$"
+    },
+    {
+      "id": "M14",
+      "descricao": "o MCP verify deixa de ligar a rodada ao sandbox",
+      "modulo": "mcp-verify",
+      "de": "return { worktree, timeoutMs, rodada };",
+      "para": "return { worktree, timeoutMs, rodada: undefined };",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: MCP verify$"
+    },
+    {
+      "id": "M15",
+      "descricao": "o worker MCP SHIP deixa de transportar a rodada ao SHIP",
+      "modulo": "mcp-ship",
+      "de": "return { executorVerify, rodadaVerify: rodada };",
+      "para": "return { executorVerify, rodadaVerify: undefined };",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: MCP SHIP$"
+    },
+    {
+      "id": "M16",
+      "descricao": "claims conferir deixa de ligar a rodada ao sandbox",
+      "modulo": "claims-conferir",
+      "de": "return { worktree, timeoutMs, rodada };",
+      "para": "return { worktree, timeoutMs, rodada: undefined };",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: claims conferir$"
+    },
+    {
+      "id": "M17",
+      "descricao": "a prova local de claim add deixa de usar a rodada própria",
+      "modulo": "claims",
+      "de": "(0, verify_1.executar)(nome, comando, cwd, prazoMs, undefined, undefined, undefined, {}, rodada);",
+      "para": "(0, verify_1.executar)(nome, comando, cwd, prazoMs, undefined, undefined, undefined, {}, undefined);",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: claim add$"
+    },
+    {
+      "id": "M18",
+      "descricao": "o auditrun deixa de usar a rodada da reexecução",
+      "modulo": "auditrun",
+      "de": "(0, verify_1.executar)(nome, comando, cwd, verify_1.TIMEOUT_VERIFY_MS, undefined, undefined, undefined, {}, rodada);",
+      "para": "(0, verify_1.executar)(nome, comando, cwd, verify_1.TIMEOUT_VERIFY_MS, undefined, undefined, undefined, {}, undefined);",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: auditrun$"
+    },
+    {
+      "id": "M19",
+      "descricao": "o replay do CI volta a criar a rodada no estado local do checkout",
+      "modulo": "ci-recibo-basico",
+      "de": "const rodada = opcoes.rodada ?? (0, executor_do_verify_1.criarRodadaDeSaidaEm)(casa, projecao.thread);",
+      "para": "const rodada = opcoes.rodada ?? (0, executor_do_verify_1.criarRodadaDeSaida)(opcoes.raiz, projecao.thread);",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: CI replay sem estado local$"
+    },
+    {
+      "id": "M20",
+      "descricao": "o verify real deixa de passar a rodada ao grupo Agile",
+      "modulo": "verify",
+      "de": "const relogio = (0, instabilidade_1.testesDeRelogioVigentes)(instabilidade);",
+      "para": "rodada = undefined;\n    const relogio = (0, instabilidade_1.testesDeRelogioVigentes)(instabilidade);",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: Agile pelo verificar"
+    },
+    {
+      "id": "M21",
+      "descricao": "o reteste do grupo Agile volta ao executor legado",
+      "modulo": "verify",
+      "de": "executorDoManifesto(manifesto, paraOAuxiliar[k].ambiente, undefined, rodada)",
+      "para": "executorDoManifesto(manifesto, paraOAuxiliar[k].ambiente)",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: Agile pelo verificar"
+    }
+  ]
+}

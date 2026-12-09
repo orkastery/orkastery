@@ -29,6 +29,7 @@ import { commitReal, ExecutorVerify, prazoDoComando, TIMEOUT_VERIFY_MS, verifica
 import { criarExecutorSandbox } from './verify-sandbox';
 import { branchDaWorktree, worktreesDoGit } from './worktree';
 import { ErroDoCatalogo, Mensagens, msg, remontar, textoDoCatalogo } from './locale';
+import { criarRodadaDeSaida, RodadaDeSaidaDoVerify } from './executor-do-verify';
 
 export const FORMATO_DA_CONFERENCIA = 'ork.claims-conferencia/v1';
 /** O prazo total do `ork_verify` pelo MCP: a conferencia e pontual e nao deve demorar mais que ele. */
@@ -40,7 +41,8 @@ const PRAZO_MINIMO_MS = 10_000;
 const RESERVA_MS = 5_000;
 
 /** Fabrica do executor confinado; os testes injetam uma, o CLI usa o sandbox do codex. */
-export type FabricaDeExecutor = (worktree: string, timeoutMs: number) => { executar: ExecutorVerify; fechar: () => void };
+export type FabricaDeExecutor = (worktree: string, timeoutMs: number, rodada?: RodadaDeSaidaDoVerify) =>
+  { executar: ExecutorVerify; fechar: () => void };
 
 export interface PedidoDeConferencia {
   /** Ids das claims (`C3`); exclusivo com `tarefa`. */
@@ -219,11 +221,15 @@ function worktreeConferida(raiz: string, thread: Thread): string {
 }
 
 /** A fabrica padrao: o sandbox do codex, um por comando, como o `ork_verify`. */
-const fabricaPadrao: FabricaDeExecutor = (worktree, timeoutMs) => criarExecutorSandbox({ worktree, timeoutMs });
+export function opcoesDoSandboxClaimsConferir(worktree: string, timeoutMs: number, rodada: RodadaDeSaidaDoVerify) {
+  return { worktree, timeoutMs, rodada };
+}
+const fabricaPadrao: FabricaDeExecutor = (worktree, timeoutMs, rodada) =>
+  criarExecutorSandbox(rodada ? opcoesDoSandboxClaimsConferir(worktree, timeoutMs, rodada) : { worktree, timeoutMs });
 
 /** Sandbox que nao abre vira recusa tipada: a conferencia nunca roda fora dele (D6). */
-function confinado(fabrica: FabricaDeExecutor, worktree: string, timeoutMs: number) {
-  try { return fabrica(worktree, timeoutMs); }
+function confinado(fabrica: FabricaDeExecutor, worktree: string, timeoutMs: number, rodada?: RodadaDeSaidaDoVerify) {
+  try { return fabrica(worktree, timeoutMs, rodada); }
   catch (e) {
     // RM-061 (F3b, GO-FIX 1): o erro do catalogo guarda o montador; o do executor sai traduzido pela frase exata.
     const erro = e instanceof ErroDoCatalogo ? e.montar : (m: Mensagens) => m.claims.erroDoSandbox((e as Error).message);
@@ -279,7 +285,8 @@ export function conferirClaims(carregado: ManifestoCarregado, threadId: string, 
 
   // O sandbox e conferido antes da conducao: sem ele, nada toma o lease nem toca a worktree.
   const fabrica = pedido.fabrica ?? fabricaPadrao;
-  confinado(fabrica, cwd, PRAZO_MINIMO_MS).fechar();
+  const rodada = criarRodadaDeSaida(raiz, threadId);
+  confinado(fabrica, cwd, PRAZO_MINIMO_MS, rodada).fechar();
   const pedidoDeConducao = {
     canal: pedido.canal ?? canalDoProcesso(),
     correlacao: pedido.correlacao ?? null,
@@ -296,7 +303,7 @@ export function conferirClaims(carregado: ManifestoCarregado, threadId: string, 
       }
       const prazoMs = Math.min(prazoDoComando(manifesto, nome), restante);
       tomada.renovar(prazoMs);
-      const sandbox = confinado(fabrica, cwd, prazoMs);
+      const sandbox = confinado(fabrica, cwd, prazoMs, rodada);
       const inicio = Date.now();
       try {
         const r = sandbox.executar(nome, comando, dir);

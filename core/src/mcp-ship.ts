@@ -22,6 +22,7 @@ import {criarExecutorSandbox} from './verify-sandbox';
 import {preflightDoProjeto,ResultadoPreflightEmpresa} from './rede-empresa-preflight';
 import {identidadeProcesso,IdentidadeProcesso} from './adapters/codex-runner';
 import {abrirTemporarioSupervisionado} from './temporarios';
+import {criarRodadaDeSaida,RodadaDeSaidaDoVerify} from './executor-do-verify';
 
 // Mesmo mecanismo subreaper do executor C17: também cobre Git/SSH e o worker inteiro.
 const SUPERVISOR_SHIP = String.raw`
@@ -78,6 +79,11 @@ print(json.dumps({'code': -1 if state['failure'] else code,
     'stdout': stdout.decode(errors='replace'), 'stderr': stderr.decode(errors='replace'), 'failure': state['failure'], 'cleanupConfirmed': cleaned}))
 `;
 const PRAZO=240000,RESERVA=15000,LIMITE=1048576;
+
+/** A mesma rodada segue para cada sandbox e para o verify interno do SHIP. */
+export function opcoesDaRodadaMcpShip(executorVerify:ExecutorVerify,rodada:RodadaDeSaidaDoVerify) {
+  return {executorVerify,rodadaVerify:rodada};
+}
 export interface PedidoShipMcp {threadId:string;expectedSource:string;expectedDestination:string}
 export interface PerfilShipMcp {readonly transporte:TransporteShipMcp;readonly destino:string}
 
@@ -241,6 +247,7 @@ function executar(f:Fixacao,p:PedidoShipMcp):ResultadoShip {
   guard('inicio');
   const comandos=lerClaims(raiz,t.id).filter(x=>x.estado!=='retirada').flatMap(x=>x.verificar).concat(comandosDoManifesto(c.manifesto).map(x=>x.comando));
   if(comandos.length>512 || comandos.reduce((n,s)=>n+Buffer.byteLength(s),0)>LIMITE)erro('verify.limit');
+  const rodada=criarRodadaDeSaida(raiz,t.id);
   const nome=`worktree-write:${t.id}`,nomes=[nome,`path:.orkastery/threads/${t.id}`];
   // RM-037 (fatia 3, defeito 4): lease e fila de thread fechada sao orfaos e saem antes da conferencia.
   podarRegioesDeThreadsFechadas(raiz,[...nomes,'main-tree'],t.id);
@@ -255,11 +262,11 @@ function executar(f:Fixacao,p:PedidoShipMcp):ResultadoShip {
     const executor:ExecutorVerify=(nomeComando,comando,cwd)=>{
       guardEstado();if(cwd!==wt || !leasesIntactas())erro('verify.scope');
       const restante=deadline-Date.now()-RESERVA;if(restante<100)return {nome:nomeComando,comando,ok:false,code:-1,resumo:'prazo SHIP esgotado'};
-      const sandbox=criarExecutorSandbox({worktree:wt,timeoutMs:Math.min(60000,restante)});
+      const sandbox=criarExecutorSandbox({worktree:wt,timeoutMs:Math.min(60000,restante),rodada});
       try{return sandbox.executar(nomeComando,comando,cwd);}finally{sandbox.fechar();}
     };
     // RM-058 N2 (B1 do CHECK): a fila pesada espera so o que cabe no prazo do worker, para o finally soltar as leases.
-    return executarShipDoWorkerMcp(c,t.id,deadline,{de,para,remoto:'origin',configDoRemoto:f.rede,...(f.pino?{conferirDepoisDoPush:depoisDoPush(f),urlFixada:f.pino.fixacao.url}:{}),executorVerify:executor,ttlLeaseMs:PRAZO+RESERVA,retomarLeaseVencido:false,
+    return executarShipDoWorkerMcp(c,t.id,deadline,{de,para,remoto:'origin',configDoRemoto:f.rede,...(f.pino?{conferirDepoisDoPush:depoisDoPush(f),urlFixada:f.pino.fixacao.url}:{}),...opcoesDaRodadaMcpShip(executor,rodada),ttlLeaseMs:PRAZO+RESERVA,retomarLeaseVencido:false,
       esperarFilaPesadaMs:Math.max(0,Math.min(20000,deadline-Date.now()-RESERVA)),
       revalidarGit:(etapa,dir)=>{if(!leasesIntactas())erro('lease.changed');guard(etapa,dir);}},preflightEmpresa);
   } finally {for(const l of proprias.reverse())if(JSON.stringify(lerLease(raiz,l.nome))===JSON.stringify(l))liberar(raiz,l.nome,t.id);}

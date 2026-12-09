@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Alterado
+
+- **Executor e saída únicos no verify (RM-080 F1, alvo 0.6.25):** Classic, Agile, preparo, claims, baseline, GO-FIX, CI e caminhos MCP passam a gravar os dois fluxos integrais em uma rodada privada, sem mudar o veredito por volume. A F1 ainda não inclui redação, integridade e retenção finais.
+
 ### Corrigido
 
 - **Testes instáveis com causa provada, fatia 2 (RM-118, alvo 0.6.24):** a fixture do controller encerra o worker e o app-server falso que criou mesmo quando o processo de teste sai antes do fechamento normal e preserva outra rodada viva. Em GX4, a causa não foi reproduzida e não há correção nesta fatia. A retomada exige um caso forçado que identifique o processo que remove a subpasta durante o encerramento real e reproduza ENOENT sem depender de carga.
