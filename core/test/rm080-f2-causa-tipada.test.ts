@@ -5,7 +5,8 @@ import * as path from 'node:path';
 import { test } from 'node:test';
 import { causaDoEncerramento } from '../src/executor-do-verify';
 import { criarProjecaoReplayCi, reexecutarProjecaoReplayCi } from '../src/ci-recibo-basico';
-import { julgarResultadoDoVerify, linhasDaBaseline, resultadoDoProcesso, vereditoDaBaseline } from '../src/verify';
+import { comandoNoLedger, executar, julgarResultadoDoVerify, linhasDaBaseline, resultadoComSteal, resultadoDoAuxiliarParalelo,
+  resultadoDoProcesso, verificarClaim, vereditoDaBaseline } from '../src/verify';
 import type { Claim, Manifesto, ResultadoDeComando } from '../src/types';
 import { criarExecutorSandbox, type ResultadoSandbox } from '../src/verify-sandbox';
 import { causaDaConferenciaConfinada } from '../src/claims-conferir';
@@ -176,3 +177,110 @@ for (const [rotulo, resultado] of [
     assert.match(texto, /NAO EXECUTOU/);
   });
 }
+
+test('RM080-F2-VEREDITO 11: saida-normal mantém falha comum e dívida da baseline', () => {
+  const resultado = resultadoDoProcesso('build', 'fixture', {
+    ok: false, code: 1, stdout: '', stderr: 'timeout do sandbox ETIMEDOUT', signal: null,
+  }, true, 1, 5_000);
+  assert.equal(resultado.causa, 'exit');
+  assert.equal(resultado.executado, true);
+  assert.equal(vereditoDaBaseline(resultado), 'ja-falhava');
+  assert.deepEqual(julgarResultadoDoVerify({ claims: [], comandos: [resultado], baseline: null }).motivos, ['verify.failed']);
+});
+
+test('RM080-F2-VEREDITO 12: infraestrutura mantém o julgamento da saída sem marca', () => {
+  const resultado = resultadoDoProcesso('build', 'fixture', {
+    ok: false, code: -1, stdout: '', stderr: '', signal: null, error: 'falha interna', falhaDeInfraestrutura: true,
+  }, false, 1, 5_000);
+  const semMarca = { ...resultado, causa: 'exit' as const };
+  assert.equal(resultado.causa, 'infraestrutura');
+  assert.equal(resultado.code, -1);
+  assert.equal(vereditoDaBaseline(resultado), vereditoDaBaseline(semMarca));
+  const julgamento = julgarResultadoDoVerify({ claims: [], comandos: [resultado], baseline: null });
+  assert.deepEqual(julgamento.motivos, julgarResultadoDoVerify({ claims: [], comandos: [semMarca], baseline: null }).motivos);
+  assert.deepEqual(julgamento.motivos, ['verify.failed']);
+  assert.deepEqual(julgamento.estouros, []);
+});
+
+const claimDaRota: Claim = {
+  id: 'C1', thread: 'ork-rm080f2causa', fase: 'GO', arquivo: 'core/src/verify.ts',
+  alegacao: 'fixture de rota', negativa: false, verificar: ['fixture'],
+  criadoEm: '2026-12-09T00:00:00.000Z', estado: 'pendente',
+};
+
+test('RM080-F2-ROTAS 1: executor direto conserva a causa do processo sem ler o texto', () => {
+  const resultado = executar('direto', 'fixture', process.cwd(), 10_000, undefined, undefined,
+    { caminho: '/bin/bash', versao: '5.3.0' }, {
+      existe: () => false,
+      executar: () => ({ ok: false, code: -1, stdout: 'timeout do sandbox', stderr: 'ETIMEDOUT', signal: 'SIGKILL' }),
+    });
+  assert.equal(resultado.causa, 'sinal');
+  const claim = verificarClaim(claimDaRota, process.cwd(), () => ({ ...resultado, executado: true }));
+  assert.equal(claim.execucoes[0].causa, 'sinal');
+  assert.equal(comandoNoLedger(claim.execucoes[0]).causa, 'sinal');
+});
+
+test('RM080-F2-ROTAS 2: sandbox conserva a causa na claim e no ledger', () => {
+  const resultado = resultadoDoSandbox('limite-saida', 'limite de saída excedido');
+  const claim = verificarClaim(claimDaRota, process.cwd(), () => ({ ...resultado, executado: true }));
+  assert.equal(claim.verificado, false);
+  assert.equal(claim.execucoes[0].causa, 'limite-saida');
+  assert.equal(comandoNoLedger(claim.execucoes[0]).causa, 'limite-saida');
+});
+
+test('RM080-F2-ROTAS 3: Agile com lanes conserva a causa de cada lane', () => {
+  const lane = (causa: ResultadoDeComando['causa'], code: number, ok = false): ResultadoDeComando => ({
+    nome: 'test', comando: `lane-${causa}`, ok, code, resumo: '', causa, executado: true, duracaoMs: 1, prazoMs: 5_000,
+  });
+  const agregado = testDasLanes([
+    { lane: 'a', resultado: lane('exit', 0, true) },
+    { lane: 'b', resultado: lane('sinal', 143) },
+    { lane: 'c', resultado: lane('limite-saida', -1) },
+  ]);
+  assert.deepEqual(agregado.lanes?.map((l) => l.causa), ['exit', 'sinal', 'limite-saida']);
+  assert.equal(agregado.causa, 'limite-saida');
+  const noLedger = comandoNoLedger(agregado) as { causa?: string; lanes?: Array<{ causa?: string }> };
+  assert.equal(noLedger.causa, 'limite-saida');
+  assert.deepEqual(noLedger.lanes?.map((l) => l.causa), ['exit', 'sinal', 'limite-saida']);
+  assert.deepEqual(julgarResultadoDoVerify({ claims: [], comandos: [agregado], baseline: null }).motivos, ['verify.failed']);
+});
+
+test('RM080-F2-ROTAS 4: reteste decide pela causa estruturada do novo processo', () => {
+  const caido: ResultadoDeComando = {
+    nome: 'test', comando: 'fixture', ok: false, code: 1, resumo: '', causa: 'exit', executado: true,
+    falhasDeTeste: [{ nome: 'caso de relogio', relogio: true }],
+  };
+  const reteste = (causa: ResultadoDeComando['causa'], code: number): ResultadoDeComando => ({
+    nome: 'test', comando: 'fixture filtrado', ok: false, code, resumo: 'timeout do sandbox', causa, executado: true,
+  });
+  const porPrazo = resultadoComSteal(caido, 99, new Set(), () => reteste('timeout', -1));
+  assert.equal(porPrazo.causa, 'exit');
+  assert.equal(porPrazo.retesteDeRelogio?.estado, 'sem-veredito');
+  const porSinal = resultadoComSteal(caido, 99, new Set(), () => reteste('sinal', 143));
+  assert.equal(porSinal.causa, 'exit');
+  assert.equal(porSinal.retesteDeRelogio?.estado, 'reprovou');
+});
+
+test('RM080-F2-ROTAS 5: auxiliar paralelo sem resultado recebe infraestrutura e fica sem veredito', () => {
+  const processo = (extra: Record<string, unknown>) => ({
+    nome: 'test', ok: false, code: -1, signal: null, error: 'auxiliar saiu 1', stdout: '', stderr: '',
+    duracaoMs: 0, comGrupo: true, semResultado: true, ...extra,
+  });
+  const semResultado = resultadoDoAuxiliarParalelo('test', 'fixture', processo({}), 5_000);
+  assert.equal(semResultado.causa, 'infraestrutura');
+  assert.equal(semResultado.executado, false);
+  assert.equal(vereditoDaBaseline(semResultado), 'sem-veredito');
+  const antes = { ...semResultado, causa: 'exit' as const };
+  assert.deepEqual(julgarResultadoDoVerify({ claims: [], comandos: [semResultado], baseline: null }).motivos,
+    julgarResultadoDoVerify({ claims: [], comandos: [antes], baseline: null }).motivos);
+  const morto = resultadoDoAuxiliarParalelo('test', 'fixture', processo({ signal: 'SIGKILL' }), 5_000);
+  assert.equal(morto.causa, 'infraestrutura');
+  assert.equal(morto.executado, false);
+  const porPrazo = resultadoDoAuxiliarParalelo('test', 'fixture', processo({ comGrupo: false, error: 'ETIMEDOUT' }), 5_000);
+  assert.equal(porPrazo.causa, 'timeout');
+  const ausente = resultadoDoAuxiliarParalelo('test', 'fixture', processo({ error: 'ENOENT' }), 5_000);
+  assert.equal(ausente.causa, 'nao-encontrado');
+  const comResultado = resultadoDoAuxiliarParalelo('test', 'fixture', processo({ semResultado: false, code: 1, error: undefined }), 5_000);
+  assert.equal(comResultado.causa, 'exit');
+  assert.equal(comResultado.executado, true);
+});

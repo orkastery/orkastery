@@ -62,7 +62,7 @@ import { comandosNoAgile, ComandosDoAgile, executorDaClaimNoAgile, executorDaCla
   efeitoDecisorioDaCausa, MAXIMO_DE_PREPAROS_REFEITOS, PecaDoAgile, paralelismoDaVarreduraNoGrupo, PECA_SEM_RELATORIO, pecasDoRelatorio,
   planejarClaimsNoAgile, porQueDasLanes, prepararNoAgile, PreparoVigente, refazerPreparo, RefazerPreparo, RelatorioDoCheck,
   resultadosDasLanes } from './check-agil';
-import { esperaDoGrupo, rodarEmParalelo } from './check-paralelo';
+import { esperaDoGrupo, rodarEmParalelo, type ProcessoDoGrupo } from './check-paralelo';
 import { ENV_CPUS_DA_LANE, ENV_CPUS_DOCKER, ENV_WORKERS, MedicaoCpuDoGrupo, PlanoCpuDoGrupo, workersDaReserva } from './agendador-cpu';
 import { changelogAplicavel, checarChangelog } from './changelog-check';
 import type { MotivoDoChangelog } from './changelog-check';
@@ -271,9 +271,11 @@ export function executar(nome: string, comando: string, cwd: string,
  * paralelo do Agile (`check-paralelo.ts`), para os dois julgarem estouro, sinal e saida da mesma forma.
  */
 export function resultadoDoProcesso(nome: string, comando: string,
-  r: { ok: boolean; code: number; stdout: string; stderr: string; signal?: string | null; error?: string },
+  r: { ok: boolean; code: number; stdout: string; stderr: string; signal?: string | null; error?: string;
+    falhaDeInfraestrutura?: boolean },
   comGrupo: boolean, duracaoMs: number, tetoMs: number, rodada?: RodadaDeSaidaDoVerify): ResultadoDeComando {
-  const causa = causaDoEncerramento({ code: r.code, signal: r.signal ?? null, error: r.error, comGrupo, duracaoMs, tetoMs });
+  const causa = causaDoEncerramento({ code: r.code, signal: r.signal ?? null, error: r.error, comGrupo, duracaoMs, tetoMs,
+    ...(r.falhaDeInfraestrutura ? { falhaDeInfraestrutura: true } : {}) });
   const estourou = efeitoDecisorioDaCausa(causa) === 'prazo';
   const referencia = 'saida' in r && r.saida && typeof r.saida === 'object'
     ? (r.saida as { referencia: string }).referencia : null;
@@ -754,11 +756,8 @@ function executorDoGrupo(manifesto: Manifesto, ambienteDaRodada: Record<string, 
     }
     const stealPct = janela.fechar();
     return processos.map((p, k) => {
-      let r: ResultadoDeComando = { ...resultadoDoProcesso(itens[k].nome, itens[k].comando, p, p.comGrupo, p.duracaoMs, prazos[k], rodada),
-        ...(p.shell ? { shell: p.shell } : {}), stealPct };
+      let r: ResultadoDeComando = { ...resultadoDoAuxiliarParalelo(itens[k].nome, itens[k].comando, p, prazos[k], rodada), stealPct };
       if (relatorios[k]) r = anexarRelatorioJUnit(r, relatorios[k]!, marcacaoDeRelogioDoComando(manifesto, itens[k].nome));
-      // S1 do CHECK: o auxiliar que morreu sem gravar o resultado deixa o comando sem veredito, nunca uma regressao.
-      if (p.semResultado) r.executado = false;
       return resultadoComSteal(r, stealPct, relogio, (testes) => {
         if (!itens[k].filtro) return null;
         const filtrado = comandoComTestesFiltrados(itens[k].filtro!, testes);
@@ -770,6 +769,22 @@ function executorDoGrupo(manifesto: Manifesto, ambienteDaRodada: Record<string, 
   }) as ExecutorDeGrupo;
   executar.pecas = [];
   return executar;
+}
+
+/**
+ * RM-080 F2 (A5): o resultado de um processo do auxiliar paralelo. O auxiliar que morreu sem gravar o resultado deixa o
+ * comando sem veredito, nunca uma regressao (S1 do CHECK), e a causa interna e `infraestrutura`. Prazo e comando ausente
+ * vencem a marca, como em `causaDoEncerramento`, para o julgamento de hoje nao mudar.
+ */
+export function resultadoDoAuxiliarParalelo(nome: string, comando: string, p: ProcessoDoGrupo, prazoMs: number,
+  rodada?: RodadaDeSaidaDoVerify): ResultadoDeComando {
+  const r: ResultadoDeComando = {
+    ...resultadoDoProcesso(nome, comando, { ...p, falhaDeInfraestrutura: p.semResultado === true }, p.comGrupo, p.duracaoMs,
+      prazoMs, rodada),
+    ...(p.shell ? { shell: p.shell } : {}),
+  };
+  if (p.semResultado) r.executado = false;
+  return r;
 }
 
 /** RM-072 (D8): o que o Agile grava no `verify_run`, alem dos comandos. */
