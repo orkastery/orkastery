@@ -82,6 +82,15 @@
       "para": "const reservas = false ? itens.map(() => opcoes.rodada.reservar()) : [];",
       "teste": "rm080-f1-executor-unico",
       "nome": "^RM080-F1-ROTA: Agile$"
+    },
+    {
+      "id": "M10",
+      "descricao": "o CHECK-REVERIFY deixa de passar a rodada ao comando próprio",
+      "modulo": "fix",
+      "de": "undefined, undefined, undefined, undefined, {}, rodada));",
+      "para": "undefined, undefined, undefined, undefined, {}, undefined));",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: GO-FIX$"
     }
   ]
 }

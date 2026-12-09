@@ -18,6 +18,7 @@ import {
 } from '../src/verify';
 import type { ResultadoDeComando } from '../src/types';
 import { rodarEmParalelo } from '../src/check-paralelo';
+import { executarComandosDoReverify } from '../src/fix';
 
 function projeto(t: TestContext): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm080-f1-'));
@@ -81,7 +82,7 @@ test('RM080-F1-MUTANTES 1: catálogo declara o mutante inicial', () => {
     contrato: string; mutantes: Array<{ id: string }>;
   };
   assert.equal(catalogo.contrato, 'ork.mutantes/v1');
-  assert.deepEqual(catalogo.mutantes.map((m) => m.id), ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9']);
+  assert.deepEqual(catalogo.mutantes.map((m) => m.id), ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10']);
 });
 
 function comandoNode(arquivo: string): string {
@@ -155,6 +156,18 @@ test('RM080-F1-ROTA: Agile', (t) => {
   const linhas: string[] = [];
   percorrerLinhasDaSaida(rodada, resultado.saida!.referencia, (linha) => linhas.push(linha));
   assert.deepEqual(linhas, ['agile-inicio', 'agile-fim', 'agile-erro']);
+});
+
+test('RM080-F1-ROTA: GO-FIX', (t) => {
+  const raiz = projeto(t);
+  let id = 0;
+  const rodada = criarRodadaDeSaida(raiz, 'thread', 'gofix', () => `e${++id}`);
+  const roteiro = path.join(raiz, 'gofix.cjs');
+  fs.writeFileSync(roteiro, "process.stdout.write('gofix-ok\\n')");
+  const resultados = executarComandosDoReverify('FX1', [comandoNode(roteiro), comandoNode(roteiro)], raiz, rodada);
+  assert.equal(resultados.length, 2);
+  assert.ok(resultados.every((r) => r.ok && r.saida?.referencia.startsWith('thread/gofix/')));
+  assert.notEqual(resultados[0].saida?.referencia, resultados[1].saida?.referencia);
 });
 
 test('RM080-F1-ANALISE: not ok no inicio', (t) => {
