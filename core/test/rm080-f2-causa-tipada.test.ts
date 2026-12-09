@@ -11,6 +11,7 @@ import type { Claim, Manifesto, ResultadoDeComando } from '../src/types';
 import { criarExecutorSandbox, type ResultadoSandbox } from '../src/verify-sandbox';
 import { causaDaConferenciaConfinada } from '../src/claims-conferir';
 import { efeitoDecisorioDaCausa, testDasLanes } from '../src/check-agil';
+import { comLocale } from '../src/locale';
 
 const manifesto = { verify: { timeout_ms: 5_000, timeout_ms_por_comando: {} } } as unknown as Manifesto;
 
@@ -283,4 +284,44 @@ test('RM080-F2-ROTAS 5: auxiliar paralelo sem resultado recebe infraestrutura e 
   const comResultado = resultadoDoAuxiliarParalelo('test', 'fixture', processo({ semResultado: false, code: 1, error: undefined }), 5_000);
   assert.equal(comResultado.causa, 'exit');
   assert.equal(comResultado.executado, true);
+});
+
+const ERRO_BRUTO = 'erro-bruto-do-processo-rm080';
+const causasApresentadas = (): ResultadoDeComando[] => ([
+  ['exit', 1], ['sinal', 143], ['timeout', -1], ['limite-saida', -1], ['infraestrutura', -1], ['nao-encontrado', 127],
+] as const).map(([causa, code]) => ({
+  nome: causa, comando: `fixture-${causa}`, ok: false, code, resumo: ERRO_BRUTO, trecho: ERRO_BRUTO, causa,
+  executado: true, prazoMs: 5_000, duracaoMs: 5_000,
+}));
+const textoDaBaseline = () => linhasDaBaseline({
+  commit: 'a'.repeat(40), gravadaEm: '2026-12-09T00:00:00.000Z', comandos: causasApresentadas(),
+}, 'ork-rm080f2causa').join('\n');
+
+test('RM080-F2-APRESENTACAO 1: pt-BR descreve cada causa pelo catálogo', () => {
+  const texto = comLocale('pt-BR', textoDaBaseline);
+  for (const esperado of [/ja falhava \(codigo 1\)/, /MORTO POR SINAL \(codigo 143\)/, /ESTOUROU O PRAZO/,
+    /LIMITE DE SAIDA EXCEDIDO \(codigo -1\)/, /FALHA DE INFRAESTRUTURA DO ORK \(codigo -1\)/,
+    /NAO EXECUTOU \(comando nao encontrado, codigo 127\)/]) assert.match(texto, esperado);
+  assert.doesNotMatch(texto, new RegExp(ERRO_BRUTO));
+});
+
+test('RM080-F2-APRESENTACAO 2: inglês descreve cada causa pelo catálogo', () => {
+  const texto = comLocale('en', textoDaBaseline);
+  for (const esperado of [/already failing \(exit 1\)/, /KILLED BY SIGNAL \(exit 143\)/, /TIMED OUT/,
+    /OUTPUT LIMIT EXCEEDED \(exit -1\)/, /ORK INFRASTRUCTURE FAILURE \(exit -1\)/,
+    /DID NOT RUN \(command not found, exit 127\)/]) assert.match(texto, esperado);
+  assert.doesNotMatch(texto, /LIMITE DE SAIDA|FALHA DE INFRAESTRUTURA/);
+});
+
+test('RM080-F2-APRESENTACAO 3: JSON conserva o código tipado e não usa o erro bruto como causa', () => {
+  for (const locale of ['pt-BR', 'en'] as const) {
+    const gravados = comLocale(locale, () => causasApresentadas().map((c) =>
+      JSON.parse(JSON.stringify(comandoNoLedger(c))) as { causa?: string }));
+    assert.deepEqual(gravados.map((g) => g.causa),
+      ['exit', 'sinal', 'timeout', 'limite-saida', 'infraestrutura', 'nao-encontrado'], locale);
+  }
+  const doSandbox = resultadoDoSandbox('limite-saida', ERRO_BRUTO);
+  assert.equal(doSandbox.causa, 'limite-saida');
+  assert.match(doSandbox.stderr, new RegExp(ERRO_BRUTO));
+  assert.equal(comandoNoLedger(doSandbox).causa, 'limite-saida');
 });

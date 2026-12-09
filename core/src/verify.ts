@@ -1838,6 +1838,8 @@ function situacaoDoComando(c: ResultadoDeComando): string {
   if (c.relogioSobSteal?.length) return m.relogioSobSteal(c.stealPct, LIMIAR_STEAL_PCT);
   if (c.causa === 'nao-encontrado') return m.naoExecutou(c.code);
   if (c.causa === 'sinal') return m.mortoPorSinal(c.code);
+  if (c.causa === 'limite-saida') return m.limiteDeSaida(c.code);
+  if (c.causa === 'infraestrutura') return m.falhaDeInfraestrutura(c.code);
   return m.falhou(c.code);
 }
 
