@@ -6,7 +6,7 @@ categoria: melhoria
 pai: RM-096
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-08T09:29:22+00:00
+atualizado_em: 2026-12-08T14:45:18-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,12 +18,12 @@ estado:
 evidencias:
   codigo:
     commit: 6d69e8f
-    pr: null
+    pr: 349
 sdlc:
   thread: ork-issue337hitl
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 ---
 
 # RM-116: Aprovação local do Claude Code no macOS
@@ -73,7 +73,7 @@ sdlc:
 
 ## Estado com evidências
 
-A implementação está na thread `ork-issue337hitl`. Este estado não afirma merge, publicação ou implantação.
+A implementação entrou na main pelo PR #349 e sai na 0.6.23. Este estado não afirma publicação ou implantação.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -81,13 +81,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-12-08 | Manutenção do núcleo |
-| Documentação | Em revisão | — | 2026-12-08 | Manutenção do núcleo |
-| Código | Mesclado | commit `6d69e8f` | 2026-12-08 | Manutenção do núcleo |
-| Testes | Em execução | — | 2026-12-08 | Manutenção do núcleo |
-| Deploy | Não implantado | — | 2026-12-08 | Manutenção do núcleo |
-| Exposição | Flag desligada | — | 2026-12-08 | Manutenção do núcleo |
-| Habilitação | Pendente | — | 2026-12-08 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-08 | Manutenção do núcleo |
+| Documentação | Em revisão | sem registro | 2026-12-08 | Manutenção do núcleo |
+| Código | Mesclado | commit `6d69e8f` · PR #349 | 2026-12-08 | Manutenção do núcleo |
+| Testes | Em execução | sem registro | 2026-12-08 | Manutenção do núcleo |
+| Deploy | Não implantado | sem registro | 2026-12-08 | Manutenção do núcleo |
+| Exposição | Flag desligada | sem registro | 2026-12-08 | Manutenção do núcleo |
+| Habilitação | Pendente | sem registro | 2026-12-08 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 

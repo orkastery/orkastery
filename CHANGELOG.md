@@ -6,13 +6,22 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Corrigido
+
+- **Testes instáveis com causa provada, fatia 2 (RM-118, alvo 0.6.24):** a fixture do controller encerra o worker e o app-server falso que criou mesmo quando o processo de teste sai antes do fechamento normal e preserva outra rodada viva. Em GX4, a causa não foi reproduzida e não há correção nesta fatia. A retomada exige um caso forçado que identifique o processo que remove a subpasta durante o encerramento real e reproduza ENOENT sem depender de carga.
+
+## [0.6.23] - 2026-12-08
+
+A 0.6.23 inclui o limite de sessões por perfil e prioridade entre threads e corrige a aprovação local do Claude Code no macOS (RM-117 e RM-116).
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
 ### Adicionado
 
 - **Limite de sessões por perfil e prioridade entre threads (RM-117, alvo 0.6.24):** `ork accounts limite <id> <1-64>` limita as sessões vivas de cada perfil nesta máquina, e `ork thread new --prioridade` e `ork thread prioridade` definem a vez da thread na fila da conta, por prioridade e antiguidade. Perfil sem limite mantém o rodízio por carga, a recusa sem vaga é `concurrency.profile-limit` e o JSON só recebe campos aditivos.
 
 ### Corrigido
 
-- **Testes instáveis com causa provada, fatia 2 (RM-118, alvo 0.6.24):** a fixture do controller encerra o worker e o app-server falso que criou mesmo quando o processo de teste sai antes do fechamento normal e preserva outra rodada viva. Em GX4, a causa não foi reproduzida e não há correção nesta fatia. A retomada exige um caso forçado que identifique o processo que remove a subpasta durante o encerramento real e reproduza ENOENT sem depender de carga.
 - **Aprovação local do Claude Code no macOS (RM-116, alvo 0.6.23 ou 0.6.24):** o acesso relativo validado preserva o caminho Linux por descritor e oferece fallback seguro sem `/proc/self/fd`; `claude-code` só fica disponível depois da prova de escrita e releitura, e `ork_hitl_pending`, `ork doctor` e `doctor --json` publicam a falha tipada e a correção localizada. O canal `codex` conserva a regra de conexão.
 
 ## [0.6.22] - 2026-12-06
