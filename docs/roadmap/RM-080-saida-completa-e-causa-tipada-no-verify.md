@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-11-26T05:06:19-03:00
+atualizado_em: 2026-12-09T05:00:18-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -17,10 +17,11 @@ estado:
   habilitacao: Pendente
 evidencias:
   codigo:
-    commit: 854f9ca
-    pr: null
+    commit: 5ac7cad
+    pr: 352
+    anteriores: "854f9ca (thread ork-macosportave, PR #306)"
 sdlc:
-  thread: ork-macosportave
+  thread: ork-rm080f1exec
   modo: auto
   fase: MASTER
   status: fechada
@@ -102,7 +103,7 @@ Este é o limite temporário da F1: a saída integral permanece privada e ainda 
 
 ## Estado com evidências
 
-O item entrou em desenvolvimento pela F0 da thread `ork-macosportave`. As demais fatias continuam planejadas; o que a RM-037 já publicou permanece registrado nela.
+A F1 entrou na main pelo PR #352 e sai na 0.6.24. Não há publicação ou implantação afirmada nesta página. As demais fatias continuam planejadas; o que a RM-037 já publicou permanece registrado nela.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -110,13 +111,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-11-26 | Julio |
-| Documentação | Em revisão | — | 2026-11-26 | Julio |
-| Código | Mesclado | commit `854f9ca` | 2026-11-26 | Julio |
-| Testes | Em execução | — | 2026-11-26 | Julio |
-| Deploy | Não implantado | — | 2026-11-26 | Julio |
-| Exposição | Flag desligada | — | 2026-11-26 | Julio |
-| Habilitação | Pendente | — | 2026-11-26 | Julio |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-09 | Julio |
+| Documentação | Em revisão | sem registro | 2026-12-09 | Julio |
+| Código | Mesclado | commit `5ac7cad` · PR #352 · anteriores: 854f9ca (thread ork-macosportave, PR #306) | 2026-12-09 | Julio |
+| Testes | Em execução | sem registro | 2026-12-09 | Julio |
+| Deploy | Não implantado | sem registro | 2026-12-09 | Julio |
+| Exposição | Flag desligada | sem registro | 2026-12-09 | Julio |
+| Habilitação | Pendente | sem registro | 2026-12-09 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
