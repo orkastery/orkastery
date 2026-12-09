@@ -6,6 +6,7 @@ import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { raizDoEstado } from './estado-thread';
 import type { ResultadoExec } from './util';
+import type { CausaDoComando } from './types';
 
 const ID_SEGURO = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const ARQUIVO_STDOUT = 'stdout.log';
@@ -39,6 +40,17 @@ export interface OpcoesDoProcessoDaRodada {
 
 export interface ProcessoDaRodada extends ResultadoExec {
   saida: ReferenciaDeSaida;
+}
+
+/** Por que o processo terminou, derivado somente do desfecho estruturado do executor. */
+export function causaDoEncerramento(r: { code: number; signal: string | null; error?: string; comGrupo: boolean;
+  duracaoMs: number; tetoMs: number }): CausaDoComando {
+  const estourou = (r.comGrupo && (r.code === 124 || r.code === 137) && r.duracaoMs >= r.tetoMs - 1000)
+    || (!r.comGrupo && r.error === 'ETIMEDOUT');
+  if (estourou) return 'timeout';
+  if (r.error === 'ENOENT' || r.code === 127) return 'nao-encontrado';
+  if (r.signal || (r.comGrupo && r.code > 128 && r.code < 160)) return 'sinal';
+  return 'exit';
 }
 
 function exigirId(valor: string, campo: string): string {

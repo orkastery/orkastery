@@ -794,7 +794,7 @@ export type DependenciaExternaDaClaim = 'rede' | 'relogio';
 
 /** Execucao real de um comando de verificacao. */
 /** I-37 (D8): por que o comando terminou. Separa "nao rodou ate o fim" de "rodou e falhou". */
-export type CausaDoComando = 'exit' | 'timeout' | 'nao-encontrado' | 'sinal';
+export type CausaDoComando = 'exit' | 'timeout' | 'nao-encontrado' | 'sinal' | 'limite-saida' | 'infraestrutura';
 
 /** Executor controlado usado para reexecutar evidência; aparece no recibo da rodada. */
 export interface ShellDoVerify { caminho: string; versao: string }

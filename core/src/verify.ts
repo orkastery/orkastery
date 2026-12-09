@@ -22,7 +22,6 @@ import { PRAZO_DAS_DEPENDENCIAS_MS, ultimaLinhaDoPreparo } from './dependencias-
 import {
   Baseline,
   CanalDeConducao,
-  CausaDoComando,
   Manifesto,
   MotivoGate,
   OperacaoDeConducao,
@@ -44,8 +43,9 @@ import { agora, COMMIT_DESCONHECIDO, exec, shaCurto } from './util';
 import { formatarDataHoraRotulada } from './horario';
 import { ErroDoCatalogo, msg, remontar, textoDoCatalogo } from './locale';
 import { analisarFalhasEmFluxo, falhasDeTeste, redigirSaida, testesQueCairam } from './redacao-saida';
-import { criarRodadaDeSaida, executarNaRodada, lerCaudaDaSaida, percorrerLinhasDaSaida,
+import { causaDoEncerramento, criarRodadaDeSaida, executarNaRodada, lerCaudaDaSaida, percorrerLinhasDaSaida,
   RodadaDeSaidaDoVerify } from './executor-do-verify';
+export { causaDoEncerramento } from './executor-do-verify';
 import { abrirJanela, FONTE_STEAL, LeitorProcStat, LIMIAR_STEAL_PCT, lerProcStat, reprovacaoSoDeRelogio, stealAlto,
   TestesDeRelogio } from './steal';
 import { lerRegistroDeInstabilidade, RegistroLido, testesDeRelogioVigentes } from './instabilidade';
@@ -387,25 +387,6 @@ export function identidadeDoProduto(cwd: string): string {
     try { h.update(readFileSync(join(cwd, arquivo))); } catch { h.update('<ilegivel>'); }
   }
   return h.digest('hex');
-}
-
-/**
- * I-37 (T3): por que o comando terminou, a partir do que o processo devolveu.
- *
- * Pelo `timeout(1)`, 124 e o estouro e 137 o SIGKILL do `--kill-after`, e so contam como
- * estouro quando o tempo corrido chegou ao prazo. Sem ele, o proprio spawnSync mata por prazo e
- * devolve `ETIMEDOUT`. Comando que o shell nao achou sai 127. Morte por sinal aparece no
- * `signal` do processo ou, no GNU `timeout`, como 128 + sinal (o uutils devolve so o numero,
- * que fica indistinguivel de um `exit` e e tratado como tal).
- */
-export function causaDoEncerramento(r: { code: number; signal: string | null; error?: string; comGrupo: boolean;
-  duracaoMs: number; tetoMs: number }): CausaDoComando {
-  const estourou = (r.comGrupo && (r.code === 124 || r.code === 137) && r.duracaoMs >= r.tetoMs - 1000)
-    || (!r.comGrupo && r.error === 'ETIMEDOUT');
-  if (estourou) return 'timeout';
-  if (r.error === 'ENOENT' || r.code === 127) return 'nao-encontrado';
-  if (r.signal || (r.comGrupo && r.code > 128 && r.code < 160)) return 'sinal';
-  return 'exit';
 }
 
 /** I-37 (D8): o que o ledger grava de um comando. Sucesso e o codigo 0; falha leva a evidencia. */

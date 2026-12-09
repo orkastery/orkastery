@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { causaDoEncerramento } from '../src/executor-do-verify';
+import { criarProjecaoReplayCi, reexecutarProjecaoReplayCi } from '../src/ci-recibo-basico';
+import { linhasDaBaseline, resultadoDoProcesso, vereditoDaBaseline } from '../src/verify';
+import type { Claim, Manifesto, ResultadoDeComando } from '../src/types';
+
+const manifesto = { verify: { timeout_ms: 5_000, timeout_ms_por_comando: {} } } as unknown as Manifesto;
+
+function resultadoDoDesfecho(opcoes: { code: number; error?: string }): ResultadoDeComando {
+  return resultadoDoProcesso('build', 'comando-fixture', {
+    ok: opcoes.code === 0,
+    code: opcoes.code,
+    stdout: '',
+    stderr: opcoes.error ?? '',
+    ...(opcoes.error ? { error: opcoes.error } : {}),
+  }, false, 1, 5_000);
+}
+
+function entradaDoReplay() {
+  const claim: Claim = {
+    id: 'C1', thread: 'ork-rm080f2causa', fase: 'GO', arquivo: 'core/src/verify.ts',
+    alegacao: 'fixture causal', negativa: false, verificar: ['comando-fixture'],
+    criadoEm: '2026-12-09T00:00:00.000Z', estado: 'pendente',
+  };
+  return criarProjecaoReplayCi({
+    thread: claim.thread,
+    claims: [claim],
+    check: 'agile',
+    baseline: {
+      commit: 'a'.repeat(40),
+      comandos: [{ nome: 'build', comando: 'comando-fixture', ok: true, code: 0, resumo: '', causa: 'exit', executado: true }],
+      check: { modo: 'agile' },
+    },
+    commands: [{ name: 'build', command: 'comando-fixture' }],
+  });
+}
+
+function degradacaoDoReplay(resultado: ResultadoDeComando): string | undefined {
+  return reexecutarProjecaoReplayCi(entradaDoReplay(), {
+    raiz: '/checkout-sintetico', manifesto, head: 'b'.repeat(40),
+    casaEfemera: '/tmp/ork-rm080-f2-replay', identidadeProduto: () => 'produto-estavel',
+    hermeticidade: () => null,
+    executor: ({ nome, comando }) => ({ ...resultado, nome, comando }),
+  }).degradacao;
+}
+
+test('RM080-F2-CAUSA 1: saida-normal recebe exit', () => {
+  assert.equal(causaDoEncerramento({ code: 7, signal: null, comGrupo: false, duracaoMs: 1, tetoMs: 5_000 }), 'exit');
+});
+
+test('RM080-F2-CAUSA 2: nao-encontrado conserva ENOENT sem processo', () => {
+  const resultado = resultadoDoDesfecho({ code: -1, error: 'ENOENT' });
+  assert.equal(resultado.causa, 'nao-encontrado');
+  assert.equal(resultado.executado, false);
+});
+
+test('RM080-F2-CAUSA 3: nao-encontrado conserva codigo 127 do shell', () => {
+  const resultado = resultadoDoDesfecho({ code: 127 });
+  assert.equal(resultado.causa, 'nao-encontrado');
+  assert.equal(resultado.executado, true);
+});
+
+for (const [rotulo, resultado] of [
+  ['ENOENT', resultadoDoDesfecho({ code: -1, error: 'ENOENT' })],
+  ['codigo 127', resultadoDoDesfecho({ code: 127 })],
+] as const) {
+  test(`RM080-F2-VEREDITO ${rotulo === 'ENOENT' ? 1 : 2}: nao-encontrado ${rotulo} não vira dívida da baseline`, () => {
+    assert.equal(vereditoDaBaseline(resultado), 'sem-veredito');
+  });
+
+  test(`RM080-F2-VEREDITO ${rotulo === 'ENOENT' ? 3 : 4}: nao-encontrado ${rotulo} mantém comando não iniciado no replay`, () => {
+    assert.equal(degradacaoDoReplay(resultado), 'comando-nao-iniciado');
+  });
+
+  test(`RM080-F2-VEREDITO ${rotulo === 'ENOENT' ? 5 : 6}: nao-encontrado ${rotulo} mantém NAO EXECUTOU no texto`, () => {
+    const texto = linhasDaBaseline({
+      commit: 'a'.repeat(40), gravadaEm: '2026-12-09T00:00:00.000Z', comandos: [resultado],
+    }, 'ork-rm080f2causa').join('\n');
+    assert.match(texto, /NAO EXECUTOU/);
+  });
+}
