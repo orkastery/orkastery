@@ -5,6 +5,6 @@ Antes de pegar um item do roadmap: `ork roadmap reservas`.
 
 | Máquina | Thread | Modo | Fase | Runtime | Item | Espera você | Publicado | Sessão |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| vps | ork-rm080f2causa | #Auto | GO | claude-bg opus/high | RM-080 | — | 09/12 09:45 | parada desde 09:37: sessão 5762ee57 encerrada (done) |
+| vps | ork-rm080f2causa | #Auto | CHECK | codex gpt-5.6-sol/xhigh | RM-080 | — | 09/12 09:53 | viva |
 
 Horários de Brasília.
