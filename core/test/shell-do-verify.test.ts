@@ -72,7 +72,7 @@ test('sonda da versão e comando do verify não executam BASH_ENV nem ENV do cha
   }
 });
 
-test('shell ausente deixa a claim sem veredito, nunca claims.failed', () => {
+test('RM080-F2-COMPAT 1: shell-ausente deixa a claim sem veredito, nunca claims.failed', () => {
   assert.equal(resolverShellDoVerify({ candidatos: [] }), null);
   const executor = (nome: string, comando: string, cwd: string) => executar(nome, comando, cwd, 5000, undefined, undefined, null);
   const claim: Claim = { id: 'C1', thread: 'ork-fixture', fase: 'GO', arquivo: 'core/src/verify.ts', alegacao: 'fixture',

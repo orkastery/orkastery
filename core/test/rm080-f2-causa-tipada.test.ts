@@ -61,6 +61,17 @@ test('RM080-F2-CAUSA 3: nao-encontrado conserva codigo 127 do shell', () => {
   assert.equal(resultado.executado, true);
 });
 
+test('RM080-F2-CAUSA 4: infraestrutura nomeia falha interna estruturada', () => {
+  assert.equal(causaDoEncerramento({
+    code: -1, signal: null, error: 'falha interna', comGrupo: false, duracaoMs: 1, tetoMs: 5_000,
+    falhaDeInfraestrutura: true,
+  }), 'infraestrutura');
+  assert.equal(causaDoEncerramento({
+    code: -1, signal: null, error: 'ENOENT', comGrupo: false, duracaoMs: 1, tetoMs: 5_000,
+    falhaDeInfraestrutura: true,
+  }), 'nao-encontrado');
+});
+
 for (const [rotulo, resultado] of [
   ['ENOENT', resultadoDoDesfecho({ code: -1, error: 'ENOENT' })],
   ['codigo 127', resultadoDoDesfecho({ code: 127 })],

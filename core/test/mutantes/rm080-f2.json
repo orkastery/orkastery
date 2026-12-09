@@ -28,6 +28,15 @@
       "para": "if (r.error === 'ENOENT' || false)\n        return 'nao-encontrado';",
       "teste": "rm080-f2-causa-tipada",
       "nome": "^RM080-F2-CAUSA 3:"
+    },
+    {
+      "id": "M4",
+      "descricao": "falha interna volta a ser saída normal",
+      "modulo": "executor-do-verify",
+      "de": "if (r.falhaDeInfraestrutura)\n        return 'infraestrutura';",
+      "para": "if (r.falhaDeInfraestrutura)\n        return 'exit';",
+      "teste": "rm080-f2-causa-tipada",
+      "nome": "^RM080-F2-CAUSA 4:"
     }
   ]
 }

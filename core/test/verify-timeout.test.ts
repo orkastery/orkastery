@@ -81,6 +81,33 @@ test('a classificacao da causa, caso a caso, com e sem o timeout(1) na frente', 
   assert.equal(causaDoEncerramento({ ...base, code: 1, duracaoMs: 10 }), 'exit');
 });
 
+test('RM080-F2-COMPAT 1: comando ausente pelo shell mantém nao-encontrado', () => {
+  const resultado = executar('ausente-shell', 'comando-inexistente-rm080-f2', process.cwd(), 10_000);
+  assert.equal(resultado.code, 127);
+  assert.equal(resultado.causa, 'nao-encontrado');
+  assert.equal(resultado.executado, true);
+});
+
+test('RM080-F2-COMPAT 2: codigo 127 direto mantém nao-encontrado', () => {
+  const resultado = executar('codigo-127', 'fixture', process.cwd(), 10_000, undefined, undefined,
+    { caminho: '/bin/bash', versao: '5.3.0' }, {
+      existe: () => false,
+      executar: () => ({ ok: false, code: 127, stdout: '', stderr: '' }),
+    });
+  assert.equal(resultado.causa, 'nao-encontrado');
+  assert.equal(resultado.executado, true);
+});
+
+test('RM080-F2-COMPAT 3: ENOENT sem lançamento mantém nao-encontrado', () => {
+  const resultado = executar('enoent', 'fixture', process.cwd(), 10_000, undefined, undefined,
+    { caminho: '/bin/bash', versao: '5.3.0' }, {
+      existe: () => false,
+      executar: () => ({ ok: false, code: -1, stdout: '', stderr: '', error: 'ENOENT' }),
+    });
+  assert.equal(resultado.causa, 'nao-encontrado');
+  assert.equal(resultado.executado, false);
+});
+
 test('o comando de verificacao nunca herda a autoridade HITL, e o resto do ambiente chega', () => {
   const antes = { ...process.env };
   process.env.ORK_HITL_INGRESS_KEY = 'chave-SIMULADA-de-teste';
