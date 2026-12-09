@@ -46,6 +46,15 @@
       "para": "if (encerradoPorSinal)\n        return 'exit';",
       "teste": "rm080-f2-causa-tipada",
       "nome": "^RM080-F2-CAUSA 5:"
+    },
+    {
+      "id": "M6",
+      "descricao": "prazo do executor volta a ser saída normal",
+      "modulo": "executor-do-verify",
+      "de": "if (prazoDoExecutor)\n        return 'timeout';",
+      "para": "if (prazoDoExecutor)\n        return 'exit';",
+      "teste": "rm080-f2-causa-tipada",
+      "nome": "^RM080-F2-CAUSA 6:"
     }
   ]
 }

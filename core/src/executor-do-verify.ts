@@ -45,9 +45,9 @@ export interface ProcessoDaRodada extends ResultadoExec {
 /** Por que o processo terminou, derivado somente do desfecho estruturado do executor. */
 export function causaDoEncerramento(r: { code: number; signal: string | null; error?: string; comGrupo: boolean;
   duracaoMs: number; tetoMs: number; falhaDeInfraestrutura?: boolean }): CausaDoComando {
-  const estourou = (r.comGrupo && (r.code === 124 || r.code === 137) && r.duracaoMs >= r.tetoMs - 1000)
+  const prazoDoExecutor = (r.comGrupo && (r.code === 124 || r.code === 137) && r.duracaoMs >= r.tetoMs - 1000)
     || (!r.comGrupo && r.error === 'ETIMEDOUT');
-  if (estourou) return 'timeout';
+  if (prazoDoExecutor) return 'timeout';
   if (r.error === 'ENOENT' || r.code === 127) return 'nao-encontrado';
   if (r.falhaDeInfraestrutura) return 'infraestrutura';
   const encerradoPorSinal = !!r.signal || (r.comGrupo && r.code > 128 && r.code < 160);

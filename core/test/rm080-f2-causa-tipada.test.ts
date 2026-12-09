@@ -88,6 +88,23 @@ test('RM080-F2-VEREDITO 7: sinal mantém falha comum e não vira prazo', () => {
   assert.deepEqual(julgamento.motivos, ['verify.failed']);
 });
 
+test('RM080-F2-CAUSA 6: prazo-executor usa desfecho e não apenas o código', () => {
+  const base = { signal: null, comGrupo: true, duracaoMs: 5_000, tetoMs: 5_000 };
+  assert.equal(causaDoEncerramento({ ...base, code: 124 }), 'timeout');
+  assert.equal(causaDoEncerramento({ ...base, code: 124, duracaoMs: 1 }), 'exit');
+  assert.equal(causaDoEncerramento({ ...base, code: -1, comGrupo: false, error: 'ETIMEDOUT' }), 'timeout');
+});
+
+test('RM080-F2-VEREDITO 8: prazo-executor mantém verify.timeout sem falha comum', () => {
+  const resultado = resultadoDoProcesso('build', 'fixture', {
+    ok: false, code: -1, stdout: '', stderr: '', error: 'ETIMEDOUT',
+  }, false, 5_000, 5_000);
+  const julgamento = julgarResultadoDoVerify({ claims: [], comandos: [resultado], baseline: null });
+  assert.equal(resultado.causa, 'timeout');
+  assert.deepEqual(julgamento.estouros, [resultado]);
+  assert.deepEqual(julgamento.motivos, ['verify.timeout']);
+});
+
 for (const [rotulo, resultado] of [
   ['ENOENT', resultadoDoDesfecho({ code: -1, error: 'ENOENT' })],
   ['codigo 127', resultadoDoDesfecho({ code: 127 })],
