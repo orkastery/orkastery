@@ -17,10 +17,11 @@ estado:
   habilitacao: Pendente
 evidencias:
   codigo:
-    commit: 854f9ca
-    pr: null
+    commit: 5ac7cad
+    pr: 352
+    anteriores: "854f9ca (thread ork-macosportave, PR #306)"
 sdlc:
-  thread: ork-macosportave
+  thread: ork-rm080f1exec
   modo: auto
   fase: MASTER
   status: fechada
@@ -121,7 +122,7 @@ A saída humana descreve cada causa pelo catálogo em pt-BR e em inglês; ledger
 
 ## Estado com evidências
 
-O item entrou em desenvolvimento pela F0 da thread `ork-macosportave`. A F1 veio pela thread `ork-rm080f1exec` e a F2 pela thread `ork-rm080f2causa`. As demais fatias continuam planejadas; o que a RM-037 já publicou permanece registrado nela.
+O item entrou em desenvolvimento pela F0 da thread `ork-macosportave`. A F1 veio pela thread `ork-rm080f1exec`, entrou na main pelo PR #352 e saiu na 0.6.24. A F2 vem pela thread `ork-rm080f2causa`. As demais fatias continuam planejadas; o que a RM-037 já publicou permanece registrado nela.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -131,7 +132,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Em desenvolvimento | sem registro | 2026-12-09 | Julio |
 | Documentação | Em revisão | sem registro | 2026-12-09 | Julio |
-| Código | Mesclado | commit `854f9ca` | 2026-12-09 | Julio |
+| Código | Mesclado | commit `5ac7cad` · PR #352 · anteriores: 854f9ca (thread ork-macosportave, PR #306) | 2026-12-09 | Julio |
 | Testes | Em execução | sem registro | 2026-12-09 | Julio |
 | Deploy | Não implantado | sem registro | 2026-12-09 | Julio |
 | Exposição | Flag desligada | sem registro | 2026-12-09 | Julio |

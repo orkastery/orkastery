@@ -6,7 +6,7 @@ categoria: melhoria
 pai: RM-037
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-08T21:12:54-03:00
+atualizado_em: 2026-12-09T05:00:47-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,13 +18,13 @@ estado:
 sdlc:
   thread: ork-rm118fatia2
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 evidencias:
   codigo:
     commit: 8554b6a
-    pr: null
-    anteriores: 728b6db (thread ork-testesinsta2, PR
+    pr: 351
+    anteriores: "728b6db (thread ork-testesinsta2, PR #347)"
 ---
 
 # RM-118: Testes instáveis com causa provada
@@ -150,7 +150,7 @@ No GO, `build:test` compilou o HEAD e os comandos focados chegaram às asserçõ
 
 ## Estado com evidências
 
-O item entrou na main pelo PR #347 e sai na 0.6.23. Não há publicação ou implantação afirmada nesta página.
+A fatia 2 entrou na main pelo PR #351 e sai na 0.6.24. Não há publicação ou implantação afirmada nesta página.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -158,13 +158,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-08 | Manutenção do núcleo |
-| Documentação | Em revisão | sem registro | 2026-12-08 | Manutenção do núcleo |
-| Código | Mesclado | commit `8554b6a` · anteriores: 728b6db (thread ork-testesinsta2, PR | 2026-12-08 | Manutenção do núcleo |
-| Testes | Em execução | sem registro | 2026-12-08 | Manutenção do núcleo |
-| Deploy | Não implantado | sem registro | 2026-12-08 | Manutenção do núcleo |
-| Exposição | Flag desligada | sem registro | 2026-12-08 | Manutenção do núcleo |
-| Habilitação | Pendente | sem registro | 2026-12-08 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-09 | Manutenção do núcleo |
+| Documentação | Em revisão | sem registro | 2026-12-09 | Manutenção do núcleo |
+| Código | Mesclado | commit `8554b6a` · PR #351 · anteriores: 728b6db (thread ork-testesinsta2, PR #347) | 2026-12-09 | Manutenção do núcleo |
+| Testes | Em execução | sem registro | 2026-12-09 | Manutenção do núcleo |
+| Deploy | Não implantado | sem registro | 2026-12-09 | Manutenção do núcleo |
+| Exposição | Flag desligada | sem registro | 2026-12-09 | Manutenção do núcleo |
+| Habilitação | Pendente | sem registro | 2026-12-09 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
