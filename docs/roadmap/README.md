@@ -110,7 +110,7 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-077](RM-077-revisao-independente-pelo-construtor-do-head.md) | Revisão independente medida pelo construtor do HEAD | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-27 |
 | [RM-078](RM-078-recibo-valido-enquanto-nada-muda.md) | Recibo de verify e de revisão válido enquanto HEAD, claims e plano não mudam | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-11-23 |
 | [RM-079](RM-079-claims-que-a-correcao-passa.md) | Claims de revisão que a correção passa e retirada tipada com substituta | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-02 |
-| [RM-080](RM-080-saida-completa-e-causa-tipada-no-verify.md) | Verify diz a causa e guarda a saída inteira | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-11-26 |
+| [RM-080](RM-080-saida-completa-e-causa-tipada-no-verify.md) | Verify diz a causa e guarda a saída inteira | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-09 |
 | [RM-081](RM-081-check-por-qualquer-runner.md) | CHECK que entende qualquer runner de teste e só roda de novo o necessário | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-11-23 |
 | [RM-082](RM-082-credenciais-redigidas-em-toda-superficie.md) | Credenciais redigidas em toda superfície de comando, motivo e detalhe | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-07 |
 | [RM-083](RM-083-estado-do-roadmap-acompanha-a-entrega.md) | Estado do roadmap acompanha a entrega | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-02 |
@@ -146,6 +146,6 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-115](RM-115-consentimento-do-codex-sem-sessao-interativa.md) | Consentimento do Codex sem sessão interativa | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-06 |
 | [RM-116](RM-116-aprovacao-local-do-claude-code-no-macos.md) | Aprovação local do Claude Code no macOS | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-08 |
 | [RM-117](RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md) | Limite de sessões por perfil e prioridade entre threads | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-08 |
-| [RM-118](RM-118-testes-instaveis-com-causa-provada.md) | Testes instáveis com causa provada | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-08 |
+| [RM-118](RM-118-testes-instaveis-com-causa-provada.md) | Testes instáveis com causa provada | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-09 |
 
 <!-- ork-docs:indice:fim -->
