@@ -114,6 +114,9 @@ export const VERIFY_PT_BR = {
   relogioSobSteal: (pct: number | null | undefined, limiar: number) => `RELOGIO SOB STEAL (${pct}% de steal, acima de ${limiar}%)`,
   naoExecutou: (code: number) => `NAO EXECUTOU (comando nao encontrado, codigo ${code})`,
   mortoPorSinal: (code: number) => `MORTO POR SINAL (codigo ${code})`,
+  // RM-080 F2: o texto vem da causa tipada; o erro bruto nunca entra aqui.
+  limiteDeSaida: (code: number) => `LIMITE DE SAIDA EXCEDIDO (codigo ${code})`,
+  falhaDeInfraestrutura: (code: number) => `FALHA DE INFRAESTRUTURA DO ORK (codigo ${code})`,
   falhou: (code: number) => `FALHOU (codigo ${code})`,
   semVeredito: (nomes: string) => `Sem veredito por tempo (nao e reprovacao: prazo estourado ou relogio sob steal): ${nomes}`,
   // Classificacao e veredito
@@ -255,6 +258,8 @@ export const VERIFY_EN: typeof VERIFY_PT_BR = {
   relogioSobSteal: (pct, limiar) => `CLOCK UNDER STEAL (${pct}% steal, above ${limiar}%)`,
   naoExecutou: (code) => `DID NOT RUN (command not found, exit ${code})`,
   mortoPorSinal: (code) => `KILLED BY SIGNAL (exit ${code})`,
+  limiteDeSaida: (code) => `OUTPUT LIMIT EXCEEDED (exit ${code})`,
+  falhaDeInfraestrutura: (code) => `ORK INFRASTRUCTURE FAILURE (exit ${code})`,
   falhou: (code) => `FAILED (exit ${code})`,
   semVeredito: (nomes) => `No verdict for lack of time (not a failure: deadline exceeded or clock under steal): ${nomes}`,
   classificacao: (regressoes, preExistentes, semBaseline) =>

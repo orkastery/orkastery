@@ -22,7 +22,6 @@ import { PRAZO_DAS_DEPENDENCIAS_MS, ultimaLinhaDoPreparo } from './dependencias-
 import {
   Baseline,
   CanalDeConducao,
-  CausaDoComando,
   Manifesto,
   MotivoGate,
   OperacaoDeConducao,
@@ -44,8 +43,9 @@ import { agora, COMMIT_DESCONHECIDO, exec, shaCurto } from './util';
 import { formatarDataHoraRotulada } from './horario';
 import { ErroDoCatalogo, msg, remontar, textoDoCatalogo } from './locale';
 import { analisarFalhasEmFluxo, falhasDeTeste, redigirSaida, testesQueCairam } from './redacao-saida';
-import { criarRodadaDeSaida, executarNaRodada, lerCaudaDaSaida, percorrerLinhasDaSaida,
+import { causaDoEncerramento, criarRodadaDeSaida, executarNaRodada, lerCaudaDaSaida, percorrerLinhasDaSaida,
   RodadaDeSaidaDoVerify } from './executor-do-verify';
+export { causaDoEncerramento } from './executor-do-verify';
 import { abrirJanela, FONTE_STEAL, LeitorProcStat, LIMIAR_STEAL_PCT, lerProcStat, reprovacaoSoDeRelogio, stealAlto,
   TestesDeRelogio } from './steal';
 import { lerRegistroDeInstabilidade, RegistroLido, testesDeRelogioVigentes } from './instabilidade';
@@ -59,10 +59,10 @@ import { avisos as avisosDePolicy, bloqueantes as bloqueantesDePolicy } from './
 import { ENV_MODO_DO_CHECK, ENV_RELATORIO_DO_CHECK, ENV_VARREDURA_PARALELA_DO_CHECK, ModoDoCheck, ModoResolvido, NOME_DO_MODO,
   resolverModo } from './check-modo';
 import { comandosNoAgile, ComandosDoAgile, executorDaClaimNoAgile, executorDaClaimPelasLanes, ExecutorDeGrupo, GuardaDoProduto, listasDasLanes,
-  MAXIMO_DE_PREPAROS_REFEITOS, PecaDoAgile, paralelismoDaVarreduraNoGrupo, PECA_SEM_RELATORIO, pecasDoRelatorio,
+  efeitoDecisorioDaCausa, efeitoDecisorioDoResultado, MAXIMO_DE_PREPAROS_REFEITOS, PecaDoAgile, paralelismoDaVarreduraNoGrupo, PECA_SEM_RELATORIO, pecasDoRelatorio,
   planejarClaimsNoAgile, porQueDasLanes, prepararNoAgile, PreparoVigente, refazerPreparo, RefazerPreparo, RelatorioDoCheck,
   resultadosDasLanes } from './check-agil';
-import { esperaDoGrupo, rodarEmParalelo } from './check-paralelo';
+import { esperaDoGrupo, rodarEmParalelo, type ProcessoDoGrupo } from './check-paralelo';
 import { ENV_CPUS_DA_LANE, ENV_CPUS_DOCKER, ENV_WORKERS, MedicaoCpuDoGrupo, PlanoCpuDoGrupo, workersDaReserva } from './agendador-cpu';
 import { changelogAplicavel, checarChangelog } from './changelog-check';
 import type { MotivoDoChangelog } from './changelog-check';
@@ -96,8 +96,11 @@ function redigirTextoDoComando(comando: string): string {
 
 /** Cópia segura para recibo, ledger, SHIP e saída serializada; nunca muta o resultado executável. */
 export function resultadoDeComandoRedigido(c: ResultadoDeComando): ResultadoDeComando {
+  // RM-080 F2 (A25 do CHECK 2): o contexto interno da rota fica só no resultado executável. Toda projeção serializável
+  // (ledger, JSON do verify assíncrono, verificação do SHIP) nasce daqui e leva apenas a causa pública.
+  const { efeitoDaRota: _contextoInterno, ...publico } = c;
   return {
-    ...c,
+    ...publico,
     comando: redigirTextoDoComando(c.comando),
     resumo: redigirSegredos(c.resumo),
     ...(c.trecho !== undefined ? { trecho: redigirSegredos(c.trecho) } : {}),
@@ -271,10 +274,12 @@ export function executar(nome: string, comando: string, cwd: string,
  * paralelo do Agile (`check-paralelo.ts`), para os dois julgarem estouro, sinal e saida da mesma forma.
  */
 export function resultadoDoProcesso(nome: string, comando: string,
-  r: { ok: boolean; code: number; stdout: string; stderr: string; signal?: string | null; error?: string },
+  r: { ok: boolean; code: number; stdout: string; stderr: string; signal?: string | null; error?: string;
+    falhaDeInfraestrutura?: boolean },
   comGrupo: boolean, duracaoMs: number, tetoMs: number, rodada?: RodadaDeSaidaDoVerify): ResultadoDeComando {
-  const causa = causaDoEncerramento({ code: r.code, signal: r.signal ?? null, error: r.error, comGrupo, duracaoMs, tetoMs });
-  const estourou = causa === 'timeout';
+  const causa = causaDoEncerramento({ code: r.code, signal: r.signal ?? null, error: r.error, comGrupo, duracaoMs, tetoMs,
+    ...(r.falhaDeInfraestrutura ? { falhaDeInfraestrutura: true } : {}) });
+  const estourou = efeitoDecisorioDaCausa(causa) === 'prazo';
   const referencia = 'saida' in r && r.saida && typeof r.saida === 'object'
     ? (r.saida as { referencia: string }).referencia : null;
   const stdout = rodada && referencia ? lerCaudaDaSaida(rodada, referencia, 'stdout') : r.stdout;
@@ -312,7 +317,7 @@ export function resultadoDoProcesso(nome: string, comando: string,
  * sob steal acima de 40%: a maquina, e nao o codigo, decidiu o resultado.
  */
 export function semVereditoPorTempo(c: ResultadoDeComando): boolean {
-  return c.causa === 'timeout' || (c.relogioSobSteal?.length ?? 0) > 0;
+  return efeitoDecisorioDoResultado(c) === 'prazo' || (c.relogioSobSteal?.length ?? 0) > 0;
 }
 
 /**
@@ -325,7 +330,7 @@ type RetestarRelogio = (nome: string, comando: string, cwd: string, testes: read
 function reciboDoReteste(testes: readonly string[], resultado: ResultadoDeComando | null): RetesteDeRelogio {
   if (!resultado) return { testes: [...testes], estado: 'sem-filtro' };
   const saida = resultado.saida ? { saida: resultado.saida } : {};
-  if (resultado.executado === false || resultado.causa === 'timeout') {
+  if (resultado.executado === false || efeitoDecisorioDoResultado(resultado) === 'prazo') {
     return { testes: [...testes], estado: 'sem-veredito', code: resultado.code, ...saida };
   }
   return { testes: [...testes], estado: resultado.ok ? 'passou' : 'reprovou', code: resultado.code, ...saida };
@@ -335,7 +340,7 @@ function reciboDoReteste(testes: readonly string[], resultado: ResultadoDeComand
 export function resultadoComSteal(r: ResultadoDeComando, stealPct: number | null, registro: TestesDeRelogio,
   retestar?: (testes: readonly string[]) => ResultadoDeComando | null): ResultadoDeComando {
   const resultado: ResultadoDeComando = { ...r, stealPct };
-  if (!r.ok && r.causa !== 'timeout' && r.executado !== false && stealAlto(stealPct)) {
+  if (!r.ok && efeitoDecisorioDoResultado(r) !== 'prazo' && r.executado !== false && stealAlto(stealPct)) {
     const testes = reprovacaoSoDeRelogio(r.falhasDeTeste, registro);
     if (testes) {
       resultado.relogioSobSteal = testes;
@@ -387,25 +392,6 @@ export function identidadeDoProduto(cwd: string): string {
     try { h.update(readFileSync(join(cwd, arquivo))); } catch { h.update('<ilegivel>'); }
   }
   return h.digest('hex');
-}
-
-/**
- * I-37 (T3): por que o comando terminou, a partir do que o processo devolveu.
- *
- * Pelo `timeout(1)`, 124 e o estouro e 137 o SIGKILL do `--kill-after`, e so contam como
- * estouro quando o tempo corrido chegou ao prazo. Sem ele, o proprio spawnSync mata por prazo e
- * devolve `ETIMEDOUT`. Comando que o shell nao achou sai 127. Morte por sinal aparece no
- * `signal` do processo ou, no GNU `timeout`, como 128 + sinal (o uutils devolve so o numero,
- * que fica indistinguivel de um `exit` e e tratado como tal).
- */
-export function causaDoEncerramento(r: { code: number; signal: string | null; error?: string; comGrupo: boolean;
-  duracaoMs: number; tetoMs: number }): CausaDoComando {
-  const estourou = (r.comGrupo && (r.code === 124 || r.code === 137) && r.duracaoMs >= r.tetoMs - 1000)
-    || (!r.comGrupo && r.error === 'ETIMEDOUT');
-  if (estourou) return 'timeout';
-  if (r.error === 'ENOENT' || r.code === 127) return 'nao-encontrado';
-  if (r.signal || (r.comGrupo && r.code > 128 && r.code < 160)) return 'sinal';
-  return 'exit';
 }
 
 /** I-37 (D8): o que o ledger grava de um comando. Sucesso e o codigo 0; falha leva a evidencia. */
@@ -773,11 +759,8 @@ function executorDoGrupo(manifesto: Manifesto, ambienteDaRodada: Record<string, 
     }
     const stealPct = janela.fechar();
     return processos.map((p, k) => {
-      let r: ResultadoDeComando = { ...resultadoDoProcesso(itens[k].nome, itens[k].comando, p, p.comGrupo, p.duracaoMs, prazos[k], rodada),
-        ...(p.shell ? { shell: p.shell } : {}), stealPct };
+      let r: ResultadoDeComando = { ...resultadoDoAuxiliarParalelo(itens[k].nome, itens[k].comando, p, prazos[k], rodada), stealPct };
       if (relatorios[k]) r = anexarRelatorioJUnit(r, relatorios[k]!, marcacaoDeRelogioDoComando(manifesto, itens[k].nome));
-      // S1 do CHECK: o auxiliar que morreu sem gravar o resultado deixa o comando sem veredito, nunca uma regressao.
-      if (p.semResultado) r.executado = false;
       return resultadoComSteal(r, stealPct, relogio, (testes) => {
         if (!itens[k].filtro) return null;
         const filtrado = comandoComTestesFiltrados(itens[k].filtro!, testes);
@@ -789,6 +772,22 @@ function executorDoGrupo(manifesto: Manifesto, ambienteDaRodada: Record<string, 
   }) as ExecutorDeGrupo;
   executar.pecas = [];
   return executar;
+}
+
+/**
+ * RM-080 F2 (A5): o resultado de um processo do auxiliar paralelo. O auxiliar que morreu sem gravar o resultado deixa o
+ * comando sem veredito, nunca uma regressao (S1 do CHECK), e a causa interna e `infraestrutura`. Prazo e comando ausente
+ * vencem a marca, como em `causaDoEncerramento`, para o julgamento de hoje nao mudar.
+ */
+export function resultadoDoAuxiliarParalelo(nome: string, comando: string, p: ProcessoDoGrupo, prazoMs: number,
+  rodada?: RodadaDeSaidaDoVerify): ResultadoDeComando {
+  const r: ResultadoDeComando = {
+    ...resultadoDoProcesso(nome, comando, { ...p, falhaDeInfraestrutura: p.semResultado === true }, p.comGrupo, p.duracaoMs,
+      prazoMs, rodada),
+    ...(p.shell ? { shell: p.shell } : {}),
+  };
+  if (p.semResultado) r.executado = false;
+  return r;
 }
 
 /** RM-072 (D8): o que o Agile grava no `verify_run`, alem dos comandos. */
@@ -924,7 +923,7 @@ function exigirDependenciasDaWorktree(carregado: ManifestoCarregado, threadId: s
     { antes: () => conducao.renovar(PRAZO_DAS_DEPENDENCIAS_MS), executor });
   if (!preparo || preparo.ok) return;
   throw new ErroDoCatalogo((m) => m.verify.dependenciasPendentesFalharam(operacao, redigirCredenciaisUrl(preparo.comando),
-    preparo.code, preparo.causa === 'timeout', cwd, ultimaLinhaDoPreparo(preparo)));
+    preparo.code, efeitoDecisorioDaCausa(preparo.causa) === 'prazo', cwd, ultimaLinhaDoPreparo(preparo)));
 }
 
 /** `ork verify --baseline`: grava o estado do mundo ANTES do GO. Sem `executor`, o da rodada (`executorDaRodada`). */
@@ -989,8 +988,8 @@ function gravarBaselineSobConducao(carregado: ManifestoCarregado, threadId: stri
     pecasDaBaseline.push(...pecasDoRelatorio(relatorio.ler()));
   }
   // N1 do CHECK 2: a lane que saiu com 127 tambem e dependencia ausente, como o comando so do Classic.
-  const naoEncontrado = comandos.find((c) => c.causa === 'nao-encontrado')
-    ?? comandos.flatMap((c) => (c.lanes ?? []).filter((l) => l.causa === 'nao-encontrado')
+  const naoEncontrado = comandos.find((c) => efeitoDecisorioDoResultado(c) === 'nao-iniciado')
+    ?? comandos.flatMap((c) => (c.lanes ?? []).filter((l) => efeitoDecisorioDaCausa(l.causa) === 'nao-iniciado')
       .map((l) => ({ nome: `${c.nome}:${l.lane}`, code: l.code, comando: l.comando })))[0];
   if (naoEncontrado) {
     // Uma dependencia ausente nao e divida do codigo: o comando nem chegou a existir. Gravar isso
@@ -1347,7 +1346,7 @@ export function verificarClaim(claim: ResultadoDeClaim['claim'], cwd: string, ex
     motivo: falhou ? (estourou ? 'verify.timeout' : 'claims.failed') : null,
     detalhe: textoDoCatalogo((m) => falhou
       ? estourou
-        ? falhou.causa === 'timeout'
+        ? efeitoDecisorioDoResultado(falhou) === 'prazo'
           ? m.verify.claimEstourou(falhou.comando, Math.round((falhou.prazoMs ?? 0) / 1000))
           : m.verify.claimRelogio(redigirCredenciaisUrl(falhou.comando), falhou.stealPct, LIMIAR_STEAL_PCT,
             falhou.relogioSobSteal!.join(', '))
@@ -1842,6 +1841,8 @@ function situacaoDoComando(c: ResultadoDeComando): string {
   if (c.relogioSobSteal?.length) return m.relogioSobSteal(c.stealPct, LIMIAR_STEAL_PCT);
   if (c.causa === 'nao-encontrado') return m.naoExecutou(c.code);
   if (c.causa === 'sinal') return m.mortoPorSinal(c.code);
+  if (c.causa === 'limite-saida') return m.limiteDeSaida(c.code);
+  if (c.causa === 'infraestrutura') return m.falhaDeInfraestrutura(c.code);
   return m.falhou(c.code);
 }
 

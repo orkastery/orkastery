@@ -6,8 +6,9 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { ResultadoDeComando } from './types';
+import { CausaDoComando, EfeitoDecisorioDaCausa, ResultadoDeComando } from './types';
 import { ExecutorVerify, FUSO_DO_CI, TIMEOUT_VERIFY_MS } from './verify';
 import { exigirShellDoVerify } from './shell-do-verify';
 import type { ShellDoVerify } from './types';
@@ -28,8 +29,11 @@ p = json.load(sys.stdin)
 libc = ctypes.CDLL(None, use_errno=True)
 if libc.prctl(36, 1, 0, 0, 0) != 0:
     raise OSError(ctypes.get_errno(), 'PR_SET_CHILD_SUBREAPER falhou')
-state = {'failure': None}
-def interrupted(_sig, _frame): state['failure'] = 'supervisor interrompido'
+state = {'failure': None, 'cause': None}
+def infra(failure):
+    state['failure'] = failure
+    if state['cause'] is None: state['cause'] = 'infraestrutura'
+def interrupted(_sig, _frame): infra('supervisor interrompido')
 signal.signal(signal.SIGTERM, interrupted)
 def cleanup():
     deadline = time.monotonic() + 3
@@ -58,21 +62,22 @@ try:
     while True:
         if state['failure']: break
         if time.monotonic() >= deadline:
-            state['failure'] = 'timeout do sandbox'; break
+            state['failure'] = 'timeout do sandbox'; state['cause'] = 'timeout'; break
         if child.poll() is not None and not selector.get_map():
             code = child.returncode; break
         for key, _ in selector.select(.025):
             data = os.read(key.fileobj.fileno(), 65536)
             if not data: selector.unregister(key.fileobj); continue
             if len(stdout)+len(stderr)+len(data) > p['maxOutput']:
-                state['failure'] = 'limite de saída excedido'; break
+                state['failure'] = 'limite de saída excedido'; state['cause'] = 'limite-saida'; break
             key.data.extend(data)
-except Exception as e: state['failure'] = 'sandbox indisponível: ' + str(e)
+except Exception as e: infra('sandbox indisponível: ' + str(e))
 finally:
     cleanup_complete = cleanup()
-    if not cleanup_complete: state['failure'] = 'descendente do sandbox não encerrou no prazo'
+    if not cleanup_complete: infra('descendente do sandbox não encerrou no prazo')
 print(json.dumps({'code': -1 if state['failure'] else code,
-    'stdout': stdout.decode(errors='replace'), 'stderr': stderr.decode(errors='replace'), 'failure': state['failure'], 'cleanupComplete': cleanup_complete}))
+    'stdout': stdout.decode(errors='replace'), 'stderr': stderr.decode(errors='replace'), 'failure': state['failure'],
+    'cause': state['cause'], 'cleanupComplete': cleanup_complete}))
 `;
 
 /** Mesmo supervisor e mesma limpeza, com os dois fluxos já ligados aos descritores da rodada. */
@@ -82,8 +87,11 @@ p = json.load(sys.stdin)
 libc = ctypes.CDLL(None, use_errno=True)
 if libc.prctl(36, 1, 0, 0, 0) != 0:
     raise OSError(ctypes.get_errno(), 'PR_SET_CHILD_SUBREAPER falhou')
-state = {'failure': None}
-def interrupted(_sig, _frame): state['failure'] = 'supervisor interrompido'
+state = {'failure': None, 'cause': None}
+def infra(failure):
+    state['failure'] = failure
+    if state['cause'] is None: state['cause'] = 'infraestrutura'
+def interrupted(_sig, _frame): infra('supervisor interrompido')
 signal.signal(signal.SIGTERM, interrupted)
 def cleanup():
     deadline = time.monotonic() + 3
@@ -108,16 +116,16 @@ try:
     while True:
         if state['failure']: break
         if time.monotonic() >= deadline:
-            state['failure'] = 'timeout do sandbox'; break
+            state['failure'] = 'timeout do sandbox'; state['cause'] = 'timeout'; break
         code = child.poll()
         if code is not None: break
         time.sleep(.025)
-except Exception as e: state['failure'] = 'sandbox indisponível: ' + str(e)
+except Exception as e: infra('sandbox indisponível: ' + str(e))
 finally:
     cleanup_complete = cleanup()
-    if not cleanup_complete: state['failure'] = 'descendente do sandbox não encerrou no prazo'
+    if not cleanup_complete: infra('descendente do sandbox não encerrou no prazo')
 print(json.dumps({'code': -1 if state['failure'] else code,
-    'stdout': '', 'stderr': '', 'failure': state['failure'], 'cleanupComplete': cleanup_complete}))
+    'stdout': '', 'stderr': '', 'failure': state['failure'], 'cause': state['cause'], 'cleanupComplete': cleanup_complete}))
 `;
 
 export interface OpcoesExecutorSandbox {
@@ -130,6 +138,11 @@ export interface OpcoesExecutorSandbox {
   binarioSandbox?: string;
   /** RM-080 F1: descritores da saída integral, reservados fora do sandbox. */
   rodada?: RodadaDeSaidaDoVerify;
+  /**
+   * RM-080 F2 (D4, GO-FIX 1): contexto da rota que consome o prazo confinado. O MCP verify e o verify do SHIP julgam o
+   * prazo do sandbox como falha comum; a conferência de claims o julga como prazo. A causa pública sai igual nas três.
+   */
+  efeitoDoPrazoNaRota?: EfeitoDecisorioDaCausa;
   executarSupervisor?: (entrada: { bin: string; args: string[]; cwd: string; env: Record<string, string>;
     timeoutMs: number; maxOutput: number; stdoutFd?: number; stderrFd?: number }) =>
       { status: number | null; stdout: string; stderr: string; error?: Error };
@@ -157,6 +170,16 @@ function estadoSandbox(worktree: string, scratch: string): object {
     sandboxCwd: pathToFileURL(worktree).href,
     useLegacyLandlock: false,
   };
+}
+
+/**
+ * RM-080 F2 (A20 do CHECK 1): todo desfecho marcado pelo supervisor leva a causa pública. O efeito da rota sobre o prazo
+ * vai num campo interno separado, e a causa nunca é omitida para preservar julgamento.
+ */
+function causaDoDesfecho(causa: CausaDoComando | null, efeitoDoPrazoNaRota?: EfeitoDecisorioDaCausa):
+    Pick<ResultadoDeComando, 'causa' | 'efeitoDaRota'> {
+  if (!causa) return {};
+  return causa === 'timeout' && efeitoDoPrazoNaRota ? { causa, efeitoDaRota: efeitoDoPrazoNaRota } : { causa };
 }
 
 export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar: ExecutorVerify; fechar: () => void } {
@@ -230,31 +253,54 @@ export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar:
         XDG_CACHE_HOME: path.join(home, '.cache'), npm_config_cache: path.join(home, '.npm') };
       const args = argumentosDoExecutorSandbox(estadoSandbox(worktree, scratch), shell, comando);
       consumidoresEncerrados=false;
+      /**
+       * RM-080 F2 (A24 do CHECK 2): o pedido chega ao supervisor por um arquivo privado do isolamento, aberto como stdin e
+       * removido antes do lançamento. A escrita num pipe pelo `input` do `spawnSync` pode ser recusada pelo ambiente
+       * confinado de quem chama; o supervisor então esperava o fim do stdin até o prazo e a limpeza ficava sem prova.
+       */
+      const executarSupervisorReal = (programa: string, pedido: string, fdsDaRodada: number[]) => {
+        const arquivo = path.join(isolamento, `pedido-${randomUUID()}.json`);
+        fs.writeFileSync(arquivo, pedido, { flag: 'wx', mode: 0o600 });
+        let fdDoPedido: number;
+        try { fdDoPedido = fs.openSync(arquivo, 'r'); } finally { fs.unlinkSync(arquivo); }
+        try {
+          return spawnSync('/usr/bin/python3', ['-c', programa], {
+            cwd: isolamento, env, encoding: 'utf8', maxBuffer: 4 * MAX_OUTPUT,
+            timeout: timeoutMs + 5_000, killSignal: 'SIGTERM',
+            stdio: [fdDoPedido, 'pipe', 'pipe', ...fdsDaRodada],
+          });
+        } finally { fs.closeSync(fdDoPedido); }
+      };
       const reserva = opcoes.rodada ? opcoes.rodada.reservar() : null;
       const entrada = { bin, args, cwd: worktree, env, timeoutMs, maxOutput: MAX_OUTPUT,
         ...(reserva ? { stdoutFd: reserva.stdoutFd, stderrFd: reserva.stderrFd } : {}) };
       let r: { status: number | null; stdout: string; stderr: string; error?: Error };
       try {
         r = opcoes.executarSupervisor ? opcoes.executarSupervisor(entrada)
-          : spawnSync('/usr/bin/python3', ['-c', reserva ? SUPERVISOR_COM_RODADA : SUPERVISOR], {
-            input: JSON.stringify(reserva ? { ...entrada, stdoutFd: 3, stderrFd: 4 } : entrada),
-            cwd: isolamento, env, encoding: 'utf8', maxBuffer: 4 * MAX_OUTPUT,
-            timeout: timeoutMs + 5_000, killSignal: 'SIGTERM',
-            ...(reserva ? { stdio: ['pipe', 'pipe', 'pipe', reserva.stdoutFd, reserva.stderrFd] } : {}),
-          });
+          : executarSupervisorReal(reserva ? SUPERVISOR_COM_RODADA : SUPERVISOR,
+            JSON.stringify(reserva ? { ...entrada, stdoutFd: 3, stderrFd: 4 } : entrada),
+            reserva ? [reserva.stdoutFd, reserva.stderrFd] : []);
       } finally { reserva?.concluir(); }
-      let resultado: { code: number; stdout: string; stderr: string; failure: string | null; cleanupComplete:boolean };
+      let resultado: { code: number; stdout: string; stderr: string; failure: string | null;
+        cause: CausaDoComando | null; cleanupComplete:boolean };
       try {
         if (r.error || r.status !== 0) throw new Error(r.error?.message ?? `supervisor saiu ${r.status}`);
         const v: unknown = JSON.parse(r.stdout);
         if (!v || typeof v !== 'object') throw new Error('resposta inválida');
         const x = v as Record<string, unknown>;
+        const cause = x.cause === undefined ? null : x.cause;
         if (!Number.isInteger(x.code) || typeof x.stdout !== 'string' || typeof x.stderr !== 'string' ||
-            !(x.failure === null || typeof x.failure === 'string') || typeof x.cleanupComplete!=='boolean') throw new Error('resposta inválida');
-        resultado = x as typeof resultado;
+            !(x.failure === null || typeof x.failure === 'string') ||
+            !(cause === null || cause === 'limite-saida' || cause === 'timeout' || cause === 'infraestrutura') ||
+            typeof x.cleanupComplete!=='boolean') throw new Error('resposta inválida');
+        // RM-080 F2 (A24 do CHECK 2): falha própria do supervisor sempre traz a causa, e causa sem falha não existe. A
+        // resposta fora desse contrato fecha como qualquer resposta inválida, sem resultado com falha e causa nula.
+        if ((x.failure === null) !== (cause === null)) throw new Error('resposta inválida: falha e causa divergem');
+        resultado = { ...(x as Omit<typeof resultado, 'cause'>), cause };
         consumidoresEncerrados=resultado.cleanupComplete;
       } catch (e) {
-        resultado = { code: -1, stdout: '', stderr: r.stderr ?? '', failure: `falha fechada do sandbox: ${String(e)}`,cleanupComplete:false };
+        resultado = { code: -1, stdout: '', stderr: r.stderr ?? '', failure: `falha fechada do sandbox: ${String(e)}`,
+          cause: 'infraestrutura', cleanupComplete:false };
       }
       const stdout = reserva ? lerCaudaDaSaida(opcoes.rodada!, reserva.saida.referencia, 'stdout') : resultado.stdout;
       const stderrDoComando = reserva ? lerCaudaDaSaida(opcoes.rodada!, reserva.saida.referencia, 'stderr') : resultado.stderr;
@@ -262,6 +308,7 @@ export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar:
       const resumo = (stdout + '\n' + stderr).trim().split('\n').slice(-10).join('\n').slice(-800);
       return { nome, comando, ok: resultado.code === 0 && !resultado.failure, code: resultado.code,
         resumo, stdout, stderr, executor: 'codex-sandbox', shell,
+        ...causaDoDesfecho(resultado.cause, opcoes.efeitoDoPrazoNaRota),
         ...(reserva ? { saida: reserva.saida } : {}) };
     } finally {
       if(!consumidoresEncerrados) {

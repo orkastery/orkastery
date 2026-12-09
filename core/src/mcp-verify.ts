@@ -45,9 +45,12 @@ export function diagnosticoDoVerifyMcp(r: Pick<ResultadoVerify, 'regressoes' | '
   };
 }
 
-/** Opções exatas da ponte entre a fronteira MCP e o sandbox por comando. */
+/**
+ * Opções exatas da ponte entre a fronteira MCP e o sandbox por comando. RM-080 F2 (D4, GO-FIX 1): esta rota julga o prazo
+ * confinado como falha comum, sem tirar a causa `timeout` do resultado.
+ */
 export function opcoesDoSandboxMcpVerify(worktree: string, timeoutMs: number, rodada: RodadaDeSaidaDoVerify) {
-  return { worktree, timeoutMs, rodada };
+  return { worktree, timeoutMs, rodada, efeitoDoPrazoNaRota: 'falha-comum' as const };
 }
 
 /** Síncrono: prazo total/per-command, não cancelamento reativo do event loop. */

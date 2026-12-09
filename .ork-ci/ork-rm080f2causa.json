@@ -1,0 +1,712 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm080f2causa",
+  "branch": "ork/ork-rm080f2causa-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-rm080f2causa",
+      "fase": "GOAL",
+      "arquivo": "core/src/executor-do-verify.ts",
+      "alegacao": "O executor único atribui causas tipadas distintas a limite de saída, sinal, prazo, saída normal e falha de infraestrutura, e mantém o erro bruto somente como detalhe separado.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-CAUSA 5"
+      ],
+      "criadoEm": "2026-12-09T06:03:22.984Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-rm080f2causa",
+      "fase": "GOAL",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "Cada rota do verify conserva no resultado de cada comando a causa originada no executor, inclusive lanes e retestes, sem inferir a causa pelo texto bruto.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-ROTAS 2"
+      ],
+      "criadoEm": "2026-12-09T06:03:23.138Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-rm080f2causa",
+      "fase": "GOAL",
+      "arquivo": "core/src/types.ts",
+      "alegacao": "A causa tipada da F2 não altera ok, code, executado, classificação, motivos tipados nem o veredito observado antes da F2.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-VEREDITO 5"
+      ],
+      "criadoEm": "2026-12-09T06:03:23.265Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-rm080f2causa",
+      "fase": "GOAL",
+      "arquivo": "core/src/locale-verify.ts",
+      "alegacao": "A apresentação humana descreve cada causa pelo catálogo em pt-BR e inglês, enquanto a saída JSON conserva o código tipado e não usa o erro bruto como causa.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-APRESENTACAO 3"
+      ],
+      "criadoEm": "2026-12-09T06:03:23.371Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-rm080f2causa",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-080-saida-completa-e-causa-tipada-no-verify.md",
+      "alegacao": "A página existente da RM-080 documenta a F2, seu contrato causal, a invariância de veredito e os limites de escopo, e o changelog registra o alvo da entrega.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-DOCS 1"
+      ],
+      "criadoEm": "2026-12-09T06:03:23.471Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/test/rm080-f2-causa-tipada.test.ts",
+      "alegacao": "Os casos cobrem a fronteira causal e os julgamentos preservados.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-CAUSA 3"
+      ],
+      "criadoEm": "2026-12-09T08:20:32.776Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm080-f2.json",
+      "alegacao": "Os mutantes introduzidos até T1 são detectados.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M1 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M2 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M3"
+      ],
+      "criadoEm": "2026-12-09T08:20:37.688Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/test/verify-timeout.test.ts",
+      "alegacao": "ENOENT e 127 continuam distintos por origem e iguais em nao-encontrado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/verify-timeout.test.js RM080-F2-COMPAT 3"
+      ],
+      "criadoEm": "2026-12-09T08:22:59.570Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/test/shell-do-verify.test.ts",
+      "alegacao": "Shell ausente continua sem veredito e com nao-encontrado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/shell-do-verify.test.js RM080-F2-COMPAT 1 shell-ausente"
+      ],
+      "criadoEm": "2026-12-09T08:23:03.266Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/src/verify-sandbox.ts",
+      "alegacao": "Limite de saída recebe causa estruturada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-CAUSA 1 limite-saida"
+      ],
+      "criadoEm": "2026-12-09T08:27:07.208Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/src/check-agil.ts",
+      "alegacao": "A suíte do Agile preserva seus julgamentos.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/check-agil.test.js"
+      ],
+      "criadoEm": "2026-12-09T08:32:27.002Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/src/claims.ts",
+      "alegacao": "A prova local preserva o julgamento atual.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm008-claim-prova-local.test.js"
+      ],
+      "criadoEm": "2026-12-09T08:32:30.437Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/src/ci-recibo-basico.ts",
+      "alegacao": "O replay preserva sua degradação para as mesmas entradas.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm089-f5-recibo-basico.test.js"
+      ],
+      "criadoEm": "2026-12-09T08:32:34.473Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/src/verify-sandbox.ts",
+      "alegacao": "Limite e prazo do sandbox recebem causas distintas.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-CAUSA 2 sandbox"
+      ],
+      "criadoEm": "2026-12-09T08:55:11.010Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/src/claims-conferir.ts",
+      "alegacao": "A conferência confinada usa causa estruturada e preserva verify.timeout.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/claims-conferir.test.js"
+      ],
+      "criadoEm": "2026-12-09T08:55:12.381Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm080-f2.json",
+      "alegacao": "Os mutantes M4 a M8, introduzidos de T2 a T7, são detectados.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M4 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M5 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M6 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M7 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M8"
+      ],
+      "criadoEm": "2026-12-09T08:55:15.138Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "docs/guias/verificacao.md",
+      "alegacao": "O guia lista os códigos e a compatibilidade de ENOENT e 127.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-DOCS 1 guia"
+      ],
+      "criadoEm": "2026-12-09T09:08:03.424Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A entrada da F2 existe.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-DOCS 1 changelog"
+      ],
+      "criadoEm": "2026-12-09T09:08:04.962Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice contém a entrada atualizada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-DOCS 1 indice"
+      ],
+      "criadoEm": "2026-12-09T09:08:06.513Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/src/verify-sandbox.ts",
+      "alegacao": "O executor confinado preenche a causa pública timeout no prazo e infraestrutura na falha do supervisor, no supervisor Python real com e sem a rodada, e a projeção do ledger leva a mesma causa.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-FIX 4"
+      ],
+      "criadoEm": "2026-12-09T10:27:17.950Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-verify.ts",
+      "alegacao": "O MCP verify passa ao sandbox o contexto de rota que julga o prazo confinado como falha comum, e o resultado conserva a causa pública timeout.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-VEREDITO 1 prazo-sandbox"
+      ],
+      "criadoEm": "2026-12-09T10:27:19.943Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-ship.ts",
+      "alegacao": "O verify interno do SHIP passa ao sandbox o contexto de rota que julga o prazo confinado como falha comum, e o resultado conserva a causa pública timeout.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-VEREDITO 1 prazo-sandbox"
+      ],
+      "criadoEm": "2026-12-09T10:27:21.848Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm080-f2.json",
+      "alegacao": "Os mutantes M9 a M15 do GO-FIX 1, que omitem a causa pública ou tiram o contexto de rota, são detectados.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M9 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M10 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M11 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M12 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M13 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M14 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M15"
+      ],
+      "criadoEm": "2026-12-09T10:27:25.104Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm080-f2.json",
+      "alegacao": "Os mutantes M16 a M19 do GO-FIX 2, que aceitam falha do supervisor sem causa ou devolvem o contexto da rota às projeções públicas, são detectados.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M16 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M17 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M18 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M19"
+      ],
+      "criadoEm": "2026-12-09T11:41:59.682Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "A projeção redigida do verify, o estado terminal do MCP verify assíncrono e a verificação anexada ao SHIP levam a causa pública e nunca o contexto interno da rota.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-FIX 3 '^RM080-F2-FIX [467]:'"
+      ],
+      "criadoEm": "2026-12-09T11:42:01.733Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/src/locale-claims.ts",
+      "alegacao": "Todo erro do executor do sandbox, inclusive a resposta do supervisor com falha e causa divergentes, sai traduzido em inglês no claims conferir.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/locale-frases.test.js"
+      ],
+      "criadoEm": "2026-12-09T12:12:57.674Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [
+    {
+      "id": "C26",
+      "reason": "local-integration-required"
+    }
+  ],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-rm080f2causa",
+    "head": "a560530f3e74d3c5a169693523fc91d43c74c947",
+    "verifyRun": "8249ebef-e0b6-4483-ad6f-cef2f779c5b7",
+    "claimsSha256": "b047b653e606a4f85beaad00d0b2169641b3816ef4b4166e37750add5824e7b0"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "a560530f3e74d3c5a169693523fc91d43c74c947",
+    "sha256": "b67b989a4e4d43c7ff175fd95c7025809d6309cbc1ad63d3542c9aec38d20ff0"
+  }
+}

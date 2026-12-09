@@ -14,6 +14,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from './ledger';
 import { carregarManifesto } from './manifest';
+import { efeitoDecisorioDaCausa } from './check-agil';
 import { cicloSemCheck, validarProvaSemCheck } from './prova-minima';
 import { dirThread, gravarThread, lerThread } from './thread';
 import { Claim, DependenciaExternaDaClaim, Fase, ResultadoDeComando } from './types';
@@ -214,7 +215,7 @@ function conferirProvaLocal(raiz: string, thread: ReturnType<typeof lerThread>, 
   if (!fs.existsSync(cwd)) reprovada = { comando: claim.verificar[0], code: -1, estourou: false, semDiretorio: cwd };
   for (const comando of reprovada ? [] : claim.verificar) {
     const r = executor(`claim ${claim.id}`, comando, cwd, prazoMs);
-    if (!r.ok) { reprovada = { comando, code: r.code, estourou: r.causa === 'timeout' }; break; }
+    if (!r.ok) { reprovada = { comando, code: r.code, estourou: efeitoDecisorioDaCausa(r.causa) === 'prazo' }; break; }
   }
   if (!reprovada) return [];
   const violacoes = avisos(avaliarPolicies(carregado.manifesto, {

@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Alterado
+
+- **Causa tipada no verify (RM-080 F2, alvo 0.6.25):** cada comando recebe `exit`, `nao-encontrado`, `sinal`, `timeout`, `limite-saida` ou `infraestrutura` pelo desfecho estruturado do processo, nunca pelo texto da saída. ENOENT e código 127 continuam `nao-encontrado`, e nenhum veredito, motivo, retry ou estado de claim muda; a saída humana descreve as causas novas em pt-BR e inglês.
+
 ## [0.6.24] - 2026-12-09
 
 A 0.6.24 inclui a F1 do executor e da saída únicos no verify e a fatia 2 da estabilização de testes (RM-080 e RM-118).

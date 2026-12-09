@@ -34,9 +34,26 @@ import { abrirTemporarioSupervisionado, TemporarioSupervisionado } from './tempo
 import { ENV_RELATORIO_DO_CHECK } from './check-modo';
 import { planejarCpuDoGrupo } from './agendador-cpu';
 import { redigirCredenciaisUrl } from './redacao-url';
-import { CausaDoComando, Claim, DecisaoDaClaimPelasLanes, EvidenciaJUnit, Manifesto, MotivoDaRecusaPelasLanes,
-  ResultadoDeComando } from './types';
+import { CausaDoComando, Claim, DecisaoDaClaimPelasLanes, EfeitoDecisorioDaCausa, EvidenciaJUnit, Manifesto,
+  MotivoDaRecusaPelasLanes, ResultadoDeComando } from './types';
 import { PlanoDaLane } from './check-selecao';
+
+/** Efeito estável da causa. Cada rota conserva seu julgamento e deixa de interpretar códigos novos por conta própria. */
+export type { EfeitoDecisorioDaCausa } from './types';
+
+export function efeitoDecisorioDaCausa(causa?: CausaDoComando | null): EfeitoDecisorioDaCausa {
+  if (causa === 'timeout') return 'prazo';
+  if (causa === 'nao-encontrado') return 'nao-iniciado';
+  return 'falha-comum';
+}
+
+/**
+ * RM-080 F2 (D4, GO-FIX 1): o efeito de um resultado no julgamento. A rota confinada que julga o prazo como falha comum
+ * diz isso em `efeitoDaRota`; a causa pública continua a do desfecho, e quem só a lê não muda veredito algum.
+ */
+export function efeitoDecisorioDoResultado(r: Pick<ResultadoDeComando, 'causa' | 'efeitoDaRota'>): EfeitoDecisorioDaCausa {
+  return r.efeitoDaRota ?? efeitoDecisorioDaCausa(r.causa);
+}
 
 /** Uma peca do Agile e o que aconteceu com ela; `degradado` preserva o Agile com menos capacidade. */
 export interface PecaDoAgile {
@@ -271,7 +288,7 @@ export function prepararNoAgile(manifesto: Manifesto, cwd: string, executor: Exe
   if (!doAgile) return { resultado: doVerify ? executor('preparo', doVerify, cwd) : null, pecas: [] };
   const r = executor('preparo', doAgile, cwd);
   if (r.ok) return { resultado: r, pecas: [{ peca: 'preparo', estado: 'agile' }] };
-  const motivo = `${r.causa === 'timeout' ? 'estourou o prazo' : `saiu com codigo ${r.code}`}: ${redigirCredenciaisUrl(r.comando)}`;
+  const motivo = `${efeitoDecisorioDaCausa(r.causa) === 'prazo' ? 'estourou o prazo' : `saiu com codigo ${r.code}`}: ${redigirCredenciaisUrl(r.comando)}`;
   if (!doVerify) return { resultado: r, pecas: [{ peca: 'preparo', estado: 'fallback', motivo, fallback: 'nenhum (sem verify.preparo)' }] };
   return { resultado: executor('preparo', doVerify, cwd), pecas: [{ peca: 'preparo', estado: 'fallback', motivo, fallback: 'verify.preparo' }] };
 }
@@ -335,13 +352,13 @@ export function refazerPreparo(manifesto: Manifesto, cwd: string, executor: Exec
   const peca: PecaDoAgile = r?.ok
     ? { peca: 'preparo-refeito', estado: 'agile', motivo: `${oQue} (${Math.round((r.duracaoMs ?? 0) / 1000)} s)` }
     : { peca: 'preparo-refeito', estado: 'fallback',
-      motivo: `${oQue} e ${!r ? 'nao havia preparo' : r.causa === 'timeout' ? 'estourou o prazo' : `saiu com codigo ${r.code}`}`
+      motivo: `${oQue} e ${!r ? 'nao havia preparo' : efeitoDecisorioDaCausa(r.causa) === 'prazo' ? 'estourou o prazo' : `saiu com codigo ${r.code}`}`
         + (r ? `: ${redigirCredenciaisUrl(r.comando)}` : ''),
       fallback: 'os comandos inteiros, em serie' };
   return [peca, ...deNovo.pecas.filter((x) => x.estado === 'fallback')];
 }
 
-const PIOR_CAUSA: CausaDoComando[] = ['timeout', 'sinal', 'nao-encontrado', 'exit'];
+const PIOR_CAUSA: CausaDoComando[] = ['timeout', 'infraestrutura', 'limite-saida', 'sinal', 'nao-encontrado', 'exit'];
 
 /**
  * O maior codigo de saida que e da propria lane: o mesmo `MAIOR_CODIGO_DO_COMANDO` da baseline (verify.ts). De 124 em
@@ -387,13 +404,17 @@ export function testDasLanes(lanes: Array<{ lane: string; resultado: ResultadoDe
   const caidas = lanes.filter((l) => !l.resultado.ok);
   const deVerdade = caidas.filter((l) => caiuDeVerdade(l.resultado));
   const semVeredito = caidas.filter((l) => !caiuDeVerdade(l.resultado));
-  const porTempo = (r: ResultadoDeComando): boolean => r.causa === 'timeout' || (r.relogioSobSteal?.length ?? 0) > 0;
+  const porTempo = (r: ResultadoDeComando): boolean => efeitoDecisorioDoResultado(r) === 'prazo'
+    || (r.relogioSobSteal?.length ?? 0) > 0;
   // RM-074 (F4): a lane sem veredito fora do tempo da o codigo ao `test`, que o verify compara com a baseline.
   const foraDoTempo = semVeredito.filter((l) => !porTempo(l.resultado));
   const tempoComFalha = deVerdade.length > 0 && semVeredito.some((l) => porTempo(l.resultado));
   const juntar = <T>(f: (r: ResultadoDeComando) => T[] | undefined): T[] => lanes.flatMap((l) => f(l.resultado) ?? []);
   const causas = lanes.map((l) => l.resultado.causa).filter((c): c is CausaDoComando => !!c);
   const causa = deVerdade.length ? deVerdade[0].resultado.causa ?? 'exit' : PIOR_CAUSA.find((c) => causas.includes(c));
+  // RM-080 F2 (GO-FIX 1): o contexto da rota segue a causa escolhida, para o agregado ser julgado como a lane dela.
+  const efeitoDaRota = causa ? lanes.find((l) => l.resultado.causa === causa && l.resultado.efeitoDaRota)?.resultado.efeitoDaRota
+    : undefined;
   const soRelogio = caidas.length > 0 && caidas.every((l) => (l.resultado.relogioSobSteal?.length ?? 0) > 0);
   const nomesExtraidos = juntar((r) => r.testeQueCaiu);
   const testes = lanes.some((l) => l.resultado.junit?.estado === 'lido') ? nomesExtraidos : nomesExtraidos.slice(0, 10);
@@ -419,6 +440,7 @@ export function testDasLanes(lanes: Array<{ lane: string; resultado: ResultadoDe
     code: (foraDoTempo[0] ?? deVerdade[0] ?? caidas[0])?.resultado.code ?? 0,
     resumo: (caidas.length ? caidas : lanes).map((l) => `[${l.lane}] ${l.resultado.resumo}`).join('\n').slice(-800),
     ...(causa ? { causa } : {}),
+    ...(efeitoDaRota ? { efeitoDaRota } : {}),
     prazoMs: Math.max(...lanes.map((l) => l.resultado.prazoMs ?? 0)),
     duracaoMs: Math.max(...lanes.map((l) => l.resultado.duracaoMs ?? 0)),
     executado: !tempoComFalha && lanes.every((l) => l.resultado.executado !== false),
@@ -452,8 +474,8 @@ export function testDasLanes(lanes: Array<{ lane: string; resultado: ResultadoDe
 export function porQueDasLanes(c: ResultadoDeComando): string {
   const caidas = (c.lanes ?? []).filter((l) => !l.ok);
   const porque = (l: NonNullable<ResultadoDeComando['lanes']>[number]): string => {
-    if (l.causa === 'timeout') return 'estourou o prazo';
-    if (l.causa === 'nao-encontrado') return `comando nao encontrado (codigo ${l.code})`;
+    if (efeitoDecisorioDaCausa(l.causa) === 'prazo') return 'estourou o prazo';
+    if (efeitoDecisorioDaCausa(l.causa) === 'nao-iniciado') return `comando nao encontrado (codigo ${l.code})`;
     if (l.code === -1) return 'sem codigo de saida: nao rodou, ou o auxiliar do grupo morreu antes de gravar o resultado';
     if (l.causa === 'sinal') return `morta por sinal (codigo ${l.code})`;
     if (c.relogioSobSteal?.length) return `caiu so em teste com relogio sob steal (${c.relogioSobSteal.join(', ')})`;

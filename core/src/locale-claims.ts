@@ -30,6 +30,7 @@ const ERROS_DO_SANDBOX_EN: ReadonlyArray<[RegExp, (...g: string[]) => string]> =
   [/^scratch mudou$/, () => 'the scratch changed'],
   [/^supervisor saiu (.+)$/, (status) => `supervisor exited ${status}`],
   [/^resposta inválida$/, () => 'invalid answer'],
+  [/^resposta inválida: falha e causa divergem$/, () => 'invalid answer: failure and cause disagree'],
 ];
 
 const ESTADOS_EN: Readonly<Record<string, string>> = {

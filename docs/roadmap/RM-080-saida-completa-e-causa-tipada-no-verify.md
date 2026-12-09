@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-12-09T05:00:18-03:00
+atualizado_em: 2026-12-09T06:05:19-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -85,6 +85,25 @@ Resumo e trecho continuam lendo somente a cauda. A análise de testes e falhas p
 
 Este é o limite temporário da F1: a saída integral permanece privada e ainda não recebe a redação, a impressão de integridade nem a retenção finais. Seu conteúdo não é publicado no ledger, nos recibos, na CLI ou no retorno MCP.
 
+### F2, causa tipada
+
+A F2 dá a cada comando do verify uma causa tipada. Uma função única do executor decide a causa pelo desfecho estruturado do processo, e o supervisor do sandbox transporta a causa e o erro bruto em campos separados. Nenhum consumidor infere a causa pelo texto da saída ou do erro; o erro bruto continua só como diagnóstico.
+
+| Desfecho | Código JSON |
+| --- | --- |
+| Saída normal, inclusive código não zero diferente de 127 | `exit` |
+| Comando ou dependência ausente, por ENOENT sem processo ou código 127 do shell | `nao-encontrado` |
+| Encerramento por sinal | `sinal` |
+| Prazo do executor comum ou do sandbox | `timeout` |
+| Limite de saída do sandbox | `limite-saida` |
+| Falha do ork, do executor ou do supervisor depois de iniciada a rota | `infraestrutura` |
+
+ENOENT e 127 continuam em `nao-encontrado`: a baseline recusa a dependência ausente com `baseline.dependencia-ausente`, o replay de CI marca `comando-nao-iniciado` e a saída humana diz `NAO EXECUTOU`. `infraestrutura` não absorve comando ausente. O auxiliar paralelo que termina sem gravar o resultado recebe `infraestrutura` e continua sem veredito.
+
+A causa informa o desfecho sem mudar o julgamento. `ok`, `code`, `executado`, a classificação contra a baseline, os motivos tipados, o estado das claims e o veredito ficam como antes da F2. Na rota confinada, o prazo do sandbox chega como causa estruturada: `ork claims conferir` mantém `verify.timeout`, e o `ork_verify` do MCP e o verify interno do SHIP mantêm a falha comum. Resultado gravado antes da F2, sem `causa`, continua válido.
+
+A saída humana descreve cada causa pelo catálogo em pt-BR e em inglês; ledger, recibos e JSON guardam o código. Ficam fora da F2 a redação e a integridade da saída completa (F3), o diagnóstico de asserção (F4), o escopo causal dos descendentes (F5) e a retenção (F6).
+
 ### O que foi absorvido
 
 | Página de origem | Trabalho que fica na RM-080 | Trabalho que permanece fora |
@@ -103,7 +122,7 @@ Este é o limite temporário da F1: a saída integral permanece privada e ainda 
 
 ## Estado com evidências
 
-A F1 entrou na main pelo PR #352 e sai na 0.6.24. Não há publicação ou implantação afirmada nesta página. As demais fatias continuam planejadas; o que a RM-037 já publicou permanece registrado nela.
+O item entrou em desenvolvimento pela F0 da thread `ork-macosportave`. A F1 veio pela thread `ork-rm080f1exec`, entrou na main pelo PR #352 e saiu na 0.6.24. A F2 vem pela thread `ork-rm080f2causa`. As demais fatias continuam planejadas; o que a RM-037 já publicou permanece registrado nela.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -132,3 +151,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-10-31 | RM-080 criada para saída completa e causa tipada | Achados de condução em rede | Julio |
 | 2026-11-23 | RM-080 absorveu verify da RM-085 e pendências da RM-037; CHECK independente foi para RM-077 | Realinhamento aprovado | Julio |
 | 2026-11-25 | F0 recebeu resolução determinística do shell, recibo e causa ambiental | Issue #304 e thread `ork-macosportave` | Sessão #Auto, por delegação do dono |
+| 2026-12-09 | F2 deu causa tipada a cada comando do verify, sem mudar veredito | Thread `ork-rm080f2causa` | Sessão #Auto, por delegação do dono |

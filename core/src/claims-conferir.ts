@@ -306,9 +306,9 @@ export function conferirClaims(carregado: ManifestoCarregado, threadId: string, 
       const sandbox = confinado(fabrica, cwd, prazoMs, rodada);
       const inicio = Date.now();
       try {
+        // RM-080 F2 (D4): a conferência não passa contexto de rota; a causa pública `timeout` do sandbox dá `verify.timeout`.
         const r = sandbox.executar(nome, comando, dir);
-        const estourou = !r.ok && /timeout do sandbox/.test(`${(r as { stderr?: string }).stderr ?? ''}${r.resumo}`);
-        return { ...r, executado: true, prazoMs, duracaoMs: Date.now() - inicio, ...(estourou ? { causa: 'timeout' as const } : {}) };
+        return { ...r, executado: true, prazoMs, duracaoMs: Date.now() - inicio };
       } finally { sandbox.fechar(); }
     };
     const resultados = selecionadas.map((c) => verificarClaim(c, cwd, executor));

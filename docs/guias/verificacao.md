@@ -410,7 +410,7 @@ que falha:
 
 | Campo | O que é |
 | --- | --- |
-| `causa` | `exit`, `timeout`, `nao-encontrado` ou `sinal` |
+| `causa` | `exit`, `timeout`, `nao-encontrado`, `sinal`, `limite-saida` ou `infraestrutura` (RM-080 F2) |
 | `prazoMs`, `duracaoMs` | O prazo aplicado e o tempo que o comando levou |
 | `testeQueCaiu` | Sem JUnit, até 10 testes extraídos da saída (`not ok` do TAP, a seção "failing tests" do reporter `spec` e `FAIL` de Jest/Vitest). Com JUnit válido, todas as falhas e erros; no Agile, cada item de `lanes` preserva os nomes da própria lane |
 | `junit` | Caminho e estado da leitura; quando válido, total de testes, falhas, erros, pulados e duração somada. No Agile, aparece também por lane |
@@ -418,6 +418,16 @@ que falha:
 | `stealPct`, `relogioSobSteal` | O steal da CPU na janela do comando e, quando a reprovação foi só de relógio sob steal acima de 40%, os testes (RM-037) |
 | `retesteDeRelogio` | Os testes marcados e o resultado da segunda rodada isolada: `passou`, `reprovou`, `sem-veredito` ou `sem-filtro`, com o código quando houver |
 | `trecho` | O fim da saída real, até 1024 caracteres, redigido |
+
+A `causa` vem do desfecho estruturado do processo, nunca do texto da saída. `exit` é a saída normal,
+inclusive código não zero diferente de 127. `nao-encontrado` cobre o comando ou a dependência ausente,
+por ENOENT sem processo ou pelo código 127 do shell, e mantém `baseline.dependencia-ausente`,
+`comando-nao-iniciado` no replay de CI e `NAO EXECUTOU` na saída humana. `sinal` é o encerramento por
+sinal, `timeout` o prazo do executor ou do sandbox e `limite-saida` o limite de saída do sandbox.
+`infraestrutura` é a falha do ork, do executor ou do supervisor depois de iniciada a rota, e não
+absorve comando ausente. A causa não muda `ok`, `code`, `executado`, a classificação, os motivos nem o
+veredito: no `ork claims conferir`, o prazo do sandbox continua `verify.timeout`, e no `ork_verify` do
+MCP e no verify interno do SHIP continua falha comum. Resultado antigo sem `causa` continua válido.
 
 A redação segue a regra do prompt: credencial em URL vira `[credencial redigida]@`, e se
 qualquer padrão de segredo casar, o trecho inteiro é descartado e vira
