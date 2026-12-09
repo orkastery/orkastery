@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.23",
-  "publicadoEm": "2026-12-09T05:58:12.962Z",
+  "publicadoEm": "2026-12-09T06:12:59.951Z",
   "threads": [
     {
       "id": "ork-rm080f2causa",
@@ -14,7 +14,7 @@
       "status": "aberta",
       "roadmap": "RM-080",
       "branch": "ork/ork-rm080f2causa-full",
-      "atualizadaEm": "2026-12-09T05:58:12.410Z",
+      "atualizadaEm": "2026-12-09T06:03:23.471Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -23,27 +23,27 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-09T06:06:26.639Z",
+        "motivo": "sessão 01a25961 encerrada (completed)"
       }
     },
     {
       "id": "ork-versao0624",
       "nome": "versao 0624",
       "modo": "#Auto",
-      "fase": "PLAN",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-versao0624-full",
-      "atualizadaEm": "2026-12-09T05:52:56.375Z",
+      "atualizadaEm": "2026-12-09T06:12:59.437Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "xhigh",
+      "runtime": "claude-bg",
+      "modelo": "opus",
+      "esforco": "high",
       "sessao": {
         "viva": true,
         "desdeEm": null,
