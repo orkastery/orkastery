@@ -9,7 +9,7 @@ import type { Claim, CausaDoComando, DependenciaExternaDaClaim, ResultadoDeClaim
 import { evidenciaDoSecurityScan, executar, identidadeDoProduto, julgarResultadoDoVerify, prazoDoComando, verificarClaim,
   type ExecutorVerify, type JulgamentoVerify } from './verify';
 import { validarIdDaThread } from './slug';
-import { criarRodadaDeSaida, RodadaDeSaidaDoVerify } from './executor-do-verify';
+import { criarRodadaDeSaidaEm, RodadaDeSaidaDoVerify } from './executor-do-verify';
 
 export const CONTRATO_PROJECAO_REPLAY_CI = 'ork.ci-projecao-replay/v1' as const;
 export const CONTRATO_RECIBO_RUNNER_CI = 'ork.ci-recibo-runner/v1' as const;
@@ -377,7 +377,7 @@ export function reexecutarProjecaoReplayCi(valor: unknown, opcoes: OpcoesReplayC
   }
   try {
     const inicioDaRodada = Date.now();
-    const rodada = opcoes.rodada ?? criarRodadaDeSaida(opcoes.raiz, projecao.thread);
+    const rodada = opcoes.rodada ?? criarRodadaDeSaidaEm(casa, projecao.thread);
     // rodada.check pertence à projeção não confiável e fica apenas no vínculo/hash do contrato v1.
     // O modo funcional vem do manifesto protegido, ou do manifesto do próprio checkout fora de PR/MR.
     const check = opcoes.receitaConfiavel === undefined

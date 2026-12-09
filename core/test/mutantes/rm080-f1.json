@@ -163,6 +163,15 @@
       "para": "(0, verify_1.executar)(nome, comando, cwd, verify_1.TIMEOUT_VERIFY_MS, undefined, undefined, undefined, {}, undefined);",
       "teste": "rm080-f1-executor-unico",
       "nome": "^RM080-F1-ROTA: auditrun$"
+    },
+    {
+      "id": "M19",
+      "descricao": "o replay do CI volta a criar a rodada no estado local do checkout",
+      "modulo": "ci-recibo-basico",
+      "de": "const rodada = opcoes.rodada ?? (0, executor_do_verify_1.criarRodadaDeSaidaEm)(casa, projecao.thread);",
+      "para": "const rodada = opcoes.rodada ?? (0, executor_do_verify_1.criarRodadaDeSaida)(opcoes.raiz, projecao.thread);",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: CI replay sem estado local$"
     }
   ]
 }

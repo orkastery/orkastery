@@ -16,10 +16,10 @@ import {
   rodadaDaBaseline,
   rodadaDoVerify,
 } from '../src/verify';
-import type { ResultadoDeComando } from '../src/types';
+import type { Claim, Manifesto, ResultadoDeComando } from '../src/types';
 import { rodarEmParalelo } from '../src/check-paralelo';
 import { executarComandosDoReverify } from '../src/fix';
-import { executorReplayDaRodada } from '../src/ci-recibo-basico';
+import { criarProjecaoReplayCi, executorReplayDaRodada, reexecutarProjecaoReplayCi } from '../src/ci-recibo-basico';
 import { rodarBundle, type BundleCi } from '../src/ci';
 import type { ManifestoCarregado } from '../src/manifest';
 import { criarExecutorSandbox } from '../src/verify-sandbox';
@@ -93,7 +93,7 @@ test('RM080-F1-MUTANTES 1: catálogo declara o mutante inicial', () => {
   };
   assert.equal(catalogo.contrato, 'ork.mutantes/v1');
   assert.deepEqual(catalogo.mutantes.map((m) => m.id),
-    ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'M12', 'M13', 'M14', 'M15', 'M16', 'M17', 'M18']);
+    ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'M12', 'M13', 'M14', 'M15', 'M16', 'M17', 'M18', 'M19']);
 });
 
 function comandoNode(arquivo: string): string {
@@ -190,6 +190,49 @@ test('RM080-F1-ROTA: CI replay', (t) => {
     prazoMs: 120_000, ambiente: process.env });
   assert.equal(resultado.ok, true);
   assert.deepEqual(resultado.saida, { referencia: 'thread/replay/e1' });
+});
+
+test('RM080-F1-ROTA: CI replay sem estado local', (t) => {
+  const checkout = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm080-f1-checkout-'));
+  const casa = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm080-f1-replay-'));
+  t.after(() => {
+    fs.rmSync(checkout, { recursive: true, force: true });
+    fs.rmSync(casa, { recursive: true, force: true });
+  });
+  const thread = 'ork-rm080f1replay';
+  const comando = (nome: string) => comandoNode(path.join(checkout, `${nome}.cjs`));
+  fs.writeFileSync(path.join(checkout, 'claim.cjs'),
+    "process.stdout.write('claim-inicio\\nclaim-fim\\n');process.stderr.write('claim-erro\\n')");
+  fs.writeFileSync(path.join(checkout, 'command.cjs'),
+    "process.stdout.write('command-inicio\\ncommand-fim\\n');process.stderr.write('command-erro\\n')");
+  const claim: Claim = { id: 'C1', thread, fase: 'GO', arquivo: 'core/src/ci-recibo-basico.ts',
+    alegacao: 'o replay guarda a saída fora do checkout', negativa: false,
+    verificar: [comando('claim')], criadoEm: '2026-12-09T00:00:00.000Z', estado: 'pendente' };
+  const entrada = criarProjecaoReplayCi({ thread, claims: [claim], check: 'agile', baseline: null,
+    commands: [{ name: 'build', command: comando('command') }] });
+  const replay = reexecutarProjecaoReplayCi(entrada, {
+    raiz: checkout,
+    manifesto: { verify: { timeout_ms: 120_000, timeout_ms_por_comando: {} } } as unknown as Manifesto,
+    head: 'a'.repeat(40),
+    casaEfemera: casa,
+    identidadeProduto: () => 'produto-estavel',
+    hermeticidade: () => null,
+  });
+  assert.equal(replay.ok, true);
+  assert.equal(fs.existsSync(path.join(checkout, '.orkastery')), false);
+  const referencias = [replay.claims[0]?.execucoes[0]?.saida?.referencia, replay.commands[0]?.saida?.referencia];
+  assert.ok(referencias.every((referencia) => typeof referencia === 'string'));
+  const saidas = referencias.map((referencia) => {
+    if (!referencia) throw new Error('o replay não devolveu a referência da saída');
+    return path.join(casa, ...referencia.split('/'));
+  });
+  assert.ok(saidas.every((saida) => path.relative(checkout, saida).startsWith('..')));
+  assert.equal(fs.readFileSync(path.join(saidas[0], 'stdout.log'), 'utf8'), 'claim-inicio\nclaim-fim\n');
+  assert.equal(fs.readFileSync(path.join(saidas[0], 'stderr.log'), 'utf8'), 'claim-erro\n');
+  assert.equal(fs.readFileSync(path.join(saidas[1], 'stdout.log'), 'utf8'), 'command-inicio\ncommand-fim\n');
+  assert.equal(fs.readFileSync(path.join(saidas[1], 'stderr.log'), 'utf8'), 'command-erro\n');
+  assert.equal(fs.statSync(casa).mode & 0o777, 0o700);
+  assert.ok(saidas.every((saida) => (fs.statSync(path.join(saida, 'stdout.log')).mode & 0o777) === 0o600));
 });
 
 function carregadoDoCi(raiz: string): ManifestoCarregado {

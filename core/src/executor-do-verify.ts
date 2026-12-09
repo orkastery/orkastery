@@ -77,7 +77,19 @@ function abrirArquivoPrivado(destino: string): number {
 /** Cria a fronteira única da rodada. Nenhum caminho é transportado por variável global ou de ambiente. */
 export function criarRodadaDeSaida(raizProjeto: string, threadId: string,
   rodadaId: string = randomUUID(), proximaExecucao: () => string = randomUUID): RodadaDeSaidaDoVerify {
-  const raiz = raizPrivada(raizProjeto);
+  return criarRodadaNaRaiz(raizPrivada(raizProjeto), threadId, rodadaId, proximaExecucao);
+}
+
+/** Cria a rodada numa pasta privada informada, sem consultar ou criar estado local do projeto. */
+export function criarRodadaDeSaidaEm(raizInformada: string, threadId: string,
+  rodadaId: string = randomUUID(), proximaExecucao: () => string = randomUUID): RodadaDeSaidaDoVerify {
+  const raiz = path.resolve(raizInformada);
+  criarDiretorioPrivado(raiz);
+  return criarRodadaNaRaiz(raiz, threadId, rodadaId, proximaExecucao);
+}
+
+function criarRodadaNaRaiz(raiz: string, threadId: string, rodadaId: string,
+  proximaExecucao: () => string): RodadaDeSaidaDoVerify {
   const thread = exigirId(threadId, 'threadId');
   const rodada = exigirId(rodadaId, 'rodadaId');
   const dirThread = path.join(raiz, thread);
