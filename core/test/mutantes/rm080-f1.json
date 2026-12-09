@@ -109,6 +109,15 @@
       "para": "const rodada = undefined ?? (0, executor_do_verify_1.criarRodadaDeSaida)(carregado.raiz, bundle.thread || 'ci-sem-thread');",
       "teste": "rm080-f1-executor-unico",
       "nome": "^RM080-F1-ROTA: CI sem politica"
+    },
+    {
+      "id": "M13",
+      "descricao": "o sandbox deixa de reservar os descritores da rodada",
+      "modulo": "verify-sandbox",
+      "de": "const reserva = opcoes.rodada ? opcoes.rodada.reservar() : null;",
+      "para": "const reserva = false ? opcoes.rodada.reservar() : null;",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: sandbox$"
     }
   ]
 }

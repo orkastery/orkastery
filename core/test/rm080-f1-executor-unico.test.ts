@@ -22,6 +22,7 @@ import { executarComandosDoReverify } from '../src/fix';
 import { executorReplayDaRodada } from '../src/ci-recibo-basico';
 import { rodarBundle, type BundleCi } from '../src/ci';
 import type { ManifestoCarregado } from '../src/manifest';
+import { criarExecutorSandbox } from '../src/verify-sandbox';
 
 function projeto(t: TestContext): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm080-f1-'));
@@ -86,7 +87,7 @@ test('RM080-F1-MUTANTES 1: catálogo declara o mutante inicial', () => {
   };
   assert.equal(catalogo.contrato, 'ork.mutantes/v1');
   assert.deepEqual(catalogo.mutantes.map((m) => m.id),
-    ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'M12']);
+    ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'M12', 'M13']);
 });
 
 function comandoNode(arquivo: string): string {
@@ -213,6 +214,42 @@ test('RM080-F1-ROTA: CI sem politica sem thread', (t) => {
   const resultado = rodarBundle(carregadoDoCi(raiz), bundleDoCi('', comandoNode(roteiro)), 'b'.repeat(40), rodada);
   assert.equal(resultado.thread, '');
   assert.deepEqual(resultado.commands[0].saida, { referencia: 'ci-sem-thread/branch/e1' });
+});
+
+test('RM080-F1-ROTA: sandbox', (t) => {
+  const raiz = projeto(t);
+  const wt = path.join(raiz, 'wt'); fs.mkdirSync(wt);
+  const bin = path.join(raiz, 'codex-fixture'); fs.writeFileSync(bin, '', { mode: 0o700 });
+  const rodada = criarRodadaDeSaida(raiz, 'thread', 'sandbox', () => 'e1');
+  const executor = criarExecutorSandbox({ worktree: wt, binarioSandbox: bin,
+    shellDoVerify: { caminho: '/bin/bash', versao: 'teste' }, rodada,
+    executarSupervisor: (entrada) => {
+      assert.notEqual(entrada.stdoutFd, undefined);
+      assert.notEqual(entrada.stderrFd, undefined);
+      fs.writeSync(entrada.stdoutFd!, 'SANDBOX-INICIO\n');
+      let restante = 1024 * 1024 + 4096;
+      const bloco = Buffer.alloc(64 * 1024, 'x');
+      while (restante > 0) restante -= fs.writeSync(entrada.stdoutFd!, bloco, 0, Math.min(bloco.length, restante));
+      fs.writeSync(entrada.stdoutFd!, '\nSANDBOX-FIM\n');
+      fs.writeSync(entrada.stderrFd!, 'SANDBOX-ERRO\n');
+      return { status: 0, stdout: JSON.stringify({ code: 0, stdout: '', stderr: '', failure: null,
+        cleanupComplete: true }), stderr: '' };
+    } });
+  try {
+    const resultado = executor.executar('sandbox', 'true', wt);
+    assert.equal(resultado.ok, true);
+    assert.deepEqual(resultado.saida, { referencia: 'thread/sandbox/e1' });
+    assert.match((resultado as unknown as { stdout: string }).stdout, /SANDBOX-FIM/);
+    const dir = path.join(rodada.raiz, ...resultado.saida!.referencia.split('/'));
+    assert.ok(fs.statSync(path.join(dir, 'stdout.log')).size > 1024 * 1024);
+    let primeira = '', ultima = '';
+    percorrerLinhasDaSaida(rodada, resultado.saida!.referencia, (linha) => {
+      if (!primeira) primeira = linha;
+      ultima = linha;
+    });
+    assert.equal(primeira, 'SANDBOX-INICIO');
+    assert.equal(ultima, 'SANDBOX-ERRO');
+  } finally { executor.fechar(); }
 });
 
 test('RM080-F1-ANALISE: not ok no inicio', (t) => {
