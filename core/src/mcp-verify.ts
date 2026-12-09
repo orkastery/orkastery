@@ -11,6 +11,7 @@ import { comandosDoManifesto, ConducaoDoVerify, ExecutorVerify, prazoDoComando, 
 import { criarExecutorSandbox } from './verify-sandbox';
 import { ResultadoDeComando } from './types';
 import { branchDaWorktree, worktreesDoGit } from './worktree';
+import { criarRodadaDeSaida, RodadaDeSaidaDoVerify } from './executor-do-verify';
 
 /** RM-058 N2 (D10 da ork-rm058n2): a espera maxima do MCP pela fila de recursos pesados, dentro do prazo total. */
 export const ESPERA_DA_FILA_PESADA_MCP_MS = 20_000;
@@ -42,6 +43,11 @@ export function diagnosticoDoVerifyMcp(r: Pick<ResultadoVerify, 'regressoes' | '
     preExistentes: r.preExistentes.map(c => c.nome),
     comparacoes: r.comparacoes,
   };
+}
+
+/** Opções exatas da ponte entre a fronteira MCP e o sandbox por comando. */
+export function opcoesDoSandboxMcpVerify(worktree: string, timeoutMs: number, rodada: RodadaDeSaidaDoVerify) {
+  return { worktree, timeoutMs, rodada };
 }
 
 /** Síncrono: prazo total/per-command, não cancelamento reativo do event loop. */
@@ -96,6 +102,7 @@ export function verificarMcp(raizEntrada: string, threadId: string, conducao: Co
     if (claims.length > MAX_CLAIMS || comandos.length > MAX_COMANDOS || comandos.reduce((n, c) => n + Buffer.byteLength(c), 0) > 1024 * 1024) {
       throw Error('mcp.verify.limit: plano de execução excede limite');
     }
+    const rodada = criarRodadaDeSaida(raiz, threadId);
     const executor: ExecutorVerify = (nomeComando, comando, cwd): ResultadoDeComando & { executado: boolean } => {
       if (diretorioFixo(raiz) !== raiz || identidade(fs.statSync(raiz)) !== fixacaoRaiz ||
           diretorioFixo(worktree) !== worktree || identidade(fs.statSync(worktree)) !== fixacaoWt || cwd !== worktree) {
@@ -107,7 +114,7 @@ export function verificarMcp(raizEntrada: string, threadId: string, conducao: Co
       if (restante < 100) return { nome: nomeComando, comando, ok: false, code: -1,
         resumo: 'não executado: prazo total de VERIFY esgotado', executado: false };
       const prazo = Math.min(COMANDO_MAX_MS, prazoDoComando(carregado.manifesto, nomeComando));
-      const confinado = criarExecutorSandbox({ worktree, timeoutMs: Math.min(prazo, restante) });
+      const confinado = criarExecutorSandbox(opcoesDoSandboxMcpVerify(worktree, Math.min(prazo, restante), rodada));
       try {
         const resultado = confinado.executar(nomeComando, comando, cwd);
         if (!conservaLeases()) throw Error('mcp.verify.lease.changed');
@@ -118,7 +125,7 @@ export function verificarMcp(raizEntrada: string, threadId: string, conducao: Co
     };
     // I-36 (T8): o MESMO lease de execucao do CLI; a sessao filha reentra pela identidade do despacho.
     // RM-058 N2 (D10): o MCP tem prazo total curto; espera a fila pesada no maximo ESPERA_DA_FILA_PESADA_MCP_MS.
-    const r = verificar(carregado, threadId, { executor, operacao: 'mcp.verify',
+    const r = verificar(carregado, threadId, { executor, operacao: 'mcp.verify', rodada,
       conducao: { ...conducao, filaPesada: { esperarMs: Math.min(ESPERA_DA_FILA_PESADA_MCP_MS, conducao.filaPesada?.esperarMs ?? ESPERA_DA_FILA_PESADA_MCP_MS) } } });
     const execucoes = r.claims.flatMap(c => c.execucoes).concat(r.comandos);
     return {

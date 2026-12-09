@@ -118,6 +118,15 @@
       "para": "const reserva = false ? opcoes.rodada.reservar() : null;",
       "teste": "rm080-f1-executor-unico",
       "nome": "^RM080-F1-ROTA: sandbox$"
+    },
+    {
+      "id": "M14",
+      "descricao": "o MCP verify deixa de ligar a rodada ao sandbox",
+      "modulo": "mcp-verify",
+      "de": "return { worktree, timeoutMs, rodada };",
+      "para": "return { worktree, timeoutMs, rodada: undefined };",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: MCP verify$"
     }
   ]
 }
