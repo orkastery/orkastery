@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { test } from 'node:test';
 import { causaDoEncerramento } from '../src/executor-do-verify';
 import { criarProjecaoReplayCi, reexecutarProjecaoReplayCi } from '../src/ci-recibo-basico';
 import { julgarResultadoDoVerify, linhasDaBaseline, resultadoDoProcesso, vereditoDaBaseline } from '../src/verify';
 import type { Claim, Manifesto, ResultadoDeComando } from '../src/types';
+import { criarExecutorSandbox, type ResultadoSandbox } from '../src/verify-sandbox';
 
 const manifesto = { verify: { timeout_ms: 5_000, timeout_ms_por_comando: {} } } as unknown as Manifesto;
 
@@ -103,6 +107,31 @@ test('RM080-F2-VEREDITO 8: prazo-executor mantém verify.timeout sem falha comum
   assert.equal(resultado.causa, 'timeout');
   assert.deepEqual(julgamento.estouros, [resultado]);
   assert.deepEqual(julgamento.motivos, ['verify.timeout']);
+});
+
+function resultadoDoSandbox(cause: 'limite-saida' | 'timeout', failure: string): ResultadoSandbox {
+  const worktree = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm080-f2-sandbox-'));
+  const executor = criarExecutorSandbox({
+    worktree, binarioSandbox: '/usr/bin/true', shellDoVerify: { caminho: '/bin/bash', versao: '5.3.0' },
+    executarSupervisor: () => ({ status: 0, stderr: '', stdout: JSON.stringify({
+      code: -1, stdout: 'diagnostico-stdout', stderr: 'diagnostico-stderr', failure, cause, cleanupComplete: true,
+    }) }),
+  });
+  try { return executor.executar('sandbox', 'fixture', worktree) as ResultadoSandbox; }
+  finally { executor.fechar(); fs.rmSync(worktree, { recursive: true, force: true }); }
+}
+
+test('RM080-F2-CAUSA 7: limite-saida vem da marca estruturada do sandbox', () => {
+  const resultado = resultadoDoSandbox('limite-saida', 'limite de saída excedido');
+  assert.equal(resultado.causa, 'limite-saida');
+  assert.match(resultado.stderr, /diagnostico-stderr[\s\S]*limite de saída excedido/);
+});
+
+test('RM080-F2-VEREDITO 9: limite-saida mantém falha comum', () => {
+  const resultado = resultadoDoSandbox('limite-saida', 'limite de saída excedido');
+  const julgamento = julgarResultadoDoVerify({ claims: [], comandos: [resultado], baseline: null });
+  assert.deepEqual(julgamento.estouros, []);
+  assert.deepEqual(julgamento.motivos, ['verify.failed']);
 });
 
 for (const [rotulo, resultado] of [

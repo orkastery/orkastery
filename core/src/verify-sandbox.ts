@@ -7,7 +7,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { ResultadoDeComando } from './types';
+import { CausaDoComando, ResultadoDeComando } from './types';
 import { ExecutorVerify, FUSO_DO_CI, TIMEOUT_VERIFY_MS } from './verify';
 import { exigirShellDoVerify } from './shell-do-verify';
 import type { ShellDoVerify } from './types';
@@ -28,7 +28,7 @@ p = json.load(sys.stdin)
 libc = ctypes.CDLL(None, use_errno=True)
 if libc.prctl(36, 1, 0, 0, 0) != 0:
     raise OSError(ctypes.get_errno(), 'PR_SET_CHILD_SUBREAPER falhou')
-state = {'failure': None}
+state = {'failure': None, 'cause': None}
 def interrupted(_sig, _frame): state['failure'] = 'supervisor interrompido'
 signal.signal(signal.SIGTERM, interrupted)
 def cleanup():
@@ -65,14 +65,15 @@ try:
             data = os.read(key.fileobj.fileno(), 65536)
             if not data: selector.unregister(key.fileobj); continue
             if len(stdout)+len(stderr)+len(data) > p['maxOutput']:
-                state['failure'] = 'limite de saída excedido'; break
+                state['failure'] = 'limite de saída excedido'; state['cause'] = 'limite-saida'; break
             key.data.extend(data)
 except Exception as e: state['failure'] = 'sandbox indisponível: ' + str(e)
 finally:
     cleanup_complete = cleanup()
     if not cleanup_complete: state['failure'] = 'descendente do sandbox não encerrou no prazo'
 print(json.dumps({'code': -1 if state['failure'] else code,
-    'stdout': stdout.decode(errors='replace'), 'stderr': stderr.decode(errors='replace'), 'failure': state['failure'], 'cleanupComplete': cleanup_complete}))
+    'stdout': stdout.decode(errors='replace'), 'stderr': stderr.decode(errors='replace'), 'failure': state['failure'],
+    'cause': state['cause'], 'cleanupComplete': cleanup_complete}))
 `;
 
 /** Mesmo supervisor e mesma limpeza, com os dois fluxos já ligados aos descritores da rodada. */
@@ -82,7 +83,7 @@ p = json.load(sys.stdin)
 libc = ctypes.CDLL(None, use_errno=True)
 if libc.prctl(36, 1, 0, 0, 0) != 0:
     raise OSError(ctypes.get_errno(), 'PR_SET_CHILD_SUBREAPER falhou')
-state = {'failure': None}
+state = {'failure': None, 'cause': None}
 def interrupted(_sig, _frame): state['failure'] = 'supervisor interrompido'
 signal.signal(signal.SIGTERM, interrupted)
 def cleanup():
@@ -117,7 +118,7 @@ finally:
     cleanup_complete = cleanup()
     if not cleanup_complete: state['failure'] = 'descendente do sandbox não encerrou no prazo'
 print(json.dumps({'code': -1 if state['failure'] else code,
-    'stdout': '', 'stderr': '', 'failure': state['failure'], 'cleanupComplete': cleanup_complete}))
+    'stdout': '', 'stderr': '', 'failure': state['failure'], 'cause': state['cause'], 'cleanupComplete': cleanup_complete}))
 `;
 
 export interface OpcoesExecutorSandbox {
@@ -243,18 +244,22 @@ export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar:
             ...(reserva ? { stdio: ['pipe', 'pipe', 'pipe', reserva.stdoutFd, reserva.stderrFd] } : {}),
           });
       } finally { reserva?.concluir(); }
-      let resultado: { code: number; stdout: string; stderr: string; failure: string | null; cleanupComplete:boolean };
+      let resultado: { code: number; stdout: string; stderr: string; failure: string | null;
+        cause: CausaDoComando | null; cleanupComplete:boolean };
       try {
         if (r.error || r.status !== 0) throw new Error(r.error?.message ?? `supervisor saiu ${r.status}`);
         const v: unknown = JSON.parse(r.stdout);
         if (!v || typeof v !== 'object') throw new Error('resposta inválida');
         const x = v as Record<string, unknown>;
+        const cause = x.cause === undefined ? null : x.cause;
         if (!Number.isInteger(x.code) || typeof x.stdout !== 'string' || typeof x.stderr !== 'string' ||
-            !(x.failure === null || typeof x.failure === 'string') || typeof x.cleanupComplete!=='boolean') throw new Error('resposta inválida');
-        resultado = x as typeof resultado;
+            !(x.failure === null || typeof x.failure === 'string') || !(cause === null || cause === 'limite-saida') ||
+            typeof x.cleanupComplete!=='boolean') throw new Error('resposta inválida');
+        resultado = { ...(x as Omit<typeof resultado, 'cause'>), cause };
         consumidoresEncerrados=resultado.cleanupComplete;
       } catch (e) {
-        resultado = { code: -1, stdout: '', stderr: r.stderr ?? '', failure: `falha fechada do sandbox: ${String(e)}`,cleanupComplete:false };
+        resultado = { code: -1, stdout: '', stderr: r.stderr ?? '', failure: `falha fechada do sandbox: ${String(e)}`,
+          cause: null, cleanupComplete:false };
       }
       const stdout = reserva ? lerCaudaDaSaida(opcoes.rodada!, reserva.saida.referencia, 'stdout') : resultado.stdout;
       const stderrDoComando = reserva ? lerCaudaDaSaida(opcoes.rodada!, reserva.saida.referencia, 'stderr') : resultado.stderr;
@@ -262,6 +267,7 @@ export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar:
       const resumo = (stdout + '\n' + stderr).trim().split('\n').slice(-10).join('\n').slice(-800);
       return { nome, comando, ok: resultado.code === 0 && !resultado.failure, code: resultado.code,
         resumo, stdout, stderr, executor: 'codex-sandbox', shell,
+        ...(resultado.cause ? { causa: resultado.cause } : {}),
         ...(reserva ? { saida: reserva.saida } : {}) };
     } finally {
       if(!consumidoresEncerrados) {

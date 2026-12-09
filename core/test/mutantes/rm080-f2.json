@@ -55,6 +55,15 @@
       "para": "if (prazoDoExecutor)\n        return 'exit';",
       "teste": "rm080-f2-causa-tipada",
       "nome": "^RM080-F2-CAUSA 6:"
+    },
+    {
+      "id": "M7",
+      "descricao": "limite de saída recebe outra causa",
+      "modulo": "verify-sandbox",
+      "de": "...(resultado.cause ? { causa: resultado.cause } : {}),",
+      "para": "...(resultado.cause ? { causa: 'infraestrutura' } : {}),",
+      "teste": "rm080-f2-causa-tipada",
+      "nome": "^RM080-F2-CAUSA 7:"
     }
   ]
 }
