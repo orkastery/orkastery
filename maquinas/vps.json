@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.23",
-  "publicadoEm": "2026-12-09T02:32:58.324Z",
+  "publicadoEm": "2026-12-09T02:33:02.634Z",
   "threads": [
     {
       "id": "ork-rm080f1exec",
@@ -27,24 +27,6 @@
         "desdeEm": "2026-12-09T01:43:06.910Z",
         "motivo": "sessão 01a2586e encerrada (completed)"
       }
-    },
-    {
-      "id": "ork-rm118fatia2",
-      "nome": "rm118 fatia2",
-      "modo": "#Auto",
-      "fase": "SHIP",
-      "status": "aberta",
-      "roadmap": null,
-      "branch": "ork/ork-rm118fatia2-full",
-      "atualizadaEm": "2026-12-09T02:32:57.646Z",
-      "entregue": "c203c4f",
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
-      "runtime": "claude-bg",
-      "modelo": "opus",
-      "esforco": "high",
-      "sessao": null
     }
   ]
 }
