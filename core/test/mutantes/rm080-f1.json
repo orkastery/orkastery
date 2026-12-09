@@ -136,6 +136,15 @@
       "para": "return { executorVerify, rodadaVerify: undefined };",
       "teste": "rm080-f1-executor-unico",
       "nome": "^RM080-F1-ROTA: MCP SHIP$"
+    },
+    {
+      "id": "M16",
+      "descricao": "claims conferir deixa de ligar a rodada ao sandbox",
+      "modulo": "claims-conferir",
+      "de": "return { worktree, timeoutMs, rodada };",
+      "para": "return { worktree, timeoutMs, rodada: undefined };",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: claims conferir$"
     }
   ]
 }

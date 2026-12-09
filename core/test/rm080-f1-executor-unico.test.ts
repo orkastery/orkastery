@@ -26,6 +26,7 @@ import { criarExecutorSandbox } from '../src/verify-sandbox';
 import { opcoesDoSandboxMcpVerify } from '../src/mcp-verify';
 import { opcoesDaRodadaMcpShip } from '../src/mcp-ship';
 import { opcoesDoVerifyDoShip } from '../src/ship';
+import { opcoesDoSandboxClaimsConferir } from '../src/claims-conferir';
 
 function projeto(t: TestContext): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm080-f1-'));
@@ -90,7 +91,7 @@ test('RM080-F1-MUTANTES 1: catálogo declara o mutante inicial', () => {
   };
   assert.equal(catalogo.contrato, 'ork.mutantes/v1');
   assert.deepEqual(catalogo.mutantes.map((m) => m.id),
-    ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'M12', 'M13', 'M14', 'M15']);
+    ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'M12', 'M13', 'M14', 'M15', 'M16']);
 });
 
 function comandoNode(arquivo: string): string {
@@ -294,6 +295,26 @@ test('RM080-F1-ROTA: MCP SHIP', (t) => {
     assert.deepEqual(opcoesDoVerifyDoShip(opcoes), { executor: executor.executar, rodada });
     const resultado = opcoes.executorVerify('mcp.ship', 'true', wt);
     assert.deepEqual(resultado.saida, { referencia: 'thread/mcp-ship/e1' });
+  } finally { executor.fechar(); }
+});
+
+test('RM080-F1-ROTA: claims conferir', (t) => {
+  const raiz = projeto(t);
+  const wt = path.join(raiz, 'wt'); fs.mkdirSync(wt);
+  const bin = path.join(raiz, 'codex-fixture'); fs.writeFileSync(bin, '', { mode: 0o700 });
+  const rodada = criarRodadaDeSaida(raiz, 'thread', 'conferir', () => 'e1');
+  const opcoes = opcoesDoSandboxClaimsConferir(wt, 120_000, rodada);
+  assert.equal(opcoes.rodada, rodada);
+  const executor = criarExecutorSandbox({ ...opcoes, binarioSandbox: bin,
+    shellDoVerify: { caminho: '/bin/bash', versao: 'teste' },
+    executarSupervisor: (entrada) => {
+      fs.writeSync(entrada.stdoutFd!, 'conferir-ok\n');
+      return { status: 0, stdout: JSON.stringify({ code: 0, stdout: '', stderr: '', failure: null,
+        cleanupComplete: true }), stderr: '' };
+    } });
+  try {
+    const resultado = executor.executar('claims.conferir', 'true', wt);
+    assert.deepEqual(resultado.saida, { referencia: 'thread/conferir/e1' });
   } finally { executor.fechar(); }
 });
 
