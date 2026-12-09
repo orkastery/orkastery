@@ -88,8 +88,7 @@ test('ordem do close', async () => {
   const rodar = (ordem: 'antiga' | 'nova') => {
     const env: NodeJS.ProcessEnv = { ...process.env, ORK_RM118_ORDEM_CLOSE: ordem };
     delete env.NODE_TEST_CONTEXT;
-    return spawnSync(process.execPath,
-      ['--test', '--experimental-test-isolation=none', '--test-reporter=tap', arquivo],
+    return spawnSync(process.execPath, ['--test', '--test-reporter=tap', arquivo],
       { encoding: 'utf8', env });
   };
   try {
