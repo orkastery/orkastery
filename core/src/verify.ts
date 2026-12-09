@@ -59,7 +59,7 @@ import { avisos as avisosDePolicy, bloqueantes as bloqueantesDePolicy } from './
 import { ENV_MODO_DO_CHECK, ENV_RELATORIO_DO_CHECK, ENV_VARREDURA_PARALELA_DO_CHECK, ModoDoCheck, ModoResolvido, NOME_DO_MODO,
   resolverModo } from './check-modo';
 import { comandosNoAgile, ComandosDoAgile, executorDaClaimNoAgile, executorDaClaimPelasLanes, ExecutorDeGrupo, GuardaDoProduto, listasDasLanes,
-  MAXIMO_DE_PREPAROS_REFEITOS, PecaDoAgile, paralelismoDaVarreduraNoGrupo, PECA_SEM_RELATORIO, pecasDoRelatorio,
+  efeitoDecisorioDaCausa, MAXIMO_DE_PREPAROS_REFEITOS, PecaDoAgile, paralelismoDaVarreduraNoGrupo, PECA_SEM_RELATORIO, pecasDoRelatorio,
   planejarClaimsNoAgile, porQueDasLanes, prepararNoAgile, PreparoVigente, refazerPreparo, RefazerPreparo, RelatorioDoCheck,
   resultadosDasLanes } from './check-agil';
 import { esperaDoGrupo, rodarEmParalelo } from './check-paralelo';
@@ -274,7 +274,7 @@ export function resultadoDoProcesso(nome: string, comando: string,
   r: { ok: boolean; code: number; stdout: string; stderr: string; signal?: string | null; error?: string },
   comGrupo: boolean, duracaoMs: number, tetoMs: number, rodada?: RodadaDeSaidaDoVerify): ResultadoDeComando {
   const causa = causaDoEncerramento({ code: r.code, signal: r.signal ?? null, error: r.error, comGrupo, duracaoMs, tetoMs });
-  const estourou = causa === 'timeout';
+  const estourou = efeitoDecisorioDaCausa(causa) === 'prazo';
   const referencia = 'saida' in r && r.saida && typeof r.saida === 'object'
     ? (r.saida as { referencia: string }).referencia : null;
   const stdout = rodada && referencia ? lerCaudaDaSaida(rodada, referencia, 'stdout') : r.stdout;
@@ -312,7 +312,7 @@ export function resultadoDoProcesso(nome: string, comando: string,
  * sob steal acima de 40%: a maquina, e nao o codigo, decidiu o resultado.
  */
 export function semVereditoPorTempo(c: ResultadoDeComando): boolean {
-  return c.causa === 'timeout' || (c.relogioSobSteal?.length ?? 0) > 0;
+  return efeitoDecisorioDaCausa(c.causa) === 'prazo' || (c.relogioSobSteal?.length ?? 0) > 0;
 }
 
 /**
@@ -325,7 +325,7 @@ type RetestarRelogio = (nome: string, comando: string, cwd: string, testes: read
 function reciboDoReteste(testes: readonly string[], resultado: ResultadoDeComando | null): RetesteDeRelogio {
   if (!resultado) return { testes: [...testes], estado: 'sem-filtro' };
   const saida = resultado.saida ? { saida: resultado.saida } : {};
-  if (resultado.executado === false || resultado.causa === 'timeout') {
+  if (resultado.executado === false || efeitoDecisorioDaCausa(resultado.causa) === 'prazo') {
     return { testes: [...testes], estado: 'sem-veredito', code: resultado.code, ...saida };
   }
   return { testes: [...testes], estado: resultado.ok ? 'passou' : 'reprovou', code: resultado.code, ...saida };
@@ -335,7 +335,7 @@ function reciboDoReteste(testes: readonly string[], resultado: ResultadoDeComand
 export function resultadoComSteal(r: ResultadoDeComando, stealPct: number | null, registro: TestesDeRelogio,
   retestar?: (testes: readonly string[]) => ResultadoDeComando | null): ResultadoDeComando {
   const resultado: ResultadoDeComando = { ...r, stealPct };
-  if (!r.ok && r.causa !== 'timeout' && r.executado !== false && stealAlto(stealPct)) {
+  if (!r.ok && efeitoDecisorioDaCausa(r.causa) !== 'prazo' && r.executado !== false && stealAlto(stealPct)) {
     const testes = reprovacaoSoDeRelogio(r.falhasDeTeste, registro);
     if (testes) {
       resultado.relogioSobSteal = testes;
@@ -905,7 +905,7 @@ function exigirDependenciasDaWorktree(carregado: ManifestoCarregado, threadId: s
     { antes: () => conducao.renovar(PRAZO_DAS_DEPENDENCIAS_MS), executor });
   if (!preparo || preparo.ok) return;
   throw new ErroDoCatalogo((m) => m.verify.dependenciasPendentesFalharam(operacao, redigirCredenciaisUrl(preparo.comando),
-    preparo.code, preparo.causa === 'timeout', cwd, ultimaLinhaDoPreparo(preparo)));
+    preparo.code, efeitoDecisorioDaCausa(preparo.causa) === 'prazo', cwd, ultimaLinhaDoPreparo(preparo)));
 }
 
 /** `ork verify --baseline`: grava o estado do mundo ANTES do GO. Sem `executor`, o da rodada (`executorDaRodada`). */
@@ -970,8 +970,8 @@ function gravarBaselineSobConducao(carregado: ManifestoCarregado, threadId: stri
     pecasDaBaseline.push(...pecasDoRelatorio(relatorio.ler()));
   }
   // N1 do CHECK 2: a lane que saiu com 127 tambem e dependencia ausente, como o comando so do Classic.
-  const naoEncontrado = comandos.find((c) => c.causa === 'nao-encontrado')
-    ?? comandos.flatMap((c) => (c.lanes ?? []).filter((l) => l.causa === 'nao-encontrado')
+  const naoEncontrado = comandos.find((c) => efeitoDecisorioDaCausa(c.causa) === 'nao-iniciado')
+    ?? comandos.flatMap((c) => (c.lanes ?? []).filter((l) => efeitoDecisorioDaCausa(l.causa) === 'nao-iniciado')
       .map((l) => ({ nome: `${c.nome}:${l.lane}`, code: l.code, comando: l.comando })))[0];
   if (naoEncontrado) {
     // Uma dependencia ausente nao e divida do codigo: o comando nem chegou a existir. Gravar isso
@@ -1328,7 +1328,7 @@ export function verificarClaim(claim: ResultadoDeClaim['claim'], cwd: string, ex
     motivo: falhou ? (estourou ? 'verify.timeout' : 'claims.failed') : null,
     detalhe: textoDoCatalogo((m) => falhou
       ? estourou
-        ? falhou.causa === 'timeout'
+        ? efeitoDecisorioDaCausa(falhou.causa) === 'prazo'
           ? m.verify.claimEstourou(falhou.comando, Math.round((falhou.prazoMs ?? 0) / 1000))
           : m.verify.claimRelogio(redigirCredenciaisUrl(falhou.comando), falhou.stealPct, LIMIAR_STEAL_PCT,
             falhou.relogioSobSteal!.join(', '))

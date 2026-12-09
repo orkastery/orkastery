@@ -10,6 +10,7 @@ import { evidenciaDoSecurityScan, executar, identidadeDoProduto, julgarResultado
   type ExecutorVerify, type JulgamentoVerify } from './verify';
 import { validarIdDaThread } from './slug';
 import { criarRodadaDeSaidaEm, RodadaDeSaidaDoVerify } from './executor-do-verify';
+import { efeitoDecisorioDaCausa } from './check-agil';
 
 export const CONTRATO_PROJECAO_REPLAY_CI = 'ork.ci-projecao-replay/v1' as const;
 export const CONTRATO_RECIBO_RUNNER_CI = 'ork.ci-recibo-runner/v1' as const;
@@ -333,10 +334,11 @@ function claimDoReplay(claim: ClaimProjetadaReplayCi): Claim {
 }
 
 function causaDaExecucao(resultados: readonly ResultadoDeComando[]): CausaDegradacaoReplayCi | null {
-  if (resultados.some((resultado) => resultado.executado === false || resultado.causa === 'nao-encontrado')) {
+  if (resultados.some((resultado) => resultado.executado === false ||
+      efeitoDecisorioDaCausa(resultado.causa) === 'nao-iniciado')) {
     return 'comando-nao-iniciado';
   }
-  if (resultados.some((resultado) => resultado.causa === 'timeout')) return 'prazo-excedido';
+  if (resultados.some((resultado) => efeitoDecisorioDaCausa(resultado.causa) === 'prazo')) return 'prazo-excedido';
   return null;
 }
 

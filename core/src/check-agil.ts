@@ -38,6 +38,15 @@ import { CausaDoComando, Claim, DecisaoDaClaimPelasLanes, EvidenciaJUnit, Manife
   ResultadoDeComando } from './types';
 import { PlanoDaLane } from './check-selecao';
 
+/** Efeito estável da causa. Cada rota conserva seu julgamento e deixa de interpretar códigos novos por conta própria. */
+export type EfeitoDecisorioDaCausa = 'prazo' | 'nao-iniciado' | 'falha-comum';
+
+export function efeitoDecisorioDaCausa(causa?: CausaDoComando | null): EfeitoDecisorioDaCausa {
+  if (causa === 'timeout') return 'prazo';
+  if (causa === 'nao-encontrado') return 'nao-iniciado';
+  return 'falha-comum';
+}
+
 /** Uma peca do Agile e o que aconteceu com ela; `degradado` preserva o Agile com menos capacidade. */
 export interface PecaDoAgile {
   peca: string;
@@ -271,7 +280,7 @@ export function prepararNoAgile(manifesto: Manifesto, cwd: string, executor: Exe
   if (!doAgile) return { resultado: doVerify ? executor('preparo', doVerify, cwd) : null, pecas: [] };
   const r = executor('preparo', doAgile, cwd);
   if (r.ok) return { resultado: r, pecas: [{ peca: 'preparo', estado: 'agile' }] };
-  const motivo = `${r.causa === 'timeout' ? 'estourou o prazo' : `saiu com codigo ${r.code}`}: ${redigirCredenciaisUrl(r.comando)}`;
+  const motivo = `${efeitoDecisorioDaCausa(r.causa) === 'prazo' ? 'estourou o prazo' : `saiu com codigo ${r.code}`}: ${redigirCredenciaisUrl(r.comando)}`;
   if (!doVerify) return { resultado: r, pecas: [{ peca: 'preparo', estado: 'fallback', motivo, fallback: 'nenhum (sem verify.preparo)' }] };
   return { resultado: executor('preparo', doVerify, cwd), pecas: [{ peca: 'preparo', estado: 'fallback', motivo, fallback: 'verify.preparo' }] };
 }
@@ -335,13 +344,13 @@ export function refazerPreparo(manifesto: Manifesto, cwd: string, executor: Exec
   const peca: PecaDoAgile = r?.ok
     ? { peca: 'preparo-refeito', estado: 'agile', motivo: `${oQue} (${Math.round((r.duracaoMs ?? 0) / 1000)} s)` }
     : { peca: 'preparo-refeito', estado: 'fallback',
-      motivo: `${oQue} e ${!r ? 'nao havia preparo' : r.causa === 'timeout' ? 'estourou o prazo' : `saiu com codigo ${r.code}`}`
+      motivo: `${oQue} e ${!r ? 'nao havia preparo' : efeitoDecisorioDaCausa(r.causa) === 'prazo' ? 'estourou o prazo' : `saiu com codigo ${r.code}`}`
         + (r ? `: ${redigirCredenciaisUrl(r.comando)}` : ''),
       fallback: 'os comandos inteiros, em serie' };
   return [peca, ...deNovo.pecas.filter((x) => x.estado === 'fallback')];
 }
 
-const PIOR_CAUSA: CausaDoComando[] = ['timeout', 'sinal', 'nao-encontrado', 'exit'];
+const PIOR_CAUSA: CausaDoComando[] = ['timeout', 'infraestrutura', 'limite-saida', 'sinal', 'nao-encontrado', 'exit'];
 
 /**
  * O maior codigo de saida que e da propria lane: o mesmo `MAIOR_CODIGO_DO_COMANDO` da baseline (verify.ts). De 124 em
@@ -387,7 +396,8 @@ export function testDasLanes(lanes: Array<{ lane: string; resultado: ResultadoDe
   const caidas = lanes.filter((l) => !l.resultado.ok);
   const deVerdade = caidas.filter((l) => caiuDeVerdade(l.resultado));
   const semVeredito = caidas.filter((l) => !caiuDeVerdade(l.resultado));
-  const porTempo = (r: ResultadoDeComando): boolean => r.causa === 'timeout' || (r.relogioSobSteal?.length ?? 0) > 0;
+  const porTempo = (r: ResultadoDeComando): boolean => efeitoDecisorioDaCausa(r.causa) === 'prazo'
+    || (r.relogioSobSteal?.length ?? 0) > 0;
   // RM-074 (F4): a lane sem veredito fora do tempo da o codigo ao `test`, que o verify compara com a baseline.
   const foraDoTempo = semVeredito.filter((l) => !porTempo(l.resultado));
   const tempoComFalha = deVerdade.length > 0 && semVeredito.some((l) => porTempo(l.resultado));
@@ -452,8 +462,8 @@ export function testDasLanes(lanes: Array<{ lane: string; resultado: ResultadoDe
 export function porQueDasLanes(c: ResultadoDeComando): string {
   const caidas = (c.lanes ?? []).filter((l) => !l.ok);
   const porque = (l: NonNullable<ResultadoDeComando['lanes']>[number]): string => {
-    if (l.causa === 'timeout') return 'estourou o prazo';
-    if (l.causa === 'nao-encontrado') return `comando nao encontrado (codigo ${l.code})`;
+    if (efeitoDecisorioDaCausa(l.causa) === 'prazo') return 'estourou o prazo';
+    if (efeitoDecisorioDaCausa(l.causa) === 'nao-iniciado') return `comando nao encontrado (codigo ${l.code})`;
     if (l.code === -1) return 'sem codigo de saida: nao rodou, ou o auxiliar do grupo morreu antes de gravar o resultado';
     if (l.causa === 'sinal') return `morta por sinal (codigo ${l.code})`;
     if (c.relogioSobSteal?.length) return `caiu so em teste com relogio sob steal (${c.relogioSobSteal.join(', ')})`;
