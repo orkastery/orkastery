@@ -80,6 +80,13 @@ print(json.dumps({'code': -1 if state['failure'] else code,
 `;
 const PRAZO=240000,RESERVA=15000,LIMITE=1048576;
 
+/**
+ * Opções do sandbox de cada comando do verify interno do SHIP. RM-080 F2 (D4, GO-FIX 1): a rota julga o prazo confinado
+ * como falha comum, sem tirar a causa `timeout` do resultado.
+ */
+export function opcoesDoSandboxMcpShip(worktree:string,timeoutMs:number,rodada:RodadaDeSaidaDoVerify) {
+  return {worktree,timeoutMs,rodada,efeitoDoPrazoNaRota:'falha-comum' as const};
+}
 /** A mesma rodada segue para cada sandbox e para o verify interno do SHIP. */
 export function opcoesDaRodadaMcpShip(executorVerify:ExecutorVerify,rodada:RodadaDeSaidaDoVerify) {
   return {executorVerify,rodadaVerify:rodada};
@@ -262,7 +269,7 @@ function executar(f:Fixacao,p:PedidoShipMcp):ResultadoShip {
     const executor:ExecutorVerify=(nomeComando,comando,cwd)=>{
       guardEstado();if(cwd!==wt || !leasesIntactas())erro('verify.scope');
       const restante=deadline-Date.now()-RESERVA;if(restante<100)return {nome:nomeComando,comando,ok:false,code:-1,resumo:'prazo SHIP esgotado'};
-      const sandbox=criarExecutorSandbox({worktree:wt,timeoutMs:Math.min(60000,restante),rodada});
+      const sandbox=criarExecutorSandbox(opcoesDoSandboxMcpShip(wt,Math.min(60000,restante),rodada));
       try{return sandbox.executar(nomeComando,comando,cwd);}finally{sandbox.fechar();}
     };
     // RM-058 N2 (B1 do CHECK): a fila pesada espera so o que cabe no prazo do worker, para o finally soltar as leases.

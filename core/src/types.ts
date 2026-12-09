@@ -796,6 +796,9 @@ export type DependenciaExternaDaClaim = 'rede' | 'relogio';
 /** I-37 (D8): por que o comando terminou. Separa "nao rodou ate o fim" de "rodou e falhou". */
 export type CausaDoComando = 'exit' | 'timeout' | 'nao-encontrado' | 'sinal' | 'limite-saida' | 'infraestrutura';
 
+/** RM-080 F2: o efeito estável da causa no julgamento. Cada rota conserva o seu e não interpreta código novo sozinha. */
+export type EfeitoDecisorioDaCausa = 'prazo' | 'nao-iniciado' | 'falha-comum';
+
 /** Executor controlado usado para reexecutar evidência; aparece no recibo da rodada. */
 export interface ShellDoVerify { caminho: string; versao: string }
 
@@ -844,6 +847,11 @@ export interface ResultadoDeComando {
   saida?: { referencia: string };
   /** I-37 (D8): os campos novos sao opcionais, para baseline antiga continuar legivel. */
   causa?: CausaDoComando;
+  /**
+   * RM-080 F2 (D4, GO-FIX 1): contexto interno da rota que pediu o comando. A causa pública fica inteira; a rota que
+   * julga o desfecho de outro modo diz aqui o efeito. Nunca vai ao ledger, ao recibo nem ao JSON.
+   */
+  efeitoDaRota?: EfeitoDecisorioDaCausa;
   /** Prazo aplicado a este comando, resolvido uma vez por rodada (D3). */
   prazoMs?: number;
   duracaoMs?: number;

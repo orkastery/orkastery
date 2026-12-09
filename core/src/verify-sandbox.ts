@@ -7,7 +7,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { CausaDoComando, ResultadoDeComando } from './types';
+import { CausaDoComando, EfeitoDecisorioDaCausa, ResultadoDeComando } from './types';
 import { ExecutorVerify, FUSO_DO_CI, TIMEOUT_VERIFY_MS } from './verify';
 import { exigirShellDoVerify } from './shell-do-verify';
 import type { ShellDoVerify } from './types';
@@ -29,7 +29,10 @@ libc = ctypes.CDLL(None, use_errno=True)
 if libc.prctl(36, 1, 0, 0, 0) != 0:
     raise OSError(ctypes.get_errno(), 'PR_SET_CHILD_SUBREAPER falhou')
 state = {'failure': None, 'cause': None}
-def interrupted(_sig, _frame): state['failure'] = 'supervisor interrompido'
+def infra(failure):
+    state['failure'] = failure
+    if state['cause'] is None: state['cause'] = 'infraestrutura'
+def interrupted(_sig, _frame): infra('supervisor interrompido')
 signal.signal(signal.SIGTERM, interrupted)
 def cleanup():
     deadline = time.monotonic() + 3
@@ -67,10 +70,10 @@ try:
             if len(stdout)+len(stderr)+len(data) > p['maxOutput']:
                 state['failure'] = 'limite de saída excedido'; state['cause'] = 'limite-saida'; break
             key.data.extend(data)
-except Exception as e: state['failure'] = 'sandbox indisponível: ' + str(e)
+except Exception as e: infra('sandbox indisponível: ' + str(e))
 finally:
     cleanup_complete = cleanup()
-    if not cleanup_complete: state['failure'] = 'descendente do sandbox não encerrou no prazo'
+    if not cleanup_complete: infra('descendente do sandbox não encerrou no prazo')
 print(json.dumps({'code': -1 if state['failure'] else code,
     'stdout': stdout.decode(errors='replace'), 'stderr': stderr.decode(errors='replace'), 'failure': state['failure'],
     'cause': state['cause'], 'cleanupComplete': cleanup_complete}))
@@ -84,7 +87,10 @@ libc = ctypes.CDLL(None, use_errno=True)
 if libc.prctl(36, 1, 0, 0, 0) != 0:
     raise OSError(ctypes.get_errno(), 'PR_SET_CHILD_SUBREAPER falhou')
 state = {'failure': None, 'cause': None}
-def interrupted(_sig, _frame): state['failure'] = 'supervisor interrompido'
+def infra(failure):
+    state['failure'] = failure
+    if state['cause'] is None: state['cause'] = 'infraestrutura'
+def interrupted(_sig, _frame): infra('supervisor interrompido')
 signal.signal(signal.SIGTERM, interrupted)
 def cleanup():
     deadline = time.monotonic() + 3
@@ -113,10 +119,10 @@ try:
         code = child.poll()
         if code is not None: break
         time.sleep(.025)
-except Exception as e: state['failure'] = 'sandbox indisponível: ' + str(e)
+except Exception as e: infra('sandbox indisponível: ' + str(e))
 finally:
     cleanup_complete = cleanup()
-    if not cleanup_complete: state['failure'] = 'descendente do sandbox não encerrou no prazo'
+    if not cleanup_complete: infra('descendente do sandbox não encerrou no prazo')
 print(json.dumps({'code': -1 if state['failure'] else code,
     'stdout': '', 'stderr': '', 'failure': state['failure'], 'cause': state['cause'], 'cleanupComplete': cleanup_complete}))
 `;
@@ -131,6 +137,11 @@ export interface OpcoesExecutorSandbox {
   binarioSandbox?: string;
   /** RM-080 F1: descritores da saída integral, reservados fora do sandbox. */
   rodada?: RodadaDeSaidaDoVerify;
+  /**
+   * RM-080 F2 (D4, GO-FIX 1): contexto da rota que consome o prazo confinado. O MCP verify e o verify do SHIP julgam o
+   * prazo do sandbox como falha comum; a conferência de claims o julga como prazo. A causa pública sai igual nas três.
+   */
+  efeitoDoPrazoNaRota?: EfeitoDecisorioDaCausa;
   executarSupervisor?: (entrada: { bin: string; args: string[]; cwd: string; env: Record<string, string>;
     timeoutMs: number; maxOutput: number; stdoutFd?: number; stderrFd?: number }) =>
       { status: number | null; stdout: string; stderr: string; error?: Error };
@@ -139,8 +150,6 @@ export interface ResultadoSandbox extends ResultadoDeComando {
   stdout: string;
   stderr: string;
   executor: 'codex-sandbox';
-  /** Causa estruturada do supervisor. A rota decide separadamente se ela muda o julgamento. */
-  causaDoSandbox?: CausaDoComando;
 }
 
 /** Somente WT e leaf scratch privado são graváveis; configuração e parent continuam readonly. */
@@ -160,6 +169,16 @@ function estadoSandbox(worktree: string, scratch: string): object {
     sandboxCwd: pathToFileURL(worktree).href,
     useLegacyLandlock: false,
   };
+}
+
+/**
+ * RM-080 F2 (A20 do CHECK 1): todo desfecho marcado pelo supervisor leva a causa pública. O efeito da rota sobre o prazo
+ * vai num campo interno separado, e a causa nunca é omitida para preservar julgamento.
+ */
+function causaDoDesfecho(causa: CausaDoComando | null, efeitoDoPrazoNaRota?: EfeitoDecisorioDaCausa):
+    Pick<ResultadoDeComando, 'causa' | 'efeitoDaRota'> {
+  if (!causa) return {};
+  return causa === 'timeout' && efeitoDoPrazoNaRota ? { causa, efeitoDaRota: efeitoDoPrazoNaRota } : { causa };
 }
 
 export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar: ExecutorVerify; fechar: () => void } {
@@ -256,13 +275,13 @@ export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar:
         const cause = x.cause === undefined ? null : x.cause;
         if (!Number.isInteger(x.code) || typeof x.stdout !== 'string' || typeof x.stderr !== 'string' ||
             !(x.failure === null || typeof x.failure === 'string') ||
-            !(cause === null || cause === 'limite-saida' || cause === 'timeout') ||
+            !(cause === null || cause === 'limite-saida' || cause === 'timeout' || cause === 'infraestrutura') ||
             typeof x.cleanupComplete!=='boolean') throw new Error('resposta inválida');
         resultado = { ...(x as Omit<typeof resultado, 'cause'>), cause };
         consumidoresEncerrados=resultado.cleanupComplete;
       } catch (e) {
         resultado = { code: -1, stdout: '', stderr: r.stderr ?? '', failure: `falha fechada do sandbox: ${String(e)}`,
-          cause: null, cleanupComplete:false };
+          cause: 'infraestrutura', cleanupComplete:false };
       }
       const stdout = reserva ? lerCaudaDaSaida(opcoes.rodada!, reserva.saida.referencia, 'stdout') : resultado.stdout;
       const stderrDoComando = reserva ? lerCaudaDaSaida(opcoes.rodada!, reserva.saida.referencia, 'stderr') : resultado.stderr;
@@ -270,8 +289,7 @@ export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar:
       const resumo = (stdout + '\n' + stderr).trim().split('\n').slice(-10).join('\n').slice(-800);
       return { nome, comando, ok: resultado.code === 0 && !resultado.failure, code: resultado.code,
         resumo, stdout, stderr, executor: 'codex-sandbox', shell,
-        ...(resultado.cause ? { causaDoSandbox: resultado.cause } : {}),
-        ...(resultado.cause && resultado.cause !== 'timeout' ? { causa: resultado.cause } : {}),
+        ...causaDoDesfecho(resultado.cause, opcoes.efeitoDoPrazoNaRota),
         ...(reserva ? { saida: reserva.saida } : {}) };
     } finally {
       if(!consumidoresEncerrados) {

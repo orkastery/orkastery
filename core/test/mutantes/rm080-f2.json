@@ -60,19 +60,82 @@
       "id": "M7",
       "descricao": "limite de saída recebe outra causa",
       "modulo": "verify-sandbox",
-      "de": "...(resultado.cause && resultado.cause !== 'timeout' ? { causa: resultado.cause } : {}),",
-      "para": "...(resultado.cause && resultado.cause !== 'timeout' ? { causa: 'infraestrutura' } : {}),",
+      "de": "return causa === 'timeout' && efeitoDoPrazoNaRota ? { causa, efeitoDaRota: efeitoDoPrazoNaRota } : { causa };",
+      "para": "return causa === 'timeout' && efeitoDoPrazoNaRota ? { causa, efeitoDaRota: efeitoDoPrazoNaRota } : { causa: causa === 'limite-saida' ? 'infraestrutura' : causa };",
       "teste": "rm080-f2-causa-tipada",
       "nome": "^RM080-F2-CAUSA 7:"
     },
     {
       "id": "M8",
-      "descricao": "a conferência deixa de transportar a causa do sandbox",
-      "modulo": "claims-conferir",
-      "de": "return resultado.causaDoSandbox ?? resultado.causa;",
-      "para": "return undefined;",
+      "descricao": "o sandbox volta a omitir a causa pública do prazo",
+      "modulo": "verify-sandbox",
+      "de": "return causa === 'timeout' && efeitoDoPrazoNaRota ? { causa, efeitoDaRota: efeitoDoPrazoNaRota } : { causa };",
+      "para": "return causa === 'timeout' ? {} : { causa };",
       "teste": "rm080-f2-causa-tipada",
       "nome": "^RM080-F2-CAUSA 8:"
+    },
+    {
+      "id": "M9",
+      "descricao": "o sandbox volta a omitir a causa pública da falha do supervisor",
+      "modulo": "verify-sandbox",
+      "de": "return causa === 'timeout' && efeitoDoPrazoNaRota ? { causa, efeitoDaRota: efeitoDoPrazoNaRota } : { causa };",
+      "para": "return causa === 'timeout' && efeitoDoPrazoNaRota ? { causa, efeitoDaRota: efeitoDoPrazoNaRota } : causa === 'infraestrutura' ? {} : { causa };",
+      "teste": "rm080-f2-causa-tipada",
+      "nome": "^RM080-F2-FIX 1:"
+    },
+    {
+      "id": "M10",
+      "descricao": "o MCP verify deixa de passar o contexto da rota e o prazo confinado muda de julgamento",
+      "modulo": "mcp-verify",
+      "de": "return { worktree, timeoutMs, rodada, efeitoDoPrazoNaRota: 'falha-comum' };",
+      "para": "return { worktree, timeoutMs, rodada };",
+      "teste": "rm080-f2-causa-tipada",
+      "nome": "^RM080-F2-VEREDITO 10:"
+    },
+    {
+      "id": "M11",
+      "descricao": "o verify do SHIP deixa de passar o contexto da rota e o prazo confinado muda de julgamento",
+      "modulo": "mcp-ship",
+      "de": "return { worktree, timeoutMs, rodada, efeitoDoPrazoNaRota: 'falha-comum' };",
+      "para": "return { worktree, timeoutMs, rodada };",
+      "teste": "rm080-f2-causa-tipada",
+      "nome": "^RM080-F2-VEREDITO 10:"
+    },
+    {
+      "id": "M12",
+      "descricao": "o julgamento ignora o contexto da rota e lê só a causa",
+      "modulo": "check-agil",
+      "de": "return r.efeitoDaRota ?? efeitoDecisorioDaCausa(r.causa);",
+      "para": "return efeitoDecisorioDaCausa(r.causa);",
+      "teste": "rm080-f2-causa-tipada",
+      "nome": "^RM080-F2-VEREDITO 10:"
+    },
+    {
+      "id": "M13",
+      "descricao": "o agregado das lanes perde o contexto da rota",
+      "modulo": "check-agil",
+      "de": "...(efeitoDaRota ? { efeitoDaRota } : {}),",
+      "para": "",
+      "teste": "rm080-f2-causa-tipada",
+      "nome": "^RM080-F2-VEREDITO 10:"
+    },
+    {
+      "id": "M14",
+      "descricao": "o supervisor sem rodada volta a deixar a falha de lançamento sem causa",
+      "modulo": "verify-sandbox",
+      "de": "except Exception as e: infra('sandbox indisponível: ' + str(e))\nfinally:\n    cleanup_complete = cleanup()\n    if not cleanup_complete: infra('descendente do sandbox não encerrou no prazo')\nprint(json.dumps({'code': -1 if state['failure'] else code,\n    'stdout': stdout.decode",
+      "para": "except Exception as e: state['failure'] = 'sandbox indisponível: ' + str(e)\nfinally:\n    cleanup_complete = cleanup()\n    if not cleanup_complete: infra('descendente do sandbox não encerrou no prazo')\nprint(json.dumps({'code': -1 if state['failure'] else code,\n    'stdout': stdout.decode",
+      "teste": "rm080-f2-causa-tipada",
+      "nome": "^RM080-F2-FIX 2:"
+    },
+    {
+      "id": "M15",
+      "descricao": "o supervisor com rodada volta a deixar a falha de lançamento sem causa",
+      "modulo": "verify-sandbox",
+      "de": "except Exception as e: infra('sandbox indisponível: ' + str(e))\nfinally:\n    cleanup_complete = cleanup()\n    if not cleanup_complete: infra('descendente do sandbox não encerrou no prazo')\nprint(json.dumps({'code': -1 if state['failure'] else code,\n    'stdout': '',",
+      "para": "except Exception as e: state['failure'] = 'sandbox indisponível: ' + str(e)\nfinally:\n    cleanup_complete = cleanup()\n    if not cleanup_complete: infra('descendente do sandbox não encerrou no prazo')\nprint(json.dumps({'code': -1 if state['failure'] else code,\n    'stdout': '',",
+      "teste": "rm080-f2-causa-tipada",
+      "nome": "^RM080-F2-FIX 2:"
     }
   ]
 }
