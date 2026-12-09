@@ -6,6 +6,12 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+## [0.6.24] - 2026-12-09
+
+A 0.6.24 inclui a F1 do executor e da saída únicos no verify e a fatia 2 da estabilização de testes (RM-080 e RM-118).
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
 ### Alterado
 
 - **Executor e saída únicos no verify (RM-080 F1, alvo 0.6.25):** Classic, Agile, preparo, claims, baseline, GO-FIX, CI e caminhos MCP passam a gravar os dois fluxos integrais em uma rodada privada, sem mudar o veredito por volume. A F1 ainda não inclui redação, integridade e retenção finais.
