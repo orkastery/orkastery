@@ -22,6 +22,7 @@ import { TESTES_DE_INTEGRACAO_LOCAL } from './integracoes-locais';
 import { ambienteFuncionalDosTestes } from './ambiente-funcional';
 import { exigirShellDoVerify, resolverShellDoVerify, ShellDoVerifyIndisponivel } from './shell-do-verify';
 import type { ShellDoVerify } from './types';
+import { lerCaudaDaSaida, RodadaDeSaidaDoVerify } from './executor-do-verify';
 
 const TIMEOUT_BIN = '/usr/bin/timeout';
 const NICE_BIN = '/usr/bin/nice';
@@ -63,6 +64,8 @@ export interface ProcessoDoGrupo {
   error?: string;
   stdout: string;
   stderr: string;
+  /** RM-080 F1: referência privada da execução, quando a fronteira reservou os descritores. */
+  saida?: { referencia: string };
   duracaoMs: number;
   comGrupo: boolean;
   /** O auxiliar morreu antes de gravar o resultado: o comando nao tem veredito (pode ter rodado pela metade). */
@@ -81,6 +84,8 @@ interface Especificacao {
   medicaoCpu?: MedicaoCpuDoGrupo;
   /** Injeção de teste: `null` prova a falha fechada sem shell controlado. */
   shellDoVerify?: ShellDoVerify | null;
+  /** Descritores já abertos pelo pai. O auxiliar não recebe caminho nem acesso à raiz privada. */
+  saidas?: Array<{ stdoutFd: number; stderrFd: number; referencia: string }>;
 }
 interface Terminado { nome: string; code: number | null; signal: string | null; error?: string; duracaoMs: number; comGrupo: boolean;
   shell?: ShellDoVerify;
@@ -480,8 +485,8 @@ async function rodarEspecificacao(esp: Especificacao): Promise<void> {
 
   function lancar(item: ItemParalelo, i: number): Promise<Terminado> {
     return new Promise<Terminado>((resolve) => {
-      const saida = fs.openSync(path.join(esp.dir, `${i}.out`), 'w', 0o600);
-      const erro = fs.openSync(path.join(esp.dir, `${i}.err`), 'w', 0o600);
+      const saida = esp.saidas?.[i]?.stdoutFd ?? fs.openSync(path.join(esp.dir, `${i}.out`), 'w', 0o600);
+      const erro = esp.saidas?.[i]?.stderrFd ?? fs.openSync(path.join(esp.dir, `${i}.err`), 'w', 0o600);
       const inicio = Date.now();
       const medirIntegracao = item.papelCpu === 'integracao';
       const registro = path.join(esp.dir, `${i}.containers.jsonl`);
@@ -634,34 +639,50 @@ export function esperaDoGrupo(itens: ItemParalelo[], maxParalelo?: number): numb
  */
 export function rodarEmParalelo(itens: ItemParalelo[], ambiente: NodeJS.ProcessEnv = process.env,
   opcoes: { maxParalelo?: number; cpus?: number; medicaoCpu?: MedicaoCpuDoGrupo;
-    shellDoVerify?: ShellDoVerify | null } = {}): ProcessosDoGrupo {
+    shellDoVerify?: ShellDoVerify | null; rodada?: RodadaDeSaidaDoVerify } = {}): ProcessosDoGrupo {
   if (itens.length === 0) return [] as ProcessosDoGrupo;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-check-paralelo-'));
+  const reservas = opcoes.rodada ? itens.map(() => opcoes.rodada!.reservar()) : [];
   try {
     const especificacao = path.join(dir, 'especificacao.json');
     const esp: Especificacao = { itens, dir, ...(opcoes.maxParalelo ? { maxParalelo: opcoes.maxParalelo } : {}),
       ...(opcoes.cpus ? { cpus: opcoes.cpus } : {}), ...(opcoes.medicaoCpu ? { medicaoCpu: opcoes.medicaoCpu } : {}),
-      ...(opcoes.shellDoVerify !== undefined ? { shellDoVerify: opcoes.shellDoVerify } : {}) };
+      ...(opcoes.shellDoVerify !== undefined ? { shellDoVerify: opcoes.shellDoVerify } : {}),
+      ...(reservas.length ? { saidas: reservas.map((r, i) => ({ stdoutFd: 3 + i * 2, stderrFd: 4 + i * 2,
+        referencia: r.saida.referencia })) } : {}) };
     fs.writeFileSync(especificacao, JSON.stringify(esp), { mode: 0o600 });
     const prazo = esperaDoGrupo(itens, opcoes.maxParalelo) + 60_000;
     const ambienteDoAuxiliar = { ...ambiente };
     // Contexto privado do harness: herdá-lo faz este Node comum falar o protocolo binário de um filho de `node --test`.
     delete ambienteDoAuxiliar.NODE_TEST_CONTEXT;
-    const r = spawnSync(process.execPath, [__filename, especificacao], { env: ambienteDoAuxiliar, encoding: 'utf8', timeout: prazo,
-      killSignal: 'SIGKILL' });
+    let r: ReturnType<typeof spawnSync>;
+    try {
+      r = spawnSync(process.execPath, [__filename, especificacao], { env: ambienteDoAuxiliar, encoding: 'utf8', timeout: prazo,
+        killSignal: 'SIGKILL', ...(reservas.length ? {
+          stdio: ['ignore', 'pipe', 'pipe', ...reservas.flatMap((reserva) => [reserva.stdoutFd, reserva.stderrFd])],
+        } : {}) });
+    } finally {
+      reservas.forEach((reserva) => reserva.concluir());
+    }
     let lido: { terminados: Terminado[]; agendamentoCpu?: PlanoCpuDoGrupo } = { terminados: [] };
     try { lido = JSON.parse(fs.readFileSync(path.join(dir, 'resultado.json'), 'utf8')) as typeof lido; } catch { /* abaixo */ }
     const processos = itens.map((item, i) => {
       const t = lido.terminados[i];
-      const ler = (sufixo: string) => { try { return fs.readFileSync(path.join(dir, `${i}.${sufixo}`), 'utf8'); } catch { return ''; } };
+      const ler = (fluxo: 'stdout' | 'stderr') => {
+        if (opcoes.rodada && reservas[i])
+          return lerCaudaDaSaida(opcoes.rodada, reservas[i].saida.referencia, fluxo);
+        try { return fs.readFileSync(path.join(dir, `${i}.${fluxo === 'stdout' ? 'out' : 'err'}`), 'utf8'); } catch { return ''; }
+      };
       if (!t) {
         // O auxiliar morreu antes de gravar: o comando nao tem veredito, e a causa vai junto.
         const motivo = r.error ? (r.error as NodeJS.ErrnoException).code ?? r.error.message : `auxiliar saiu ${r.status ?? r.signal}`;
-        return { nome: item.nome, ok: false, code: -1, signal: r.signal ?? null, error: motivo, stdout: ler('out'),
-          stderr: `${ler('err')}${r.stderr ?? ''}`, duracaoMs: 0, comGrupo: fs.existsSync(TIMEOUT_BIN), semResultado: true };
+        return { nome: item.nome, ok: false, code: -1, signal: r.signal ?? null, error: motivo, stdout: ler('stdout'),
+          stderr: `${ler('stderr')}${r.stderr ?? ''}`, duracaoMs: 0, comGrupo: fs.existsSync(TIMEOUT_BIN), semResultado: true,
+          ...(reservas[i] ? { saida: reservas[i].saida } : {}) };
       }
       return { nome: item.nome, ok: t.code === 0, code: t.code ?? -1, signal: t.signal, ...(t.error ? { error: t.error } : {}),
-        stdout: ler('out'), stderr: ler('err'), duracaoMs: t.duracaoMs, comGrupo: t.comGrupo,
+        stdout: ler('stdout'), stderr: ler('stderr'), duracaoMs: t.duracaoMs, comGrupo: t.comGrupo,
+        ...(reservas[i] ? { saida: reservas[i].saida } : {}),
         ...(t.shell ? { shell: t.shell } : {}) };
     }) as ProcessosDoGrupo;
     if (lido.agendamentoCpu) processos.agendamentoCpu = lido.agendamentoCpu;

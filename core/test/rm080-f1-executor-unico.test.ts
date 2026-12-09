@@ -17,6 +17,7 @@ import {
   rodadaDoVerify,
 } from '../src/verify';
 import type { ResultadoDeComando } from '../src/types';
+import { rodarEmParalelo } from '../src/check-paralelo';
 
 function projeto(t: TestContext): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm080-f1-'));
@@ -80,7 +81,7 @@ test('RM080-F1-MUTANTES 1: catálogo declara o mutante inicial', () => {
     contrato: string; mutantes: Array<{ id: string }>;
   };
   assert.equal(catalogo.contrato, 'ork.mutantes/v1');
-  assert.deepEqual(catalogo.mutantes.map((m) => m.id), ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8']);
+  assert.deepEqual(catalogo.mutantes.map((m) => m.id), ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9']);
 });
 
 function comandoNode(arquivo: string): string {
@@ -137,6 +138,23 @@ test('RM080-F1-ROTA: claims com relatorio', (t) => {
   const { resultado } = executarRota(t, 'C2.1', "process.stderr.write('relatorio-ok\\n')");
   assert.equal(resultado.ok, true);
   assert.equal(resultado.resumo, 'relatorio-ok');
+});
+
+test('RM080-F1-ROTA: Agile', (t) => {
+  const raiz = projeto(t);
+  const roteiro = path.join(raiz, 'agile.cjs');
+  fs.writeFileSync(roteiro, "process.stdout.write('agile-inicio\\nagile-fim\\n');process.stderr.write('agile-erro\\n')");
+  const rodada = criarRodadaDeSaida(raiz, 'thread', 'agile', () => 'e1');
+  const [resultado] = rodarEmParalelo([
+    { nome: 'test:agile', comando: comandoNode(roteiro), cwd: raiz, prazoMs: 120_000 },
+  ], process.env, { rodada });
+  assert.equal(resultado.ok, true);
+  assert.deepEqual(resultado.saida, { referencia: 'thread/agile/e1' });
+  assert.match(resultado.stdout, /agile-inicio[\s\S]*agile-fim/);
+  assert.equal(resultado.stderr, 'agile-erro\n');
+  const linhas: string[] = [];
+  percorrerLinhasDaSaida(rodada, resultado.saida!.referencia, (linha) => linhas.push(linha));
+  assert.deepEqual(linhas, ['agile-inicio', 'agile-fim', 'agile-erro']);
 });
 
 test('RM080-F1-ANALISE: not ok no inicio', (t) => {
