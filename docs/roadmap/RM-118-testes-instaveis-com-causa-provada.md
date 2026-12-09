@@ -6,7 +6,7 @@ categoria: melhoria
 pai: RM-037
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-08T14:45:18-03:00
+atualizado_em: 2026-12-08T21:12:54-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -16,14 +16,15 @@ estado:
   exposicao: Flag desligada
   habilitacao: Pendente
 sdlc:
-  thread: ork-testesinsta2
+  thread: ork-rm118fatia2
   modo: "#Auto"
-  fase: MASTER
-  status: fechada
+  fase: SHIP
+  status: aberta
 evidencias:
   codigo:
-    commit: 728b6db
-    pr: 347
+    commit: 8554b6a
+    pr: null
+    anteriores: 728b6db (thread ork-testesinsta2, PR
 ---
 
 # RM-118: Testes instáveis com causa provada
@@ -91,6 +92,37 @@ GX4 fica com **causa não reproduzida** e **sem correção nesta fatia**. A reto
 | GM10 | Hipótese mantida, sem correção |
 | RM-105 | Hipótese mantida, sem correção |
 
+## Fatia 2
+
+A fatia 2 contém uma causa reproduzida em Processos órfãos do app-server falso. A fixture do controller agora limita os filhos que cria e encerra pelo vínculo exato. Em GX4, a causa não foi reproduzida e não há correção nesta fatia. A retomada exige um caso forçado que identifique o processo que remove a subpasta durante o encerramento real e reproduza ENOENT sem depender de carga. Os outros casos permanecem sem correção porque a ordem antiga não caiu ou porque o controle não isolou a causa proposta.
+
+O alvo desta fatia é 0.6.24 na noite de 08/12, horário de Brasília. Se os gates não terminarem nessa janela, o alvo passa para 0.6.25 na noite de 09/12.
+
+| Caso | Estado | Prova ou condição de retomada |
+| --- | --- | --- |
+| Processos órfãos do app-server falso | causa reproduzida | RM118-F2-ORFAO e RM118-F2-REAPER capturam worker e app-server nos spawns próprios, exigem término da rodada alvo e preservam a rodada alheia. M-F2-ORFAO e M-F2-REAPER retiram a contenção compartilhada. |
+| GX4 | causa não reproduzida | Sem correção nesta fatia. A retomada exige um caso forçado que identifique o processo que remove a subpasta durante o encerramento real e reproduza ENOENT sem depender de carga. |
+| AC17 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente com controle que escolha o recibo incorreto na ordem antiga. |
+| AC18 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se uma chave desconhecida for aceita ou variar pela posição. |
+| AC19 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se a janela variar pela ordem de leitura. |
+| AC20 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se o MASTER externo for atribuído ao arco pela ordem. |
+| AC21 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se uma injeção inválida for materializada pela ordem. |
+| AC22 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se a fronteira final do ciclo variar. |
+| AC23 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se a descoberta substituir a data comprovada. |
+| AC24 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se uma sessão sem confirmação nativa for promovida. |
+| AC25 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se falha de leitura fabricar ausência ou perder a lacuna. |
+| AC26 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se um registro anterior ou alheio for escolhido. |
+| AC27 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se F11 terminar antes do recibo ou ignorar o primeiro ato válido. |
+| AC28 | causa não reproduzida | O controle existente permaneceu verde nas ordens externas. Retomar somente se F10 ou F11 reutilizar alvo anterior. |
+| eval do cli-b4 | causa não reproduzida | O controle não concluiu na janela da sessão e não provou estado compartilhado. Retomar com controle focal que termine e varie apenas a ordem das chamadas. |
+| ship-publicar | causa não reproduzida | A execução não isolou o subcaso observado. Retomar com controle focal da fronteira entre conferência local e observação remota. |
+| security-scan-ship | causa não reproduzida | Os casos da fronteira permaneceram verdes. A falha observada no shell local veio da restrição de execução do sandbox e não da ordem entre relatório, cobertura, baseline e resposta. |
+| GM10 | causa não reproduzida | O controle existente permaneceu verde. Retomar somente se a identidade ou a visibilidade mudar entre inspeção e escrita. |
+| fixture Python do Docker | causa não reproduzida | O controle existente permaneceu verde. Retomar somente se o desaparecimento entre detecção e leitura derrubar a ordem antiga. |
+| RM-105 | causa não reproduzida | Os controles de interrupção permaneceram verdes. Retomar somente se o proprietário sair depois da captura e antes da adoção, com consumidor alheio preservado. |
+
+Nenhum caso sem causa reproduzida recebeu correção, claim nova, mutante, quarentena, pulo, repetição automática, prazo maior ou asserção relaxada. GX4 permanece sem correção. A retomada exige um caso forçado que identifique o processo que remove a subpasta durante o encerramento real e reproduza ENOENT sem depender de carga.
+
 ## Resultados observados
 
 O GO executou os casos focados no HEAD `2d476c8b`. A mesma bateria passou no Node 20 e no Node 22, e a rodada oficial do verify ficou verde nesse HEAD. Um verify novo no HEAD final continua sendo o gate de entrega.
@@ -112,7 +144,7 @@ No GO, `build:test` compilou o HEAD e os comandos focados chegaram às asserçõ
 
 - **Prioridade / método / pontuação / justificativa / data:** alvo 0.6.24, com possibilidade de 0.6.23 se todos os gates ficarem verdes antes do corte; execução por tarefas atômicas do PLAN aprovado.
 - **Horizonte / alvo / previsão / confiança / marcos:** GD3 e GD5, worker real, documentação, verify e CHECK independente.
-- **Dependências e bloqueios (ID, owner, próxima revisão):** RM-037 e RM-111 preservam os contratos de verify e evidência. GX4 espera uma reprodução determinística.
+- **Dependências e bloqueios (ID, owner, próxima revisão):** RM-037 e RM-111 preservam os contratos de verify e evidência. GX4 espera a identificação do processo que remove a subpasta durante o encerramento real.
 - **Premissas / riscos / mitigação:** uma repetição verde não prova a causa. Somente um controle que cai com a ordem antiga autoriza a correção.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** D1 a D3 estão no PLAN e no ledger da thread.
 
@@ -128,7 +160,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Em desenvolvimento | sem registro | 2026-12-08 | Manutenção do núcleo |
 | Documentação | Em revisão | sem registro | 2026-12-08 | Manutenção do núcleo |
-| Código | Mesclado | commit `728b6db` · PR #347 | 2026-12-08 | Manutenção do núcleo |
+| Código | Mesclado | commit `8554b6a` · anteriores: 728b6db (thread ork-testesinsta2, PR | 2026-12-08 | Manutenção do núcleo |
 | Testes | Em execução | sem registro | 2026-12-08 | Manutenção do núcleo |
 | Deploy | Não implantado | sem registro | 2026-12-08 | Manutenção do núcleo |
 | Exposição | Flag desligada | sem registro | 2026-12-08 | Manutenção do núcleo |
