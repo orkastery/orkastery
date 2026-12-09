@@ -60,10 +60,19 @@
       "id": "M7",
       "descricao": "limite de saída recebe outra causa",
       "modulo": "verify-sandbox",
-      "de": "...(resultado.cause ? { causa: resultado.cause } : {}),",
-      "para": "...(resultado.cause ? { causa: 'infraestrutura' } : {}),",
+      "de": "...(resultado.cause && resultado.cause !== 'timeout' ? { causa: resultado.cause } : {}),",
+      "para": "...(resultado.cause && resultado.cause !== 'timeout' ? { causa: 'infraestrutura' } : {}),",
       "teste": "rm080-f2-causa-tipada",
       "nome": "^RM080-F2-CAUSA 7:"
+    },
+    {
+      "id": "M8",
+      "descricao": "a conferência deixa de transportar a causa do sandbox",
+      "modulo": "claims-conferir",
+      "de": "return resultado.causaDoSandbox ?? resultado.causa;",
+      "para": "return undefined;",
+      "teste": "rm080-f2-causa-tipada",
+      "nome": "^RM080-F2-CAUSA 8:"
     }
   ]
 }

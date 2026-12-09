@@ -58,7 +58,7 @@ try:
     while True:
         if state['failure']: break
         if time.monotonic() >= deadline:
-            state['failure'] = 'timeout do sandbox'; break
+            state['failure'] = 'timeout do sandbox'; state['cause'] = 'timeout'; break
         if child.poll() is not None and not selector.get_map():
             code = child.returncode; break
         for key, _ in selector.select(.025):
@@ -109,7 +109,7 @@ try:
     while True:
         if state['failure']: break
         if time.monotonic() >= deadline:
-            state['failure'] = 'timeout do sandbox'; break
+            state['failure'] = 'timeout do sandbox'; state['cause'] = 'timeout'; break
         code = child.poll()
         if code is not None: break
         time.sleep(.025)
@@ -139,6 +139,8 @@ export interface ResultadoSandbox extends ResultadoDeComando {
   stdout: string;
   stderr: string;
   executor: 'codex-sandbox';
+  /** Causa estruturada do supervisor. A rota decide separadamente se ela muda o julgamento. */
+  causaDoSandbox?: CausaDoComando;
 }
 
 /** Somente WT e leaf scratch privado são graváveis; configuração e parent continuam readonly. */
@@ -253,7 +255,8 @@ export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar:
         const x = v as Record<string, unknown>;
         const cause = x.cause === undefined ? null : x.cause;
         if (!Number.isInteger(x.code) || typeof x.stdout !== 'string' || typeof x.stderr !== 'string' ||
-            !(x.failure === null || typeof x.failure === 'string') || !(cause === null || cause === 'limite-saida') ||
+            !(x.failure === null || typeof x.failure === 'string') ||
+            !(cause === null || cause === 'limite-saida' || cause === 'timeout') ||
             typeof x.cleanupComplete!=='boolean') throw new Error('resposta inválida');
         resultado = { ...(x as Omit<typeof resultado, 'cause'>), cause };
         consumidoresEncerrados=resultado.cleanupComplete;
@@ -267,7 +270,8 @@ export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar:
       const resumo = (stdout + '\n' + stderr).trim().split('\n').slice(-10).join('\n').slice(-800);
       return { nome, comando, ok: resultado.code === 0 && !resultado.failure, code: resultado.code,
         resumo, stdout, stderr, executor: 'codex-sandbox', shell,
-        ...(resultado.cause ? { causa: resultado.cause } : {}),
+        ...(resultado.cause ? { causaDoSandbox: resultado.cause } : {}),
+        ...(resultado.cause && resultado.cause !== 'timeout' ? { causa: resultado.cause } : {}),
         ...(reserva ? { saida: reserva.saida } : {}) };
     } finally {
       if(!consumidoresEncerrados) {

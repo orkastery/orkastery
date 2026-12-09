@@ -8,6 +8,8 @@ import { criarProjecaoReplayCi, reexecutarProjecaoReplayCi } from '../src/ci-rec
 import { julgarResultadoDoVerify, linhasDaBaseline, resultadoDoProcesso, vereditoDaBaseline } from '../src/verify';
 import type { Claim, Manifesto, ResultadoDeComando } from '../src/types';
 import { criarExecutorSandbox, type ResultadoSandbox } from '../src/verify-sandbox';
+import { causaDaConferenciaConfinada } from '../src/claims-conferir';
+import { efeitoDecisorioDaCausa, testDasLanes } from '../src/check-agil';
 
 const manifesto = { verify: { timeout_ms: 5_000, timeout_ms_por_comando: {} } } as unknown as Manifesto;
 
@@ -132,6 +134,27 @@ test('RM080-F2-VEREDITO 9: limite-saida mantém falha comum', () => {
   const julgamento = julgarResultadoDoVerify({ claims: [], comandos: [resultado], baseline: null });
   assert.deepEqual(julgamento.estouros, []);
   assert.deepEqual(julgamento.motivos, ['verify.failed']);
+});
+
+test('RM080-F2-CAUSA 8: prazo-sandbox é transportado sem inferência textual', () => {
+  const resultado = resultadoDoSandbox('timeout', 'diagnostico sem frase reservada');
+  assert.equal(resultado.causaDoSandbox, 'timeout');
+  assert.equal(resultado.causa, undefined);
+  assert.equal(causaDaConferenciaConfinada(resultado), 'timeout');
+});
+
+test('RM080-F2-VEREDITO 10: prazo-sandbox preserva a matriz das rotas confinadas', () => {
+  const bruto = resultadoDoSandbox('timeout', 'diagnostico sem frase reservada');
+  const falhaComum = () => julgarResultadoDoVerify({ claims: [], comandos: [bruto], baseline: null });
+  assert.deepEqual(falhaComum().motivos, ['verify.failed'], 'MCP verify');
+  assert.deepEqual(falhaComum().motivos, ['verify.failed'], 'verify do SHIP');
+
+  const timeout = { ...bruto, causa: causaDaConferenciaConfinada(bruto) };
+  assert.equal(efeitoDecisorioDaCausa(timeout.causa), 'prazo', 'claims conferir e prova local');
+  const agile = testDasLanes([{ lane: 'fixture', resultado: timeout }]);
+  assert.equal(agile.causa, 'timeout');
+  assert.deepEqual(julgarResultadoDoVerify({ claims: [], comandos: [agile], baseline: null }).motivos, ['verify.timeout']);
+  assert.equal(degradacaoDoReplay(timeout), 'prazo-excedido');
 });
 
 for (const [rotulo, resultado] of [

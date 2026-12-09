@@ -26,7 +26,7 @@ import { redigirSaida } from './redacao-saida';
 import { caminhoThread, dirThread, lerThread } from './thread';
 import { CanalDeConducao, Claim, MotivoGate, ResultadoDeComando, Thread } from './types';
 import { commitReal, ExecutorVerify, prazoDoComando, TIMEOUT_VERIFY_MS, verificarClaim } from './verify';
-import { criarExecutorSandbox } from './verify-sandbox';
+import { criarExecutorSandbox, type ResultadoSandbox } from './verify-sandbox';
 import { branchDaWorktree, worktreesDoGit } from './worktree';
 import { ErroDoCatalogo, Mensagens, msg, remontar, textoDoCatalogo } from './locale';
 import { criarRodadaDeSaida, RodadaDeSaidaDoVerify } from './executor-do-verify';
@@ -247,6 +247,11 @@ function conferida(r: ResultadoDeComando): ExecucaoConferida {
   };
 }
 
+/** A conferência é a rota confinada que mantém `verify.timeout`; as demais preservam falha comum. */
+export function causaDaConferenciaConfinada(resultado: ResultadoDeComando): ResultadoDeComando['causa'] {
+  return (resultado as ResultadoSandbox).causaDoSandbox ?? resultado.causa;
+}
+
 /** `ork claims conferir`: so o que foi pedido, no sandbox, sob a conducao da thread, sem gravar nada. */
 export function conferirClaims(carregado: ManifestoCarregado, threadId: string, pedido: PedidoDeConferencia): ResultadoDaConferencia {
   const { raiz, manifesto } = carregado;
@@ -307,8 +312,8 @@ export function conferirClaims(carregado: ManifestoCarregado, threadId: string, 
       const inicio = Date.now();
       try {
         const r = sandbox.executar(nome, comando, dir);
-        const estourou = !r.ok && /timeout do sandbox/.test(`${(r as { stderr?: string }).stderr ?? ''}${r.resumo}`);
-        return { ...r, executado: true, prazoMs, duracaoMs: Date.now() - inicio, ...(estourou ? { causa: 'timeout' as const } : {}) };
+        const causa = causaDaConferenciaConfinada(r);
+        return { ...r, executado: true, prazoMs, duracaoMs: Date.now() - inicio, ...(causa ? { causa } : {}) };
       } finally { sandbox.fechar(); }
     };
     const resultados = selecionadas.map((c) => verificarClaim(c, cwd, executor));
