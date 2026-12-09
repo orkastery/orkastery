@@ -6,6 +6,12 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+## [0.6.25] - 2026-12-09
+
+A 0.6.25 inclui a F2 da causa tipada no verify (RM-080).
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
 ### Alterado
 
 - **Causa tipada no verify (RM-080 F2, alvo 0.6.25):** cada comando recebe `exit`, `nao-encontrado`, `sinal`, `timeout`, `limite-saida` ou `infraestrutura` pelo desfecho estruturado do processo, nunca pelo texto da saída. ENOENT e código 127 continuam `nao-encontrado`, e nenhum veredito, motivo, retry ou estado de claim muda; a saída humana descreve as causas novas em pt-BR e inglês.
