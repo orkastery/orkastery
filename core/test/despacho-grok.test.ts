@@ -119,7 +119,7 @@ test('GD3: o despacho real verifica a sessao, registra a fonte do grok e o watch
     assert.equal(despacho.runtime, 'grok');
     assert.match(String((despacho.comando as string[])[2]), /^<prompt:[a-f0-9]{8}>$/, 'o prompt vai mascarado ao ledger');
     const verificado = c.eventos().find((e) => e.tipo === 'phase_dispatch_verified' && e.sessionId === sid)!;
-    assert.equal(verificado.fonte, 'pasta da sessao em $GROK_HOME/sessions');
+    assert.equal(verificado.fonte, 'pasta da sessao do Grok no GROK_HOME');
     assert.equal(verificado.encontrada, true);
     const registro = c.eventos().find((e) => e.tipo === 'session_sensor_registered' && e.sessionId === sid)!;
     assert.equal(registro.grok, 'streaming-json');

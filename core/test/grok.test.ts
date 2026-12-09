@@ -9,7 +9,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
   acharSessaoGrok, ambienteDoDespacho, ambienteDoFilho, casaDoGrok, COMANDOS_TERMINAL_DO_GROK, despachar, disponivel,
-  ENVS_REMOVIDAS_DO_DESPACHO, montarComando, montarComandoDeRetomada, perfilDeSandbox, regrasDosComandosDoGrok, versao,
+  consultarSessoesGrok, ENVS_REMOVIDAS_DO_DESPACHO, montarComando, montarComandoDeRetomada, perfilDeSandbox,
+  regrasDosComandosDoGrok, versao,
 } from '../src/adapters/grok';
 import { ENVS_DE_PROVIDER_PAGO } from '../src/runtime-ambiente';
 import { dirTemporario } from './apoio';
@@ -218,6 +219,38 @@ test('GK11: a pasta da sessao e achada pelo id um nivel abaixo de sessions, sem 
     fs.rmSync(path.join(outro, 'updates.jsonl'));
     fs.writeFileSync(path.join(outro, 'updates.jsonl'), '');
     assert.equal(acharSessaoGrok(SESSAO, casa), null, 'o mesmo id em dois grupos nao prova qual e a sessao');
+  } finally { fs.rmSync(casa, { recursive: true, force: true }); }
+});
+
+test('Grok Build agent-host: prova e inventário usam metadados locais da sessão sem seguir links', () => {
+  const casa = dirTemporario('grok-agent-host');
+  try {
+    const dir = path.join(casa, 'agent-host', 'sessions', SESSAO);
+    const banco = path.join(dir, 'session.sqlite');
+    const atividade = path.join(dir, 'grok-last-active-at');
+    fs.mkdirSync(dir, { recursive: true });
+    assert.equal(acharSessaoGrok(SESSAO, casa), null, 'só a pasta não comprova uma sessão');
+    fs.writeFileSync(banco, 'conteúdo que o ork não interpreta');
+    fs.utimesSync(banco, 100, 100);
+    fs.writeFileSync(atividade, 'marca privada');
+    fs.utimesSync(atividade, 200, 200);
+
+    assert.equal(acharSessaoGrok(SESSAO, casa)?.arquivo, banco);
+    assert.equal(acharSessaoGrok(SESSAO, casa)?.mtimeMs, 200_000);
+    assert.deepEqual(consultarSessoesGrok(casa).sessoes, [{ sessionId: SESSAO, kind: 'grok', atividadeEm: 200_000 }]);
+
+    const legado = path.join(casa, 'sessions', 'grupo', SESSAO);
+    fs.mkdirSync(legado, { recursive: true });
+    fs.writeFileSync(path.join(legado, 'updates.jsonl'), '{}\n');
+    assert.equal(acharSessaoGrok(SESSAO, casa), null, 'dois registros não provam uma única sessão');
+    assert.equal(consultarSessoesGrok(casa).ok, false);
+    assert.deepEqual(consultarSessoesGrok(casa).sessoes, []);
+
+    fs.rmSync(path.join(legado, 'updates.jsonl'));
+    fs.rmSync(banco);
+    fs.symlinkSync(atividade, banco);
+    assert.equal(acharSessaoGrok(SESSAO, casa), null);
+    assert.equal(consultarSessoesGrok(casa).ok, false);
   } finally { fs.rmSync(casa, { recursive: true, force: true }); }
 });
 
