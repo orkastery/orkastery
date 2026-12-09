@@ -389,8 +389,9 @@ test('RM080-F2-DOCS 1: guia, changelog e indice documentam a causa tipada da F2'
   assert.match(pagina, /`ork claims conferir` mantém `verify\.timeout`/);
   assert.match(guia, /\| `causa` \| `exit`, `timeout`, `nao-encontrado`, `sinal`, `limite-saida` ou `infraestrutura` \(RM-080 F2\) \|/);
   assert.match(guia, /`infraestrutura` é a falha do ork, do executor ou do supervisor depois de iniciada a rota, e não\s+absorve comando ausente/);
-  const naoPublicado = changelog.slice(changelog.indexOf('## Não publicado'), changelog.indexOf('\n## [', changelog.indexOf('## Não publicado')));
-  assert.match(naoPublicado, /Causa tipada no verify \(RM-080 F2, alvo 0\.6\.25\)/);
+  const inicioVersao0625 = changelog.indexOf('## [0.6.25] - 2026-12-09');
+  const versao0625 = changelog.slice(inicioVersao0625, changelog.indexOf('\n## [', inicioVersao0625 + 1));
+  assert.match(versao0625, /Causa tipada no verify \(RM-080 F2, alvo 0\.6\.25\)/);
   const linha = indice.split('\n').find((l) => l.startsWith('| [RM-080](RM-080-saida-completa-e-causa-tipada-no-verify.md) |'));
   assert.ok(linha, 'linha da RM-080 no indice');
   assert.match(linha!, /\| 2026-12-09 \|$/);
