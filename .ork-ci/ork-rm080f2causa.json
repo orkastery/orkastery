@@ -497,6 +497,110 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/src/verify-sandbox.ts",
+      "alegacao": "O executor confinado preenche a causa pública timeout no prazo e infraestrutura na falha do supervisor, no supervisor Python real com e sem a rodada, e a projeção do ledger leva a mesma causa.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-FIX 4"
+      ],
+      "criadoEm": "2026-12-09T10:27:17.950Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-verify.ts",
+      "alegacao": "O MCP verify passa ao sandbox o contexto de rota que julga o prazo confinado como falha comum, e o resultado conserva a causa pública timeout.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-VEREDITO 1 prazo-sandbox"
+      ],
+      "criadoEm": "2026-12-09T10:27:19.943Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-ship.ts",
+      "alegacao": "O verify interno do SHIP passa ao sandbox o contexto de rota que julga o prazo confinado como falha comum, e o resultado conserva a causa pública timeout.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f2-causa-tipada.test.js RM080-F2-VEREDITO 1 prazo-sandbox"
+      ],
+      "criadoEm": "2026-12-09T10:27:21.848Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-rm080f2causa",
+      "fase": "GO",
+      "arquivo": "core/test/mutantes/rm080-f2.json",
+      "alegacao": "Os mutantes M9 a M15 do GO-FIX 1, que omitem a causa pública ou tiram o contexto de rota, são detectados.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M9 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M10 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M11 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M12 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M13 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M14 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f2.json M15"
+      ],
+      "criadoEm": "2026-12-09T10:27:25.104Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [],
@@ -513,13 +617,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm080f2causa",
-    "head": "3c15c2fb9fda3fa2b5bcc5a51b1a5a163e1d894d",
-    "verifyRun": "38643290-fe00-4fc7-94cc-bc738f647a57",
-    "claimsSha256": "4e1e16f0b8dd4b1ef699aff913da34c5c6c3d4f8f7d8f02715b5d12068449064"
+    "head": "f6418db930a4b869a217f1ef3b757f37aad80b12",
+    "verifyRun": "db54c1a7-0b9c-49fb-a428-708c48b78113",
+    "claimsSha256": "651cf6eaff708c1bb7156c8d6a963b0e84a25ef6dddcad801b115a9dce7f9c71"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "3c15c2fb9fda3fa2b5bcc5a51b1a5a163e1d894d",
-    "sha256": "90e1da07ef00d88d00a6c4bbfa1f21fdfffe600e78dcea704fedd3f2c31e131f"
+    "head": "f6418db930a4b869a217f1ef3b757f37aad80b12",
+    "sha256": "35964792962818c1a1dd5bce6d44370a0931893be825456a1e7ef8dcd77e9614"
   }
 }
