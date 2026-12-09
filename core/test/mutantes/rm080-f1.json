@@ -127,6 +127,15 @@
       "para": "return { worktree, timeoutMs, rodada: undefined };",
       "teste": "rm080-f1-executor-unico",
       "nome": "^RM080-F1-ROTA: MCP verify$"
+    },
+    {
+      "id": "M15",
+      "descricao": "o worker MCP SHIP deixa de transportar a rodada ao SHIP",
+      "modulo": "mcp-ship",
+      "de": "return { executorVerify, rodadaVerify: rodada };",
+      "para": "return { executorVerify, rodadaVerify: undefined };",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: MCP SHIP$"
     }
   ]
 }

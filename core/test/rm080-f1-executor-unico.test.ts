@@ -24,6 +24,8 @@ import { rodarBundle, type BundleCi } from '../src/ci';
 import type { ManifestoCarregado } from '../src/manifest';
 import { criarExecutorSandbox } from '../src/verify-sandbox';
 import { opcoesDoSandboxMcpVerify } from '../src/mcp-verify';
+import { opcoesDaRodadaMcpShip } from '../src/mcp-ship';
+import { opcoesDoVerifyDoShip } from '../src/ship';
 
 function projeto(t: TestContext): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm080-f1-'));
@@ -88,7 +90,7 @@ test('RM080-F1-MUTANTES 1: catálogo declara o mutante inicial', () => {
   };
   assert.equal(catalogo.contrato, 'ork.mutantes/v1');
   assert.deepEqual(catalogo.mutantes.map((m) => m.id),
-    ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'M12', 'M13', 'M14']);
+    ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'M12', 'M13', 'M14', 'M15']);
 });
 
 function comandoNode(arquivo: string): string {
@@ -270,6 +272,28 @@ test('RM080-F1-ROTA: MCP verify', (t) => {
   try {
     const resultado = executor.executar('mcp.verify', 'true', wt);
     assert.deepEqual(resultado.saida, { referencia: 'thread/mcp-verify/e1' });
+  } finally { executor.fechar(); }
+});
+
+test('RM080-F1-ROTA: MCP SHIP', (t) => {
+  const raiz = projeto(t);
+  const wt = path.join(raiz, 'wt'); fs.mkdirSync(wt);
+  const bin = path.join(raiz, 'codex-fixture'); fs.writeFileSync(bin, '', { mode: 0o700 });
+  const rodada = criarRodadaDeSaida(raiz, 'thread', 'mcp-ship', () => 'e1');
+  const executor = criarExecutorSandbox({ worktree: wt, binarioSandbox: bin,
+    shellDoVerify: { caminho: '/bin/bash', versao: 'teste' }, rodada,
+    executarSupervisor: (entrada) => {
+      fs.writeSync(entrada.stdoutFd!, 'mcp-ship-ok\n');
+      return { status: 0, stdout: JSON.stringify({ code: 0, stdout: '', stderr: '', failure: null,
+        cleanupComplete: true }), stderr: '' };
+    } });
+  try {
+    const opcoes = opcoesDaRodadaMcpShip(executor.executar, rodada);
+    assert.equal(opcoes.rodadaVerify, rodada);
+    assert.equal(opcoes.executorVerify, executor.executar);
+    assert.deepEqual(opcoesDoVerifyDoShip(opcoes), { executor: executor.executar, rodada });
+    const resultado = opcoes.executorVerify('mcp.ship', 'true', wt);
+    assert.deepEqual(resultado.saida, { referencia: 'thread/mcp-ship/e1' });
   } finally { executor.fechar(); }
 });
 
