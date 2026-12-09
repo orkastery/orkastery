@@ -1,0 +1,795 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-versao0624",
+  "branch": "ork/ork-versao0624-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "core/package.json",
+      "alegacao": "A propriedade version do pacote principal é 0.6.24.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const p=JSON.parse(require(\"fs\").readFileSync(\"core/package.json\",\"utf8\"));if(p.version!==\"0.6.24\")process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:40.830Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "core/package-lock.json",
+      "alegacao": "A propriedade version do documento do lockfile é 0.6.24.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const p=JSON.parse(require(\"fs\").readFileSync(\"core/package-lock.json\",\"utf8\"));if(p.version!==\"0.6.24\")process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:40.961Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "core/package-lock.json",
+      "alegacao": "A propriedade version do pacote raiz do lockfile é 0.6.24.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const p=JSON.parse(require(\"fs\").readFileSync(\"core/package-lock.json\",\"utf8\"));if(p.packages[\"\"].version!==\"0.6.24\")process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:41.034Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "adapters/openclaw/package.json",
+      "alegacao": "A propriedade version do pacote do adaptador OpenClaw é 0.6.24.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const p=JSON.parse(require(\"fs\").readFileSync(\"adapters/openclaw/package.json\",\"utf8\"));if(p.version!==\"0.6.24\")process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:41.174Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "adapters/openclaw/openclaw.plugin.json",
+      "alegacao": "A propriedade version do manifesto do plugin OpenClaw é 0.6.24.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const p=JSON.parse(require(\"fs\").readFileSync(\"adapters/openclaw/openclaw.plugin.json\",\"utf8\"));if(p.version!==\"0.6.24\")process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:41.275Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "marketplaces/claude-code/orkastery/.claude-plugin/plugin.json",
+      "alegacao": "A propriedade version do manifesto Claude Code é 0.6.24.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const p=JSON.parse(require(\"fs\").readFileSync(\"marketplaces/claude-code/orkastery/.claude-plugin/plugin.json\",\"utf8\"));if(p.version!==\"0.6.24\")process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:41.371Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "marketplaces/codex/orkastery/.codex-plugin/plugin.json",
+      "alegacao": "A propriedade version do manifesto Codex é 0.6.24.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const p=JSON.parse(require(\"fs\").readFileSync(\"marketplaces/codex/orkastery/.codex-plugin/plugin.json\",\"utf8\"));if(p.version!==\"0.6.24\")process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:41.471Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "templates/gitlab/ork-verify.yml",
+      "alegacao": "A propriedade ORK_VERSAO do template GitLab é 0.6.24.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),q=String.fromCharCode(34),ls=fs.readFileSync(\"templates/gitlab/ork-verify.yml\",\"utf8\").split(/\\r?\\n/).filter(l=>l.trim()===\"ORK_VERSAO: \"+q+\"0.6.24\"+q);if(ls.length!==1)process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:41.582Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "templates/ork-verify/template.yml",
+      "alegacao": "A propriedade default de versão do template ork-verify é 0.6.24.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),q=String.fromCharCode(34),ls=fs.readFileSync(\"templates/ork-verify/template.yml\",\"utf8\").split(/\\r?\\n/).filter(l=>l.trim()===\"default: \"+q+\"0.6.24\"+q);if(ls.length!==1)process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:41.674Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "core/test/fixtures/locale-f3b-pt-BR.json",
+      "alegacao": "Contra a main integrada, a fixture F3b muda somente os três hashes de manifestos afetados pela versão.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),cp=require(\"child_process\"),f=\"core/test/fixtures/locale-f3b-pt-BR.json\",b=cp.execFileSync(\"git\",[\"merge-base\",\"origin/main\",\"HEAD\"],{encoding:\"utf8\"}).trim(),cur=fs.readFileSync(f,\"utf8\"),base=cp.execFileSync(\"git\",[\"show\",b+\":\"+f],{encoding:\"utf8\"}),N=String.fromCharCode(92)+\"n\",keys=[\".claude-plugin/marketplace.json sha:\",N+\".claude-plugin/plugin.json sha:\",N+\"hermes.plugin.json sha:\"];let r=cur;for(const key of keys){const i=r.indexOf(key),j=base.indexOf(key);if(i<0||r.indexOf(key,i+1)>=0||j<0||base.indexOf(key,j+1)>=0)process.exit(1);const a=r.slice(i+key.length,i+key.length+16),z=base.slice(j+key.length,j+key.length+16);if(!/^[0-9a-f]{16}$/.test(a)||!/^[0-9a-f]{16}$/.test(z)||a===z)process.exit(1);r=r.slice(0,i+key.length)+z+r.slice(i+key.length+16)}if(r!==base)process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:41.762Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "core/test/fixtures/locale-f3b-pt-BR.json",
+      "alegacao": "A fixture locale F3b coincide com o snapshot real do CLI gerado com a casa temporária.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build",
+        "TZ=UTC npm --prefix core run build:test",
+        "TZ=UTC node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/locale-f3b-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-09T05:36:41.877Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A seção Não publicado fica vazia depois do fechamento da 0.6.24.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),N=String.fromCharCode(10),s=fs.readFileSync(\"CHANGELOG.md\",\"utf8\"),h=\"## Não publicado\",i=s.indexOf(h),j=s.indexOf(N+\"## \",i+h.length);if(i<0||j<0||s.slice(i+h.length,j).trim()!==\"\")process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:42.028Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A abertura da 0.6.24 é curta, termina em ponto e cita exatamente os ids dos itens da seção.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),N=String.fromCharCode(10),s=fs.readFileSync(\"CHANGELOG.md\",\"utf8\"),h=\"## [0.6.24] - 2026-12-09\",i=s.indexOf(h),j=s.indexOf(N+\"## \",i+h.length),x=i<0||j<0?\"\":s.slice(i+h.length,j),k=x.indexOf(\"O #Noctum\"),p=(k<0?\"\":x.slice(0,k)).trim().split(/\\s+/).join(\" \"),bullets=x.split(/\\r?\\n/).filter(l=>l.startsWith(\"- \")),ids=y=>[...new Set((y.match(/RM-[0-9]+/g)||[]))].sort();if(p.length<20||p.length>220||!p.endsWith(\".\")||p.includes(\"- **\")||JSON.stringify(ids(p))!==JSON.stringify(ids(bullets.join(\" \"))))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:42.100Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A seção 0.6.24 preserva uma única linha do #Noctum como em desenvolvimento e não anunciado.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),N=String.fromCharCode(10),s=fs.readFileSync(\"CHANGELOG.md\",\"utf8\"),h=\"## [0.6.24] - 2026-12-09\",i=s.indexOf(h),j=s.indexOf(N+\"## \",i+h.length),x=i<0||j<0?\"\":s.slice(i+h.length,j),ls=x.split(/\\r?\\n/).filter(l=>l.includes(\"#Noctum\"));if(ls.length!==1||ls[0]!==\"O #Noctum segue **em desenvolvimento, não anunciado**.\")process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:42.213Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "Os itens da seção 0.6.24 são exatamente os itens que estavam em Não publicado na main integrada.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),cp=require(\"child_process\"),N=String.fromCharCode(10),b=cp.execFileSync(\"git\",[\"merge-base\",\"origin/main\",\"HEAD\"],{encoding:\"utf8\"}).trim(),base=cp.execFileSync(\"git\",[\"show\",b+\":CHANGELOG.md\"],{encoding:\"utf8\"}),cur=fs.readFileSync(\"CHANGELOG.md\",\"utf8\"),sec=(s,h)=>{const i=s.indexOf(h),j=s.indexOf(N+\"## \",i+h.length);return i<0||j<0?\"\":s.slice(i+h.length,j)},rec=x=>{const ls=x.split(/\\r?\\n/),out=[];for(let i=0;i<ls.length;i++){if(ls[i].startsWith(\"### \"))out.push(ls[i]);else if(ls[i].startsWith(\"- \")){let z=[ls[i]];while(i+1<ls.length&&!ls[i+1].startsWith(\"- \")&&!ls[i+1].startsWith(\"### \")){i++;if(ls[i].trim())z.push(ls[i])}out.push(z.join(N).trim())}}return out};if(JSON.stringify(rec(sec(cur,\"## [0.6.24] - 2026-12-09\")))!==JSON.stringify(rec(sec(base,\"## Não publicado\"))))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:42.292Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "Cada item da seção 0.6.24 possui um único id de roadmap, sem id repetido.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),N=String.fromCharCode(10),s=fs.readFileSync(\"CHANGELOG.md\",\"utf8\"),h=\"## [0.6.24] - 2026-12-09\",i=s.indexOf(h),j=s.indexOf(N+\"## \",i+h.length),x=i<0||j<0?\"\":s.slice(i+h.length,j),bs=x.split(/\\r?\\n/).filter(l=>l.startsWith(\"- \")),ids=bs.map(l=>l.match(/RM-[0-9]+/g)||[]);if(ids.some(a=>a.length!==1)||new Set(ids.flat()).size!==bs.length)process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:42.377Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "Cada página incluída da 0.6.24 registra o PR numérico real e evidência textual de entrada na main.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),cp=require(\"child_process\"),path=require(\"path\"),dir=\"docs/roadmap\",ids=[\"RM-080\",\"RM-118\"],b=cp.execFileSync(\"git\",[\"merge-base\",\"origin/main\",\"HEAD\"],{encoding:\"utf8\"}).trim(),names=cp.execFileSync(\"git\",[\"ls-tree\",\"-r\",\"--name-only\",b,\"--\",dir],{encoding:\"utf8\"}).trim().split(/\\r?\\n/).filter(n=>n.endsWith(\".md\")),all=fs.readdirSync(dir).filter(n=>n.endsWith(\".md\")),has=(text,id)=>new RegExp(\"^id:\\\\s*\"+id+\"$\",\"m\").test(text);for(const id of ids){const old=names.filter(n=>has(cp.execFileSync(\"git\",[\"show\",b+\":\"+n],{encoding:\"utf8\"}),id));if(old.length===1){const cur=all.filter(n=>has(fs.readFileSync(path.join(dir,n),\"utf8\"),id));if(cur.length!==1)process.exit(1);const raw=fs.readFileSync(path.join(dir,cur[0]),\"utf8\"),front=raw.slice(4,raw.indexOf(String.fromCharCode(10)+\"---\",4)),m=/^\\s*pr:\\s*([0-9]+)$/m.exec(front),z=raw.split(/\\s+/).filter(Boolean).join(\" \");if(!m||!z.includes(\"main\")||!z.includes(\"PR #\"+m[1])||!z.includes(\"sai na 0.6.24\"))process.exit(1)}}'"
+      ],
+      "criadoEm": "2026-12-09T05:36:42.541Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "As páginas RM-080 e RM-118 usam 2026-12-09 no frontmatter, no bloco gerado e no índice.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),cp=require(\"child_process\"),path=require(\"path\"),dir=\"docs/roadmap\",ids=[\"RM-080\",\"RM-118\"],b=cp.execFileSync(\"git\",[\"merge-base\",\"origin/main\",\"HEAD\"],{encoding:\"utf8\"}).trim(),names=cp.execFileSync(\"git\",[\"ls-tree\",\"-r\",\"--name-only\",b,\"--\",dir],{encoding:\"utf8\"}).trim().split(/\\r?\\n/).filter(n=>n.endsWith(\".md\")),all=fs.readdirSync(dir).filter(n=>n.endsWith(\".md\")),has=(text,id)=>new RegExp(\"^id:\\\\s*\"+id+\"$\",\"m\").test(text);for(const id of ids){const old=names.filter(n=>has(cp.execFileSync(\"git\",[\"show\",b+\":\"+n],{encoding:\"utf8\"}),id));if(old.length===1){const cur=all.filter(n=>has(fs.readFileSync(path.join(dir,n),\"utf8\"),id));if(cur.length!==1)process.exit(1);const p=path.join(dir,cur[0]),z=fs.readFileSync(p,\"utf8\"),f=z.slice(4,z.indexOf(String.fromCharCode(10)+\"---\",4)),m=/^atualizado_em:\\s*(\\S+)/m.exec(f),u=z.indexOf(\"<!-- ork-docs:estado:inicio -->\"),v=z.indexOf(\"<!-- ork-docs:estado:fim -->\",u),rows=u<0||v<0?[]:z.slice(u,v).split(/\\r?\\n/).filter(l=>l.startsWith(\"| \")&&!l.startsWith(\"| ---\")).slice(1),idx=fs.readFileSync(path.join(dir,\"README.md\"),\"utf8\").split(/\\r?\\n/).filter(l=>l.startsWith(\"| [\"+id+\"](\"));if(!m||!m[1].startsWith(\"2026-12-09T\")||!m[1].endsWith(\"-03:00\")||!rows.length||rows.some(l=>!l.includes(\"| 2026-12-09 |\"))||idx.length!==1||!idx[0].endsWith(\"| 2026-12-09 |\"))process.exit(1)}}'"
+      ],
+      "criadoEm": "2026-12-09T05:36:42.624Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "As linhas do índice de RM-080 e RM-118 derivam exatamente do frontmatter de suas páginas.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),cp=require(\"child_process\"),path=require(\"path\"),dir=\"docs/roadmap\",ids=[\"RM-080\",\"RM-118\"],b=cp.execFileSync(\"git\",[\"merge-base\",\"origin/main\",\"HEAD\"],{encoding:\"utf8\"}).trim(),names=cp.execFileSync(\"git\",[\"ls-tree\",\"-r\",\"--name-only\",b,\"--\",dir],{encoding:\"utf8\"}).trim().split(/\\r?\\n/).filter(n=>n.endsWith(\".md\")),all=fs.readdirSync(dir).filter(n=>n.endsWith(\".md\")),idx=fs.readFileSync(path.join(dir,\"README.md\"),\"utf8\").split(/\\r?\\n/),has=(text,id)=>new RegExp(\"^id:\\\\s*\"+id+\"$\",\"m\").test(text),clean=y=>{const q=String.fromCharCode(34),a=String.fromCharCode(39);y=y.trim();return((y.startsWith(q)&&y.endsWith(q))||(y.startsWith(a)&&y.endsWith(a)))?y.slice(1,-1):y};for(const id of ids){const old=names.filter(n=>has(cp.execFileSync(\"git\",[\"show\",b+\":\"+n],{encoding:\"utf8\"}),id));if(old.length===1){const files=all.filter(file=>has(fs.readFileSync(path.join(dir,file),\"utf8\"),id));if(files.length!==1)process.exit(1);const file=files[0],z=fs.readFileSync(path.join(dir,file),\"utf8\"),ls=z.slice(4,z.indexOf(String.fromCharCode(10)+\"---\",4)).split(/\\r?\\n/),top=k=>{const l=ls.find(v=>v.startsWith(k+\": \"));return l&&clean(l.slice(k.length+2))},state=k=>{const l=ls.find(v=>v.startsWith(\"  \"+k+\": \"));return l&&clean(l.slice(k.length+4))},esperada=\"| [\"+id+\"](\"+file+\") | \"+top(\"titulo\")+\" | \"+state(\"ciclo\")+\" | \"+state(\"codigo\")+\" | \"+state(\"testes\")+\" | \"+state(\"deploy\")+\" | \"+top(\"atualizado_em\").slice(0,10)+\" |\",linhas=idx.filter(v=>v.startsWith(\"| [\"+id+\"](\"));if(linhas.length!==1||linhas[0]!==esperada)process.exit(1)}}'"
+      ],
+      "criadoEm": "2026-12-09T05:36:42.727Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O verificador de documentação aceita as páginas e o índice sincronizados.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build",
+        "node core/dist/index.js docs verificar"
+      ],
+      "criadoEm": "2026-12-09T05:36:42.803Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "Contra a main integrada, o roadmap muda somente o índice e as páginas RM-080 e RM-118.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const cp=require(\"child_process\"),b=cp.execFileSync(\"git\",[\"merge-base\",\"origin/main\",\"HEAD\"],{encoding:\"utf8\"}).trim(),allowed=new Set([\"docs/roadmap/README.md\",\"docs/roadmap/RM-080-saida-completa-e-causa-tipada-no-verify.md\",\"docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md\"]),diff=cp.execFileSync(\"git\",[\"diff\",\"--name-only\",b,\"HEAD\",\"--\",\"docs/roadmap\"],{encoding:\"utf8\"}).trim().split(/\\r?\\n/).filter(Boolean);if(diff.some(f=>!allowed.has(f)))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:42.899Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "As linhas autorais novas não contêm home, e-mail, hostname, referência a cliente ou empresa, autor de issue, medida de ganho, hardware ou travessão.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const cp=require(\"child_process\"),b=cp.execFileSync(\"git\",[\"merge-base\",\"origin/main\",\"HEAD\"],{encoding:\"utf8\"}).trim(),d=cp.execFileSync(\"git\",[\"diff\",\"--unified=0\",b,\"HEAD\",\"--\",\"CHANGELOG.md\",\"docs/roadmap\"],{encoding:\"utf8\"}),ls=d.split(/\\r?\\n/).filter(l=>l.startsWith(\"+\")&&!l.startsWith(\"+++\")&&!l.startsWith(\"+|\")).map(l=>l.slice(1)),x=ls.join(String.fromCharCode(10));if(/\\/home\\/|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}|hostname|\\bcliente\\b|\\bempresa\\b|autor(?:a)?\\s+(?:da|de)\\s+issue|ganho\\s+(de\\s+)?[0-9]+|[0-9]+\\s*(minutos?|segundos?|núcleos?|cores?)|\\bhardware\\b|[—–]/i.test(x))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:43.009Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A varredura de dado privado não encontra valor privado novo no diff da versão.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build",
+        "node -e 'const cp=require(\"child_process\"),b=cp.execFileSync(\"git\",[\"merge-base\",\"origin/main\",\"HEAD\"],{encoding:\"utf8\"}).trim(),r=cp.spawnSync(\"node\",[\"core/dist/index.js\",\"privado\",\"varrer\",\"--base\",b,\"--json\"],{stdio:\"inherit\"});process.exit(r.status===null?1:r.status)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:43.152Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-080-saida-completa-e-causa-tipada-no-verify.md",
+      "alegacao": "A página RM-080 registra o PR #352, a entrada da F1 na main e a saída dessa fatia na 0.6.24 sem afirmar publicação.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),p=process.argv[1],id=process.argv[2],pr=process.argv[3],z=fs.readFileSync(p,\"utf8\"),f=z.slice(4,z.indexOf(String.fromCharCode(10)+\"---\",4)),prs=[...f.matchAll(/^\\s*pr:\\s*([0-9]+)\\s*$/gm)],n=z.split(/\\s+/).filter(Boolean).join(\" \");if(!new RegExp(\"^id:\\\\s*\"+id+\"$\",\"m\").test(f)||prs.length!==1||prs[0][1]!==pr||!n.includes(\"PR #\"+pr)||!n.includes(\"main\")||!n.includes(\"F1\")||!n.includes(\"sai na 0.6.24\")||/publicad[oa] na 0[.]6[.]24/i.test(n))process.exit(1)' \"docs/roadmap/RM-080-saida-completa-e-causa-tipada-no-verify.md\" \"RM-080\" \"352\""
+      ],
+      "criadoEm": "2026-12-09T05:36:43.230Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md",
+      "alegacao": "A página RM-118 registra o PR #351, a entrada da fatia 2 na main e a saída dessa fatia na 0.6.24 sem afirmar publicação.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),p=process.argv[1],id=process.argv[2],pr=process.argv[3],z=fs.readFileSync(p,\"utf8\"),f=z.slice(4,z.indexOf(String.fromCharCode(10)+\"---\",4)),prs=[...f.matchAll(/^\\s*pr:\\s*([0-9]+)\\s*$/gm)],n=z.split(/\\s+/).filter(Boolean).join(\" \");if(!new RegExp(\"^id:\\\\s*\"+id+\"$\",\"m\").test(f)||prs.length!==1||prs[0][1]!==pr||!n.includes(\"PR #\"+pr)||!n.includes(\"main\")||!n.includes(\"fatia 2\")||!n.includes(\"sai na 0.6.24\")||/publicad[oa] na 0[.]6[.]24/i.test(n))process.exit(1)' \"docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md\" \"RM-118\" \"351\""
+      ],
+      "criadoEm": "2026-12-09T05:36:43.329Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "O diff da versão fica restrito às superfícies decididas e ao bundle .ork-ci/ork-versao0624.json; teste só entra após substituição explícita desta claim.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const cp=require(\"child_process\"),b=cp.execFileSync(\"git\",[\"merge-base\",\"origin/main\",\"HEAD\"],{encoding:\"utf8\"}).trim(),allowed=new Set([\"core/package.json\",\"core/package-lock.json\",\"adapters/openclaw/package.json\",\"adapters/openclaw/openclaw.plugin.json\",\"marketplaces/claude-code/orkastery/.claude-plugin/plugin.json\",\"marketplaces/codex/orkastery/.codex-plugin/plugin.json\",\"templates/gitlab/ork-verify.yml\",\"templates/ork-verify/template.yml\",\"core/test/fixtures/locale-f3b-pt-BR.json\",\"CHANGELOG.md\",\"docs/roadmap/README.md\",\"docs/roadmap/RM-080-saida-completa-e-causa-tipada-no-verify.md\",\"docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md\",\".ork-ci/ork-versao0624.json\"]),diff=cp.execFileSync(\"git\",[\"diff\",\"--name-only\",b,\"HEAD\"],{encoding:\"utf8\"}).trim().split(/\\r?\\n/).filter(Boolean);if(diff.some(f=>!allowed.has(f)))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:43.409Z",
+      "estado": "verificado",
+      "lint": [
+        {
+          "regra": "artefato-de-fechamento",
+          "trecho": ".ork-ci/ork-versao0624.json",
+          "correcao": "prove a fonte versionada que gera o artefato; o artefato que contem a claim nao pode provar a si proprio"
+        }
+      ],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "O diff de produto fica restrito às superfícies decididas; somente o bundle desta thread é excluído da comparação.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const cp=require(\"child_process\"),b=cp.execFileSync(\"git\",[\"merge-base\",\"origin/main\",\"HEAD\"],{encoding:\"utf8\"}).trim(),allowed=new Set([\"core/package.json\",\"core/package-lock.json\",\"adapters/openclaw/package.json\",\"adapters/openclaw/openclaw.plugin.json\",\"marketplaces/claude-code/orkastery/.claude-plugin/plugin.json\",\"marketplaces/codex/orkastery/.codex-plugin/plugin.json\",\"templates/gitlab/ork-verify.yml\",\"templates/ork-verify/template.yml\",\"core/test/fixtures/locale-f3b-pt-BR.json\",\"CHANGELOG.md\",\"docs/roadmap/README.md\",\"docs/roadmap/RM-080-saida-completa-e-causa-tipada-no-verify.md\",\"docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md\"]),diff=cp.execFileSync(\"git\",[\"diff\",\"--name-only\",b,\"HEAD\"],{encoding:\"utf8\"}).trim().split(/\\r?\\n/).filter(f=>f&&!/^[.]ork-ci[/]ork-versao0624[.]json$/.test(f));if(diff.some(f=>!allowed.has(f)))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T05:36:43.509Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C31",
+      "thread": "ork-versao0624",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "As páginas RM-080 e RM-118 são as únicas candidatas do recorte e declaram a fatia na 0.6.24 sem afirmar publicação.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),cp=require(\"child_process\"),path=require(\"path\"),dir=\"docs/roadmap\",ids=[\"RM-080\",\"RM-118\"],b=cp.execFileSync(\"git\",[\"merge-base\",\"origin/main\",\"HEAD\"],{encoding:\"utf8\"}).trim(),names=cp.execFileSync(\"git\",[\"ls-tree\",\"-r\",\"--name-only\",b,\"--\",dir],{encoding:\"utf8\"}).trim().split(/\\r?\\n/).filter(n=>n.endsWith(\".md\")),all=fs.readdirSync(dir).filter(n=>n.endsWith(\".md\")),has=(text,id)=>new RegExp(\"^id:\\\\s*\"+id+\"$\",\"m\").test(text);for(const id of ids){const old=names.filter(n=>has(cp.execFileSync(\"git\",[\"show\",b+\":\"+n],{encoding:\"utf8\"}),id)).map(n=>path.basename(n)).sort(),cur=all.filter(n=>has(fs.readFileSync(path.join(dir,n),\"utf8\"),id)).sort();if(old.length>1||JSON.stringify(cur)!==JSON.stringify(old))process.exit(1);if(cur.length===1){const z=fs.readFileSync(path.join(dir,cur[0]),\"utf8\").split(/\\s+/).filter(Boolean).join(\" \");if(!z.includes(\"sai na 0.6.24\")||/publicad[oa] na 0[.]6[.]24/i.test(z))process.exit(1)}}'"
+      ],
+      "criadoEm": "2026-12-09T05:37:14.403Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-versao0624",
+      "fase": "PLAN",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A seção 0.6.24 de 2026-12-09 é única, fica entre Não publicado e a seção 0.6.23 e não fixa a data da versão anterior.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node -e 'const fs=require(\"fs\"),s=fs.readFileSync(\"CHANGELOG.md\",\"utf8\"),u=s.indexOf(\"## Não publicado\"),h=\"## [0.6.24] - 2026-12-09\",v=s.indexOf(h),n=s.indexOf(String.fromCharCode(10)+\"## \",v+h.length),next=n<0?\"\":s.slice(n+1).split(/\\r?\\n/,1)[0];if(u<0||v<=u||s.split(\"## [0.6.24]\").length!==2||n<0||!/^## \\[0[.]6[.]23\\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(next))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-09T06:01:53.696Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-versao0624",
+    "head": "7fa34c8034c6cc8c7659418c9a8e606b1b77b1c5",
+    "verifyRun": "e8b76fc2-0cab-43f9-9373-2567903986ea",
+    "claimsSha256": "77615e8d87db9736a278138c6b193f13e2d1f690fcdf2bb202b6f367f916641f"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "7fa34c8034c6cc8c7659418c9a8e606b1b77b1c5",
+    "sha256": "ec7b9a69f20f7ada3da00d58a240467fadb62570de830b63360af225bee4a9fa"
+  }
+}
