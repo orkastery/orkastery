@@ -4,28 +4,28 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.24",
-  "publicadoEm": "2026-12-09T10:00:04.716Z",
+  "publicadoEm": "2026-12-09T10:13:22.955Z",
   "threads": [
     {
       "id": "ork-rm080f2causa",
       "nome": "rm080 f2",
       "modo": "#Auto",
-      "fase": "CHECK",
+      "fase": "GO",
       "status": "aberta",
       "roadmap": "RM-080",
       "branch": "ork/ork-rm080f2causa-full",
-      "atualizadaEm": "2026-12-09T09:33:19.519Z",
+      "atualizadaEm": "2026-12-09T10:13:22.486Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "xhigh",
+      "runtime": "claude-bg",
+      "modelo": "opus",
+      "esforco": "high",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-09T09:54:59.869Z",
-        "motivo": "sessão 01a25a26 encerrada (completed)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     }
   ]
