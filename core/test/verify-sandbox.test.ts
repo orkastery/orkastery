@@ -370,8 +370,11 @@ test('fechar preserva scratch substituído após erro de identidade; teardown ex
   const stub=mock.method(childProcess,'spawnSync',((...args:Parameters<typeof childProcess.spawnSync>)=>{
     const r=spawn(...args);
     if(args[0]==='/usr/bin/python3') {
-      const options=args[2] as {cwd:string;input:string};isolamentoProprio=String(options.cwd);
-      const pedido=JSON.parse(options.input);scratch=path.dirname(pedido.env.HOME);
+      const options=args[2] as {cwd:string;stdio:[number,...unknown[]]};isolamentoProprio=String(options.cwd);
+      // RM-080 F2 (A24): o pedido chega como arquivo aberto no stdin; lê pela posição, sem mover o cursor do supervisor.
+      const fdDoPedido=options.stdio[0],bruto=Buffer.alloc(fs.fstatSync(fdDoPedido).size);
+      fs.readSync(fdDoPedido,bruto,0,bruto.length,0);
+      const pedido=JSON.parse(bruto.toString('utf8'));scratch=path.dirname(pedido.env.HOME);
       fs.renameSync(scratch,path.join(f.base,'scratch-original-owned'));
       fs.mkdirSync(scratch);fs.writeFileSync(path.join(scratch,'outro-escritor'),'preservar');
     }

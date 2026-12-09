@@ -136,6 +136,42 @@
       "para": "except Exception as e: state['failure'] = 'sandbox indisponível: ' + str(e)\nfinally:\n    cleanup_complete = cleanup()\n    if not cleanup_complete: infra('descendente do sandbox não encerrou no prazo')\nprint(json.dumps({'code': -1 if state['failure'] else code,\n    'stdout': '',",
       "teste": "rm080-f2-causa-tipada",
       "nome": "^RM080-F2-FIX 2:"
+    },
+    {
+      "id": "M16",
+      "descricao": "o executor volta a aceitar falha do supervisor sem causa e devolve resultado com causa nula",
+      "modulo": "verify-sandbox",
+      "de": "if ((x.failure === null) !== (cause === null))",
+      "para": "if (x.failure === undefined)",
+      "teste": "rm080-f2-causa-tipada",
+      "nome": "^RM080-F2-FIX 5:"
+    },
+    {
+      "id": "M17",
+      "descricao": "a projeção redigida volta a copiar o contexto da rota",
+      "modulo": "verify",
+      "de": "const { efeitoDaRota: _contextoInterno, ...publico } = c;",
+      "para": "const publico = c;",
+      "teste": "rm080-f2-causa-tipada",
+      "nome": "^RM080-F2-FIX 4:"
+    },
+    {
+      "id": "M18",
+      "descricao": "o estado público do MCP verify assíncrono volta a levar o contexto da rota",
+      "modulo": "verify",
+      "de": "const { efeitoDaRota: _contextoInterno, ...publico } = c;",
+      "para": "const publico = c;",
+      "teste": "rm080-f2-causa-tipada",
+      "nome": "^RM080-F2-FIX 6:"
+    },
+    {
+      "id": "M19",
+      "descricao": "a verificação anexada ao SHIP volta a levar o contexto da rota",
+      "modulo": "verify",
+      "de": "const { efeitoDaRota: _contextoInterno, ...publico } = c;",
+      "para": "const publico = c;",
+      "teste": "rm080-f2-causa-tipada",
+      "nome": "^RM080-F2-FIX 7:"
     }
   ]
 }

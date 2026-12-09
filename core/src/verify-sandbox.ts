@@ -6,6 +6,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { CausaDoComando, EfeitoDecisorioDaCausa, ResultadoDeComando } from './types';
 import { ExecutorVerify, FUSO_DO_CI, TIMEOUT_VERIFY_MS } from './verify';
@@ -252,18 +253,33 @@ export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar:
         XDG_CACHE_HOME: path.join(home, '.cache'), npm_config_cache: path.join(home, '.npm') };
       const args = argumentosDoExecutorSandbox(estadoSandbox(worktree, scratch), shell, comando);
       consumidoresEncerrados=false;
+      /**
+       * RM-080 F2 (A24 do CHECK 2): o pedido chega ao supervisor por um arquivo privado do isolamento, aberto como stdin e
+       * removido antes do lançamento. A escrita num pipe pelo `input` do `spawnSync` pode ser recusada pelo ambiente
+       * confinado de quem chama; o supervisor então esperava o fim do stdin até o prazo e a limpeza ficava sem prova.
+       */
+      const executarSupervisorReal = (programa: string, pedido: string, fdsDaRodada: number[]) => {
+        const arquivo = path.join(isolamento, `pedido-${randomUUID()}.json`);
+        fs.writeFileSync(arquivo, pedido, { flag: 'wx', mode: 0o600 });
+        let fdDoPedido: number;
+        try { fdDoPedido = fs.openSync(arquivo, 'r'); } finally { fs.unlinkSync(arquivo); }
+        try {
+          return spawnSync('/usr/bin/python3', ['-c', programa], {
+            cwd: isolamento, env, encoding: 'utf8', maxBuffer: 4 * MAX_OUTPUT,
+            timeout: timeoutMs + 5_000, killSignal: 'SIGTERM',
+            stdio: [fdDoPedido, 'pipe', 'pipe', ...fdsDaRodada],
+          });
+        } finally { fs.closeSync(fdDoPedido); }
+      };
       const reserva = opcoes.rodada ? opcoes.rodada.reservar() : null;
       const entrada = { bin, args, cwd: worktree, env, timeoutMs, maxOutput: MAX_OUTPUT,
         ...(reserva ? { stdoutFd: reserva.stdoutFd, stderrFd: reserva.stderrFd } : {}) };
       let r: { status: number | null; stdout: string; stderr: string; error?: Error };
       try {
         r = opcoes.executarSupervisor ? opcoes.executarSupervisor(entrada)
-          : spawnSync('/usr/bin/python3', ['-c', reserva ? SUPERVISOR_COM_RODADA : SUPERVISOR], {
-            input: JSON.stringify(reserva ? { ...entrada, stdoutFd: 3, stderrFd: 4 } : entrada),
-            cwd: isolamento, env, encoding: 'utf8', maxBuffer: 4 * MAX_OUTPUT,
-            timeout: timeoutMs + 5_000, killSignal: 'SIGTERM',
-            ...(reserva ? { stdio: ['pipe', 'pipe', 'pipe', reserva.stdoutFd, reserva.stderrFd] } : {}),
-          });
+          : executarSupervisorReal(reserva ? SUPERVISOR_COM_RODADA : SUPERVISOR,
+            JSON.stringify(reserva ? { ...entrada, stdoutFd: 3, stderrFd: 4 } : entrada),
+            reserva ? [reserva.stdoutFd, reserva.stderrFd] : []);
       } finally { reserva?.concluir(); }
       let resultado: { code: number; stdout: string; stderr: string; failure: string | null;
         cause: CausaDoComando | null; cleanupComplete:boolean };
@@ -277,6 +293,9 @@ export function criarExecutorSandbox(opcoes: OpcoesExecutorSandbox): { executar:
             !(x.failure === null || typeof x.failure === 'string') ||
             !(cause === null || cause === 'limite-saida' || cause === 'timeout' || cause === 'infraestrutura') ||
             typeof x.cleanupComplete!=='boolean') throw new Error('resposta inválida');
+        // RM-080 F2 (A24 do CHECK 2): falha própria do supervisor sempre traz a causa, e causa sem falha não existe. A
+        // resposta fora desse contrato fecha como qualquer resposta inválida, sem resultado com falha e causa nula.
+        if ((x.failure === null) !== (cause === null)) throw new Error('resposta inválida: falha e causa divergem');
         resultado = { ...(x as Omit<typeof resultado, 'cause'>), cause };
         consumidoresEncerrados=resultado.cleanupComplete;
       } catch (e) {

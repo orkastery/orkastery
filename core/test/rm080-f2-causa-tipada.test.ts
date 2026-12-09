@@ -5,8 +5,15 @@ import * as path from 'node:path';
 import { test } from 'node:test';
 import { causaDoEncerramento } from '../src/executor-do-verify';
 import { criarProjecaoReplayCi, reexecutarProjecaoReplayCi } from '../src/ci-recibo-basico';
+import * as verifyModulo from '../src/verify';
 import { comandoNoLedger, executar, julgarResultadoDoVerify, linhasDaBaseline, resultadoComSteal, resultadoDoAuxiliarParalelo,
-  resultadoDoProcesso, verificarClaim, vereditoDaBaseline } from '../src/verify';
+  resultadoDoProcesso, resultadoVerifyRedigido, verificarClaim, vereditoDaBaseline, type ExecutorVerify,
+  type ResultadoVerify } from '../src/verify';
+import { adicionarClaim } from '../src/claims';
+import { consultarVerifyMcp, executarVerifyMcpWorker, iniciarVerifyMcp } from '../src/mcp-verify-async';
+import { ship } from '../src/ship';
+import { dirThread, novaThread } from '../src/thread';
+import { commitar, projetoTemporario } from './apoio';
 import type { Claim, Manifesto, ResultadoDeComando } from '../src/types';
 import { criarExecutorSandbox, type OpcoesExecutorSandbox, type ResultadoSandbox } from '../src/verify-sandbox';
 import { opcoesDoSandboxClaimsConferir } from '../src/claims-conferir';
@@ -148,8 +155,8 @@ function resultadoDoSandbox(cause: 'limite-saida' | 'timeout' | 'infraestrutura'
   finally { executor.fechar(); fs.rmSync(worktree, { recursive: true, force: true }); }
 }
 
-/** A projeção pública: o comando como vai ao ledger, serializado como JSON. */
-function projecao(r: ResultadoDeComando): Record<string, unknown> {
+/** A projeção do ledger: o comando como `comandoNoLedger` o grava, serializado como JSON. As outras fronteiras têm prova própria. */
+function projecaoDoLedger(r: ResultadoDeComando): Record<string, unknown> {
   return JSON.parse(JSON.stringify(comandoNoLedger(r))) as Record<string, unknown>;
 }
 
@@ -170,7 +177,7 @@ test('RM080-F2-CAUSA 8: prazo-sandbox leva a causa pública timeout sem inferên
   for (const rota of [undefined, 'mcp-verify', 'ship', 'claims-conferir'] as const) {
     const resultado = resultadoDoSandbox('timeout', 'diagnostico sem frase reservada', { rota });
     assert.equal(resultado.causa, 'timeout', rota ?? 'sem rota');
-    assert.equal(projecao(resultado).causa, 'timeout', rota ?? 'sem rota');
+    assert.equal(projecaoDoLedger(resultado).causa, 'timeout', rota ?? 'sem rota');
     assert.equal('causaDoSandbox' in resultado, false, rota ?? 'sem rota');
   }
 });
@@ -184,7 +191,7 @@ test('RM080-F2-VEREDITO 10: prazo-sandbox preserva a matriz das rotas confinadas
     assert.deepEqual(julgamento.estouros, [], rota);
     const claim = verificarClaim(claimDaRota, process.cwd(), () => ({ ...resultado, executado: true }));
     assert.equal(claim.motivo, 'claims.failed', rota);
-    assert.equal(projecao(claim.execucoes[0]).causa, 'timeout', rota);
+    assert.equal(projecaoDoLedger(claim.execucoes[0]).causa, 'timeout', rota);
     const agile = testDasLanes([{ lane: 'fixture', resultado }]);
     assert.equal(agile.causa, 'timeout', rota);
     assert.deepEqual(julgarResultadoDoVerify({ claims: [], comandos: [agile], baseline: null }).motivos, ['verify.failed'], rota);
@@ -396,7 +403,7 @@ test('RM080-F2-FIX 1: falha do supervisor leva a causa pública infraestrutura',
     assert.equal(resultado.ok, false);
     assert.equal(resultado.code, -1);
     assert.match(resultado.stderr, /sandbox indisponível: falha sintética/);
-    assert.equal(projecao(resultado).causa, 'infraestrutura', rota ?? 'sem rota');
+    assert.equal(projecaoDoLedger(resultado).causa, 'infraestrutura', rota ?? 'sem rota');
     assert.equal('efeitoDaRota' in resultado, false, rota ?? 'sem rota');
   }
 });
@@ -416,8 +423,17 @@ function resultadoDoSupervisorReal(binario: 'vazio' | 'lento', comRodada: boolea
     worktree, binarioSandbox: bin, shellDoVerify: { caminho: '/bin/bash', versao: '5.3.0' }, timeoutMs: 100,
     ...(comRodada ? { rodada: criarRodadaDeSaida(raiz, 'ork-rm080f2causa', 'real', () => 'e1') } : {}),
   });
-  try { return executor.executar('sandbox', 'fixture', worktree) as ResultadoSandbox; }
-  finally { executor.fechar(); fs.rmSync(raiz, { recursive: true, force: true }); }
+  // A24 do CHECK 2: a falha de `executar` aparece como ela mesma, e a limpeza do isolamento é provada pelo `fechar`, que
+  // recusa consumidor sem encerramento comprovado.
+  let resultado: ResultadoSandbox | undefined;
+  let erro: unknown;
+  try { resultado = executor.executar('sandbox', 'fixture', worktree) as ResultadoSandbox; } catch (e) { erro = e; }
+  try {
+    assert.equal(erro, undefined, `executar caiu: ${String(erro)}`);
+    assert.doesNotThrow(() => executor.fechar(), 'limpeza comprovada do supervisor real');
+  } finally { fs.rmSync(raiz, { recursive: true, force: true }); }
+  assert.doesNotMatch(resultado!.stderr, /não encerrou no prazo/, 'nenhum descendente ficou para trás');
+  return resultado!;
 }
 
 test('RM080-F2-FIX 2: supervisor real dá infraestrutura à falha de lançamento e timeout ao prazo', () => {
@@ -428,13 +444,13 @@ test('RM080-F2-FIX 2: supervisor real dá infraestrutura à falha de lançamento
     assert.equal(lancamento.code, -1, rotulo);
     assert.match(lancamento.stderr, /sandbox indisponível:/, rotulo);
     assert.equal(lancamento.causa, 'infraestrutura', rotulo);
-    assert.equal(projecao(lancamento).causa, 'infraestrutura', rotulo);
+    assert.equal(projecaoDoLedger(lancamento).causa, 'infraestrutura', rotulo);
     const prazo = resultadoDoSupervisorReal('lento', comRodada);
     assert.equal(prazo.ok, false, rotulo);
     assert.equal(prazo.code, -1, rotulo);
     assert.match(prazo.stderr, /timeout do sandbox/, rotulo);
     assert.equal(prazo.causa, 'timeout', rotulo);
-    assert.equal(projecao(prazo).causa, 'timeout', rotulo);
+    assert.equal(projecaoDoLedger(prazo).causa, 'timeout', rotulo);
   }
 });
 
@@ -452,12 +468,126 @@ test('RM080-F2-FIX 3: infraestrutura do sandbox mantém o julgamento em todas as
   }
 });
 
-test('RM080-F2-FIX 4: o contexto da rota nunca vai à projeção pública', () => {
-  const resultado = resultadoDoSandbox('timeout', 'diagnostico sem frase reservada', { rota: 'mcp-verify' });
-  assert.equal(resultado.efeitoDaRota, 'falha-comum');
-  const agregado = testDasLanes([{ lane: 'fixture', resultado }]);
-  for (const publico of [projecao(resultado), projecao(agregado)]) {
-    assert.equal(publico.causa, 'timeout');
-    assert.equal(JSON.stringify(publico).includes('efeitoDaRota'), false);
+/** Prazo do sandbox como cada rota o produz: causa pública `timeout` e o contexto interno da rota. */
+function prazoConfinadoDaRota(rota: 'mcp-verify' | 'ship'): { executor: ExecutorVerify; amostra: ResultadoSandbox } {
+  const amostra = resultadoDoSandbox('timeout', 'diagnostico sem frase reservada', { rota });
+  assert.equal(amostra.efeitoDaRota, 'falha-comum', 'a fixture leva o contexto interno da rota');
+  return { amostra, executor: (nome, comando) => ({ ...amostra, nome, comando }) };
+}
+
+/** Toda ocorrência de `causa` no JSON, e a garantia de que o contexto interno não está em parte alguma. */
+function semContextoDaRota(rotulo: string, publico: unknown): string[] {
+  const json = JSON.stringify(publico);
+  assert.equal(json.includes('efeitoDaRota'), false, `${rotulo}: efeitoDaRota vazou`);
+  assert.equal(json.includes('falha-comum'), false, `${rotulo}: o efeito da rota vazou`);
+  return [...json.matchAll(/"causa":"([a-z-]+)"/g)].map((m) => m[1]);
+}
+
+test('RM080-F2-FIX 4: o contexto da rota nunca vai ao ledger nem à projeção do verify', () => {
+  const { amostra } = prazoConfinadoDaRota('mcp-verify');
+  const agregado = testDasLanes([{ lane: 'fixture', resultado: amostra }]);
+  assert.equal(agregado.efeitoDaRota, 'falha-comum');
+  assert.deepEqual(semContextoDaRota('ledger comando', comandoNoLedger(amostra)), ['timeout']);
+  // O agregado leva a causa dele e a da lane.
+  assert.deepEqual(semContextoDaRota('ledger agregado', comandoNoLedger(agregado)), ['timeout', 'timeout']);
+  const execucao = { ...amostra, nome: 'claim', executado: true };
+  const bruto = {
+    thread: 'ork-rm080f2causa', commit: 'a'.repeat(40), cwd: '/fixture', comparacoes: [], motivos: ['verify.failed'],
+    ok: false, parcial: false, duracaoMs: 1, agile: null,
+    claims: [{ claim: claimDaRota, verificado: false, motivo: 'claims.failed', detalhe: 'fixture', execucoes: [execucao] }],
+    comandos: [amostra, agregado],
+    baseline: { commit: 'b'.repeat(40), gravadaEm: '2026-12-09T00:00:00.000Z', comandos: [amostra] },
+    regressoes: [amostra], preExistentes: [amostra], falhasSemBaseline: [amostra], estouros: [amostra],
+    preparo: { resultado: amostra, identidade: 'i', identidadeFinal: 'i', produtoAlterado: false },
+  } as unknown as ResultadoVerify;
+  const publico = resultadoVerifyRedigido(bruto);
+  // Nove cópias do comando nas listas do verify, mais a lane do agregado.
+  assert.deepEqual(semContextoDaRota('resultadoVerifyRedigido', publico), Array(10).fill('timeout'));
+  // A decisão continua no resultado executável, que a projeção nunca muta.
+  assert.equal(bruto.comandos[0].efeitoDaRota, 'falha-comum');
+  assert.equal(bruto.claims[0].execucoes[0].efeitoDaRota, 'falha-comum');
+});
+
+test('RM080-F2-FIX 5: resposta do supervisor com falha sem causa, ou causa sem falha, nunca vira resultado', () => {
+  for (const [failure, cause] of [['sandbox indisponível: falha sintética', null], [null, 'timeout']] as const) {
+    const rotulo = `failure=${String(failure)} cause=${String(cause)}`;
+    const worktree = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm080-f2-contrato-'));
+    let isolamento = '';
+    const executor = criarExecutorSandbox({
+      worktree, binarioSandbox: '/usr/bin/true', shellDoVerify: { caminho: '/bin/bash', versao: '5.3.0' },
+      ...opcoesDaRota('mcp-verify'),
+      executarSupervisor: (entrada) => {
+        isolamento = path.dirname(path.dirname(entrada.env.HOME));
+        return { status: 0, stderr: '', stdout: JSON.stringify({
+          code: -1, stdout: '', stderr: '', failure, cause, cleanupComplete: true }) };
+      },
+    });
+    try {
+      let resultado: ResultadoSandbox | undefined;
+      assert.throws(() => { resultado = executor.executar('sandbox', 'fixture', worktree) as ResultadoSandbox; },
+        /cleanup incompleto/, rotulo);
+      assert.equal(resultado, undefined, rotulo);
+      assert.throws(() => executor.executar('sandbox', 'fixture', worktree), /cleanup incompleto/, rotulo);
+    } finally {
+      try { executor.fechar(); } catch { /* falha fechada preserva o isolamento; a fixture o remove abaixo */ }
+      fs.rmSync(worktree, { recursive: true, force: true });
+      if (path.basename(isolamento).startsWith('ork-verify-config-')) fs.rmSync(isolamento, { recursive: true, force: true });
+    }
   }
+});
+
+function projetoDaRota(nome: string) {
+  const p = projetoTemporario('rm080-f2-' + nome, true);
+  const thread = novaThread(p.carregado, { nome, modo: 'auto', criarWorktree: true }).thread;
+  commitar(thread.worktree!, 'produto.md', 'produto\n', 'produto');
+  adicionarClaim(p.dir, thread.id, { arquivo: 'produto.md', alegacao: 'fixture de rota', verificar: ['true'] });
+  return { p, thread };
+}
+
+test('RM080-F2-FIX 6: o estado terminal do MCP verify assíncrono não leva o contexto da rota', (t) => {
+  const { executor } = prazoConfinadoDaRota('mcp-verify');
+  const original = verifyModulo.verificar;
+  const brutos: ResultadoVerify[] = [];
+  t.mock.method(verifyModulo, 'verificar', ((carregado, threadId, opcoes) => {
+    const r = original(carregado, threadId, { ...opcoes, executor });
+    brutos.push(r);
+    return r;
+  }) as typeof verifyModulo.verificar);
+  const { p, thread } = projetoDaRota('mcp-async');
+  try {
+    const vivo = { lancar: () => ({ pid: process.pid, inicio: null }), processoVivo: () => true };
+    const rodada = iniciarVerifyMcp(p.dir, thread.id, { host: 'codex', despacho: null }, vivo);
+    const terminal = executarVerifyMcpWorker(p.dir, thread.id, rodada.rodadaId);
+    assert.equal(terminal.estado, 'concluido', JSON.stringify(terminal.falha));
+    assert.equal(brutos.length, 1);
+    assert.ok(JSON.stringify(brutos[0]).includes('"efeitoDaRota":"falha-comum"'), 'o resultado executável tem o contexto');
+    const consultado = consultarVerifyMcp(p.dir, thread.id, rodada.rodadaId, vivo);
+    const emDisco = fs.readFileSync(path.join(dirThread(p.dir, thread.id), 'verify-mcp', `${rodada.rodadaId}.json`), 'utf8');
+    for (const [rotulo, publico] of [['worker', terminal], ['consulta', consultado], ['disco', JSON.parse(emDisco)]] as const) {
+      const causas = semContextoDaRota(`MCP ${rotulo}`, publico);
+      assert.ok(causas.length > 0 && causas.every((c) => c === 'timeout'), `${rotulo}: ${causas.join(',')}`);
+    }
+  } finally { p.limpar(); }
+});
+
+test('RM080-F2-FIX 7: a verificação anexada ao SHIP não leva o contexto da rota', (t) => {
+  const { executor } = prazoConfinadoDaRota('ship');
+  const original = verifyModulo.verificar;
+  const brutos: ResultadoVerify[] = [];
+  t.mock.method(verifyModulo, 'verificar', ((carregado, threadId, opcoes) => {
+    const r = original(carregado, threadId, opcoes);
+    brutos.push(r);
+    return r;
+  }) as typeof verifyModulo.verificar);
+  const { p, thread } = projetoDaRota('ship');
+  try {
+    const r = ship(p.carregado, thread.id, { para: 'main', dryRun: true, executorVerify: executor });
+    assert.ok(r.verificacao, 'o SHIP anexou a verificação');
+    assert.equal(r.verificacao!.ok, false);
+    assert.equal(brutos.length, 1);
+    assert.ok(JSON.stringify(brutos[0]).includes('"efeitoDaRota":"falha-comum"'), 'o resultado executável tem o contexto');
+    const causas = semContextoDaRota('SHIP', r.verificacao);
+    assert.ok(causas.length > 0 && causas.every((c) => c === 'timeout'), causas.join(','));
+    assert.deepEqual(semContextoDaRota('SHIP inteiro', JSON.parse(JSON.stringify(r))), causas);
+  } finally { p.limpar(); }
 });

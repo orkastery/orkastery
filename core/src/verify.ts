@@ -96,8 +96,11 @@ function redigirTextoDoComando(comando: string): string {
 
 /** Cópia segura para recibo, ledger, SHIP e saída serializada; nunca muta o resultado executável. */
 export function resultadoDeComandoRedigido(c: ResultadoDeComando): ResultadoDeComando {
+  // RM-080 F2 (A25 do CHECK 2): o contexto interno da rota fica só no resultado executável. Toda projeção serializável
+  // (ledger, JSON do verify assíncrono, verificação do SHIP) nasce daqui e leva apenas a causa pública.
+  const { efeitoDaRota: _contextoInterno, ...publico } = c;
   return {
-    ...c,
+    ...publico,
     comando: redigirTextoDoComando(c.comando),
     resumo: redigirSegredos(c.resumo),
     ...(c.trecho !== undefined ? { trecho: redigirSegredos(c.trecho) } : {}),
