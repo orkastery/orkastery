@@ -269,6 +269,32 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-rm118fatia2",
+      "fase": "GO",
+      "arquivo": "core/test/session-watcher-controller.test.ts",
+      "alegacao": "CONTROLE-RM118-F2-ORFAO executa o filho sem a opção de isolamento ausente no Node 20, preserva a ordem antiga cancelada e aprova a ordem nova no Node 20 e no Node 22.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node -e 'const fs=require(\"node:fs\");const s=fs.readFileSync(\"core/test/session-watcher-controller.test.ts\",\"utf8\");const a=s.indexOf(\"function conferirOrdemDoClose\");const b=s.indexOf(\"async function lerReciboController\",a);const t=s.slice(a,b);process.exit(a>=0&&b>a&&!t.includes(\"--experimental-test-isolation\")&&t.includes(\"--test-reporter=tap\")?0:1)' && TZ=UTC HOME=/nonexistent-ork-rm118 ORKASTERY_HOME= node core/scripts/conferir-casos.cjs core/dist-test/test/session-watcher-controller.test.js CONTROLE-RM118-F2-ORFAO 1 '^CONTROLE-RM118-F2-ORFAO:'"
+      ],
+      "criadoEm": "2026-12-09T01:10:13.112Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [
@@ -290,13 +316,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm118fatia2",
-    "head": "2982f740eef7e2851a5a573daebfc62165598bd2",
-    "verifyRun": "f5d0ddd4-bc18-474d-b06f-9bd8ca917181",
-    "claimsSha256": "681dd1bbfcb8b4cf273bb4038c028e598da0dfe11a622cc817e225455d3c80ac"
+    "head": "6f6d35917230752e11b831c630c9c99ef7963d6f",
+    "verifyRun": "0f557e5d-1a8f-450f-aa59-8f3add549e5c",
+    "claimsSha256": "fb00152c6fc184c03333b0a61244d28775310e9985ee669b85c112942e56fd05"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "2982f740eef7e2851a5a573daebfc62165598bd2",
-    "sha256": "e2c7f7639a013702ee07489796ac068be200a40de227a2d715386f8ef0e78924"
+    "head": "6f6d35917230752e11b831c630c9c99ef7963d6f",
+    "sha256": "541f951b6533715614f6d195d4fa1f1a741ad12399f170788999641ca03cd67b"
   }
 }
