@@ -10,6 +10,13 @@ import {
   percorrerLinhasDaSaida,
 } from '../src/executor-do-verify';
 import { MAX_BUFFER_EXEC_LEGADO } from '../src/util';
+import {
+  executar,
+  julgarResultadoDoVerify,
+  rodadaDaBaseline,
+  rodadaDoVerify,
+} from '../src/verify';
+import type { ResultadoDeComando } from '../src/types';
 
 function projeto(t: TestContext): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm080-f1-'));
@@ -73,5 +80,118 @@ test('RM080-F1-MUTANTES 1: catálogo declara o mutante inicial', () => {
     contrato: string; mutantes: Array<{ id: string }>;
   };
   assert.equal(catalogo.contrato, 'ork.mutantes/v1');
-  assert.deepEqual(catalogo.mutantes.map((m) => m.id), ['M1']);
+  assert.deepEqual(catalogo.mutantes.map((m) => m.id), ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8']);
+});
+
+function comandoNode(arquivo: string): string {
+  return `${JSON.stringify(process.execPath)} ${JSON.stringify(arquivo)}`;
+}
+
+function executarRota(t: TestContext, nome: string, corpo = "process.stdout.write('rota-ok\\n')"): {
+  resultado: ResultadoDeComando; rodada: ReturnType<typeof criarRodadaDeSaida>;
+} {
+  const raiz = projeto(t);
+  const roteiro = path.join(raiz, 'rota.cjs');
+  fs.writeFileSync(roteiro, corpo);
+  let id = 0;
+  const rodada = criarRodadaDeSaida(raiz, 'thread', 'rotas', () => `e${++id}`);
+  return { resultado: executar(nome, comandoNode(roteiro), raiz, 120_000, undefined, undefined, undefined, {}, rodada), rodada };
+}
+
+for (const [rotulo, nome] of [
+  ['Classic', 'build'],
+  ['preparo', 'preparo'],
+  ['claims', 'C1.1'],
+] as const) {
+  test(`RM080-F1-ROTA: ${rotulo}`, (t) => {
+    const { resultado } = executarRota(t, nome);
+    assert.equal(resultado.ok, true);
+    assert.match(resultado.saida?.referencia ?? '', /^thread\/rotas\/e1$/);
+    assert.equal(resultado.resumo, 'rota-ok');
+  });
+}
+
+test('RM080-F1-ROTA: baseline', (t) => {
+  const raiz = projeto(t);
+  const recebida = criarRodadaDeSaida(raiz, 'thread', 'baseline', () => 'e1');
+  assert.equal(rodadaDaBaseline(raiz, 'thread', recebida), recebida);
+  const roteiro = path.join(raiz, 'baseline.cjs');
+  fs.writeFileSync(roteiro, "process.stdout.write('baseline-ok\\n')");
+  const resultado = executar('baseline', comandoNode(roteiro), raiz, 120_000, undefined, undefined, undefined, {}, recebida);
+  assert.match(resultado.saida?.referencia ?? '', /^thread\/baseline\/e1$/);
+});
+
+test('RM080-F1-ROTA: reteste Agile', (t) => {
+  const raiz = projeto(t);
+  let id = 0;
+  const recebida = criarRodadaDeSaida(raiz, 'thread', 'reteste', () => `e${++id}`);
+  const roteiro = path.join(raiz, 'reteste.cjs');
+  fs.writeFileSync(roteiro, "process.stdout.write('reteste-ok\\n')");
+  const primeiro = executar('test', comandoNode(roteiro), raiz, 120_000, undefined, undefined, undefined, {}, recebida);
+  const segundo = executar('test:reteste', comandoNode(roteiro), raiz, 120_000, undefined, undefined, undefined, {}, recebida);
+  assert.notEqual(primeiro.saida?.referencia, segundo.saida?.referencia);
+  assert.ok([primeiro, segundo].every((r) => r.saida?.referencia.startsWith('thread/reteste/')));
+});
+
+test('RM080-F1-ROTA: claims com relatorio', (t) => {
+  const { resultado } = executarRota(t, 'C2.1', "process.stderr.write('relatorio-ok\\n')");
+  assert.equal(resultado.ok, true);
+  assert.equal(resultado.resumo, 'relatorio-ok');
+});
+
+test('RM080-F1-ANALISE: not ok no inicio', (t) => {
+  const corpo = `process.stdout.write('not ok 1 - falha inicial\\n');` +
+    `let n=${MAX_BUFFER_EXEC_LEGADO + 4096}; while(n>0){const p='x'.repeat(Math.min(65536,n));process.stdout.write(p);n-=p.length}` +
+    `;process.stdout.write('\\ncauda final\\n');process.exitCode=1`;
+  const { resultado } = executarRota(t, 'test', corpo);
+  assert.equal(resultado.ok, false);
+  assert.deepEqual(resultado.testeQueCaiu, ['falha inicial']);
+  assert.deepEqual(resultado.falhasDeTeste, [{ nome: 'falha inicial', relogio: false }]);
+  assert.equal(resultado.relogioSobSteal, undefined);
+  assert.doesNotMatch(resultado.trecho ?? '', /falha inicial/);
+  const julgamento = julgarResultadoDoVerify({ claims: [], comandos: [resultado], baseline: null });
+  assert.equal(julgamento.ok, false);
+  assert.deepEqual(julgamento.motivos, ['verify.failed']);
+});
+
+test('RM080-F1-CAMINHOS: uma rodada liga as rotas centrais', (t) => {
+  const raiz = projeto(t);
+  let id = 0;
+  const rodada = criarRodadaDeSaida(raiz, 'thread', 'matriz', () => `e${++id}`);
+  assert.equal(rodadaDoVerify(raiz, 'thread', rodada), rodada);
+  const roteiro = path.join(raiz, 'matriz.cjs');
+  fs.writeFileSync(roteiro, "process.stdout.write('ok\\n')");
+  const resultados = ['classic', 'preparo', 'claim', 'baseline', 'reteste', 'relatorio']
+    .map((nome) => executar(nome, comandoNode(roteiro), raiz, 120_000, undefined, undefined, undefined, {}, rodada));
+  assert.equal(new Set(resultados.map((r) => r.saida?.referencia)).size, resultados.length);
+  assert.ok(resultados.every((r) => r.saida?.referencia.startsWith('thread/matriz/')));
+});
+
+test('RM080-F1-SAIDAS: volume não muda código nem perde os marcadores', (t) => {
+  const corpo = `process.stdout.write('MARCADOR-INICIAL\\n');` +
+    `let n=${MAX_BUFFER_EXEC_LEGADO + 4096}; while(n>0){const p='x'.repeat(Math.min(65536,n));process.stdout.write(p);n-=p.length}` +
+    `;process.stdout.write('\\nMARCADOR-FINAL\\n')`;
+  const { resultado, rodada } = executarRota(t, 'volume', corpo);
+  assert.equal(resultado.code, 0);
+  let primeiro = '', ultimo = '';
+  percorrerLinhasDaSaida(rodada, resultado.saida!.referencia, (linha) => {
+    if (!primeiro) primeiro = linha;
+    ultimo = linha;
+  });
+  assert.equal(primeiro, 'MARCADOR-INICIAL');
+  assert.equal(ultimo, 'MARCADOR-FINAL');
+});
+
+test('RM080-F1-VEREDITOS: referência é o único acréscimo semântico', (t) => {
+  const raiz = projeto(t);
+  const roteiro = path.join(raiz, 'veredito.cjs');
+  fs.writeFileSync(roteiro, "process.stderr.write('falhou\\n');process.exitCode=7");
+  const legado = executar('x', comandoNode(roteiro), raiz);
+  const rodada = criarRodadaDeSaida(raiz, 'thread', 'veredito', () => 'e1');
+  const novo = executar('x', comandoNode(roteiro), raiz, 120_000, undefined, undefined, undefined, {}, rodada);
+  for (const campo of ['ok', 'code', 'causa', 'executado'] as const)
+    assert.deepEqual(novo[campo], legado[campo], campo);
+  assert.equal(novo.resumo, 'falhou');
+  assert.equal(novo.trecho, 'falhou');
+  assert.deepEqual(novo.saida, { referencia: 'thread/veredito/e1' });
 });

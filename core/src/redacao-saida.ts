@@ -50,6 +50,11 @@ export interface FalhaDeTeste {
   relogio: boolean;
 }
 
+export interface AnaliseDeFalhasEmFluxo {
+  testesQueCairam: string[];
+  falhasDeTeste: FalhaDeTeste[];
+}
+
 /** As frases do `node --test` para a falha que e do relogio, e nao da asercao. */
 const ASSINATURA_DE_RELOGIO = /test timed out after \d+ms|test did not finish before its parent and was cancelled/;
 const TIPO_DE_RELOGIO = /failureType:\s*'(?:testTimeoutFailure|cancelledByParent)'/;
@@ -99,4 +104,73 @@ export function falhasDeTeste(saida: string): FalhaDeTeste[] {
     }
   }
   return falhas;
+}
+
+/**
+ * A mesma análise sobre uma fonte que entrega uma linha por vez. O arquivo integral nunca vira
+ * uma string: apenas nomes e os sinalizadores do bloco corrente ficam em memória.
+ */
+export function analisarFalhasEmFluxo(
+  percorrer: (visitar: (linha: string) => void) => void
+): AnaliseDeFalhasEmFluxo {
+  const nomes: string[] = [];
+  const falhas: FalhaDeTeste[] = [];
+  const somarNome = (nome: string) => {
+    const limpo = nome.trim().slice(0, LIMITE_DO_NOME);
+    if (limpo && !nomes.includes(limpo) && nomes.length < LIMITE_DE_TESTES) nomes.push(limpo);
+  };
+  const somarFalha = (nome: string, relogio: boolean) => {
+    const limpo = nome.trim().slice(0, LIMITE_DO_NOME);
+    if (!limpo) return;
+    const ja = falhas.find((f) => f.nome === limpo);
+    if (ja) ja.relogio = ja.relogio && relogio;
+    else falhas.push({ nome: limpo, relogio });
+  };
+  let tap: { nome: string; agregado: boolean; relogio: boolean } | null = null;
+  let naSecaoSpec = false;
+  let spec: { nome: string; primeiraLida: boolean } | null = null;
+  const fecharTap = () => {
+    if (tap && !tap.agregado) somarFalha(tap.nome, tap.relogio);
+    tap = null;
+  };
+  percorrer((linha) => {
+    const cabecaTap = /^\s*(not )?ok \d+ - (.+?)\s*(?:#.*)?$/.exec(linha);
+    if (cabecaTap) {
+      fecharTap();
+      if (cabecaTap[1]) {
+        const nome = cabecaTap[2].trim();
+        somarNome(nome);
+        tap = { nome, agregado: false, relogio: false };
+      }
+    } else if (tap) {
+      if (TIPO_DE_AGREGADO.test(linha)) tap.agregado = true;
+      if (TIPO_DE_RELOGIO.test(linha) || ASSINATURA_DE_RELOGIO.test(linha)) tap.relogio = true;
+    }
+
+    if (/^\s*✖ failing tests:\s*$/.test(linha)) {
+      naSecaoSpec = true;
+      spec = null;
+      return;
+    }
+    if (naSecaoSpec) {
+      const cabeca = /^✖ (.+?)(?: \([\d.]+m?s\))?\s*$/.exec(linha);
+      if (cabeca) {
+        spec = { nome: cabeca[1], primeiraLida: false };
+        somarNome(cabeca[1]);
+        return;
+      }
+      if (spec && !spec.primeiraLida && linha.trim() !== '') {
+        spec.primeiraLida = true;
+        somarFalha(spec.nome, ASSINATURA_DE_RELOGIO.test(linha));
+      }
+    }
+
+    const fail = /^\s*(?:FAIL|✕|×)\s+(\S.*?)\s*$/.exec(linha);
+    if (fail) {
+      somarNome(fail[1]);
+      somarFalha(fail[1], false);
+    }
+  });
+  fecharTap();
+  return { testesQueCairam: nomes.length ? nomes : falhas.map((f) => f.nome).slice(0, LIMITE_DE_TESTES), falhasDeTeste: falhas };
 }

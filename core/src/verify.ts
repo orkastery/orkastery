@@ -43,7 +43,9 @@ import { createHash } from 'node:crypto';
 import { agora, COMMIT_DESCONHECIDO, exec, shaCurto } from './util';
 import { formatarDataHoraRotulada } from './horario';
 import { ErroDoCatalogo, msg, remontar, textoDoCatalogo } from './locale';
-import { falhasDeTeste, redigirSaida, testesQueCairam } from './redacao-saida';
+import { analisarFalhasEmFluxo, falhasDeTeste, redigirSaida, testesQueCairam } from './redacao-saida';
+import { criarRodadaDeSaida, executarNaRodada, lerCaudaDaSaida, percorrerLinhasDaSaida,
+  RodadaDeSaidaDoVerify } from './executor-do-verify';
 import { abrirJanela, FONTE_STEAL, LeitorProcStat, LIMIAR_STEAL_PCT, lerProcStat, reprovacaoSoDeRelogio, stealAlto,
   TestesDeRelogio } from './steal';
 import { lerRegistroDeInstabilidade, RegistroLido, testesDeRelogioVigentes } from './instabilidade';
@@ -219,14 +221,14 @@ export function prazoDaExecucao(manifesto: Manifesto, nome: string, comando: str
  * `ambienteDaRodada` e o que a rodada passa a todo comando dela (o modo do CHECK); o CI hospedado nao passa nada.
  */
 export function executorDoManifesto(manifesto: Manifesto, ambienteDaRodada?: Record<string, string>,
-  ambienteBase?: NodeJS.ProcessEnv): ExecutorVerify {
+  ambienteBase?: NodeJS.ProcessEnv, rodada?: RodadaDeSaidaDoVerify): ExecutorVerify {
   return (nome, comando, cwd) => {
     const prazo = prazoDaExecucao(manifesto, nome, comando);
     const extra = ehComandoDoScan(manifesto, nome, comando)
       ? { ORK_SECURITY_SCAN_DEADLINE_MS: String(prazoInternoDoScan(prazo)) }
       : undefined;
     return executar(nome, comando, cwd, prazo, ambienteDaRodada || extra ? { ...ambienteDaRodada, ...extra } : undefined,
-      ambienteBase);
+      ambienteBase, undefined, {}, rodada);
   };
 }
 
@@ -242,7 +244,8 @@ export function executorDoManifesto(manifesto: Manifesto, ambienteDaRodada?: Rec
 export function executar(nome: string, comando: string, cwd: string,
   tetoMs = TIMEOUT_VERIFY_MS, ambienteExtra?: Record<string, string>, ambienteBase?: NodeJS.ProcessEnv,
   shellInformado?: ShellDoVerify | null,
-  dependencias: { existe?: (arquivo: string) => boolean; executar?: typeof exec } = {}): ResultadoDeComando {
+  dependencias: { existe?: (arquivo: string) => boolean; executar?: typeof exec } = {},
+  rodada?: RodadaDeSaidaDoVerify): ResultadoDeComando {
   const comGrupo = (dependencias.existe ?? fs.existsSync)(TIMEOUT_BIN);
   const inicio = Date.now();
   const ambiente = { ...(ambienteBase ?? ambienteDoVerify()), ...ambienteExtra };
@@ -253,11 +256,14 @@ export function executar(nome: string, comando: string, cwd: string,
     comGrupo, Date.now() - inicio, tetoMs);
   }
   const executarProcesso = dependencias.executar ?? exec;
-  const r = comGrupo
-    ? executarProcesso(TIMEOUT_BIN, ['--kill-after=15', `${Math.ceil(tetoMs / 1000)}`, shell.caminho, '--noprofile', '--norc', '-c', comando],
-      cwd, tetoMs + 30_000, ambiente)
-    : executarProcesso(shell.caminho, ['--noprofile', '--norc', '-c', comando], cwd, tetoMs, ambiente);
-  return { ...resultadoDoProcesso(nome, comando, r, comGrupo, Date.now() - inicio, tetoMs), shell };
+  const binario = comGrupo ? TIMEOUT_BIN : shell.caminho;
+  const argumentos = comGrupo
+    ? ['--kill-after=15', `${Math.ceil(tetoMs / 1000)}`, shell.caminho, '--noprofile', '--norc', '-c', comando]
+    : ['--noprofile', '--norc', '-c', comando];
+  const r = rodada && !dependencias.executar
+    ? executarNaRodada(rodada, binario, argumentos, { cwd, timeoutMs: comGrupo ? tetoMs + 30_000 : tetoMs, env: ambiente })
+    : executarProcesso(binario, argumentos, cwd, comGrupo ? tetoMs + 30_000 : tetoMs, ambiente);
+  return { ...resultadoDoProcesso(nome, comando, r, comGrupo, Date.now() - inicio, tetoMs, rodada), shell };
 }
 
 /**
@@ -266,15 +272,19 @@ export function executar(nome: string, comando: string, cwd: string,
  */
 export function resultadoDoProcesso(nome: string, comando: string,
   r: { ok: boolean; code: number; stdout: string; stderr: string; signal?: string | null; error?: string },
-  comGrupo: boolean, duracaoMs: number, tetoMs: number): ResultadoDeComando {
+  comGrupo: boolean, duracaoMs: number, tetoMs: number, rodada?: RodadaDeSaidaDoVerify): ResultadoDeComando {
   const causa = causaDoEncerramento({ code: r.code, signal: r.signal ?? null, error: r.error, comGrupo, duracaoMs, tetoMs });
   const estourou = causa === 'timeout';
+  const referencia = 'saida' in r && r.saida && typeof r.saida === 'object'
+    ? (r.saida as { referencia: string }).referencia : null;
+  const stdout = rodada && referencia ? lerCaudaDaSaida(rodada, referencia, 'stdout') : r.stdout;
+  const stderr = rodada && referencia ? lerCaudaDaSaida(rodada, referencia, 'stderr') : r.stderr;
   const resultado: ResultadoDeComando = {
     nome,
     comando,
     ok: r.ok,
     code: estourou ? -1 : r.code,
-    resumo: resumirSaida(r.stdout, r.stderr),
+    resumo: resumirSaida(stdout, stderr),
     causa,
     prazoMs: tetoMs,
     duracaoMs,
@@ -282,12 +292,15 @@ export function resultadoDoProcesso(nome: string, comando: string,
     // `spawnSync` pode devolver um erro tardio do sandbox junto de um status real (por exemplo EPERM com status 0):
     // nesse caso o processo existiu e o codigo observado e o veredito. So status ausente (`code: -1`) prova que nao lancou.
     executado: !(r.code === -1 && r.error && NAO_LANCADO.has(r.error)),
+    ...(referencia ? { saida: { referencia } } : {}),
   };
   if (!r.ok) {
-    const saida = r.stdout + (r.stderr ? '\n' + r.stderr : '');
-    const testes = testesQueCairam(saida);
+    const saida = stdout + (stderr ? '\n' + stderr : '');
+    const analise = rodada && referencia ? analisarFalhasEmFluxo((visitar) =>
+      percorrerLinhasDaSaida(rodada, referencia, (linha) => visitar(linha))) : null;
+    const testes = analise?.testesQueCairam ?? testesQueCairam(saida);
     if (testes.length > 0) resultado.testeQueCaiu = testes;
-    const falhas = falhasDeTeste(saida);
+    const falhas = analise?.falhasDeTeste ?? falhasDeTeste(saida);
     if (falhas.length > 0) resultado.falhasDeTeste = falhas;
     resultado.trecho = redigirSaida(saida);
   }
@@ -630,6 +643,18 @@ function executorSobConducao(base: ExecutorVerify, manifesto: Manifesto, conduca
  */
 export type OrigemDaBaseline = 'cli' | 'phase.run';
 
+/** A fronteira recebe a rodada pronta; só a chamada direta, sem fronteira, cria uma. */
+export function rodadaDaBaseline(raiz: string, threadId: string,
+  informada?: RodadaDeSaidaDoVerify): RodadaDeSaidaDoVerify {
+  return informada === undefined ? criarRodadaDeSaida(raiz, threadId) : informada;
+}
+
+/** O verify inteiro compartilha esta mesma instância com preparo, claims e comandos. */
+export function rodadaDoVerify(raiz: string, threadId: string,
+  informada?: RodadaDeSaidaDoVerify): RodadaDeSaidaDoVerify {
+  return informada || criarRodadaDeSaida(raiz, threadId);
+}
+
 /**
  * RM-037 (defeitos de 19 e 20/10/2026, defeito 1): o executor de uma rodada, o mesmo no verify e na baseline. O prazo
  * de cada comando sai do manifesto (`executorDoManifesto`, que tambem da ao scan o prazo interno), e o steal e medido na
@@ -638,8 +663,9 @@ export type OrigemDaBaseline = 'cli' | 'phase.run';
  * falhava" com o manifesto dando 2400 s.
  */
 export function executorDaRodada(manifesto: Manifesto, instabilidade: RegistroLido, base?: ExecutorVerify,
-  leitor: LeitorProcStat = lerProcStat, ambienteDaRodada?: Record<string, string>): ExecutorVerify {
-  const comJUnit = executorComJUnit(base ?? executorDoManifesto(manifesto, ambienteDaRodada), manifesto);
+  leitor: LeitorProcStat = lerProcStat, ambienteDaRodada?: Record<string, string>,
+  rodada?: RodadaDeSaidaDoVerify): ExecutorVerify {
+  const comJUnit = executorComJUnit(base ?? executorDoManifesto(manifesto, ambienteDaRodada, undefined, rodada), manifesto);
   return executorComSteal(comJUnit, leitor, testesDeRelogioVigentes(instabilidade), (nome, _comando, cwd, testes) => {
     const filtro = filtroDoComandoNoManifesto(manifesto, nome);
     return filtro ? comJUnit(nome, comandoComTestesFiltrados(filtro, testes), cwd) : null;
@@ -901,18 +927,21 @@ function exigirDependenciasDaWorktree(carregado: ManifestoCarregado, threadId: s
 /** `ork verify --baseline`: grava o estado do mundo ANTES do GO. Sem `executor`, o da rodada (`executorDaRodada`). */
 export function gravarBaseline(carregado: ManifestoCarregado, threadId: string, executor?: ExecutorVerify,
   conducao: ConducaoDoVerify = {}, origem: OrigemDaBaseline = 'cli', leitor: LeitorProcStat = lerProcStat,
-  modo?: ModoDoCheck): Baseline {
+  modo?: ModoDoCheck, rodada?: RodadaDeSaidaDoVerify): Baseline {
   const pedido = pedidoDoVerify(carregado, threadId, 'baseline', comandosDoManifesto(carregado.manifesto).length + 1, conducao);
   return comConducao(carregado.raiz, threadId, pedido, (tomada) => naFilaPesada(carregado, threadId, 'baseline', conducao,
-    () => gravarBaselineSobConducao(carregado, threadId, executor, tomada, origem, leitor, modo)));
+    () => gravarBaselineSobConducao(carregado, threadId, executor, tomada, origem, leitor, modo, rodada)));
 }
 
 function gravarBaselineSobConducao(carregado: ManifestoCarregado, threadId: string, base: ExecutorVerify | undefined,
-  tomada: ConducaoTomada, origem: OrigemDaBaseline, leitor: LeitorProcStat, modo: ModoDoCheck | undefined): Baseline {
+  tomada: ConducaoTomada, origem: OrigemDaBaseline, leitor: LeitorProcStat, modo: ModoDoCheck | undefined,
+  rodadaInformada?: RodadaDeSaidaDoVerify): Baseline {
   const { raiz, manifesto } = carregado;
   const thread = lerThread(raiz, threadId);
   const cwd = cwdDaThread(raiz, thread);
-  exigirDependenciasDaWorktree(carregado, threadId, cwd, 'baseline', tomada, base);
+  const rodada = rodadaDaBaseline(raiz, threadId, rodadaInformada);
+  exigirDependenciasDaWorktree(carregado, threadId, cwd, 'baseline', tomada,
+    base ?? executorDoManifesto(manifesto, undefined, undefined, rodada));
   // RM-072 (D1, D2): a baseline roda e grava no modo da rodada, como o verify.
   const check = resolverModo(manifesto.check?.mode, modo);
   let relatorio: RelatorioDoCheck | null = null;
@@ -924,15 +953,15 @@ function gravarBaselineSobConducao(carregado: ManifestoCarregado, threadId: stri
   const ambienteFuncional = { ...ambienteDoModo(check), ...temporarioDaRodada?.ambiente };
   const ambienteDaRodada = { ...ambienteFuncional, ...relatorio?.ambiente() };
   const instabilidade = lerRegistroDeInstabilidade(cwd);
-  const executor = executorSobConducao(executorDaRodada(manifesto, instabilidade, base, leitor, ambienteDaRodada), manifesto, tomada);
+  const executor = executorSobConducao(executorDaRodada(manifesto, instabilidade, base, leitor, ambienteDaRodada, rodada), manifesto, tomada);
   // RM-072 (S-b do CHECK 2): fora do preparo, so a varredura e as lanes recebem o relatorio.
   const executorDaLane = temporarioDaRodada
     ? executorSobConducao(executorDaRodada(manifesto, instabilidade, base, leitor,
-      { ...ambienteDaRodada, [ENV_TMPDIR_DA_RODADA]: '1', ...transporteDoAmbienteFuncional(ambienteDoVerify()) }), manifesto, tomada)
+      { ...ambienteDaRodada, [ENV_TMPDIR_DA_RODADA]: '1', ...transporteDoAmbienteFuncional(ambienteDoVerify()) }, rodada), manifesto, tomada)
     : executor;
   const executorDosComandos = relatorio
     ? soAVarreduraEAsLanesComRelatorio(executor,
-      executorSobConducao(executorDaRodada(manifesto, instabilidade, base, leitor, ambienteFuncional), manifesto, tomada),
+      executorSobConducao(executorDaRodada(manifesto, instabilidade, base, leitor, ambienteFuncional, rodada), manifesto, tomada),
       executorDaLane)
     : executor;
   // RM-072 (D4): no Agile com o produto declarado, o preparo, a guarda e o mesmo grupo do verify; sem o produto, nada
@@ -1255,6 +1284,8 @@ export type ExecutorVerify = (nome: string, comando: string, cwd: string) => Res
 
 export interface OpcoesVerify {
   executor?: ExecutorVerify;
+  /** RM-080 F1: rodada privada recebida da fronteira da operação; ausente abre uma única rodada aqui. */
+  rodada?: RodadaDeSaidaDoVerify;
   /** Nao roda os comandos do manifesto, so as claims (usado em verificacao rapida). */
   soClaims?: boolean;
   /** I-36: canal, identidade e espera da conducao desta verificacao. */
@@ -1419,8 +1450,10 @@ function verificarSobConducao(
   const inicioDaRodada = Date.now();
   const thread = lerThread(raiz, threadId);
   const cwd = cwdDaThread(raiz, thread);
+  const rodada = rodadaDoVerify(raiz, threadId, opcoes.rodada);
   opcoes.progresso?.('preflight');
-  exigirDependenciasDaWorktree(carregado, threadId, cwd, 'verify', conducao, opcoes.executor);
+  exigirDependenciasDaWorktree(carregado, threadId, cwd, 'verify', conducao,
+    opcoes.executor ?? executorDoManifesto(manifesto, undefined, undefined, rodada));
   const commit = commitReal(cwd);
   const dir = dirThread(raiz, threadId);
   const eventos = lerLedger(dir);
@@ -1465,23 +1498,23 @@ function verificarSobConducao(
     ? (nome, comando, dir) => { opcoes.progresso!(nome); return base(nome, comando, dir); }
     : base;
   const executor: ExecutorVerify = executorSobConducao(observar(executorDaRodada(manifesto, instabilidade, opcoes.executor, leitor,
-    ambienteDaRodada)), manifesto, conducao);
+    ambienteDaRodada, rodada)), manifesto, conducao);
   // RM-072 (A3 do CHECK): as claims recebem o modo, nunca o relatorio da rodada; o teste que roda a varredura dentro de uma
   // claim gravaria pecas de fixture no relatorio do verify. O relatorio fica com o preparo e o grupo.
   const executorDasClaims: ExecutorVerify = relatorio
-    ? executorSobConducao(observar(executorDaRodada(manifesto, instabilidade, opcoes.executor, leitor, ambienteFuncional)), manifesto, conducao)
+    ? executorSobConducao(observar(executorDaRodada(manifesto, instabilidade, opcoes.executor, leitor, ambienteFuncional, rodada)), manifesto, conducao)
     : executor;
   // Uma claim `node --test` elegivel usa o mesmo ambiente funcional das lanes: casa compartilhada, sem o modo da
   // orquestracao. Assim o fallback da claim e a prova reaproveitada observam exatamente a mesma bateria.
   const baseDasClaimsComoLane = opcoes.executor
-    ?? executorDoManifesto(manifesto, undefined, ambienteEfetivoDasClaims);
+    ?? executorDoManifesto(manifesto, undefined, ambienteEfetivoDasClaims, rodada);
   const executorDasClaimsComoLane: ExecutorVerify = relatorio
-    ? executorSobConducao(observar(executorDaRodada(manifesto, instabilidade, baseDasClaimsComoLane, leitor)),
+    ? executorSobConducao(observar(executorDaRodada(manifesto, instabilidade, baseDasClaimsComoLane, leitor, undefined, rodada)),
       manifesto, conducao)
     : executor;
   const executorDaLane: ExecutorVerify = relatorio && temporarioDaRodada
     ? executorSobConducao(observar(executorDaRodada(manifesto, instabilidade, opcoes.executor, leitor,
-      { ...ambienteDaRodada, [ENV_TMPDIR_DA_RODADA]: '1', ...transporteDoAmbienteFuncional(ambienteDoVerify()) })), manifesto, conducao)
+      { ...ambienteDaRodada, [ENV_TMPDIR_DA_RODADA]: '1', ...transporteDoAmbienteFuncional(ambienteDoVerify()) }, rodada)), manifesto, conducao)
     : executor;
   // RM-072 (S-b do CHECK 2): fora do preparo, so a varredura e as lanes recebem o relatorio.
   const executorDosComandos = relatorio

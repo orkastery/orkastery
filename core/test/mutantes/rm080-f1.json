@@ -10,6 +10,69 @@
       "para": "ok: true,",
       "teste": "rm080-f1-executor-unico",
       "nome": "^RM080-F1-CONTRATO 2:"
+    },
+    {
+      "id": "M2",
+      "descricao": "o executor central ignora a rodada recebida",
+      "modulo": "verify",
+      "de": "const r = rodada && !dependencias.executar",
+      "para": "const r = false && !dependencias.executar",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: Classic$"
+    },
+    {
+      "id": "M3",
+      "descricao": "o resumo deixa de ler a cauda de stdout",
+      "modulo": "verify",
+      "de": "const stdout = rodada && referencia ?",
+      "para": "const stdout = false && referencia ?",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: Classic$"
+    },
+    {
+      "id": "M4",
+      "descricao": "o resumo deixa de ler a cauda de stderr",
+      "modulo": "verify",
+      "de": "const stderr = rodada && referencia ?",
+      "para": "const stderr = false && referencia ?",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: claims com relatorio$"
+    },
+    {
+      "id": "M5",
+      "descricao": "a referência privada some do resultado",
+      "modulo": "verify",
+      "de": "...(referencia ? { saida: { referencia } } : {}),",
+      "para": "...(false ? { saida: { referencia } } : {}),",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: Classic$"
+    },
+    {
+      "id": "M6",
+      "descricao": "a análise volta a considerar somente a cauda",
+      "modulo": "verify",
+      "de": "const analise = rodada && referencia ?",
+      "para": "const analise = false && referencia ?",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ANALISE: not ok no inicio$"
+    },
+    {
+      "id": "M7",
+      "descricao": "a baseline duplica a rodada recebida",
+      "modulo": "verify",
+      "de": "return informada === undefined ? (0, executor_do_verify_1.criarRodadaDeSaida)(raiz, threadId) : informada;",
+      "para": "return true ? (0, executor_do_verify_1.criarRodadaDeSaida)(raiz, threadId) : informada;",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: baseline$"
+    },
+    {
+      "id": "M8",
+      "descricao": "o verify duplica a rodada recebida",
+      "modulo": "verify",
+      "de": "return informada || (0, executor_do_verify_1.criarRodadaDeSaida)(raiz, threadId);",
+      "para": "return undefined || (0, executor_do_verify_1.criarRodadaDeSaida)(raiz, threadId);",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-CAMINHOS:"
     }
   ]
 }
