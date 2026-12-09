@@ -1291,6 +1291,60 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C50",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "O verificar real em Agile liga a mesma rodada ao grupo e ao reteste; ambos devolvem referência privada e preservam o código com saída acima do teto legado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: Agile pelo verificar conserva saída do grupo e do reteste$'",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M20",
+        "TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm080-f1.json M21"
+      ],
+      "criadoEm": "2026-12-09T03:35:50.203Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C51",
+      "thread": "ork-rm080f1exec",
+      "fase": "GO",
+      "arquivo": "core/src/check-agil.ts",
+      "alegacao": "O resultado agregado do Agile conserva a referência privada de cada lane e do reteste correspondente.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm080-f1-executor-unico.test.js RM080-F1-ROTA 1 '^RM080-F1-ROTA: Agile pelo verificar conserva saída do grupo e do reteste$'"
+      ],
+      "criadoEm": "2026-12-09T03:35:50.290Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [
@@ -1312,13 +1366,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm080f1exec",
-    "head": "2fa50bc5084623331f39beba743361ce0113f2ba",
-    "verifyRun": "ae921ee8-2025-47e4-8a6d-7cccfa859141",
-    "claimsSha256": "11a0073bb707381c24ed1c90d3b9e38b018f15ff9c21102041cc49250d7eb657"
+    "head": "b4a5b170b1a8877c49befd74047e3c6f23652c3c",
+    "verifyRun": "5cfe16e6-22d5-4507-896c-298994e15506",
+    "claimsSha256": "05ddcb9215b62bc93462d06eb8036d39cb1d15ae9d0477e17d8366341355d929"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "2fa50bc5084623331f39beba743361ce0113f2ba",
-    "sha256": "5e53d7d91bb842954a61b90577a8f0e0f7c5c14f5aea87503192ddabc58a1b08"
+    "head": "b4a5b170b1a8877c49befd74047e3c6f23652c3c",
+    "sha256": "361954eeaaca98b19bad02c5420a956fd8faa7c0505435ddcb10c20a33542cf8"
   }
 }
