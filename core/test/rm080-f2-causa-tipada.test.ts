@@ -325,3 +325,24 @@ test('RM080-F2-APRESENTACAO 3: JSON conserva o código tipado e não usa o erro 
   assert.match(doSandbox.stderr, new RegExp(ERRO_BRUTO));
   assert.equal(comandoNoLedger(doSandbox).causa, 'limite-saida');
 });
+
+test('RM080-F2-DOCS 1: guia, changelog e indice documentam a causa tipada da F2', () => {
+  const raiz = path.resolve(__dirname, '../../..');
+  const ler = (relativo: string) => fs.readFileSync(path.join(raiz, relativo), 'utf8');
+  const pagina = ler('docs/roadmap/RM-080-saida-completa-e-causa-tipada-no-verify.md');
+  const guia = ler('docs/guias/verificacao.md');
+  const changelog = ler('CHANGELOG.md');
+  const indice = ler('docs/roadmap/README.md');
+  assert.match(pagina, /### F2, causa tipada/);
+  for (const codigo of ['exit', 'nao-encontrado', 'sinal', 'timeout', 'limite-saida', 'infraestrutura'])
+    assert.match(pagina, new RegExp('\\| `' + codigo + '` \\|'), codigo);
+  assert.match(pagina, /ENOENT e 127 continuam em `nao-encontrado`/);
+  assert.match(pagina, /`ork claims conferir` mantém `verify\.timeout`/);
+  assert.match(guia, /\| `causa` \| `exit`, `timeout`, `nao-encontrado`, `sinal`, `limite-saida` ou `infraestrutura` \(RM-080 F2\) \|/);
+  assert.match(guia, /`infraestrutura` é a falha do ork, do executor ou do supervisor depois de iniciada a rota, e não\s+absorve comando ausente/);
+  const naoPublicado = changelog.slice(changelog.indexOf('## Não publicado'), changelog.indexOf('\n## [', changelog.indexOf('## Não publicado')));
+  assert.match(naoPublicado, /Causa tipada no verify \(RM-080 F2, alvo 0\.6\.25\)/);
+  const linha = indice.split('\n').find((l) => l.startsWith('| [RM-080](RM-080-saida-completa-e-causa-tipada-no-verify.md) |'));
+  assert.ok(linha, 'linha da RM-080 no indice');
+  assert.match(linha!, /\| 2026-12-09 \|$/);
+});

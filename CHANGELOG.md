@@ -9,6 +9,7 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 ### Alterado
 
 - **Executor e saída únicos no verify (RM-080 F1, alvo 0.6.25):** Classic, Agile, preparo, claims, baseline, GO-FIX, CI e caminhos MCP passam a gravar os dois fluxos integrais em uma rodada privada, sem mudar o veredito por volume. A F1 ainda não inclui redação, integridade e retenção finais.
+- **Causa tipada no verify (RM-080 F2, alvo 0.6.25):** cada comando recebe `exit`, `nao-encontrado`, `sinal`, `timeout`, `limite-saida` ou `infraestrutura` pelo desfecho estruturado do processo, nunca pelo texto da saída. ENOENT e código 127 continuam `nao-encontrado`, e nenhum veredito, motivo, retry ou estado de claim muda; a saída humana descreve as causas novas em pt-BR e inglês.
 
 ### Corrigido
 
