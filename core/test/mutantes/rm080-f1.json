@@ -145,6 +145,24 @@
       "para": "return { worktree, timeoutMs, rodada: undefined };",
       "teste": "rm080-f1-executor-unico",
       "nome": "^RM080-F1-ROTA: claims conferir$"
+    },
+    {
+      "id": "M17",
+      "descricao": "a prova local de claim add deixa de usar a rodada própria",
+      "modulo": "claims",
+      "de": "(0, verify_1.executar)(nome, comando, cwd, prazoMs, undefined, undefined, undefined, {}, rodada);",
+      "para": "(0, verify_1.executar)(nome, comando, cwd, prazoMs, undefined, undefined, undefined, {}, undefined);",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: claim add$"
+    },
+    {
+      "id": "M18",
+      "descricao": "o auditrun deixa de usar a rodada da reexecução",
+      "modulo": "auditrun",
+      "de": "(0, verify_1.executar)(nome, comando, cwd, verify_1.TIMEOUT_VERIFY_MS, undefined, undefined, undefined, {}, rodada);",
+      "para": "(0, verify_1.executar)(nome, comando, cwd, verify_1.TIMEOUT_VERIFY_MS, undefined, undefined, undefined, {}, undefined);",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: auditrun$"
     }
   ]
 }

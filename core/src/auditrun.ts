@@ -64,7 +64,8 @@ import {
   VereditoDeAuditoria,
 } from './types';
 import { agora, gravar, gravarJson, lerJson, shaCurto, tabela } from './util';
-import { commitReal, verificarClaim } from './verify';
+import { commitReal, executar, ExecutorVerify, TIMEOUT_VERIFY_MS, verificarClaim } from './verify';
+import { criarRodadaDeSaida, RodadaDeSaidaDoVerify } from './executor-do-verify';
 import { formatarDataHora, formatarDataHoraRotulada, legendaDoFuso, localizarTexto } from './horario';
 import { comLocale, linguaDeclaradaDoDono, msg } from './locale';
 
@@ -682,7 +683,9 @@ export function verificarRodada(
   const achados = achadosDaRodadaInteira.filter(
     (a) => a.estado !== 'descartado' && a.estado !== 'resolvido'
   );
-  const resultados: ResultadoDeClaim[] = achados.map((a) => verificarClaim(a.claim, cwd));
+  const rodadaDaSaida = criarRodadaDeSaida(raiz, rodadaId);
+  const executor = executorDoAuditrun(rodadaDaSaida);
+  const resultados: ResultadoDeClaim[] = achados.map((a) => verificarClaim(a.claim, cwd, executor));
 
   for (let i = 0; i < achados.length; i++) {
     const r = resultados[i];
@@ -734,6 +737,12 @@ export function verificarRodada(
       : ok ? 'achados sustentados' : 'reprovado',
   });
   return veredito;
+}
+
+/** Liga a reexecução do auditrun ao mesmo contrato privado usado pelo verify. */
+export function executorDoAuditrun(rodada: RodadaDeSaidaDoVerify): ExecutorVerify {
+  return (nome, comando, cwd) =>
+    executar(nome, comando, cwd, TIMEOUT_VERIFY_MS, undefined, undefined, undefined, {}, rodada);
 }
 
 export type EstadoDoVereditoDeAuditoria = 'sustentado' | 'reprovado' | 'sem-veredito';

@@ -24,6 +24,7 @@ import { analisarComandos, linhaDoLintDeClaim, regraFatalDeClaim, REGRAS_DO_LINT
 import { ErroDoCatalogo, Montador, msg } from './locale';
 import { registrarGateBloqueado } from './gates';
 import { redigirSegredos } from './hitl';
+import { criarRodadaDeSaida } from './executor-do-verify';
 
 /** Caminho do `claims.jsonl` da thread (append-only, como o ledger). */
 export function caminhoClaims(raiz: string, threadId: string): string {
@@ -201,6 +202,9 @@ function conferirProvaLocal(raiz: string, thread: ReturnType<typeof lerThread>, 
   executarProva: NonNullable<OpcoesDeClaim['executarProva']>): ViolacaoDePolicy[] {
   const carregado = carregarManifesto(raiz);
   if (!carregado || claim.verificar.length === 0 || !policyDeProvaLocal(carregado.manifesto)) return [];
+  const executor = executarProva === executar
+    ? executorDaProvaLocal(raiz, thread.id)
+    : executarProva;
   const prazoMs = carregado.manifesto.verify.timeout_ms ?? TIMEOUT_VERIFY_MS;
   // RM-047 (P2): worktree apagada nao passa pela procedencia, porque nada roda nela; vira o aviso abaixo.
   const apagada = thread.worktree && !fs.existsSync(thread.worktree) ? thread.worktree : undefined;
@@ -209,7 +213,7 @@ function conferirProvaLocal(raiz: string, thread: ReturnType<typeof lerThread>, 
   // Suspeitas da revisao de 03/10: sem a worktree (apagada), nada roda e o aviso diz por que, sem culpar a claim.
   if (!fs.existsSync(cwd)) reprovada = { comando: claim.verificar[0], code: -1, estourou: false, semDiretorio: cwd };
   for (const comando of reprovada ? [] : claim.verificar) {
-    const r = executarProva(`claim ${claim.id}`, comando, cwd, prazoMs);
+    const r = executor(`claim ${claim.id}`, comando, cwd, prazoMs);
     if (!r.ok) { reprovada = { comando, code: r.code, estourou: r.causa === 'timeout' }; break; }
   }
   if (!reprovada) return [];
@@ -222,6 +226,13 @@ function conferirProvaLocal(raiz: string, thread: ReturnType<typeof lerThread>, 
       fase: claim.fase, policy: v.policy, motivo: v.motivo, detalhe: v.detalhe, correcao: v.correcao, modo: thread.modo });
   }
   return violacoes;
+}
+
+/** A prova local abre a própria rodada apenas quando a policy realmente executará comandos. */
+export function executorDaProvaLocal(raiz: string, threadId: string): NonNullable<OpcoesDeClaim['executarProva']> {
+  const rodada = criarRodadaDeSaida(raiz, threadId);
+  return (nome, comando, cwd, prazoMs) =>
+    executar(nome, comando, cwd, prazoMs, undefined, undefined, undefined, {}, rodada);
 }
 
 /** Prefixo do arquivo das claims de criterio, para o veredito dizer de onde veio. */

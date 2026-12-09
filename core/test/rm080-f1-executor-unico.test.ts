@@ -27,6 +27,8 @@ import { opcoesDoSandboxMcpVerify } from '../src/mcp-verify';
 import { opcoesDaRodadaMcpShip } from '../src/mcp-ship';
 import { opcoesDoVerifyDoShip } from '../src/ship';
 import { opcoesDoSandboxClaimsConferir } from '../src/claims-conferir';
+import { executorDaProvaLocal } from '../src/claims';
+import { executorDoAuditrun } from '../src/auditrun';
 
 function projeto(t: TestContext): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm080-f1-'));
@@ -91,7 +93,7 @@ test('RM080-F1-MUTANTES 1: catálogo declara o mutante inicial', () => {
   };
   assert.equal(catalogo.contrato, 'ork.mutantes/v1');
   assert.deepEqual(catalogo.mutantes.map((m) => m.id),
-    ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'M12', 'M13', 'M14', 'M15', 'M16']);
+    ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'M12', 'M13', 'M14', 'M15', 'M16', 'M17', 'M18']);
 });
 
 function comandoNode(arquivo: string): string {
@@ -316,6 +318,27 @@ test('RM080-F1-ROTA: claims conferir', (t) => {
     const resultado = executor.executar('claims.conferir', 'true', wt);
     assert.deepEqual(resultado.saida, { referencia: 'thread/conferir/e1' });
   } finally { executor.fechar(); }
+});
+
+test('RM080-F1-ROTA: claim add', (t) => {
+  const raiz = projeto(t);
+  const roteiro = path.join(raiz, 'claim-add.cjs');
+  fs.writeFileSync(roteiro, "process.stdout.write('claim-add-ok\\n')");
+  const resultado = executorDaProvaLocal(raiz, 'thread')('claim C1', comandoNode(roteiro), raiz, 120_000);
+  assert.equal(resultado.ok, true);
+  assert.match(resultado.saida?.referencia ?? '', /^thread\//);
+  assert.equal(resultado.resumo, 'claim-add-ok');
+});
+
+test('RM080-F1-ROTA: auditrun', (t) => {
+  const raiz = projeto(t);
+  const roteiro = path.join(raiz, 'auditrun.cjs');
+  fs.writeFileSync(roteiro, "process.stdout.write('auditrun-ok\\n')");
+  const rodada = criarRodadaDeSaida(raiz, 'auditrun', 'reexecucao', () => 'e1');
+  const resultado = executorDoAuditrun(rodada)('A1.1', comandoNode(roteiro), raiz);
+  assert.equal(resultado.ok, true);
+  assert.deepEqual(resultado.saida, { referencia: 'auditrun/reexecucao/e1' });
+  assert.equal(resultado.resumo, 'auditrun-ok');
 });
 
 test('RM080-F1-ANALISE: not ok no inicio', (t) => {
