@@ -15,6 +15,7 @@ import {
   julgarResultadoDoVerify,
   rodadaDaBaseline,
   rodadaDoVerify,
+  verificar,
 } from '../src/verify';
 import type { Claim, Manifesto, ResultadoDeComando } from '../src/types';
 import { rodarEmParalelo } from '../src/check-paralelo';
@@ -29,6 +30,8 @@ import { opcoesDoVerifyDoShip } from '../src/ship';
 import { opcoesDoSandboxClaimsConferir } from '../src/claims-conferir';
 import { executorDaProvaLocal } from '../src/claims';
 import { executorDoAuditrun } from '../src/auditrun';
+import { novaThread } from '../src/thread';
+import { projetoTemporario } from './apoio';
 
 function projeto(t: TestContext): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm080-f1-'));
@@ -93,7 +96,8 @@ test('RM080-F1-MUTANTES 1: catálogo declara o mutante inicial', () => {
   };
   assert.equal(catalogo.contrato, 'ork.mutantes/v1');
   assert.deepEqual(catalogo.mutantes.map((m) => m.id),
-    ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'M12', 'M13', 'M14', 'M15', 'M16', 'M17', 'M18', 'M19']);
+    ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'M12', 'M13', 'M14', 'M15', 'M16', 'M17', 'M18', 'M19',
+      'M20', 'M21']);
 });
 
 function comandoNode(arquivo: string): string {
@@ -167,6 +171,65 @@ test('RM080-F1-ROTA: Agile', (t) => {
   const linhas: string[] = [];
   percorrerLinhasDaSaida(rodada, resultado.saida!.referencia, (linha) => linhas.push(linha));
   assert.deepEqual(linhas, ['agile-inicio', 'agile-fim', 'agile-erro']);
+});
+
+/** Janela sintética estável para acionar o reteste protegido sem depender da máquina. */
+function procStatComSteal(pct: number): () => string {
+  let n = 0;
+  return () => {
+    n++;
+    return `cpu  1000 0 500 ${2_000_000 + n * (100 - pct)} 0 0 0 ${n * pct} 0 0\n`;
+  };
+}
+
+test('RM080-F1-ROTA: Agile pelo verificar conserva saída do grupo e do reteste', () => {
+  const p = projetoTemporario('rm080-f1-agile-real');
+  try {
+    const relatorio = path.join(p.dir, 'reports', 'grupo.xml');
+    const roteiro = path.join(p.dir, 'grupo.cjs');
+    const roteiroDoScan = path.join(p.dir, 'scan.cjs');
+    fs.mkdirSync(path.dirname(relatorio), { recursive: true });
+    fs.writeFileSync(roteiro, `const fs=require('node:fs');
+const relatorio=process.argv[2], parcial=process.argv.length>3;
+fs.writeFileSync(relatorio, '<testsuite><testcase classname="runner" name="mede tempo">' +
+  (parcial ? '' : '<failure/>') + '</testcase></testsuite>');
+let n=${MAX_BUFFER_EXEC_LEGADO + 4096};
+while(n>0){const bloco='x'.repeat(Math.min(65536,n));process.stdout.write(bloco);n-=bloco.length}
+process.stdout.write('\\nFIM-GRUPO\\n');
+if(!parcial)process.exitCode=1;
+`);
+    fs.writeFileSync(roteiroDoScan, "process.stdout.write('scan-ok\\n')");
+    const comando = `${comandoNode(roteiro)} ${JSON.stringify(relatorio)}`;
+    p.carregado.manifesto.verify = { build: 'true', test: 'true', preparo: 'true', security_scan: comandoNode(roteiroDoScan) };
+    p.carregado.manifesto.check = { mode: 'agile', agile: {
+      produto: ['README.md'],
+      test: { grupo: comando },
+      junit: { grupo: 'reports/grupo.xml' },
+      filtro: { grupo: `${comando} {testes}` },
+      relogio: { grupo: { nome: ['tempo$'] } },
+    } };
+    const thread = novaThread(p.carregado, { nome: 'grupo real', modo: 'auto' }).thread.id;
+    const resultado = verificar(p.carregado, thread, {
+      lerProcStat: procStatComSteal(75),
+      medicaoCpuAgendador: { carga1: 0, stealPct: 75 },
+    });
+    const grupo = resultado.comandos.find((c) => c.nome === 'test')!;
+    const lane = grupo.lanes?.find((l) => l.lane === 'grupo')!;
+    const scan = resultado.comandos.find((c) => c.nome === 'security_scan')!;
+    assert.equal(scan.code, 0);
+    assert.match(scan.saida?.referencia ?? '', new RegExp(`^${thread}/`));
+    assert.equal(lane.code, 1, 'o volume não muda o código da primeira passagem');
+    assert.match(lane.saida?.referencia ?? '', new RegExp(`^${thread}/`));
+    assert.deepEqual(lane.retesteDeRelogio?.testes, ['runner :: mede tempo']);
+    assert.equal(lane.retesteDeRelogio?.estado, 'passou');
+    assert.equal(lane.retesteDeRelogio?.code, 0, 'o volume não muda o código do reteste');
+    assert.match(lane.retesteDeRelogio?.saida?.referencia ?? '', new RegExp(`^${thread}/`));
+    assert.notEqual(lane.saida?.referencia, lane.retesteDeRelogio?.saida?.referencia);
+    const stdout = (referencia: string): string => path.join(p.dir, '.orkastery', 'private', 'verify-saidas',
+      ...referencia.split('/'), 'stdout.log');
+    assert.ok(fs.statSync(stdout(lane.saida!.referencia)).size > MAX_BUFFER_EXEC_LEGADO);
+    assert.ok(fs.statSync(stdout(lane.retesteDeRelogio!.saida!.referencia)).size > MAX_BUFFER_EXEC_LEGADO);
+  } finally { p.limpar(); }
 });
 
 test('RM080-F1-ROTA: GO-FIX', (t) => {

@@ -172,6 +172,24 @@
       "para": "const rodada = opcoes.rodada ?? (0, executor_do_verify_1.criarRodadaDeSaida)(opcoes.raiz, projecao.thread);",
       "teste": "rm080-f1-executor-unico",
       "nome": "^RM080-F1-ROTA: CI replay sem estado local$"
+    },
+    {
+      "id": "M20",
+      "descricao": "o verify real deixa de passar a rodada ao grupo Agile",
+      "modulo": "verify",
+      "de": "const relogio = (0, instabilidade_1.testesDeRelogioVigentes)(instabilidade);",
+      "para": "rodada = undefined;\n    const relogio = (0, instabilidade_1.testesDeRelogioVigentes)(instabilidade);",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: Agile pelo verificar"
+    },
+    {
+      "id": "M21",
+      "descricao": "o reteste do grupo Agile volta ao executor legado",
+      "modulo": "verify",
+      "de": "executorDoManifesto(manifesto, paraOAuxiliar[k].ambiente, undefined, rodada)",
+      "para": "executorDoManifesto(manifesto, paraOAuxiliar[k].ambiente)",
+      "teste": "rm080-f1-executor-unico",
+      "nome": "^RM080-F1-ROTA: Agile pelo verificar"
     }
   ]
 }

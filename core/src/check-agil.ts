@@ -432,6 +432,7 @@ export function testDasLanes(lanes: Array<{ lane: string; resultado: ResultadoDe
     ...(reteste ? { retesteDeRelogio: reteste } : {}),
     lanes: lanes.map((l) => ({ lane: l.lane, comando: l.resultado.comando, ok: l.resultado.ok, code: l.resultado.code,
       ...(l.resultado.causa ? { causa: l.resultado.causa } : {}), duracaoMs: l.resultado.duracaoMs ?? 0,
+      ...(l.resultado.saida ? { saida: l.resultado.saida } : {}),
       ...(l.resultado.testeQueCaiu?.length ? { testeQueCaiu: l.resultado.testeQueCaiu } : {}),
       ...(l.resultado.junit ? { junit: l.resultado.junit } : {}),
       ...(l.resultado.parcial ? { parcial: l.resultado.parcial } : {}),

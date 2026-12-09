@@ -324,10 +324,11 @@ type RetestarRelogio = (nome: string, comando: string, cwd: string, testes: read
 
 function reciboDoReteste(testes: readonly string[], resultado: ResultadoDeComando | null): RetesteDeRelogio {
   if (!resultado) return { testes: [...testes], estado: 'sem-filtro' };
+  const saida = resultado.saida ? { saida: resultado.saida } : {};
   if (resultado.executado === false || resultado.causa === 'timeout') {
-    return { testes: [...testes], estado: 'sem-veredito', code: resultado.code };
+    return { testes: [...testes], estado: 'sem-veredito', code: resultado.code, ...saida };
   }
-  return { testes: [...testes], estado: resultado.ok ? 'passou' : 'reprovou', code: resultado.code };
+  return { testes: [...testes], estado: resultado.ok ? 'passou' : 'reprovou', code: resultado.code, ...saida };
 }
 
 /** Aplica a medida a um resultado ja enriquecido pelo JUnit e, quando cabivel, registra o reteste isolado. */
@@ -740,7 +741,7 @@ export function pecaDoAgendadorCpu(p: PlanoCpuDoGrupo): PecaDoAgile {
 
 function executorDoGrupo(manifesto: Manifesto, ambienteDaRodada: Record<string, string>, instabilidade: RegistroLido,
   leitor: LeitorProcStat, conducao: ConducaoTomada, injetado?: ExecutorVerify,
-  medicaoCpu?: MedicaoCpuDoGrupo): ExecutorDeGrupo {
+  medicaoCpu?: MedicaoCpuDoGrupo, rodada?: RodadaDeSaidaDoVerify): ExecutorDeGrupo {
   if (injetado) return (itens, cwd) => itens.map((i) => injetado(i.nome, i.comando, cwd));
   const relogio = testesDeRelogioVigentes(instabilidade);
   // N5 do CHECK 3: no grupo, como em serie, so a varredura e as lanes recebem o relatorio da rodada.
@@ -764,13 +765,15 @@ function executorDoGrupo(manifesto: Manifesto, ambienteDaRodada: Record<string, 
     // A conducao cobre o grupo inteiro: com a lane encadeada, a varredura e a lane somam.
     conducao.renovar(esperaDoGrupo(paraOAuxiliar));
     const janela = abrirJanela(leitor);
-    const processos = rodarEmParalelo(paraOAuxiliar, ambienteDoVerify(), medicaoCpu ? { medicaoCpu } : {});
+    const processos = rodarEmParalelo(paraOAuxiliar, ambienteDoVerify(), {
+      ...(medicaoCpu ? { medicaoCpu } : {}), ...(rodada ? { rodada } : {}),
+    });
     if (processos.agendamentoCpu) {
       executar.pecas = [pecaDoAgendadorCpu(processos.agendamentoCpu)];
     }
     const stealPct = janela.fechar();
     return processos.map((p, k) => {
-      let r: ResultadoDeComando = { ...resultadoDoProcesso(itens[k].nome, itens[k].comando, p, p.comGrupo, p.duracaoMs, prazos[k]),
+      let r: ResultadoDeComando = { ...resultadoDoProcesso(itens[k].nome, itens[k].comando, p, p.comGrupo, p.duracaoMs, prazos[k], rodada),
         ...(p.shell ? { shell: p.shell } : {}), stealPct };
       if (relatorios[k]) r = anexarRelatorioJUnit(r, relatorios[k]!, marcacaoDeRelogioDoComando(manifesto, itens[k].nome));
       // S1 do CHECK: o auxiliar que morreu sem gravar o resultado deixa o comando sem veredito, nunca uma regressao.
@@ -779,7 +782,7 @@ function executorDoGrupo(manifesto: Manifesto, ambienteDaRodada: Record<string, 
         if (!itens[k].filtro) return null;
         const filtrado = comandoComTestesFiltrados(itens[k].filtro!, testes);
         const executarReteste = executorSobConducao(executorComJUnit(
-          executorDoManifesto(manifesto, paraOAuxiliar[k].ambiente), manifesto), manifesto, conducao);
+          executorDoManifesto(manifesto, paraOAuxiliar[k].ambiente, undefined, rodada), manifesto), manifesto, conducao);
         return executarReteste(itens[k].nome, filtrado, cwd);
       });
     });
@@ -973,7 +976,7 @@ function gravarBaselineSobConducao(carregado: ManifestoCarregado, threadId: stri
       const p = prepararNoAgile(manifesto, cwd, executor);
       pecasDaBaseline.push(...p.pecas);
       const r = comandosNoAgile(manifesto, cwd, comandosDoManifesto(manifesto), executorDosComandos,
-        executorDoGrupo(manifesto, ambienteDaRodada, instabilidade, leitor, tomada, base ? executor : undefined),
+        executorDoGrupo(manifesto, ambienteDaRodada, instabilidade, leitor, tomada, base ? executor : undefined, undefined, rodada),
         guardaDoPreparo(manifesto, cwd, p.resultado), p.resultado);
       pecasDaBaseline.push(...r.pecas);
       return r.comandos;
@@ -1567,7 +1570,7 @@ function verificarSobConducao(
   let comandosDoManifestoExecutados = grupoAntesDasClaims
     ? (opcoes.progresso?.('grupo-agile'), doAgile = comandosNoAgile(manifesto, cwd, comandosDoManifesto(manifesto), executorDosComandos,
       executorDoGrupo(manifesto, ambienteDaRodada, instabilidade, leitor, conducao, opcoes.executor ? executor : undefined,
-        opcoes.medicaoCpuAgendador), vigente!.guarda, vigente!.preparo, selecaoAnterior,
+        opcoes.medicaoCpuAgendador, rodada), vigente!.guarda, vigente!.preparo, selecaoAnterior,
       (nome, comando, dir, filtro, testes) => executarPassagemParcial(nome, comando, dir, executorDosComandos, filtro, testes),
       selecaoPorMudanca.lanes, planoDasClaims)).comandos
     : [];
@@ -1596,7 +1599,7 @@ function verificarSobConducao(
     const planejarPelasLanes = executorDaClaimNoAgile(manifesto, planoComLanes, vigente);
     const planejar: ExecutorVerify = (nome, comando, dir) => claimsAntecipadas[nome] ?? planejarPelasLanes(nome, comando, dir);
     const grupoDasClaims = executorDoGrupo(manifesto, ambienteFuncionalDasLanes, instabilidade, leitor, conducao,
-      opcoes.executor ? executorDasClaimsComoLane : undefined);
+      opcoes.executor ? executorDasClaimsComoLane : undefined, undefined, rodada);
     return verificarClaimsAgendadas(claimsAtivas, cwd, executorComAntecipadas, planejar, grupoDasClaims);
   })() : claimsAtivas.map((c) => verificarClaim(c, cwd, executorComAntecipadas));
   for (const r of claims) {
@@ -1618,7 +1621,7 @@ function verificarSobConducao(
     opcoes.progresso?.('grupo-agile');
     doAgile = comandosNoAgile(manifesto, cwd, comandosDoManifesto(manifesto), executorDosComandos,
       executorDoGrupo(manifesto, ambienteDaRodada, instabilidade, leitor, conducao, opcoes.executor ? executor : undefined,
-        opcoes.medicaoCpuAgendador), vigente.guarda, vigente.preparo, selecaoAnterior,
+        opcoes.medicaoCpuAgendador, rodada), vigente.guarda, vigente.preparo, selecaoAnterior,
       (nome, comando, dir, filtro, testes) => executarPassagemParcial(nome, comando, dir, executorDosComandos, filtro, testes),
       selecaoPorMudanca.lanes);
     comandosDoManifestoExecutados = doAgile.comandos;
@@ -1629,7 +1632,7 @@ function verificarSobConducao(
     comandosDoManifestoExecutados = vigente
       ? (opcoes.progresso?.('grupo-agile'), doAgile = comandosNoAgile(manifesto, cwd, comandosDoManifesto(manifesto), executorDosComandos,
         executorDoGrupo(manifesto, ambienteDaRodada, instabilidade, leitor, conducao, opcoes.executor ? executor : undefined,
-          opcoes.medicaoCpuAgendador), vigente.guarda, vigente.preparo, selecaoAnterior,
+          opcoes.medicaoCpuAgendador, rodada), vigente.guarda, vigente.preparo, selecaoAnterior,
         (nome, comando, dir, filtro, testes) => executarPassagemParcial(nome, comando, dir, executorDosComandos, filtro, testes),
         selecaoPorMudanca.lanes)).comandos
       : comandosDoManifesto(manifesto).map((c) => executarComFiltro(c.nome, c.comando, cwd, executorDosComandos,
