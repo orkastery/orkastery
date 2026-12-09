@@ -4,29 +4,25 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.23",
-  "publicadoEm": "2026-12-09T05:13:01.920Z",
+  "publicadoEm": "2026-12-09T05:28:22.872Z",
   "threads": [
     {
       "id": "ork-rm080f1exec",
       "nome": "rm080 f1",
       "modo": "#Auto",
-      "fase": "CHECK",
+      "fase": "SHIP",
       "status": "aberta",
       "roadmap": "RM-080",
       "branch": "ork/ork-rm080f1exec-full",
-      "atualizadaEm": "2026-12-09T04:46:47.946Z",
-      "entregue": null,
+      "atualizadaEm": "2026-12-09T05:28:22.160Z",
+      "entregue": "5ac7cad",
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
       "runtime": "claude-bg",
       "modelo": "opus",
       "esforco": "high",
-      "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-09T05:12:05.717Z",
-        "motivo": "sessão f2286b4e encerrada (stopped)"
-      }
+      "sessao": null
     },
     {
       "id": "ork-versao0624",
