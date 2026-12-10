@@ -39,7 +39,7 @@ test('RM119-GITPASSIVE: perfil de SHIP aceita metadados resolvidos e recusa subc
   assert.doesNotThrow(() => criarPerfilShipMcp(f.raiz, 'bare-local'));
   for (const chave of ['remote.origin.uploadpack', 'remote.origin.receivepack', 'remote.origin.pushurl']) {
     f.git(['config', chave, 'INERTE_NAO_EXECUTAR']);
-    assert.throws(() => criarPerfilShipMcp(f.raiz, 'bare-local'), /configuracao preservada/);
+    assert.throws(() => criarPerfilShipMcp(f.raiz, 'bare-local'), /mcp\.ship\.config\.unsupported/);
     f.git(['config', '--unset-all', chave]);
   }
 }));
