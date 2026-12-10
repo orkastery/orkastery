@@ -5,7 +5,7 @@ Antes de pegar um item do roadmap: `ork roadmap reservas`.
 
 | Máquina | Thread | Modo | Fase | Runtime | Item | Espera você | Publicado | Sessão |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| vps | ork-issue356hook | #Auto | GO | claude-bg opus/high | — | — | 10/12 18:57 | viva |
+| vps | ork-issue356hook | #Auto | CHECK | claude-bg opus/high | — | — | 10/12 18:57 | viva |
 | vps | ork-issue357paus | #Auto | CHECK | claude-bg opus/high | — | — | 10/12 18:57 | viva |
 | vps | ork-orkmindtime | #Auto | CHECK | claude-bg opus/high | — | — | 10/12 18:57 | parada desde 18:29: sessão 8c7b2f43 encerrada (done) |
 
