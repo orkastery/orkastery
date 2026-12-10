@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.25",
-  "publicadoEm": "2026-12-10T20:26:48.945Z",
+  "publicadoEm": "2026-12-10T20:26:55.659Z",
   "threads": [
     {
       "id": "ork-issue356hook",
@@ -54,11 +54,11 @@
       "id": "ork-orkmindtime",
       "nome": "orkmind por time",
       "modo": "#Auto",
-      "fase": "GO",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-orkmindtime-full",
-      "atualizadaEm": "2026-12-10T20:16:35.046Z",
+      "atualizadaEm": "2026-12-10T20:26:55.211Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -67,9 +67,9 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-10T20:26:55.278Z",
-        "motivo": "sessão 01a261a3 não aparece no runtime"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     }
   ]
