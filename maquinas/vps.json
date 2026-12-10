@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.25",
-  "publicadoEm": "2026-12-10T19:00:04.719Z",
+  "publicadoEm": "2026-12-10T19:15:04.700Z",
   "threads": [
     {
       "id": "ork-issue356hook",
@@ -14,7 +14,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue356hook-full",
-      "atualizadaEm": "2026-12-10T18:57:11.463Z",
+      "atualizadaEm": "2026-12-10T19:06:31.699Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -23,9 +23,9 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-10T19:10:42.982Z",
+        "motivo": "sessão 01a26150 encerrada (completed)"
       }
     },
     {
@@ -36,7 +36,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue357paus-full",
-      "atualizadaEm": "2026-12-10T18:57:21.539Z",
+      "atualizadaEm": "2026-12-10T19:09:19.669Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -45,9 +45,9 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-10T19:12:08.863Z",
+        "motivo": "sessão 01a26151 encerrada (completed)"
       }
     },
     {
@@ -67,9 +67,9 @@
       "modelo": "opus",
       "esforco": "high",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-10T19:02:20.145Z",
+        "motivo": "sessão 338ea32d encerrada (done)"
       }
     }
   ]
