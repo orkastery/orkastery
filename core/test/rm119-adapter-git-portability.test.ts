@@ -175,3 +175,13 @@ test('RM119-DOCTOR: tipo efetivo e fronteira observavel governam doctor, escada 
     assert.match(String(semFronteira.motivo), /ork adapter install claude-code$/);
   } finally { p.limpar(); }
 });
+
+test('RM119-GUIDES adaptador: guias explicam fronteira, diagnostico, reparo e selecao', () => {
+  const pt = fs.readFileSync(path.join(CATALOGO, 'adapters', 'claude-code', 'README.md'), 'utf8');
+  const en = fs.readFileSync(path.join(CATALOGO, 'core', 'assets', 'adapters-en', 'claude-code',
+    'README.md'), 'utf8');
+  for (const trecho of ['type: commonjs', 'ork adapter install claude-code', 'ork doctor',
+    'escada automatica', 'retry']) assert.match(pt, new RegExp(trecho));
+  for (const trecho of ['type: commonjs', 'ork adapter install claude-code', 'ork doctor',
+    'automatic staircase', 'retry']) assert.match(en, new RegExp(trecho));
+});

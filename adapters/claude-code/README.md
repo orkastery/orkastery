@@ -19,6 +19,20 @@ com os caminhos declarados um a um, e grava `INSTALADO.json` com a origem e o sh
 arquivo. E esse arquivo que permite detectar depois que alguem editou a copia instalada em vez do
 catalogo.
 
+### Fronteira de modulo dos hooks
+
+O adaptador instala um `package.json` com `type: commonjs` na raiz do plugin. Essa fronteira impede
+que um `package.json` com `type: module` no projeto mude o formato dos hooks JavaScript instalados.
+O `ork doctor` confere o tipo efetivo e o recibo sem executar nenhum hook. Se a fronteira estiver
+ausente, invalida ou incompativel, o runtime fica fora da escada automatica e do retry ate o reparo.
+
+Repare a copia instalada pelo catalogo e execute o diagnostico outra vez:
+
+```bash
+ork adapter install claude-code
+ork doctor
+```
+
 Copiar o adaptador não habilita o plugin no Claude. Os comandos nativos acima registram
 o marketplace e habilitam o plugin no projeto atual. Confirme primeiro que o nome
 `orkastery` não pertence a outro marketplace e preserve as configurações existentes.
