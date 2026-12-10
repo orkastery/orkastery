@@ -357,9 +357,10 @@ export function observarGrokSobLock(ctx: ContextoObservacaoGrok): ResultadoObser
   }
   // O processo terminou e a última linha não terminou: ela nunca vai se completar.
   if (recibo && leitura.parcial) cursor.parser = { ...cursor.parser, invalido: true };
-  // A pasta da sessão é do runtime: só o tamanho do `updates.jsonl` conta como progresso, nunca o conteúdo.
+  // O formato legado cresce por append. O agent-host também atualiza uma marca de atividade de tamanho fixo.
   const emDisco = acharSessaoGrok(sessao.sessionId, fonte.grokHome);
-  if (emDisco && (cursor.updatesBytes === null || emDisco.tamanho > cursor.updatesBytes)) {
+  if (emDisco && (cursor.updatesBytes === null || emDisco.tamanho > cursor.updatesBytes ||
+      (emDisco.formato === 'agent-host' && emDisco.mtimeMs > cursor.progressoEm))) {
     progrediu = true; cursor.progressoEm = Math.max(cursor.progressoEm, Math.min(agoraMs, emDisco.mtimeMs));
   }
   if (emDisco) cursor.updatesBytes = emDisco.tamanho;
@@ -380,7 +381,7 @@ export function observarGrokSobLock(ctx: ContextoObservacaoGrok): ResultadoObser
       if (!atuais.some(e => e.sensorEventId === heartbeatId)) gravar('runtime_heartbeat', {
         ts: new Date(cursor.progressoEm).toISOString(), fase: sessao.fase, sessionId: sessao.sessionId,
         despachoEm: sessao.despachadaEm, sensorEventId: heartbeatId, runtime: 'grok',
-        fonte: 'progresso do stream ou do updates.jsonl do grok', bytesLidos: leitura.bytes });
+        fonte: 'progresso do stream ou da pasta de sessao do grok', bytesLidos: leitura.bytes });
       cursor.heartbeatEm = cursor.progressoEm;
       gravarAtomico(arquivoCursor, cursor);
     }

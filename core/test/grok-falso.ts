@@ -2,7 +2,7 @@
  * RM-067 (ork-grokbuild, D16): o `grok` falso dos testes. O `grok` não está instalado nesta máquina (P1 do GOAL): este
  * script em `sh` faz o papel dele no PATH, com o comportamento pedido por arquivos na pasta do stub.
  *
- *   - grava cada chamada (um argumento por linha) e a presença, nunca o valor, de `XAI_API_KEY`;
+ *   - grava cada chamada e a presença, nunca o valor, das chaves de API do Grok e do Cursor;
  *   - cria a pasta da sessão do `-s` (ou do `-r`) em `$GROK_HOME/sessions/<cwd com / trocada por ->/<id>/updates.jsonl`;
  *   - grava o artefato pedido, como uma sessão que escreveu o documento da fase;
  *   - RM-067 (F4): com `--trust`, lê o `AGENTS.md` do `--cwd` e guarda a cópia do que carregou; sem ele, não lê, como o
@@ -109,6 +109,7 @@ if [ -f "$DIR/sonda" ]; then
   if touch "$(cat "$DIR/sonda")" 2> "$DIR/sonda.erro"; then echo gravou > "$DIR/sonda.resultado"; else echo recusada > "$DIR/sonda.resultado"; fi
 fi
 if [ -n "\${XAI_API_KEY:-}" ]; then : > "$DIR/xai-visto"; fi
+if [ -n "\${CURSOR_API_KEY:-}" ]; then : > "$DIR/cursor-visto"; fi
 printf '%s\\n%s\\n' "\${GROK_CLAUDE_MCPS_ENABLED-ausente}" "\${GROK_CURSOR_MCPS_ENABLED-ausente}" > "$DIR/compat-$N"
 SESSAO=""; RETOMA=""; CWD=""; CONFIA=""
 while [ $# -gt 0 ]; do
@@ -187,6 +188,7 @@ export interface GrokFalso {
   chamadas: () => string[][];
   /** O filho recebeu `XAI_API_KEY` no ambiente? */
   xaiVisto: () => boolean;
+  cursorVisto: () => boolean;
   /** RM-067 (F4): o `AGENTS.md` que o filho carregou na partida (só com `--trust`), ou `null`. */
   agentsCarregado: () => string | null;
   /** RM-067 (F4b): os valores de `GROK_CLAUDE_MCPS_ENABLED` e `GROK_CURSOR_MCPS_ENABLED` de cada chamada (`ausente` sem ela). */
@@ -244,6 +246,7 @@ export function grokFalso(nome: string): GrokFalso {
     chamadas: () => fs.readdirSync(dir).filter((f) => f.startsWith('chamada-')).sort((a, b) => Number(a.slice(8)) - Number(b.slice(8)))
       .map((f) => fs.readFileSync(path.join(dir, f), 'utf8').split('\n').slice(0, -1)),
     xaiVisto: () => fs.existsSync(path.join(dir, 'xai-visto')),
+    cursorVisto: () => fs.existsSync(path.join(dir, 'cursor-visto')),
     agentsCarregado: () => fs.existsSync(path.join(dir, 'agents-carregado')) ? fs.readFileSync(path.join(dir, 'agents-carregado'), 'utf8') : null,
     compat: () => fs.readdirSync(dir).filter((f) => f.startsWith('compat-')).sort((a, b) => Number(a.slice(7)) - Number(b.slice(7)))
       .map((f) => fs.readFileSync(path.join(dir, f), 'utf8').split('\n').slice(0, -1)),
