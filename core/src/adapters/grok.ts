@@ -34,13 +34,15 @@ export const NOME_ADAPTER = 'grok';
 export const FONTE_VERIFICACAO = 'pasta da sessao do Grok no GROK_HOME';
 
 /**
- * D4: o ambiente do filho é o da assinatura, sem as variáveis de provider pago e sem `XAI_API_KEY`. A D1 da RM-067 foi
+ * D4: a conferência e o despacho usam o ambiente da assinatura, sem as chaves de API do Grok e do Cursor. A D1 da RM-067 foi
  * decidida pelo dono em 27/10/2026 pela alternativa b (a assinatura agora): o filho autentica pelo login que o próprio
  * `grok` guardou no `GROK_HOME` do perfil, nunca pela chave. Tirar a variável do ambiente não lê nem copia a credencial.
  * RM-067 (F4c, GO-FIX 2, R3): o token do servidor do `ork` herdado de uma sessão (o `ork` rodado no shell dela) também sai;
  * o despacho com o MCP põe o token dele por cima.
  */
-export const ENVS_REMOVIDAS_DO_DESPACHO = [...ENVS_DE_PROVIDER_PAGO, 'XAI_API_KEY', ENV_DO_TOKEN_DO_SERVIDOR_GROK] as const;
+export const ENVS_REMOVIDAS_DO_DESPACHO = [
+  ...ENVS_DE_PROVIDER_PAGO, 'XAI_API_KEY', 'CURSOR_API_KEY', ENV_DO_TOKEN_DO_SERVIDOR_GROK,
+] as const;
 
 /**
  * RM-067 (F4b, G4 e D5): o filho do `grok` nunca carrega o MCP de outros clientes. Por padrão, o `grok` lê a config de MCP
@@ -172,7 +174,7 @@ export interface DespachoGrokResultado extends DespachoResultado {
   reciboPath?: string;
 }
 
-/** D4: o ambiente do despacho, sem provider pago e sem `XAI_API_KEY`; o `GROK_HOME` do processo fica. */
+/** D4: prepara o ambiente da assinatura e preserva o `GROK_HOME` do processo. */
 export function ambienteDoDespacho(base: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
   const env = ambienteDeAssinatura(base);
   for (const nome of ENVS_REMOVIDAS_DO_DESPACHO) delete env[nome];
@@ -218,7 +220,6 @@ export function conferirAuthNoCli(perfil: PerfilDeDespacho): StatusDeAuth {
   let ambiente: NodeJS.ProcessEnv;
   try { ambiente = ambienteDoFilho({ perfil }); }
   catch (e) { return { ok: false, detalhe: (e as Error).message }; }
-  delete ambiente.CURSOR_API_KEY;
   const resultado = executar('grok', ['whoami', '--format', 'json'], undefined, 30000, ambiente);
   const inconclusiva = { ok: false, transitorio: true, detalhe: 'grok whoami sem resposta conclusiva' };
   if (!resultado.ok) return inconclusiva;
