@@ -1,0 +1,89 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-grokauto",
+  "branch": "ork/ork-grokauto-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-grokauto",
+      "fase": "GOAL",
+      "arquivo": "AGENTS.md",
+      "alegacao": "O roadmap RM-067 está versionado na base.",
+      "negativa": false,
+      "verificar": [
+        "git ls-files --error-unmatch AGENTS.md",
+        "git ls-files --error-unmatch docs/roadmap/RM-067-grok-build-homologado.md"
+      ],
+      "criadoEm": "2026-12-10T11:21:35.673Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-grokauto",
+      "fase": "GO",
+      "arquivo": "core/src/adapters/grok.ts",
+      "alegacao": "O Ork reconhece os dois formatos de sessão do Grok Build e o doctor valida a conta pelo whoami nativo.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/grok.test.js core/dist-test/test/doctor-perfis.test.js core/dist-test/test/despacho-grok.test.js core/dist-test/test/runtimes-grok.test.js"
+      ],
+      "criadoEm": "2026-12-10T11:26:28.271Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [
+    {
+      "id": "C3",
+      "reason": "artifact-not-in-checkout"
+    }
+  ],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-grokauto",
+    "head": "56cde964871e5efc64befe1e00607c75522f5abd",
+    "verifyRun": "4f8f261d-1178-43c5-a712-603bb2490833",
+    "claimsSha256": "c5c51c968c43656ffd206a6f366e8b7f6e0d90d09c30eab6c5fd1aa36e89f7b3"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "56cde964871e5efc64befe1e00607c75522f5abd",
+    "sha256": "c1a2f243bfcd021dce07da2bc5d830480a54902d2b541ee8664be0063d1be429"
+  }
+}
