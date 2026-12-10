@@ -14,6 +14,7 @@ import { dirTemporario, projetoTemporario } from './apoio';
 
 const CATALOGO = path.resolve(__dirname, '../../..');
 const ORK_CONTROLADO = path.join(CATALOGO, 'core', 'dist', 'index.js');
+const PRAZO_DO_HOOK_MS = 5_000;
 
 function projetoComTypeModule(nome: string): string {
   const projeto = dirTemporario(`rm119-${nome}`);
@@ -25,17 +26,65 @@ function instalar(host: 'claude-code' | 'codex', projeto: string) {
   return instalarAdaptador(host, { projeto, catalogo: CATALOGO, orkBin: ORK_CONTROLADO });
 }
 
-function executarHook(arquivo: string, projeto: string, entrada = '', env: NodeJS.ProcessEnv = {}) {
+function cliDoSensorControlado(projeto: string): string {
+  const cli = path.join(projeto, 'cli-sensor-controlado.cjs');
+  if (!fs.existsSync(cli)) {
+    fs.writeFileSync(cli, `#!${process.execPath}\n` +
+      `const fs=require('node:fs');\n` +
+      `if(process.env.RM119_CAPTURA)fs.writeFileSync(process.env.RM119_CAPTURA,` +
+      `JSON.stringify({args:process.argv.slice(2),ambiente:process.env}));\n`);
+    fs.chmodSync(cli, 0o755);
+  }
+  return cli;
+}
+
+function ambienteIsoladoDoHook(projeto: string, captura?: string): NodeJS.ProcessEnv {
+  const estado = path.join(projeto, '.estado-rm119');
+  const diretorios = {
+    HOME: path.join(estado, 'home'),
+    TMPDIR: path.join(estado, 'tmp'),
+    TMP: path.join(estado, 'tmp'),
+    TEMP: path.join(estado, 'tmp'),
+    XDG_CACHE_HOME: path.join(estado, 'cache'),
+    XDG_CONFIG_HOME: path.join(estado, 'config'),
+    XDG_DATA_HOME: path.join(estado, 'data'),
+    ORKASTERY_HOME: path.join(estado, 'orkastery'),
+    CODEX_HOME: path.join(estado, 'codex'),
+    CLAUDE_CONFIG_DIR: path.join(estado, 'claude'),
+  };
+  for (const diretorio of new Set(Object.values(diretorios))) {
+    fs.mkdirSync(diretorio, { recursive: true });
+  }
+  return {
+    ...diretorios,
+    PATH: '',
+    LANG: 'C.UTF-8',
+    LC_ALL: 'C.UTF-8',
+    TZ: 'UTC',
+    ORK_SENSOR_CLI: cliDoSensorControlado(projeto),
+    ...(captura ? { RM119_CAPTURA: captura } : {}),
+  };
+}
+
+function executarHook(arquivo: string, projeto: string, entrada = '',
+  opcoes: { captura?: string; timeout?: number } = {}) {
   const stdin = path.join(projeto, `entrada-${path.basename(arquivo)}-${Date.now()}-${Math.random()}.json`);
   fs.writeFileSync(stdin, entrada);
   const fd = fs.openSync(stdin, 'r');
   try {
-    return spawnSync(process.execPath, [arquivo], {
+    const resultado = spawnSync(process.execPath, [arquivo], {
       cwd: projeto,
       stdio: [fd, 'pipe', 'pipe'],
       encoding: 'utf8',
-      env: { ...process.env, ...env },
+      env: ambienteIsoladoDoHook(projeto, opcoes.captura),
+      timeout: opcoes.timeout ?? PRAZO_DO_HOOK_MS,
+      killSignal: 'SIGKILL',
     });
+    if ((resultado.error as NodeJS.ErrnoException | undefined)?.code === 'ETIMEDOUT') {
+      throw new Error(`${path.basename(arquivo)}: excedeu o limite; encerrado com SIGKILL`);
+    }
+    assert.ifError(resultado.error);
+    return resultado;
   } finally {
     fs.closeSync(fd);
     fs.unlinkSync(stdin);
@@ -81,19 +130,30 @@ test('RM119-HOOKS: hooks instalados executam sob raiz type module e Stop permane
     }
 
     const captura = path.join(projeto, 'stop.json');
-    const cli = path.join(projeto, 'cli-controlado.cjs');
-    fs.writeFileSync(cli, `#!/usr/bin/env node\nconst fs=require('node:fs');` +
-      `fs.writeFileSync(process.env.RM119_CAPTURA,JSON.stringify({args:process.argv.slice(2)}));\n`);
-    fs.chmodSync(cli, 0o755);
     const stop = executarHook(path.join(hooks, 'ork-sensor.js'), projeto, JSON.stringify({
       hook_event_name: 'Stop', session_id: 'sessao-controlada', cwd: projeto,
       background_tasks: [], session_crons: [],
-    }), { ORK_SENSOR_CLI: cli, RM119_CAPTURA: captura });
+    }), { captura });
     assert.equal(stop.status, 0, stop.stderr);
-    const evento = JSON.parse(fs.readFileSync(captura, 'utf8')) as { args: string[] };
+    const evento = JSON.parse(fs.readFileSync(captura, 'utf8')) as {
+      args: string[]; ambiente: Record<string, string>;
+    };
     assert.deepEqual(evento.args.slice(0, 5), ['sessions', 'event', '--tipo', 'stop', '--sessao']);
     assert.equal(evento.args[5], 'sessao-controlada');
     assert.equal(stop.stdout, '', 'o sensor observa; o nucleo produz phase_result');
+    assert.equal(evento.ambiente.ORK_SENSOR_CLI, path.join(projeto, 'cli-sensor-controlado.cjs'));
+    for (const nome of ['HOME', 'TMPDIR', 'XDG_CACHE_HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME',
+      'ORKASTERY_HOME', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR']) {
+      assert.ok(evento.ambiente[nome]?.startsWith(path.join(projeto, '.estado-rm119') + path.sep), nome);
+    }
+    for (const nome of ['ORK_DISPATCH_ID', 'ORK_DISPATCH_THREAD', 'ORK_PROJETO',
+      'ORK_PROJETO_EXPLICITO', 'ORK_CANAL', 'NODE_OPTIONS']) assert.equal(evento.ambiente[nome], undefined, nome);
+    assert.equal(Object.keys(evento.ambiente).some((nome) => nome.includes('MCP')), false);
+
+    const travado = path.join(projeto, 'hook-travado.cjs');
+    fs.writeFileSync(travado, 'setInterval(() => {}, 1000);\n');
+    assert.throws(() => executarHook(travado, projeto, '', { timeout: 100 }),
+      /hook-travado\.cjs: excedeu o limite; encerrado com SIGKILL/);
   } finally { fs.rmSync(projeto, { recursive: true, force: true }); }
 });
 
