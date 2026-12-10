@@ -147,5 +147,6 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-116](RM-116-aprovacao-local-do-claude-code-no-macos.md) | Aprovação local do Claude Code no macOS | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-08 |
 | [RM-117](RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md) | Limite de sessões por perfil e prioridade entre threads | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-08 |
 | [RM-118](RM-118-testes-instaveis-com-causa-provada.md) | Testes instáveis com causa provada | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-09 |
+| [RM-119](RM-119-adaptadores-e-git-mcp-compativeis-com-configuracoes-do-projeto.md) | Adaptadores e Git do MCP compatíveis com configurações do projeto | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-10 |
 
 <!-- ork-docs:indice:fim -->

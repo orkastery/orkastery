@@ -198,3 +198,18 @@ test('RM119-GUIDES cli: referencias explicam diagnostico, correcao e selecao de 
     assert.match(en, new RegExp(trecho.replace(/ /g, '\\s+')));
   }
 });
+
+test('RM119-PUBLIC: pagina, indice e changelog registram o contrato sem anunciar publicacao', () => {
+  const relativo = 'RM-119-adaptadores-e-git-mcp-compativeis-com-configuracoes-do-projeto.md';
+  const pagina = fs.readFileSync(path.join(CATALOGO, 'docs', 'roadmap', relativo), 'utf8');
+  const indice = fs.readFileSync(path.join(CATALOGO, 'docs', 'roadmap', 'README.md'), 'utf8');
+  const changelog = fs.readFileSync(path.join(CATALOGO, 'CHANGELOG.md'), 'utf8');
+  assert.match(pagina,
+    /^# RM-119: Adaptadores e Git do MCP compatíveis com configurações do projeto$/m);
+  assert.equal(indice.split(`[RM-119](${relativo})`).length - 1, 1);
+  const naoPublicado = changelog.split('## Não publicado')[1]?.split(/^## \[/m)[0] ?? '';
+  for (const trecho of ['fronteiras CommonJS', 'doctor', 'escada', 'retry', 'gh-resolved',
+    'glab-resolved-head', 'status, commit, SHIP, preparo de CI e consulta de experiência',
+    'subchaves ativas']) assert.match(naoPublicado, new RegExp(trecho));
+  assert.doesNotMatch(naoPublicado, /publicad[ao]|lançad[ao]|disponível em/iu);
+});

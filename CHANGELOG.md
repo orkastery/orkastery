@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Corrigido
+
+- **Adaptadores e Git do MCP compatíveis com configurações do projeto (RM-119):** os adaptadores Claude Code e Codex instalam fronteiras CommonJS, e o doctor recusa uma fronteira ausente, inválida ou incompatível antes de selecionar o destino para despacho, escada ou retry, com reparo por reinstalação. O perfil Git comum passa a aceitar somente `remote.<nome>.gh-resolved` e `remote.<nome>.glab-resolved-head` em status, commit, SHIP, preparo de CI e consulta de experiência; subchaves ativas continuam recusadas antes de efeito.
+
 ## [0.6.25] - 2026-12-09
 
 A 0.6.25 inclui a F2 da causa tipada no verify (RM-080).
