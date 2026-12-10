@@ -841,6 +841,11 @@ The `ork noctum aceite` files:
 | `ork adapter install <host> --dir D --aceitar-catalogo <arquivo>` | Overwrites the copy with the catalog, file by file |
 | `ork adapter install <host> --dir D --manter-copia <arquivo>` | Leaves the copy as it is; the divergence is still detected afterwards |
 
+For `claude-code`, `ork doctor` checks the CommonJS boundary and the effective module type through the
+receipt, without executing a hook. A missing, invalid, or incompatible boundary fails with the relative
+destination and the `ork adapter install claude-code` correction. Until reinstall, that destination does
+not participate in automatic dispatch selection, the automatic staircase, or recovery retry.
+
 A project template (`prompts/<id>.md`) overrides the built-in one with the same id.
 
 ---

@@ -841,6 +841,11 @@ Os arquivos do `ork noctum aceite`:
 | `ork adapter install <host> --dir D --aceitar-catalogo <arquivo>` | Sobrescreve a cópia com o catálogo, arquivo a arquivo |
 | `ork adapter install <host> --dir D --manter-copia <arquivo>` | Deixa a cópia como está; a divergência continua sendo detectada depois |
 
+No `claude-code`, o `ork doctor` confere pelo recibo a fronteira CommonJS e o tipo de módulo efetivo,
+sem executar hook. Fronteira ausente, inválida ou incompatível reprova com o destino relativo e com a
+correção `ork adapter install claude-code`. Até a reinstalação, esse destino não participa da seleção
+automática de despacho, da escada automática nem do retry de recuperação.
+
 Um template do projeto (`prompts/<id>.md`) sobrescreve o embutido de mesmo id.
 
 ---

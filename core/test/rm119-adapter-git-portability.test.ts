@@ -185,3 +185,16 @@ test('RM119-GUIDES adaptador: guias explicam fronteira, diagnostico, reparo e se
   for (const trecho of ['type: commonjs', 'ork adapter install claude-code', 'ork doctor',
     'automatic staircase', 'retry']) assert.match(en, new RegExp(trecho));
 });
+
+test('RM119-GUIDES cli: referencias explicam diagnostico, correcao e selecao de destino', () => {
+  const pt = fs.readFileSync(path.join(CATALOGO, 'docs', 'referencia', 'cli.md'), 'utf8');
+  const en = fs.readFileSync(path.join(CATALOGO, 'docs', 'referencia', 'cli.en.md'), 'utf8');
+  for (const trecho of ['ork doctor', 'fronteira CommonJS', 'ork adapter install claude-code',
+    'seleção automática', 'escada automática', 'retry']) {
+    assert.match(pt, new RegExp(trecho.replace(/ /g, '\\s+')));
+  }
+  for (const trecho of ['ork doctor', 'CommonJS boundary', 'ork adapter install claude-code',
+    'automatic dispatch selection', 'automatic staircase', 'recovery retry']) {
+    assert.match(en, new RegExp(trecho.replace(/ /g, '\\s+')));
+  }
+});
