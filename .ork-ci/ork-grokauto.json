@@ -56,6 +56,32 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-grokauto",
+      "fase": "GO",
+      "arquivo": "core/src/adapters/grok.ts",
+      "alegacao": "Doctor e despacho do Grok removem CURSOR_API_KEY e preservam o diretório do perfil.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/doctor-perfis.test.js core/dist-test/test/despacho-grok.test.js"
+      ],
+      "criadoEm": "2026-12-10T21:32:59.099Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [
@@ -77,13 +103,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-grokauto",
-    "head": "56cde964871e5efc64befe1e00607c75522f5abd",
-    "verifyRun": "4f8f261d-1178-43c5-a712-603bb2490833",
-    "claimsSha256": "c5c51c968c43656ffd206a6f366e8b7f6e0d90d09c30eab6c5fd1aa36e89f7b3"
+    "head": "14882e886073fee3864e0c9cd64552b7b18fa18f",
+    "verifyRun": "defb11f8-4fb0-43a0-af1a-caf181d9363f",
+    "claimsSha256": "2e6797ffcb687e8848358fcce6ba85929c7dfbbd5ed2289aaa8f2770f61637d1"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "56cde964871e5efc64befe1e00607c75522f5abd",
-    "sha256": "c1a2f243bfcd021dce07da2bc5d830480a54902d2b541ee8664be0063d1be429"
+    "head": "14882e886073fee3864e0c9cd64552b7b18fa18f",
+    "sha256": "7010e1d4c2a3060a0fd9330f741ce0d32fe86eb8d6c1067ae632a02eee23729e"
   }
 }
