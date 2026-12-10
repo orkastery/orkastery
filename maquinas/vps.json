@@ -4,6 +4,29 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.25",
-  "publicadoEm": "2026-12-10T16:15:06.036Z",
-  "threads": []
+  "publicadoEm": "2026-12-10T17:18:31.555Z",
+  "threads": [
+    {
+      "id": "ork-issue356hook",
+      "nome": "issue 356 e 358",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-issue356hook-full",
+      "atualizadaEm": "2026-12-10T17:18:23.226Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-10T17:18:30.870Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
+      }
+    }
+  ]
 }
