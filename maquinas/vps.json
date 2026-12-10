@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.25",
-  "publicadoEm": "2026-12-10T18:21:53.198Z",
+  "publicadoEm": "2026-12-10T18:21:59.492Z",
   "threads": [
     {
       "id": "ork-issue356hook",
@@ -58,7 +58,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-orkmindtime-full",
-      "atualizadaEm": "2026-12-10T17:18:41.460Z",
+      "atualizadaEm": "2026-12-10T18:21:58.920Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -67,9 +67,9 @@
       "modelo": "opus",
       "esforco": "high",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-10T18:21:59.656Z",
-        "motivo": "sessão 3d449148 sem processo (fantasma)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     }
   ]
