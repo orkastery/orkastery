@@ -10,6 +10,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -41,6 +42,8 @@ import { linhasDeAviso } from '../src/policies';
 import { avisoRoadmapSemAssociacao } from '../src/index';
 import { ConducaoAtual, Thread } from '../src/types';
 import { exec, noPath } from '../src/util';
+import { instalarAdaptador } from '../src/hosts';
+import { instalarMcp } from '../src/mcp-install';
 
 const CLI = path.resolve(__dirname, '../../dist/index.js');
 const SP = 'America/Sao_Paulo';
@@ -199,6 +202,29 @@ function casosDoDoctor(casos: Record<string, string>): void {
   const init = ork(repo, amb, false, 'init', '--name', 'loc', '--abbrev', 'loc');
   if (init.status !== 0) throw new Error(`init falhou: ${init.stderr}`);
   const carregado = exigirManifesto(repo);
+
+  const repoTipo = repoComCommit('doctor-tipo-modulo', '<TIPOMODULO>');
+  const initTipo = ork(repoTipo, amb, false, 'init', '--name', 'tipo', '--abbrev', 'tip');
+  if (initTipo.status !== 0) throw new Error(`init do tipo falhou: ${initTipo.stderr}`);
+  instalarMcp({ projeto: repoTipo, host: 'claude-code' });
+  instalarAdaptador('claude-code', {
+    projeto: repoTipo, catalogo: path.resolve(__dirname, '../../..'), orkBin: CLI,
+  });
+  const pluginTipo = path.join(repoTipo, '.claude', 'plugins', 'orkastery');
+  const pacoteTipo = path.join(pluginTipo, 'package.json');
+  const conteudoTipo = '{"type":"module"}\n';
+  fs.writeFileSync(pacoteTipo, conteudoTipo);
+  const reciboTipoPath = path.join(pluginTipo, 'INSTALADO.json');
+  const reciboTipo = JSON.parse(fs.readFileSync(reciboTipoPath, 'utf8')) as {
+    arquivos: Array<{ arquivo: string; sha256: string; bytes: number }>;
+  };
+  const itemTipo = reciboTipo.arquivos.find((item) => item.arquivo === 'package.json');
+  if (!itemTipo) throw new Error('fronteira ausente no recibo da fixture');
+  itemTipo.sha256 = createHash('sha256').update(conteudoTipo).digest('hex');
+  itemTipo.bytes = Buffer.byteLength(conteudoTipo);
+  fs.writeFileSync(reciboTipoPath, JSON.stringify(reciboTipo, null, 2) + '\n');
+  caso(casos, 'doctor: adaptador com tipo de modulo efetivo incompativel', () =>
+    checkTexto(checarRuntimeClaude(exigirManifesto(repoTipo), '/opt/bin/claude', '2.1.0')));
 
   caso(casos, 'doctor cli: repositorio novo sem claude nem codex', () => texto(ork(repo, amb, false, 'doctor')));
   caso(casos, 'doctor cli: init fora do repositorio', () => texto(ork(fora, amb, false, 'init')));

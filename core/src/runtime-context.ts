@@ -139,6 +139,29 @@ interface InstalacaoConferida {
   bootstrap: string;
 }
 
+/**
+ * Resolve o tipo efetivo de um hook sem carrega-lo. A busca fica dentro da raiz
+ * canonica do projeto e cada package.json passa pelas mesmas guardas de link,
+ * arquivo regular e tamanho usadas no restante do contexto.
+ */
+function conferirCommonJsEfetivo(raiz: string, arquivo: string): void {
+  for (let dir = path.dirname(arquivo); dir === raiz || dir.startsWith(raiz + path.sep); dir = path.dirname(dir)) {
+    const pacote = path.join(dir, 'package.json');
+    if (fs.existsSync(pacote)) {
+      try {
+        const bruto = JSON.parse(ler(raiz, pacote, 65536).toString('utf8')) as unknown;
+        if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto) ||
+            ('type' in bruto && (bruto as { type?: unknown }).type !== 'commonjs')) throw new Error('tipo incompativel');
+        return;
+      } catch {
+        throw new ErroDoCatalogo((m) => m.runtimeContext.tipoDeModuloIncompativel);
+      }
+    }
+    if (dir === raiz) break;
+  }
+  throw new ErroDoCatalogo((m) => m.runtimeContext.tipoDeModuloIncompativel);
+}
+
 /** Confere o recibo e todos os bytes do adaptador antes de considerar o runtime um destino. */
 function conferirInstalacaoDoHostSemDetalhe(raiz: string, host: 'claude-code' | 'codex'): InstalacaoConferida {
   const def = HOSTS[host];
@@ -172,6 +195,14 @@ function conferirInstalacaoDoHostSemDetalhe(raiz: string, host: 'claude-code' | 
   const bootstrap = arquivos.get('skills/core/orkastery-bootstrap/SKILL.md');
   if (!bootstrap || (host === 'claude-code' && !arquivos.has('.claude-plugin/plugin.json')))
     throw Error('runtime.context.installation: catalogo ou plugin incompleto');
+  const hooks = host === 'claude-code'
+    ? ['hooks/ork-sensor.js', 'hooks/ork-guard.js', 'hooks/ork-resposta.js', 'hooks/ork-sessao.js']
+    : ['.codex/hooks/ork-sessao.js'];
+  for (const relativo of hooks) {
+    const hook = arquivos.get(relativo);
+    if (!hook) throw Error('runtime.context.installation: catalogo ou plugin incompleto');
+    conferirCommonJsEfetivo(raiz, hook);
+  }
   return { instalacao, arquivos, conferidos, bootstrap };
 }
 

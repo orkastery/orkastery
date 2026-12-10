@@ -1,11 +1,16 @@
 /** RM-119: portabilidade dos adaptadores e do perfil Git do MCP. */
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { test } from 'node:test';
 import { instalarAdaptador } from '../src/hosts';
-import { dirTemporario } from './apoio';
+import { capacidadeDoRuntimeNoProjeto } from '../src/runtime-context';
+import { checarRuntimeClaude } from '../src/doctor';
+import { comLocale } from '../src/locale';
+import { instalarMcp } from '../src/mcp-install';
+import { dirTemporario, projetoTemporario } from './apoio';
 
 const CATALOGO = path.resolve(__dirname, '../../..');
 const ORK_CONTROLADO = path.join(CATALOGO, 'core', 'dist', 'index.js');
@@ -115,4 +120,58 @@ test('RM119-CODEX: Codex instala a fronteira em hooks sem sobrescrever package.j
     fs.rmSync(projeto, { recursive: true, force: true });
     fs.rmSync(divergente, { recursive: true, force: true });
   }
+});
+
+function atualizarArquivoInstalado(raiz: string, relativo: string, conteudo: string | null): void {
+  const reciboPath = path.join(raiz, 'INSTALADO.json');
+  const recibo = JSON.parse(fs.readFileSync(reciboPath, 'utf8')) as {
+    arquivos: Array<{ arquivo: string; sha256: string; bytes: number }>;
+  };
+  const arquivo = recibo.arquivos.find((item) => item.arquivo === relativo);
+  assert.ok(arquivo, relativo);
+  const destino = path.join(raiz, relativo);
+  if (conteudo === null) {
+    recibo.arquivos = recibo.arquivos.filter((item) => item !== arquivo);
+    fs.unlinkSync(destino);
+  } else {
+    fs.writeFileSync(destino, conteudo);
+    arquivo.sha256 = createHash('sha256').update(conteudo).digest('hex');
+    arquivo.bytes = Buffer.byteLength(conteudo);
+  }
+  fs.writeFileSync(reciboPath, JSON.stringify(recibo, null, 2) + '\n');
+}
+
+test('RM119-DOCTOR: tipo efetivo e fronteira observavel governam doctor, escada e retry sem executar hook', () => {
+  const p = projetoTemporario('rm119-doctor');
+  try {
+    fs.writeFileSync(path.join(p.dir, 'package.json'), '{"type":"module"}\n');
+    instalarMcp({ projeto: p.dir, host: 'claude-code' });
+    instalar('claude-code', p.dir);
+    const plugin = path.join(p.dir, '.claude', 'plugins', 'orkastery');
+
+    atualizarArquivoInstalado(plugin, 'hooks/ork-sensor.js', 'throw new Error("hook nao deve executar");\n');
+    assert.equal(capacidadeDoRuntimeNoProjeto(p.dir, 'claude-bg').capaz, true);
+    assert.equal(fs.existsSync(path.join(p.dir, 'hook-executado')), false);
+
+    atualizarArquivoInstalado(plugin, 'package.json', '{"type":"module"}\n');
+    const incompatível = capacidadeDoRuntimeNoProjeto(p.dir, 'claude-bg');
+    assert.equal(incompatível.capaz, false);
+    assert.match(String(incompatível.motivo), /fronteira CommonJS dos hooks ausente, invalida ou incompativel/);
+    assert.match(String(incompatível.motivo), /destino relativo \.claude\/plugins\/orkastery/);
+    assert.match(String(incompatível.motivo), /ork adapter install claude-code$/);
+    const doctor = checarRuntimeClaude(p.carregado, '/opt/bin/claude', '2.1.0');
+    assert.equal(doctor.nivel, 'fail');
+    assert.equal(doctor.correcao, 'ork adapter install claude-code');
+    const ingles = comLocale('en', () => checarRuntimeClaude(p.carregado, '/opt/bin/claude', '2.1.0'));
+    assert.match(ingles.detalhe, /CommonJS boundary is missing, invalid, or incompatible/);
+
+    atualizarArquivoInstalado(plugin, 'package.json', '{invalido');
+    assert.equal(capacidadeDoRuntimeNoProjeto(p.dir, 'claude-bg').capaz, false);
+
+    atualizarArquivoInstalado(plugin, 'package.json', null);
+    fs.unlinkSync(path.join(p.dir, 'package.json'));
+    const semFronteira = capacidadeDoRuntimeNoProjeto(p.dir, 'claude-bg');
+    assert.equal(semFronteira.capaz, false);
+    assert.match(String(semFronteira.motivo), /ork adapter install claude-code$/);
+  } finally { p.limpar(); }
 });
