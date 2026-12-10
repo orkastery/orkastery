@@ -7,6 +7,6 @@ Antes de pegar um item do roadmap: `ork roadmap reservas`.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | vps | ork-issue356hook | #Auto | GO | codex gpt-5.6-sol/xhigh | — | — | 10/12 17:56 | viva |
 | vps | ork-issue357paus | #Auto | PLAN | codex gpt-5.6-sol/xhigh | — | — | 10/12 17:56 | viva |
-| vps | ork-orkmindtime | #Auto | CHECK | claude-bg opus/high | — | — | 10/12 17:56 | parada desde 17:56: sessão 2112fb1f sem processo (fantasma) |
+| vps | ork-orkmindtime | #Auto | GO | claude-bg opus/high | — | — | 10/12 17:56 | viva |
 
 Horários de Brasília.
