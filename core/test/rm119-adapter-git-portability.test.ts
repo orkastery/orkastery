@@ -213,3 +213,42 @@ test('RM119-PUBLIC: pagina, indice e changelog registram o contrato sem anunciar
     'subchaves ativas']) assert.match(naoPublicado, new RegExp(trecho));
   assert.doesNotMatch(naoPublicado, /publicad[ao]|lançad[ao]|disponível em/iu);
 });
+
+test('RM119-MUTANTES: especificacao cobre C1 a C26 com alvos unicos de produto ou documento', () => {
+  const spec = JSON.parse(fs.readFileSync(path.join(CATALOGO, 'core', 'test', 'mutantes',
+    'rm119-adapter-git-portability.json'), 'utf8')) as {
+    contrato: string;
+    mutantes: Array<{ id: string; claims: string[]; modulo?: string; arquivo?: string;
+      conteudo?: string; de: string; para: string; teste: string; nome: string }>;
+  };
+  assert.equal(spec.contrato, 'ork.mutantes/v1');
+  assert.deepEqual(spec.mutantes.map((mutante) => mutante.id),
+    Array.from({ length: 11 }, (_, indice) => `M${String(indice + 1).padStart(2, '0')}`));
+  const modulos = new Set(['hosts', 'runtime-context', 'mcp-git', 'locale']);
+  for (const mutante of spec.mutantes) {
+    const alvos = [mutante.modulo, mutante.arquivo, mutante.conteudo].filter(Boolean);
+    assert.equal(alvos.length, 1, `${mutante.id}: um alvo`);
+    assert.notEqual(mutante.de, mutante.para, `${mutante.id}: troca efetiva`);
+    assert.match(mutante.teste, /^[a-z0-9][a-z0-9-]+$/);
+    assert.ok(mutante.nome.startsWith('^RM119-'), `${mutante.id}: caso RM119 publico`);
+    if (mutante.modulo) {
+      assert.ok(modulos.has(mutante.modulo), `${mutante.id}: modulo de produto`);
+      for (const relativo of [`core/dist/${mutante.modulo}.js`,
+        `core/dist-test/src/${mutante.modulo}.js`]) {
+        const texto = fs.readFileSync(path.join(CATALOGO, relativo), 'utf8');
+        assert.equal(texto.split(mutante.de).length - 1, 1, `${mutante.id}: ${relativo}`);
+      }
+    } else {
+      const relativo = mutante.arquivo ?? mutante.conteudo!;
+      assert.ok(relativo === 'CHANGELOG.md' || relativo.startsWith('docs/') ||
+        relativo === 'adapters/claude-code/hooks/ork-sensor.js', `${mutante.id}: alvo permitido`);
+      const texto = fs.readFileSync(path.join(CATALOGO, relativo), 'utf8');
+      assert.equal(texto.split(mutante.de).length - 1, 1, `${mutante.id}: ${relativo}`);
+    }
+  }
+  const cobertas = new Set(spec.mutantes.flatMap((mutante) => mutante.claims));
+  assert.deepEqual([...cobertas].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))),
+    Array.from({ length: 26 }, (_, indice) => `C${indice + 1}`));
+  for (const mutante of spec.mutantes.slice(0, 10)) assert.ok(mutante.claims.includes('C20'));
+  for (const mutante of spec.mutantes) assert.ok(mutante.claims.includes('C26'));
+});
