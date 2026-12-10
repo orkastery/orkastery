@@ -30,7 +30,7 @@ semAutoridadeHitlNoAmbiente();
 test('GR1: o grok resolve por nome com a fonte da prova, e e runtime de bloco, nunca o padrao do projeto', () => {
   const rt = resolverRuntime('grok');
   assert.equal(rt.nome, 'grok');
-  assert.equal(rt.fonteVerificacao, 'pasta da sessao em $GROK_HOME/sessions');
+  assert.equal(rt.fonteVerificacao, 'pasta da sessao do Grok no GROK_HOME');
   assert.equal(runtimeConhecido('grok'), true);
   assert.equal(runtimeDeBloco('grok'), true);
   assert.equal(runtimeDoManifesto('grok'), false);

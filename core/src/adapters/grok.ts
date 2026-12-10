@@ -7,9 +7,8 @@
  *
  * O despacho roda `grok -p <prompt> --output-format streaming-json -s <id>` desanexado, pelo supervisor do `codex-runner`
  * (D6): o log do stream, o `.process.json` com a identidade do filho e o `.exit.json` com o código e o sinal do `close`
- * real. O id da sessão é escolhido pelo `ork` (D5), e a prova de que ela existe é a pasta
- * `<GROK_HOME>/sessions/<grupo>/<id>/` com o `updates.jsonl`, que o próprio runtime grava. O `ork` só lista nomes e lê o
- * tamanho e o mtime desse arquivo, nunca o conteúdo, e nunca abre o `auth.json`. O fim da sessão é do watcher
+ * real. O id da sessão é escolhido pelo `ork` (D5). O runtime grava a sessão em `sessions/<grupo>/<id>` ou em
+ * `agent-host/sessions/<id>` dentro do `GROK_HOME`. O `ork` só lista nomes e lê metadados de arquivos. O fim da sessão é do watcher
  * (`session-watcher-grok.ts`), pelo `end` do stream e pelo recibo do supervisor.
  */
 import * as fs from 'node:fs';
@@ -32,16 +31,18 @@ import type { PermissoesFilhoMcp } from '../mcp-install';
 export const NOME_ADAPTER = 'grok';
 
 /** De onde vem a prova de que a sessão existe (vai ao `phase_dispatch_verified`). */
-export const FONTE_VERIFICACAO = 'pasta da sessao em $GROK_HOME/sessions';
+export const FONTE_VERIFICACAO = 'pasta da sessao do Grok no GROK_HOME';
 
 /**
- * D4: o ambiente do filho é o da assinatura, sem as variáveis de provider pago e sem `XAI_API_KEY`. A D1 da RM-067 foi
+ * D4: a conferência e o despacho usam o ambiente da assinatura, sem as chaves de API do Grok e do Cursor. A D1 da RM-067 foi
  * decidida pelo dono em 27/10/2026 pela alternativa b (a assinatura agora): o filho autentica pelo login que o próprio
  * `grok` guardou no `GROK_HOME` do perfil, nunca pela chave. Tirar a variável do ambiente não lê nem copia a credencial.
  * RM-067 (F4c, GO-FIX 2, R3): o token do servidor do `ork` herdado de uma sessão (o `ork` rodado no shell dela) também sai;
  * o despacho com o MCP põe o token dele por cima.
  */
-export const ENVS_REMOVIDAS_DO_DESPACHO = [...ENVS_DE_PROVIDER_PAGO, 'XAI_API_KEY', ENV_DO_TOKEN_DO_SERVIDOR_GROK] as const;
+export const ENVS_REMOVIDAS_DO_DESPACHO = [
+  ...ENVS_DE_PROVIDER_PAGO, 'XAI_API_KEY', 'CURSOR_API_KEY', ENV_DO_TOKEN_DO_SERVIDOR_GROK,
+] as const;
 
 /**
  * RM-067 (F4b, G4 e D5): o filho do `grok` nunca carrega o MCP de outros clientes. Por padrão, o `grok` lê a config de MCP
@@ -173,7 +174,7 @@ export interface DespachoGrokResultado extends DespachoResultado {
   reciboPath?: string;
 }
 
-/** D4: o ambiente do despacho, sem provider pago e sem `XAI_API_KEY`; o `GROK_HOME` do processo fica. */
+/** D4: prepara o ambiente da assinatura e preserva o `GROK_HOME` do processo. */
 export function ambienteDoDespacho(base: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
   const env = ambienteDeAssinatura(base);
   for (const nome of ENVS_REMOVIDAS_DO_DESPACHO) delete env[nome];
@@ -212,6 +213,25 @@ export function conferirAuth(perfil?: PerfilDeDespacho | null): StatusDeAuth {
   catch (e) { return { ok: false, detalhe: (e as Error).message }; }
   return { ok: true, semConferencia: true,
     detalhe: 'o grok nao documenta conferencia de login; o despacho prova o login (erro de login do runtime vira runtime.auth-missing)' };
+}
+
+/** Consulta o login do perfil no CLI atual, sem ler credenciais nem expor dados da conta. */
+export function conferirAuthNoCli(perfil: PerfilDeDespacho): StatusDeAuth {
+  let ambiente: NodeJS.ProcessEnv;
+  try { ambiente = ambienteDoFilho({ perfil }); }
+  catch (e) { return { ok: false, detalhe: (e as Error).message }; }
+  const resultado = executar('grok', ['whoami', '--format', 'json'], undefined, 30000, ambiente);
+  const inconclusiva = { ok: false, transitorio: true, detalhe: 'grok whoami sem resposta conclusiva' };
+  if (!resultado.ok) return inconclusiva;
+  let dados: { status?: unknown; isAuthenticated?: unknown } | null;
+  try { dados = JSON.parse(resultado.stdout); } catch { return inconclusiva; }
+  if (dados?.status === 'authenticated' && dados.isAuthenticated === true) {
+    return { ok: true, detalhe: 'grok whoami confirmou a autenticacao' };
+  }
+  if (dados?.status === 'unauthenticated' && dados.isAuthenticated === false) {
+    return { ok: false, detalhe: 'grok whoami: sem login' };
+  }
+  return inconclusiva;
 }
 
 /** O runtime está disponível? No PATH do ambiente informado (o do filho, no despacho). */
@@ -410,82 +430,129 @@ export function montarComandoDeRetomada(comando: readonly string[], sessionId: s
   return [...comando.slice(0, 2), texto, ...comando.slice(3, i), '-r', sessionId, ...comando.slice(i + 2)];
 }
 
-/** A pasta da sessão no disco do runtime e o tamanho do `updates.jsonl`. */
-export interface SessaoGrokEmDisco { dir: string; updates: string; tamanho: number; mtimeMs: number }
+export interface SessaoGrokEmDisco {
+  dir: string;
+  arquivo: string;
+  tamanho: number;
+  mtimeMs: number;
+  formato: 'legado' | 'agent-host';
+}
+
+function lerPastaDeSessoes(dir: string): fs.Dirent[] | null {
+  try {
+    if (!fs.lstatSync(dir).isDirectory()) throw Error('pasta de sessoes nao e um diretorio comum');
+    return fs.readdirSync(dir, { withFileTypes: true });
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw e;
+  }
+}
+
+function pastaDoAgentHost(casa: string): string {
+  const dir = path.join(casa, 'agent-host');
+  if (!fs.lstatSync(dir).isDirectory()) throw Error('agent-host nao e um diretorio comum');
+  return path.join(dir, 'sessions');
+}
+
+function metadadoDaSessao(dir: string, formato: SessaoGrokEmDisco['formato']): SessaoGrokEmDisco | null {
+  const arquivo = path.join(dir, formato === 'legado' ? 'updates.jsonl' : 'session.sqlite');
+  try {
+    const st = fs.lstatSync(arquivo);
+    if (!st.isFile()) throw Error('arquivo da sessao nao e comum');
+    let mtimeMs = st.mtimeMs;
+    if (formato === 'agent-host') {
+      const atividade = fs.lstatSync(path.join(dir, 'grok-last-active-at'), { throwIfNoEntry: false });
+      if (atividade && !atividade.isFile()) throw Error('marca de atividade da sessao nao e comum');
+      if (atividade) mtimeMs = Math.max(mtimeMs, atividade.mtimeMs);
+    }
+    return { dir, arquivo, tamanho: st.size, mtimeMs, formato };
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw e;
+  }
+}
 
 /**
- * D5: a pasta `<casa>/sessions/<grupo>/<id>/` com `updates.jsonl` arquivo comum. A codificação do cwd no nome do grupo
- * não é documentada, então a busca olha o id um nível abaixo de `sessions/`, sem seguir link. Exatamente um grupo com a
- * sessão, ou `null`: o id que aparece em dois grupos não prova qual é a sessão despachada.
+ * D5: encontra um único diretório para o id do despacho, nos dois formatos de armazenamento.
  */
 export function acharSessaoGrok(sessionId: string, casa: string = casaDoGrok()): SessaoGrokEmDisco | null {
   if (!ID_DE_SESSAO.test(sessionId)) return null;
   const raiz = path.join(casa, 'sessions');
   let grupos: fs.Dirent[];
-  try {
-    if (!fs.lstatSync(raiz).isDirectory()) return null;
-    grupos = fs.readdirSync(raiz, { withFileTypes: true });
-  } catch { return null; }
+  try { grupos = lerPastaDeSessoes(raiz) ?? []; } catch { return null; }
   const achadas: SessaoGrokEmDisco[] = [];
   for (const grupo of grupos) {
     if (!grupo.isDirectory()) continue;
     const dir = path.join(raiz, grupo.name, sessionId);
     try {
       if (!fs.lstatSync(dir).isDirectory()) continue;
-      const updates = path.join(dir, 'updates.jsonl');
-      const st = fs.lstatSync(updates);
-      if (st.isFile()) achadas.push({ dir, updates, tamanho: st.size, mtimeMs: st.mtimeMs });
+      const sessao = metadadoDaSessao(dir, 'legado');
+      if (sessao) achadas.push(sessao);
     } catch { /* o grupo não tem a sessão */ }
   }
+  try {
+    const pasta = pastaDoAgentHost(casa);
+    if (fs.lstatSync(pasta).isDirectory()) {
+      const dir = path.join(pasta, sessionId);
+      if (fs.lstatSync(dir).isDirectory()) {
+        const sessao = metadadoDaSessao(dir, 'agent-host');
+        if (sessao) achadas.push(sessao);
+      }
+    }
+  } catch { /* a sessão do agent-host está ausente ou ilegível */ }
   return achadas.length === 1 ? achadas[0] : null;
 }
 
 /** RM-067 (F4): o que o inventário leu de uma conta do `grok`. */
 export interface ConsultaDeSessoesGrok {
   ok: boolean;
-  /** A pasta `sessions/` da casa ainda não existe: a conta nunca abriu sessão nesta máquina. */
+  /** Nenhum dos diretórios de sessões existe nesta conta. */
   ausente: boolean;
   sessoes: SessaoRuntime[];
   detalhe: string;
 }
 
 /**
- * RM-067 (F4): as sessões de uma casa do `grok` para o inventário (`ork sessions`), pela fonte que o próprio runtime grava:
- * cada pasta `<casa>/sessions/<grupo>/<id>/` com o `updates.jsonl`. Como na prova de existência (D5), o `ork` lista nomes
- * e lê o mtime e o tamanho do arquivo, nunca o conteúdo; a atividade é o mtime. O grupo é o cwd codificado, cuja
- * codificação o guia não documenta, então o cwd da sessão fica sem valor. Link e entrada estranha deixam a consulta
- * parcial (`ok: false`), nunca "zero sessões".
+ * O inventário usa datas de modificação dos arquivos mantidos pelo runtime. Links, entradas ilegíveis e IDs
+ * duplicados deixam a consulta parcial.
  */
 export function consultarSessoesGrok(casa: string = casaDoGrok()): ConsultaDeSessoesGrok {
   const raiz = path.join(casa, 'sessions');
-  let grupos: fs.Dirent[];
-  try {
-    const st = fs.lstatSync(raiz);
-    if (!st.isDirectory()) return { ok: false, ausente: false, sessoes: [], detalhe: 'sessions nao e pasta comum' };
-    grupos = fs.readdirSync(raiz, { withFileTypes: true });
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return { ok: true, ausente: true, sessoes: [], detalhe: 'sem a pasta sessions' };
-    return { ok: false, ausente: false, sessoes: [], detalhe: 'pasta sessions inacessivel' };
-  }
-  const sessoes: SessaoRuntime[] = [];
+  let grupos: fs.Dirent[] | null = null;
+  let pastaModerna: string | undefined;
+  let idsModernos: fs.Dirent[] | null = null;
   let parcial = false;
-  for (const grupo of grupos) {
-    if (!grupo.isDirectory()) { parcial ||= grupo.isSymbolicLink(); continue; }
-    let ids: fs.Dirent[];
-    try { ids = fs.readdirSync(path.join(raiz, grupo.name), { withFileTypes: true }); }
-    catch { parcial = true; continue; }
+  try { grupos = lerPastaDeSessoes(raiz); } catch { parcial = true; }
+  try {
+    pastaModerna = pastaDoAgentHost(casa);
+    idsModernos = lerPastaDeSessoes(pastaModerna);
+  } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') parcial = true; }
+  const sessoes = new Map<string, SessaoRuntime>();
+  const duplicadas = new Set<string>();
+  const ler = (pasta: string, ids: fs.Dirent[], formato: SessaoGrokEmDisco['formato']) => {
     for (const id of ids) {
       if (!ID_DE_SESSAO.test(id.name)) continue;
       if (!id.isDirectory()) { parcial ||= id.isSymbolicLink(); continue; }
       try {
-        const st = fs.lstatSync(path.join(raiz, grupo.name, id.name, 'updates.jsonl'));
-        if (st.isFile()) sessoes.push({ sessionId: id.name, kind: 'grok', atividadeEm: st.mtimeMs });
-        else parcial = true;
-      } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT') parcial = true; }
+        const sessao = metadadoDaSessao(path.join(pasta, id.name), formato);
+        if (!sessao) continue;
+        if (sessoes.has(id.name)) { parcial = true; duplicadas.add(id.name); }
+        sessoes.set(id.name, { sessionId: id.name, kind: 'grok', atividadeEm: sessao.mtimeMs });
+      } catch { parcial = true; }
     }
+  };
+  for (const grupo of grupos ?? []) {
+    if (!grupo.isDirectory()) { parcial ||= grupo.isSymbolicLink(); continue; }
+    const pasta = path.join(raiz, grupo.name);
+    try { ler(pasta, fs.readdirSync(pasta, { withFileTypes: true }), 'legado'); }
+    catch { parcial = true; continue; }
   }
-  return { ok: !parcial, ausente: false, sessoes,
-    detalhe: parcial ? 'inventario parcial; a pasta sessions tem link ou entrada ilegivel' : '' };
+  if (pastaModerna && idsModernos) ler(pastaModerna, idsModernos, 'agent-host');
+  for (const id of duplicadas) sessoes.delete(id);
+  const ausente = !parcial && grupos === null && idsModernos === null;
+  return { ok: !parcial, ausente, sessoes: [...sessoes.values()],
+    detalhe: parcial ? 'inventario parcial do grok; entrada ilegivel, link ou sessao duplicada'
+      : ausente ? 'sem a pasta sessions' : '' };
 }
 
 /** JSON pequeno de metadado do supervisor, sem seguir link; ausente ou ilegível vira `null`. */

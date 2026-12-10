@@ -103,7 +103,9 @@ export function contasDeSessoes(raiz: string | null, env: NodeJS.ProcessEnv = pr
   }
   for (const runtime of RUNTIMES_COM_INVENTARIO) incluir(runtime, null, diretorioImplicito(runtime, env));
   const casaGrok = diretorioImplicito('grok', env);
-  if (fs.existsSync(path.join(casaGrok, 'sessions'))) incluir('grok', null, casaGrok);
+  if (fs.existsSync(path.join(casaGrok, 'sessions')) || fs.existsSync(path.join(casaGrok, 'agent-host', 'sessions'))) {
+    incluir('grok', null, casaGrok);
+  }
   return { contas, fontes };
 }
 
@@ -167,7 +169,7 @@ export function consultarContas(raiz: string | null, opcoes: { todas?: boolean; 
           viva: estadoDe(s) !== 'completed' && recente });
       }
     } else if (conta.runtime === 'grok') {
-      // RM-067 (F4): a pasta da sessao que o runtime grava; viva e a escrita recente no updates.jsonl, como no codex.
+      // RM-067 (F4): a escrita recente nos arquivos da sessão do runtime indica atividade.
       const r = consultarSessoesGrok(conta.dir);
       const origem = `grok sessions (${rotulo(conta)})`;
       fontes.push(r.ausente ? { origem, ok: true, ausente: true, detalhe: 'nenhuma sessao grok nesta conta ainda' }

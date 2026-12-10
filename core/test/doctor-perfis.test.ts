@@ -31,11 +31,25 @@ fi
 exit 0
 `;
 
+const SCRIPT_GROK = `#!/bin/sh
+echo "$* $GROK_HOME" >> "$ORK_PERFIL_STUB_DIR/envs"
+[ "$*" = 'whoami --format json' ] || exit 2
+[ -z "$XAI_API_KEY$CURSOR_API_KEY" ] || exit 2
+if [ -f "$GROK_HOME/.stub-logado" ]; then
+  echo '{"status":"authenticated","isAuthenticated":true,"userInfo":{"email":"privado@exemplo.invalid"}}'
+elif [ -f "$GROK_HOME/.stub-inconclusivo" ]; then
+  echo 'resposta ilegivel'
+else
+  echo '{"status":"unauthenticated","isAuthenticated":false}'
+fi
+`;
+
 function comStubs(dir: string): { envs: () => string[]; restaurar: () => void } {
   const bin = path.join(dir, 'bin');
   fs.mkdirSync(bin);
   fs.writeFileSync(path.join(bin, 'claude'), SCRIPT_CLAUDE, { mode: 0o755 });
   fs.writeFileSync(path.join(bin, 'codex'), SCRIPT_CODEX, { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, 'grok'), SCRIPT_GROK, { mode: 0o755 });
   const anterior = { PATH: process.env.PATH, STUB: process.env.ORK_PERFIL_STUB_DIR };
   process.env.PATH = `${bin}:${anterior.PATH ?? ''}`;
   process.env.ORK_PERFIL_STUB_DIR = bin;
@@ -44,7 +58,7 @@ function comStubs(dir: string): { envs: () => string[]; restaurar: () => void } 
     restaurar: () => { volta('PATH', anterior.PATH); volta('ORK_PERFIL_STUB_DIR', anterior.STUB); } };
 }
 
-function conta(raiz: string, id: string, runtime: 'claude-bg' | 'codex', logado: boolean): string {
+function conta(raiz: string, id: string, runtime: 'claude-bg' | 'codex' | 'grok', logado: boolean): string {
   const dir = path.join(raiz, 'contas', id);
   fs.mkdirSync(dir, { recursive: true });
   if (logado) fs.writeFileSync(path.join(dir, '.stub-logado'), '');
@@ -71,6 +85,31 @@ test('doctor: contas por runtime conferidas pelo proprio CLI com o env de cada p
     assert.equal(checarContas(p.dir).nivel, 'fail', 'runtime com perfis e nenhum pronto reprova');
     assert.ok(lerPerfis(p.dir).perfis.every(q => q.estado === 'ativo'));
   } finally { s.restaurar(); p.limpar(); }
+});
+
+test('doctor: Grok Build é conferido pelo whoami no diretório do perfil', () => {
+  const p = projetoTemporario('doctor-contas-grok');
+  const s = comStubs(p.dir);
+  const chaveAnterior = process.env.CURSOR_API_KEY;
+  try {
+    process.env.CURSOR_API_KEY = 'chave-falsa-do-teste';
+    const g = conta(p.dir, 'g', 'grok', true);
+    const antes = fs.readFileSync(caminhoDoStore(p.dir));
+    assert.equal(checarContas(p.dir).detalhe, 'grok: g pronto');
+    assert.deepEqual(s.envs(), [`whoami --format json ${g}`]);
+    fs.rmSync(path.join(g, '.stub-logado'));
+    assert.equal(checarContas(p.dir).detalhe, 'grok: g sem login');
+    fs.writeFileSync(path.join(g, '.stub-inconclusivo'), '');
+    const inconclusiva = checarContas(p.dir);
+    assert.equal(inconclusiva.nivel, 'fail');
+    assert.match(inconclusiva.detalhe, /grok: g .*inconclusiv/);
+    assert.deepEqual(fs.readFileSync(caminhoDoStore(p.dir)), antes, 'o doctor apenas verifica');
+  } finally {
+    if (chaveAnterior === undefined) delete process.env.CURSOR_API_KEY;
+    else process.env.CURSOR_API_KEY = chaveAnterior;
+    s.restaurar();
+    p.limpar();
+  }
 });
 
 test('sonda de umask e permissoes: mesma regra 0o022 do sensor e 0700 exato da pasta privada', () => {

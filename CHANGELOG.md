@@ -6,6 +6,11 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Corrigido
+
+- **Sessões do Grok Build (RM-067):** o despacho, o watcher e o inventário reconhecem as sessões do Agent Host pelos metadados dos arquivos, com suporte ao formato anterior.
+- **Login do Grok Build (RM-067):** o doctor verifica cada perfil com `grok whoami`, usando o diretório da conta. A conferência e o despacho removem as chaves de API do Grok e do Cursor do ambiente do processo.
+
 ## [0.6.25] - 2026-12-09
 
 A 0.6.25 inclui a F2 da causa tipada no verify (RM-080).

@@ -107,7 +107,9 @@ test('GD2: sem o grok no PATH, o despacho falha com o gate tipado runtime.unavai
 test('GD3: o despacho real verifica a sessao, registra a fonte do grok e o watcher conclui pela prova do ork', () => {
   const c = cenario('real', true, 'auto', true);
   const chaveAntes = process.env.XAI_API_KEY;
+  const chaveCursorAntes = process.env.CURSOR_API_KEY;
   process.env.XAI_API_KEY = 'x';
+  process.env.CURSOR_API_KEY = 'chave-falsa-do-teste';
   try {
     c.stub!.stream('fim-normal.jsonl');
     const r = despacharComTrabalhoMcp(c, 'PLAN');
@@ -119,7 +121,7 @@ test('GD3: o despacho real verifica a sessao, registra a fonte do grok e o watch
     assert.equal(despacho.runtime, 'grok');
     assert.match(String((despacho.comando as string[])[2]), /^<prompt:[a-f0-9]{8}>$/, 'o prompt vai mascarado ao ledger');
     const verificado = c.eventos().find((e) => e.tipo === 'phase_dispatch_verified' && e.sessionId === sid)!;
-    assert.equal(verificado.fonte, 'pasta da sessao em $GROK_HOME/sessions');
+    assert.equal(verificado.fonte, 'pasta da sessao do Grok no GROK_HOME');
     assert.equal(verificado.encontrada, true);
     const registro = c.eventos().find((e) => e.tipo === 'session_sensor_registered' && e.sessionId === sid)!;
     assert.equal(registro.grok, 'streaming-json');
@@ -136,9 +138,12 @@ test('GD3: o despacho real verifica a sessao, registra a fonte do grok e o watch
     assert.equal(res.origem, 'sessions.watch');
     assert.equal(conducaoDaThread(c.p.dir, c.t.id), null, 'a conducao solta com o resultado');
     assert.equal(c.stub!.xaiVisto(), false, 'o filho nao recebe XAI_API_KEY');
+    assert.equal(c.stub!.cursorVisto(), false, 'o filho nao recebe CURSOR_API_KEY, como no doctor');
     assert.equal(JSON.stringify(c.eventos()).includes(PROMPT), false, 'o ledger nao tem o texto do prompt');
   } finally {
     if (chaveAntes === undefined) delete process.env.XAI_API_KEY; else process.env.XAI_API_KEY = chaveAntes;
+    if (chaveCursorAntes === undefined) delete process.env.CURSOR_API_KEY;
+    else process.env.CURSOR_API_KEY = chaveCursorAntes;
     c.limpar();
   }
 });

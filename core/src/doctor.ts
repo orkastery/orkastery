@@ -11,6 +11,7 @@ import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import * as adapter from './adapters/claude-bg';
 import * as codexAdapter from './adapters/codex';
+import { conferirAuthNoCli as conferirAuthGrok } from './adapters/grok';
 import { carregarManifesto, configDeEmbedding, DIR_ESTADO, LIMITE_MANIFESTO_BYTES, NOME_MANIFESTO } from './manifest';
 import { MODOS } from './modos';
 import { chaveDeEmbeddingAceita, resolverRegime } from './orkmind';
@@ -218,11 +219,12 @@ export function manifestoForaDoRepositorio(dirInicial: string, caminhoDoManifest
 
 /**
  * I-33 (D7): check "contas por runtime". Cada perfil ativo tem o login conferido pelo proprio
- * CLI com o env dele (`claude auth status`, `codex login status`); o doctor so le e relata, sem
+ * CLI com o env dele (`claude auth status`, `codex login status`, `grok whoami`); o doctor so le e relata, sem
  * marcar o store. Runtime com perfis e nenhum pronto reprova: o despacho dele nao sairia.
  */
 export function checarContas(raiz: string, auth: (p: PerfilDeDespacho) => StatusDeAuth =
-  (p) => p.runtime === 'claude-bg' ? adapter.conferirAuth(p) : codexAdapter.conferirAuth(p)): Check {
+  (p) => p.runtime === 'grok' ? conferirAuthGrok(p)
+    : p.runtime === 'claude-bg' ? adapter.conferirAuth(p) : codexAdapter.conferirAuth(p)): Check {
   let perfis;
   try { perfis = lerPerfisComContas(raiz).perfis.filter(p => p.estado !== 'desativado'); }
   catch (e) {
