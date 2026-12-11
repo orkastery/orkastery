@@ -18,6 +18,7 @@ import { cliNoProcesso } from './cli-in-processo';
 import { aprovacaoHumanaProvada, comandoDoPedido, EstadoDaSaida, estadoDaEspera, saidaAceita } from '../src/gates';
 import { PerguntaAoDono, vereditoDoGate } from '../src/hitl-contract';
 import { CONSEQUENCIA_DA_ACAO } from '../src/hitl-lote';
+import { RETRY_PT_BR } from '../src/locale-retry';
 import { abrirPedidoGate, assinaturaDaResposta, prepararPedidoGate, responderGate } from '../src/hitl-gates';
 import { comLocale, msg } from '../src/locale';
 import { lerLedger, registrar } from '../src/ledger';
@@ -600,4 +601,61 @@ test('RM120-DOCS: página RM-120, índice, frente 0, CHANGELOG e guia de modos d
   assert.ok(secao.length > 0 && modos.includes('### Pausa prevista, escalação de retry e nova janela (RM-120)'));
   for (const comando of COMANDOS_DA_REGRA) assert.ok(secao.includes(comando), `o guia de modos ensina ${comando}`);
   assert.match(secao, /nova janela/);
+});
+
+/** A secao de um guia, do titulo ate o proximo titulo do mesmo nivel. */
+function secaoDoGuia(caminho: string, titulo: string): string {
+  const texto = doRepositorio(caminho);
+  const inicio = texto.indexOf(`${titulo}\n`);
+  assert.ok(inicio >= 0, `${caminho} sem ${titulo}`);
+  const nivel = titulo.slice(0, titulo.indexOf(' ') + 1);
+  const fim = texto.indexOf(`\n${nivel}`, inicio + titulo.length);
+  return texto.slice(inicio, fim < 0 ? texto.length : fim);
+}
+
+test('RM120-DOCS: os guias de HITL e de verificação descrevem alternativas, veredito, escopo e contagem', () => {
+  const hitl = secaoDoGuia('docs/guias/sincronismo-hitl.md', '## N. Pausa no despacho e nova janela de retry (RM-120, 11/12/2026)');
+  const janela = RETRY_PT_BR.novaJanela;
+  for (const alternativa of [janela.autorizar, janela.revisar, janela.esperar]) {
+    assert.ok(hitl.includes(`"${alternativa}"`), `o guia HITL traz a alternativa ${alternativa}`);
+  }
+  assert.match(hitl, /ação `aprovar`, a recomendada/);
+  assert.match(hitl, /`escalacao:retry\.max_tentativas`/);
+  assert.match(hitl, /só para a fase e o motivo/);
+  for (const comando of COMANDOS_DA_REGRA) assert.ok(hitl.includes(comando), `o guia HITL ensina ${comando}`);
+  const verificacao = secaoDoGuia('docs/guias/verificacao.md', '### Nova janela depois da escalação (RM-120)');
+  assert.match(verificacao, /\*\*desde a autorização mais recente\*\* da mesma fase e do mesmo motivo/);
+  assert.match(verificacao, /mesmo limite do manifesto/);
+  assert.match(verificacao, /escalação acontece de\s+novo/);
+  for (const comando of [COMANDOS_DA_REGRA[1], COMANDOS_DA_REGRA[2]]) {
+    assert.ok(verificacao.includes(comando), `o guia de verificacao ensina ${comando}`);
+  }
+});
+
+test('RM120-DOCS: a referência do CLI ensina os comandos aceitos em pt-BR e inglês, com paridade', () => {
+  const linha = (caminho: string, inicio: string) => {
+    const achadas = doRepositorio(caminho).split('\n').filter((l) => l.startsWith(inicio));
+    assert.equal(achadas.length, 1, `${caminho}: uma linha ${inicio}`);
+    return achadas[0];
+  };
+  for (const [caminho, autorizar] of [['docs/referencia/cli.md', RETRY_PT_BR.novaJanela.autorizar],
+    ['docs/referencia/cli.en.md', comLocale('en', () => msg().retry.novaJanela.autorizar)]] as const) {
+    const gate = linha(caminho, '| `ork gate request <thread> [--motivo M]` |');
+    for (const comando of [COMANDOS_DA_REGRA[1], COMANDOS_DA_REGRA[3], COMANDOS_DA_REGRA[4]]) {
+      assert.ok(gate.includes(comando), `${caminho}: gate request ensina ${comando}`);
+    }
+    assert.ok(gate.includes(`"${autorizar}"`), `${caminho}: a alternativa recomendada no idioma da pagina`);
+    const plano = linha(caminho, '| `ork retry plan <thread> [--motivo M] [--fase F]` |');
+    for (const comando of [COMANDOS_DA_REGRA[1], COMANDOS_DA_REGRA[2]]) {
+      assert.ok(plano.includes(comando), `${caminho}: retry plan ensina ${comando}`);
+    }
+    const despacho = linha(caminho, '| `ork phase run <thread> <FASE> --prompt "<texto>"` |');
+    assert.ok(despacho.includes(`\`human.pending\``) && despacho.includes(`\`${COMANDOS_DA_REGRA[0]}\``) &&
+      despacho.includes('`ork_phase_run`'), `${caminho}: o portao do despacho`);
+    // Toda linha das duas referencias que cita a RM-120 existe nas duas, na mesma ordem.
+    assert.equal(doRepositorio(caminho).split('\n').filter((l) => l.includes('(RM-120)')).length, 3, `${caminho}: tres linhas RM-120`);
+  }
+  const ordem = (caminho: string) => doRepositorio(caminho).split('\n').filter((l) => l.includes('(RM-120)'))
+    .map((l) => l.slice(0, l.indexOf(' |', 2)));
+  assert.deepEqual(ordem('docs/referencia/cli.md'), ordem('docs/referencia/cli.en.md'));
 });

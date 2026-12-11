@@ -28,7 +28,7 @@ evidencias:
 
 # RM-120: Pausa humana no despacho e nova janela de retry
 
-> **Em uma frase:** em `#Classic` e `#Maestro` o bloco seguinte só é despachado depois da aprovação humana do bloco anterior, toda recomendação de saída é um comando que o núcleo aceita, e o dono autoriza uma nova janela de tentativas depois de `retry.max_tentativas`.
+> **Em uma frase:** em `#Classic` e `#Maestro` o bloco seguinte só sai com a aprovação humana do anterior, toda recomendação de saída é aceita pelo núcleo e o dono autoriza nova janela depois de `retry.max_tentativas`.
 
 <!-- ork-docs:relance:inicio -->
 
