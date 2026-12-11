@@ -77,7 +77,8 @@ import { agora, exec, tabela } from './util';
 import { ehImpedimentoDoDono, impedimentoResolvido, registrarImpedimentoDoDono } from './impedimento';
 import { ResultadoSync, sincronizarWorktree } from './worktree';
 import { avaliarDelegacao, conteudoDePremissas } from './delegation';
-import { aprovacoesHumanas } from './gates';
+import { aprovacaoHumanaProvada, aprovacoesHumanas } from './gates';
+import { motivoDoPedido, PedidoHitlQualquer } from './hitl-contract';
 import { formatarDataHora, legendaDoFuso, localizarTexto } from './horario';
 import {
   ambienteDaConducao, canalDoProcesso, conducaoDaThread, ConducaoTomada, recusaDeConducao, registrarRecusa, tomarConducao,
@@ -398,11 +399,44 @@ export function tentativasFeitas(raiz: string, threadId: string, fase: Fase, mot
   const eventos = lerLedger(dirThread(raiz, threadId));
   // RM-063 (F4): a escada de `runtime.unavailable` vale por episodio, e as tentativas dela tambem: o pedido novo da fase
   // (`ork phase run`) recomeca a contagem.
-  const desde = motivo === 'runtime.unavailable' ? inicioDoEpisodio(eventos, fase) : -1;
+  // RM-120 (D3): a autorizacao provada da nova janela, nesta fase e motivo, tambem recomeca a contagem.
+  const desde = Math.max(motivo === 'runtime.unavailable' ? inicioDoEpisodio(eventos, fase) : -1,
+    autorizacaoDaNovaJanela(raiz, threadId, eventos, fase, motivo));
   // RM-055 (continuacao, D2): a recusa pelo impedimento do dono fica no ledger com `conta: false` e nao conta.
   return eventos.filter(
     (e, i) => i > desde && e.tipo === TIPOS_DE_EVENTO.retryTentado && e.fase === fase && e.motivo === motivo && e.conta !== false
   ).length;
+}
+
+/**
+ * RM-120 (D3): o indice da autorizacao mais recente da nova janela de retry desta fase e motivo, ou -1.
+ *
+ * Vale so o `human_gate` aprovado, com `sobre` `escalacao:retry.max_tentativas`, cujo pedido o nucleo abriu com o
+ * motivo `retry.max_tentativas` e cujo recibo confere. O motivo da janela e o do `retry_escalated` mais recente da
+ * mesma fase antes do pedido: aprovar a escalacao de outro motivo ou de outra fase nao abre esta janela.
+ */
+export function autorizacaoDaNovaJanela(raiz: string, threadId: string, eventos: readonly EventoLedger[], fase: Fase,
+  motivo: MotivoGate): number {
+  for (let i = eventos.length - 1; i >= 0; i--) {
+    const e = eventos[i];
+    if (e.tipo !== 'human_gate' || e.estado !== 'aprovado' || e.fase !== fase) continue;
+    if (e.sobre !== 'escalacao:retry.max_tentativas' || typeof e.pedidoId !== 'string') continue;
+    const iPedido = eventos.findIndex((p, j) => j < i && p.tipo === 'hitl_requested' &&
+      (p.pedido as PedidoHitlQualquer | undefined)?.id === e.pedidoId);
+    if (iPedido < 0 || motivoDoPedido(eventos[iPedido].pedido as PedidoHitlQualquer) !== 'retry.max_tentativas') continue;
+    const escalada = eventos.slice(0, iPedido).filter((x) => x.tipo === TIPOS_DE_EVENTO.retryEscalado && x.fase === fase).at(-1);
+    if (escalada?.motivo !== motivo) continue;
+    if (!aprovacaoHumanaProvada(raiz, threadId, e)) continue;
+    return i;
+  }
+  return -1;
+}
+
+/** RM-120 (D3): a janela vigente desta fase e motivo ja registrou o `retry_escalated`? */
+function escaladoNaJanela(raiz: string, threadId: string, fase: Fase, motivo: MotivoGate): boolean {
+  const eventos = lerLedger(dirThread(raiz, threadId));
+  const desde = autorizacaoDaNovaJanela(raiz, threadId, eventos, fase, motivo);
+  return eventos.some((e, i) => i > desde && e.tipo === TIPOS_DE_EVENTO.retryEscalado && e.fase === fase);
 }
 
 /** O bloco de loop desta fase pausa para o humano neste modo? */
@@ -573,8 +607,7 @@ export function planejarRetry(
       // RM-120 (D2, D13): o proximo passo aceito no estado. Antes do `retry_escalated`, o `ork retry run` registra a
       // escalacao; depois dele, o dono responde ao pedido com `--motivo retry.max_tentativas`.
       razao: textoDoCatalogo((m) => m.retry.limiteDeEscalacao(tentativas, motivo, fase, limite,
-        saidaAceita(lerLedger(dirThread(raiz, threadId)).some((e) => e.tipo === TIPOS_DE_EVENTO.retryEscalado && e.fase === fase)
-          ? 'retry-escalado' : 'retry-pendente', threadId).comando)),
+        saidaAceita(escaladoNaJanela(raiz, threadId, fase, motivo) ? 'retry-escalado' : 'retry-pendente', threadId).comando)),
     };
   }
 

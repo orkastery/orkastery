@@ -31,7 +31,7 @@ import { pendenciaDoDono } from '../src/parado-no-condutor';
 import { executarRetry, planejarRetry } from '../src/retry';
 import { pausaSemAprovacaoNoDespacho, rodarFase } from '../src/phase';
 import { caminhoThread, dirThread, gravarThread, lerThread, novaThread } from '../src/thread';
-import { EventoLedger, Fase, Modo, Thread } from '../src/types';
+import { EventoLedger, Fase, Modo, MotivoGate, Thread } from '../src/types';
 
 type Cenario = { p: ProjetoDeTeste; limpar: () => void };
 
@@ -461,5 +461,87 @@ test('RM120-JANELA: a resposta autenticada aprova só retry.max_tentativas, e re
     // Aprovar em outro motivo de escalacao continua sem aprovar nada.
     const outro = { ...aprova.pedido, motivo: 'policy.violation', alvo: { tipo: 'gate' as const, sobre: 'escalacao:policy.violation' } };
     assert.equal(vereditoDoGate(outro, { numero: 1, texto: 'x', acao: 'aprovar' }).estado, 'aguardando');
+  } finally { c.limpar(); }
+});
+
+/** O retry no limite, como o `ork retry run` o faz: grava o gate e o `retry_escalated` da fase e do motivo. */
+function escalarNoLimite(c: Cenario, id: string, fase: Fase, motivo: MotivoGate): void {
+  tentativasNoLimite(c, id, fase, motivo);
+  const r = executarRetry(c.p.carregado, id, { motivo, fase });
+  assert.equal(r.plano.bloqueio, 'escalacao.limite');
+  assert.equal(eventos(c, id).filter((e) => e.tipo === 'retry_escalated').at(-1)?.motivo, motivo);
+}
+
+/** O pedido da escalacao pela regra central, respondido pelo ingresso SIMULADO com a alternativa dada. */
+function responderEscalacao(c: Cenario, id: string, letra: string): string {
+  const comando = saidaAceita('retry-escalado', id).comando!;
+  assert.equal(nucleoAceitaGate(c, id, comando), true, `o nucleo aceita ${comando}`);
+  const pedido = comCredencialSimulada(() => abrirPedidoGate(c.p.dir, id, 'retry.max_tentativas'));
+  return responderSimulado(c, id, pedido.id, letra).estado;
+}
+
+function planoDe(c: Cenario, id: string, fase: Fase, motivo: MotivoGate) {
+  return comCredencialSimulada(() => planejarRetry(c.p.carregado, id, { motivo, fase }));
+}
+
+test('RM120-JANELA: a autorização provada abre nova janela na mesma fase e motivo, que volta a escalar no limite', () => {
+  const c = cenario('janela-contagem');
+  try {
+    const t = esperaNaFase(c, 'contagem', 'auto', 'GO');
+    const limite = c.p.carregado.manifesto.retry.max_tentativas;
+    escalarNoLimite(c, t.id, 'GO', 'claims.failed');
+    assert.equal(planoDe(c, t.id, 'GO', 'claims.failed').tentativas, limite);
+    assert.equal(responderEscalacao(c, t.id, 'a'), 'aprovado');
+    // A nova janela: a contagem recomeca, o plano volta a ser automatico e o limite continua o do manifesto.
+    const novo = planoDe(c, t.id, 'GO', 'claims.failed');
+    assert.deepEqual([novo.tentativas, novo.limite, novo.bloqueio], [0, limite, null]);
+    // Cada tentativa da nova janela conta, e no limite o plano volta a escalar, ensinando o retry antes do gate.
+    registrar(dirThread(c.p.dir, t.id), t.id, 'retry_attempt', { fase: 'GO', motivo: 'claims.failed', ok: false });
+    assert.equal(planoDe(c, t.id, 'GO', 'claims.failed').tentativas, 1);
+    escalarNoLimite(c, t.id, 'GO', 'claims.failed');
+    const deNovo = planoDe(c, t.id, 'GO', 'claims.failed');
+    assert.deepEqual([deNovo.bloqueio, deNovo.tentativas >= limite], ['escalacao.limite', true]);
+    assert.ok(deNovo.razao.endsWith(`ork gate request ${t.id} --motivo retry.max_tentativas`), deNovo.razao);
+    // A segunda escalacao pede outra autorizacao, e so ela abre a janela seguinte.
+    assert.equal(responderEscalacao(c, t.id, 'a'), 'aprovado');
+    assert.equal(planoDe(c, t.id, 'GO', 'claims.failed').tentativas, 0);
+  } finally { c.limpar(); }
+});
+
+test('RM120-JANELA: autorização de outro motivo, outra fase, sem prova ou recusada não abre a janela', () => {
+  const c = cenario('janela-ignora');
+  try {
+    const t = esperaNaFase(c, 'ignora', 'auto', 'GO');
+    const limite = c.p.carregado.manifesto.retry.max_tentativas;
+    tentativasNoLimite(c, t.id, 'GO', 'verify.failed');
+    // Outro motivo: a autorizacao da escalacao de claims.failed nao zera verify.failed.
+    escalarNoLimite(c, t.id, 'GO', 'claims.failed');
+    assert.equal(responderEscalacao(c, t.id, 'a'), 'aprovado');
+    assert.equal(planoDe(c, t.id, 'GO', 'claims.failed').tentativas, 0);
+    assert.equal(planoDe(c, t.id, 'GO', 'verify.failed').tentativas, limite);
+    // Outra fase: a autorizacao do GO nao zera o CHECK.
+    tentativasNoLimite(c, t.id, 'CHECK', 'claims.failed');
+    assert.equal(planoDe(c, t.id, 'CHECK', 'claims.failed').tentativas, limite);
+    // Revisao e espera nao abrem janela.
+    const r = esperaNaFase(c, 'revisa', 'auto', 'GO');
+    escalarNoLimite(c, r.id, 'GO', 'claims.failed');
+    assert.equal(responderEscalacao(c, r.id, 'b'), 'recusado');
+    assert.equal(planoDe(c, r.id, 'GO', 'claims.failed').tentativas, limite);
+    // Sem prova: o mesmo human_gate gravado literal, sem recibo, nao abre janela; nem a aprovacao sem a credencial.
+    const s = esperaNaFase(c, 'semprova', 'auto', 'GO');
+    escalarNoLimite(c, s.id, 'GO', 'claims.failed');
+    const pedido = comCredencialSimulada(() => abrirPedidoGate(c.p.dir, s.id, 'retry.max_tentativas'));
+    registrar(dirThread(c.p.dir, s.id), s.id, 'human_gate', { estado: 'aprovado', fase: 'GO', pedidoId: pedido.id,
+      sobre: 'escalacao:retry.max_tentativas', origem: 'telegram', autorizadoPor: 'telegram:42' });
+    assert.equal(planoDe(c, s.id, 'GO', 'claims.failed').tentativas, limite);
+    // Aprovacao de pedido que o nucleo nao abriu, com o mesmo sobre, tambem nao vale.
+    registrar(dirThread(c.p.dir, s.id), s.id, 'human_gate', { estado: 'aprovado', fase: 'GO', pedidoId: 'pedido-inexistente',
+      sobre: 'escalacao:retry.max_tentativas', origem: 'telegram', autorizadoPor: 'telegram:42' });
+    assert.equal(planoDe(c, s.id, 'GO', 'claims.failed').tentativas, limite);
+    // A aprovacao provada, lida sem a credencial do ingresso, tambem nao abre janela.
+    const a = esperaNaFase(c, 'semchave', 'auto', 'GO');
+    escalarNoLimite(c, a.id, 'GO', 'claims.failed');
+    assert.equal(responderEscalacao(c, a.id, 'a'), 'aprovado');
+    assert.equal(planejarRetry(c.p.carregado, a.id, { motivo: 'claims.failed', fase: 'GO' }).tentativas, limite);
   } finally { c.limpar(); }
 });
