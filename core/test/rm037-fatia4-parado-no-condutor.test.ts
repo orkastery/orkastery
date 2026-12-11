@@ -44,7 +44,7 @@ const depois = (iso: string, min: number) => new Date(Date.parse(iso) + min * 60
 type Projeto = ReturnType<typeof projetoTemporario>;
 
 /** Uma thread (#Auto, por padrao) com a branch `ork/<slug>` e um commit de produto; publicada quando pedido. */
-function threadComProduto(p: Projeto, nome: string, opcoes: { publicar?: boolean; produto?: boolean; modo?: 'auto' | 'fast' } = {}) {
+function threadComProduto(p: Projeto, nome: string, opcoes: { publicar?: boolean; produto?: boolean; modo?: 'auto' | 'fast' | 'classic' } = {}) {
   const { thread: t } = novaThread(p.carregado, { nome, modo: opcoes.modo ?? 'auto' });
   const branch = `ork/${t.slug}`;
   git(p.dir, 'branch', branch, 'main');
@@ -507,15 +507,18 @@ test('fase seguinte: no #Auto depois do bloco; no #Maestro e no #Classic, fase a
 test('N5 do CHECK (rodada 2): depois do veredito do dono na pausa prevista, o passo volta a ser do condutor', () => {
   const p = projetoTemporario('fatia4-pausa-aprovada', true);
   try {
-    const a = threadComProduto(p, 'check aprovado');
+    // RM-120 (D20): a pausa prevista ao fim do CHECK e a do #Classic, cujo bloco GO-CHECK pausa; o #Auto nao pausa.
+    const a = threadComProduto(p, 'check aprovado', { modo: 'classic' });
+    const pausaDoCheck = a.t.blocos.find((b) => b.fases.includes('CHECK'))!.pausaSobre;
     const sessionId = '00000000-0000-4000-8000-000000000083';
-    registrar(a.dir, a.t.id, 'phase_dispatch', { ts: '2026-10-01T05:00:00.000Z', fase: 'CHECK', modo: 'auto', bloco: 'GOAL-PLAN-GO-CHECK-SHIP-MASTER',
+    registrar(a.dir, a.t.id, 'phase_dispatch', { ts: '2026-10-01T05:00:00.000Z', fase: 'CHECK', modo: 'classic', bloco: 'GO-CHECK',
       pausaAoFim: true, runtime: 'claude-bg', sessionId });
     registrar(a.dir, a.t.id, 'phase_result', { ts: FIM, fase: 'CHECK', sessionId, classificacao: 'gate_blocked', motivo: 'human.pending',
       estadoNativo: 'done', ok: false, fonte: 'terminal nativo done com Stop correlacionado; SIMULADO; pausa prevista ao fim do bloco' });
     const antes = entregasDoProjeto(p.carregado, { quando: AGORA });
     assert.equal(antes.parados.length, 0, 'antes do veredito, a vez e do dono');
-    registrar(a.dir, a.t.id, 'human_gate', { ts: '2026-10-01T09:00:00.000Z', fase: 'CHECK', estado: 'aprovado', pedidoId: 'pedido-SIMULADO' });
+    registrar(a.dir, a.t.id, 'human_gate', { ts: '2026-10-01T09:00:00.000Z', fase: 'CHECK', sobre: pausaDoCheck, estado: 'aprovado',
+      pedidoId: 'pedido-SIMULADO' });
     const depoisDoVeredito = entregasDoProjeto(p.carregado, { quando: AGORA });
     assert.equal(depoisDoVeredito.parados[0]?.caso, 'sem-push');
     assert.equal(depoisDoVeredito.parados[0].desdeEm, '2026-10-01T09:00:00.000Z', 'A2 da rodada 3: o tempo do condutor conta do veredito');
@@ -991,7 +994,9 @@ test('S-b e S-e do CHECK (rodada 3): aberto so nos recentes nao vira "sem checks
       runtime: 'claude-bg', sessionId });
     registrar(dir, m.id, 'phase_result', { ts: '2026-10-01T06:00:00.000Z', fase: 'PLAN', sessionId, classificacao: 'gate_blocked',
       motivo: 'human.pending', estadoNativo: 'done', ok: false, fonte: 'SIMULADO' });
-    registrar(dir, m.id, 'human_gate', { ts: '2026-10-01T10:00:00.000Z', fase: 'PLAN', estado: 'aprovado', pedidoId: 'pedido-SIMULADO' });
+    // RM-120 (D20): a aprovacao da pausa do bloco GOAL-PLAN do #Maestro traz o `sobre` dela.
+    registrar(dir, m.id, 'human_gate', { ts: '2026-10-01T10:00:00.000Z', fase: 'PLAN', sobre: 'premissas', estado: 'aprovado',
+      pedidoId: 'pedido-SIMULADO' });
     const aprovado = entregasDoProjeto(p.carregado, { quando: AGORA });
     const linha = aprovado.parados.find(x => x.thread === m.id);
     assert.equal(linha?.caso, 'fase-seguinte');
@@ -1012,7 +1017,9 @@ test('rodada 5 do CHECK: no Codex, a pausa prevista aprovada tambem pede a fase 
       runtime: 'codex', fonte: 'SIMULADO', estado: 'concluida', origem: 'sessions.watch' });
     // Antes do veredito, a pausa e do dono: sem linha.
     assert.ok(!entregasDoProjeto(p.carregado, { quando: AGORA }).parados.some(x => x.thread === m.id));
-    registrar(dir, m.id, 'human_gate', { ts: '2026-10-01T10:00:00.000Z', fase: 'PLAN', estado: 'aprovado', pedidoId: 'pedido-SIMULADO' });
+    // RM-120 (D20): a aprovacao da pausa do bloco GOAL-PLAN do #Maestro traz o `sobre` dela.
+    registrar(dir, m.id, 'human_gate', { ts: '2026-10-01T10:00:00.000Z', fase: 'PLAN', sobre: 'premissas', estado: 'aprovado',
+      pedidoId: 'pedido-SIMULADO' });
     const linha = entregasDoProjeto(p.carregado, { quando: AGORA }).parados.find(x => x.thread === m.id);
     assert.equal(linha?.caso, 'fase-seguinte', JSON.stringify(linha));
     assert.equal(linha?.desdeEm, '2026-10-01T10:00:00.000Z');
