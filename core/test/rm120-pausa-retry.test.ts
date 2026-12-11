@@ -15,7 +15,9 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { projetoTemporario, ProjetoDeTeste, runtimeFalso } from './apoio';
 import { aprovarSimulado, CHAVE_SIMULADA, comCredencialSimulada } from './hitl-simulado';
 import { cliNoProcesso } from './cli-in-processo';
-import { comandoDoPedido, EstadoDaSaida, estadoDaEspera, saidaAceita } from '../src/gates';
+import { aprovacaoHumanaProvada, comandoDoPedido, EstadoDaSaida, estadoDaEspera, saidaAceita } from '../src/gates';
+import { PerguntaAoDono, vereditoDoGate } from '../src/hitl-contract';
+import { CONSEQUENCIA_DA_ACAO } from '../src/hitl-lote';
 import { abrirPedidoGate, assinaturaDaResposta, prepararPedidoGate, responderGate } from '../src/hitl-gates';
 import { comLocale, msg } from '../src/locale';
 import { lerLedger, registrar } from '../src/ledger';
@@ -177,6 +179,9 @@ test('RM120-DESPACHO: a aprovação de escalacao:retry.max_tentativas não liber
     // O PLAN fecha o bloco que pausa: a pausa prevista fica no ledger.
     assert.equal(despachar(c, t.id, 'PLAN', false).bloqueado, false);
     autorizarEscalacao(c, t.id, 'PLAN');
+    // A autorizacao da nova janela e aprovacao provada, de fase PLAN, e mesmo assim nao fecha a pausa.
+    const daJanela = eventos(c, t.id).filter((e) => e.tipo === 'human_gate' && e.sobre === 'escalacao:retry.max_tentativas').at(-1);
+    assert.equal(daJanela?.estado, 'aprovado');
     // A mesma forma, gravada literal, para o monitor (que le so a forma): fase certa, sobre de escalacao.
     registrar(dirThread(c.p.dir, t.id), t.id, 'human_gate', { fase: 'PLAN', sobre: 'escalacao:retry.max_tentativas',
       estado: 'aprovado', pedidoId: 'pedido-SIMULADO' });
@@ -406,4 +411,55 @@ test('RM120-COMANDO: os cinco estados têm a mesma recomendação em pt-BR e ing
     if (pt.comando.startsWith('ork gate request')) assert.equal(comandoDoPedido('ork-t', estado), pt.comando);
     else assert.equal(comandoDoPedido('ork-t', estado), null);
   }
+});
+
+/** Escalacao de retry.max_tentativas registrada na fase, com o pedido aberto pelo nucleo. */
+function pedidoDaEscalacao(c: Cenario, nome: string, modo: Modo, fase: Fase) {
+  const t = esperaNaFase(c, nome, modo, fase, true);
+  const pedido = comCredencialSimulada(() => abrirPedidoGate(c.p.dir, t.id, 'retry.max_tentativas'));
+  return { t, pedido: pedido as PerguntaAoDono };
+}
+
+function vereditos(c: Cenario, id: string): EventoLedger[] {
+  return eventos(c, id).filter((e) => e.tipo === 'human_gate');
+}
+
+test('RM120-JANELA: o pedido de retry.max_tentativas recomenda autorizar nova rodada com a ação aprovar', () => {
+  const c = cenario('janela-pedido');
+  try {
+    const { pedido } = pedidoDaEscalacao(c, 'pedido', 'auto', 'GO');
+    assert.equal(pedido.motivo, 'retry.max_tentativas');
+    assert.deepEqual(pedido.alvo, { tipo: 'gate', sobre: 'escalacao:retry.max_tentativas' }, 'o sobre da escalacao fica separado do pausaSobre');
+    const [a, b, cc] = pedido.alternativas;
+    assert.deepEqual([a.texto, a.acao, a.recomendada], ['Autorizar nova rodada', 'aprovar', true]);
+    assert.deepEqual([b.texto, b.acao, b.recomendada], ['Solicitar revisão', 'recusar', undefined]);
+    assert.deepEqual([cc.texto, cc.acao, cc.recomendada], ['Continuar esperando', 'esperar', undefined]);
+    assert.match(a.consequencia, /nova janela de tentativas nesta fase e motivo/);
+    assert.match(b.consequencia, /retry segue parado/);
+    assert.match(cc.consequencia, /retry segue parado/);
+    assert.match(String(a.porque), /só para esta fase e este motivo/);
+    // As consequencias novas moram so neste pedido: o catalogo generico das acoes nao muda.
+    assert.equal(CONSEQUENCIA_DA_ACAO.aprovar, 'a fase segue e o bloco avança');
+    // O ingles do catalogo tem as mesmas tres alternativas.
+    const en = comLocale('en', () => msg().retry.novaJanela);
+    assert.deepEqual([en.autorizar, en.revisar, en.esperar], ['Authorize a new round', 'Request review', 'Keep waiting']);
+  } finally { c.limpar(); }
+});
+
+test('RM120-JANELA: a resposta autenticada aprova só retry.max_tentativas, e revisão e espera não liberam', () => {
+  const c = cenario('janela-veredito');
+  try {
+    const aprova = pedidoDaEscalacao(c, 'aprova', 'auto', 'GO');
+    assert.equal(responderSimulado(c, aprova.t.id, aprova.pedido.id, 'a').estado, 'aprovado');
+    const aprovado = vereditos(c, aprova.t.id).at(-1)!;
+    assert.deepEqual([aprovado.fase, aprovado.sobre, aprovado.estado], ['GO', 'escalacao:retry.max_tentativas', 'aprovado']);
+    assert.equal(comCredencialSimulada(() => aprovacaoHumanaProvada(c.p.dir, aprova.t.id, aprovado)), true, 'o recibo confere');
+    const revisa = pedidoDaEscalacao(c, 'revisa', 'auto', 'GO');
+    assert.equal(responderSimulado(c, revisa.t.id, revisa.pedido.id, 'b').estado, 'recusado');
+    const espera = pedidoDaEscalacao(c, 'espera', 'auto', 'GO');
+    assert.equal(responderSimulado(c, espera.t.id, espera.pedido.id, 'c').estado, 'aguardando');
+    // Aprovar em outro motivo de escalacao continua sem aprovar nada.
+    const outro = { ...aprova.pedido, motivo: 'policy.violation', alvo: { tipo: 'gate' as const, sobre: 'escalacao:policy.violation' } };
+    assert.equal(vereditoDoGate(outro, { numero: 1, texto: 'x', acao: 'aprovar' }).estado, 'aguardando');
+  } finally { c.limpar(); }
 });

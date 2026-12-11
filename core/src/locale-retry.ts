@@ -144,6 +144,19 @@ export const RETRY_PT_BR = {
         'ork phase run <thread> <fase> ou encerre com ork thread close <thread>',
     },
   },
+  /**
+   * RM-120 (D3, D14): as alternativas do pedido de `retry.max_tentativas`. As consequencias novas moram so neste
+   * pedido; o catalogo generico das acoes (`CONSEQUENCIA_DA_ACAO`) nao muda. Cada linha cabe no teto de 140.
+   */
+  novaJanela: {
+    autorizar: 'Autorizar nova rodada',
+    revisar: 'Solicitar revisão',
+    esperar: 'Continuar esperando',
+    consequenciaAutorizar: 'abre nova janela de tentativas nesta fase e motivo, com o limite do manifesto',
+    consequenciaRevisar: 'o retry segue parado e a fase volta para revisão; nenhuma tentativa nova',
+    consequenciaEsperar: 'nada muda; o retry segue parado e o pedido continua na fila',
+    porque: 'a autorização vale só para esta fase e este motivo, e volta a escalar no limite',
+  },
   usoPlanRun: (sub: string) => `uso: ork retry ${sub} <thread-id> [--motivo M] [--fase F]`,
   // textoDoPlano
   titulo: (thread: string) => `Plano de retry da thread ${thread}`,
@@ -459,6 +472,15 @@ export const RETRY_EN: typeof RETRY_PT_BR = {
       correcao: 'at the planned block pause, `ork gate request <thread>`; outside it, fix and re-dispatch with ' +
         '`ork phase run <thread> <fase>` or close with `ork thread close <thread>`',
     },
+  },
+  novaJanela: {
+    autorizar: 'Authorize a new round',
+    revisar: 'Request review',
+    esperar: 'Keep waiting',
+    consequenciaAutorizar: 'opens a new window of attempts for this phase and reason, with the manifest limit',
+    consequenciaRevisar: 'the retry stays stopped and the phase goes back for review; no new attempt',
+    consequenciaEsperar: 'nothing changes; the retry stays stopped and the request stays in the queue',
+    porque: 'the authorization covers only this phase and this reason, and escalates again at the limit',
   },
   usoPlanRun: (sub) => `usage: ork retry ${sub} <thread-id> [--motivo M] [--fase F]`,
   titulo: (thread) => `Retry plan for thread ${thread}`,
