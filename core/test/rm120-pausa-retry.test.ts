@@ -21,6 +21,7 @@ import { criarServidorMcp } from '../src/mcp-server';
 import { definicaoDoModo } from '../src/modos';
 import { ehAprovacaoDaPausa } from '../src/ocupacao';
 import { montarMonitor } from '../src/orquestracao';
+import { pendenciaDoDono } from '../src/parado-no-condutor';
 import { pausaSemAprovacaoNoDespacho, rodarFase } from '../src/phase';
 import { caminhoThread, dirThread, gravarThread, lerThread, novaThread } from '../src/thread';
 import { EventoLedger, Fase, Modo, Thread } from '../src/types';
@@ -109,6 +110,8 @@ test('RM120-DESPACHO: #Maestro recusa o GO sem a aprovação das premissas, igua
     const cli = cliNoProcesso({ cwd: c.p.dir, env: { ...process.env }, args: ['phase', 'run', t.id, 'GO', '--prompt', 'pedido SIMULADO'] });
     assert.equal(cli.status, 1, cli.stdout + cli.stderr);
     assert.match(cli.stderr, /human\.pending/);
+    assert.ok(cli.stderr.includes(`ork gate request ${t.id}`), cli.stderr);
+    assert.equal(/gate_blocked/.test(cli.stdout + cli.stderr), false, 'o CLI nao anuncia gate_blocked que nao foi gravado');
     const servidor = criarServidorMcp({ projeto: c.p.dir, host: 'codex' });
     const cliente = new Client({ name: 'fixture-MCP-SIMULADA', version: '1' }, { capabilities: {} });
     const [ct, st] = InMemoryTransport.createLinkedPair();
@@ -176,6 +179,12 @@ test('RM120-DESPACHO: a aprovação de escalacao:retry.max_tentativas não liber
     assert.equal(pausas.length, 1, 'a pausa prevista continua aberta');
     assert.equal(pausas[0].pausaSobre, 'premissas');
     assertRecusaSemEscrita(c, t.id, 'GO', 'GOAL-PLAN');
+    // O condutor tambem nao devolve o passo: a vez continua do dono ate a aprovacao da pausa.
+    const quando = new Date().toISOString();
+    assert.equal(pendenciaDoDono(lerThread(c.p.dir, t.id), eventos(c, t.id), quando), 'pausa prevista ao fim do bloco');
+    aprovarSimulado(c.p.dir, t.id, 'PLAN');
+    assert.notEqual(pendenciaDoDono(lerThread(c.p.dir, t.id), eventos(c, t.id), quando), 'pausa prevista ao fim do bloco',
+      'a aprovacao correlacionada devolve o passo');
   } finally { c.limpar(); }
 });
 
