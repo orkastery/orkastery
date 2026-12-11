@@ -563,6 +563,9 @@ const PT_BR = {
     batidaAtrasada: (minutos: number, linhas: number) =>
       `a varredura esta no crontab (${linhas} linha(s)), mas a ultima rodada foi ha ${minutos} min (hitl.log): a batida parou`,
     batidaAtrasadaCorrecao: 'ork fabrica batida status (a ultima rodada diz o codigo e o detalhe; confira o cron, o script e o PATH da linha)',
+    batidaRodadaFalhou: (minutos: number, codigo: number) =>
+      `a última varredura do Pulse falhou há ${minutos} min (código ${codigo} no hitl.log)`,
+    batidaRodadaFalhouCorrecao: 'ork fabrica batida status (confira o erro da última execução antes de repetir)',
     // RM-063 (fatia 3, H4): a falha do transporte do pulse, lida do transporte.log.
     transporteOk: (host: string, quando: string) => `ultima entrega pelo ${host} em ${quando}`,
     transporteDesvio: (falhou: string, host: string, quando: string) =>
@@ -1164,6 +1167,9 @@ const EN: Mensagens = {
     batidaAtrasada: (minutos, linhas) =>
       `the scan is in the crontab (${linhas} line(s)), but the last round was ${minutos} min ago (hitl.log): the beat stopped`,
     batidaAtrasadaCorrecao: '`ork fabrica batida status` (the last round tells the code and the detail; check the cron, the script and the line PATH)',
+    batidaRodadaFalhou: (minutos, codigo) =>
+      `the last Pulse scan failed ${minutos} min ago (exit code ${codigo} in hitl.log)`,
+    batidaRodadaFalhouCorrecao: '`ork fabrica batida status` (check the last run error before retrying)',
     transporteOk: (host, quando) => `last delivery through ${host} at ${quando}`,
     transporteDesvio: (falhou, host, quando) =>
       `transport ${falhou} failed at ${quando}, and the summary went out through ${host} (the other configured host)`,

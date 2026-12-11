@@ -276,6 +276,15 @@ export function checarCronDoPulse(dirMonitor: string, raizDoCheckout: string,
   // RM-063 (F1, GO-FIX): a varredura que bate por outro agendador (timer do systemd, batida do host) se prova pelo hitl.log.
   const rodada = ultimaRodadaDaVarredura(dirMonitor);
   const haMin = rodada ? Math.floor((Date.now() - Date.parse(rodada.em)) / 60000) : null;
+  if (haMin !== null && haMin >= 0 && haMin <= ATRASO_DA_BATIDA_MIN &&
+      rodada?.code != null && rodada.code !== 0) {
+    return {
+      nome,
+      nivel: 'fail',
+      detalhe: msg().doctor.batidaRodadaFalhou(haMin, rodada.code),
+      correcao: msg().doctor.batidaRodadaFalhouCorrecao,
+    };
+  }
   const semCron = (detalhe: string): Check => haMin !== null && haMin >= 0 && haMin <= ATRASO_DA_BATIDA_MIN
     ? { nome, nivel: 'ok', detalhe: msg().doctor.batidaPeloLog(haMin) } : ausente(detalhe);
 

@@ -247,6 +247,36 @@ test('F1 (GO-FIX): sem linha no crontab, a rodada recente no hitl.log prova a ba
   } finally { p.limpar(); }
 });
 
+test('uma falha recente da batida reprova o doctor com cron ou agendador externo', () => {
+  const p = projetoComVarredura('doctor-pulse-falhou');
+  try {
+    const monitor = path.join(p.dir, '.orkastery', 'monitor');
+    fs.mkdirSync(monitor, { recursive: true });
+    const log = path.join(monitor, 'hitl.log');
+    const registrarRodada = (code: number) => fs.appendFileSync(log, JSON.stringify({
+      ts: new Date().toISOString(), tipo: 'pulse_scan', code, detalhe: 'falha simulada do transporte',
+    }) + '\n');
+    const leitores: (() => LeituraDoCrontab)[] = [
+      () => ({ ok: true, texto: linhaDaBatida(p.dir) + '\n' }),
+      () => ({ ok: true, texto: '' }),
+      () => ({ ok: false, motivo: 'crontab ausente' }),
+    ];
+
+    registrarRodada(1);
+    for (const ler of leitores) {
+      const check = checarCronDoPulse(monitor, p.dir, ler, null, 1);
+      assert.equal(check?.nivel, 'fail');
+      assert.match(check!.detalhe, /código 1/);
+      assert.match(check!.correcao!, /ork fabrica batida status/);
+    }
+
+    registrarRodada(0);
+    for (const ler of leitores) {
+      assert.equal(checarCronDoPulse(monitor, p.dir, ler, null, 1)?.nivel, 'ok');
+    }
+  } finally { p.limpar(); }
+});
+
 test('F1 (GO-FIX): o registro de adocao nao e thread a vigiar; o crontab que muda durante o instalar nao e sobrescrito', () => {
   const p = projetoComVarredura('rm063-batida-adocao');
   try {
