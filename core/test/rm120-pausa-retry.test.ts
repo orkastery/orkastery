@@ -17,7 +17,7 @@ import { aprovarSimulado, CHAVE_SIMULADA, comCredencialSimulada } from './hitl-s
 import { cliNoProcesso } from './cli-in-processo';
 import { comandoDoPedido, EstadoDaSaida, estadoDaEspera, saidaAceita } from '../src/gates';
 import { abrirPedidoGate, assinaturaDaResposta, prepararPedidoGate, responderGate } from '../src/hitl-gates';
-import { comLocale } from '../src/locale';
+import { comLocale, msg } from '../src/locale';
 import { lerLedger, registrar } from '../src/ledger';
 import { criarServidorMcp } from '../src/mcp-server';
 import { definicaoDoModo } from '../src/modos';
@@ -26,6 +26,7 @@ import { montarMonitor } from '../src/orquestracao';
 import { planejar } from '../src/board';
 import { montarPulse } from '../src/pulse';
 import { pendenciaDoDono } from '../src/parado-no-condutor';
+import { executarRetry, planejarRetry } from '../src/retry';
 import { pausaSemAprovacaoNoDespacho, rodarFase } from '../src/phase';
 import { caminhoThread, dirThread, gravarThread, lerThread, novaThread } from '../src/thread';
 import { EventoLedger, Fase, Modo, Thread } from '../src/types';
@@ -262,6 +263,14 @@ function esperaNaFase(c: Cenario, nome: string, modo: Modo, fase: Fase, escalada
   return lerThread(c.p.dir, t.id);
 }
 
+/** As tentativas automaticas ja feitas, no limite do manifesto, como o `ork retry run` as grava. */
+function tentativasNoLimite(c: Cenario, id: string, fase: Fase, motivo: string): void {
+  const limite = c.p.carregado.manifesto.retry.max_tentativas;
+  for (let i = 0; i < limite; i++) {
+    registrar(dirThread(c.p.dir, id), id, 'retry_attempt', { fase, motivo, ok: false, detalhe: 'fixture SIMULADA' });
+  }
+}
+
 /** O nucleo aceita o pedido do comando? `ork gate request <thread> [--motivo m]` vira o motivo do pedido. */
 function nucleoAceitaGate(c: Cenario, id: string, comando: string): boolean {
   const motivo = /--motivo (\S+)/.exec(comando)?.[1] ?? 'human.pending';
@@ -271,8 +280,9 @@ function nucleoAceitaGate(c: Cenario, id: string, comando: string): boolean {
 /** As tres superficies do monitor: a correcao da parada, a vaga do board e o `comandoResposta` do pulse. */
 function superficies(c: Cenario, id: string): { monitor: string[]; board: string[]; pulse: string[] } {
   const linha = montarMonitor(c.p.carregado, { semRuntime: true }).linhas.find((l) => l.thread === id);
-  const board = planejar(c.p.carregado, { estados: null }).vagas.filter((v) => v.thread === id);
-  const pulse = montarPulse(c.p.carregado, { semRuntime: true, registrar: false }).precisaDeHumanoAgora.filter((i) => i.thread === id);
+  const board = planejar(c.p.carregado, { estados: null }).vagas.filter((v) => v.thread === id && v.motivo === 'human.pending');
+  const pulse = montarPulse(c.p.carregado, { semRuntime: true, registrar: false }).precisaDeHumanoAgora
+    .filter((i) => i.thread === id && i.motivo === 'human.pending');
   return { monitor: (linha?.pausas ?? []).map((p) => p.correcao), board: board.map((v) => v.correcao),
     pulse: pulse.map((i) => i.comandoResposta) };
 }
@@ -327,6 +337,19 @@ test('RM120-COMANDO: o retry ainda não escalado recomenda ork retry run, e o ga
     assert.equal(saida.comando.startsWith('ork gate request'), false);
     assert.equal(nucleoAceitaGate(c, t.id, `ork gate request ${t.id} --motivo retry.max_tentativas`), false,
       'sem retry_escalated, o pedido da escalacao e recusado');
+    // No limite, antes de o retry registrar a escalacao, o plano ensina o retry, nao o pedido que seria recusado.
+    tentativasNoLimite(c, t.id, 'GO', 'claims.failed');
+    const plano = planejarRetry(c.p.carregado, t.id, { motivo: 'claims.failed', fase: 'GO' });
+    assert.equal(plano.bloqueio, 'escalacao.limite');
+    assert.ok(plano.razao.endsWith(`proximo passo aceito: ork retry run ${t.id}`), plano.razao);
+    // O retry no limite grava o gate e o retry_escalated, e a correcao gravada e o pedido que o nucleo aceita.
+    executarRetry(c.p.carregado, t.id, { motivo: 'claims.failed', fase: 'GO' });
+    const gate = eventos(c, t.id).filter((e) => e.tipo === 'gate_blocked' && e.origem === 'retry.run').at(-1);
+    assert.equal(gate?.correcao, `ork gate request ${t.id} --motivo retry.max_tentativas`);
+    assert.equal(nucleoAceitaGate(c, t.id, String(gate?.correcao)), true);
+    const depois = planejarRetry(c.p.carregado, t.id, { motivo: 'claims.failed', fase: 'GO' });
+    assert.ok(depois.razao.endsWith(`proximo passo aceito: ork gate request ${t.id} --motivo retry.max_tentativas`), depois.razao);
+    assertSuperficies(c, t.id, `ork gate request ${t.id} --motivo retry.max_tentativas`);
   } finally { c.limpar(); }
 });
 
@@ -357,6 +380,13 @@ test('RM120-COMANDO: o impedimento do dono devolve o comando dele e o ork retry 
 });
 
 test('RM120-COMANDO: os cinco estados têm a mesma recomendação em pt-BR e inglês', () => {
+  // RM-120 (D14): a politica de human.pending so ensina o gate sem motivo na pausa prevista, nas duas linguas.
+  for (const locale of ['pt-BR', 'en'] as const) {
+    const correcao = comLocale(locale, () => msg().retry.politica['human.pending'].correcao);
+    for (const comando of ['ork gate request <thread>', 'ork phase run <thread> <fase>', 'ork thread close <thread>']) {
+      assert.ok(correcao.includes(comando), `${locale}: ${correcao}`);
+    }
+  }
   const estados: EstadoDaSaida[] = ['pausa-prevista', 'retry-escalado', 'retry-pendente', 'sem-pausa', 'impedimento'];
   const extra = { fase: 'GO', comandoDoImpedimento: '`cd <worktree> && claude`' };
   for (const estado of estados) {

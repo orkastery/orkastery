@@ -25,7 +25,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
-import { registrarGateBloqueado } from './gates';
+import { registrarGateBloqueado, saidaAceita } from './gates';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from './ledger';
 import { ManifestoCarregado } from './manifest';
 import { blocoDaThread, dirThread, lerThread } from './thread';
@@ -626,7 +626,8 @@ function reverificarSobConducao(
       modo: thread.modo,
       detalhe: razao,
       evidencia: `rodada ${rodada} de GO-FIX/CHECK-REVERIFY na thread ${threadId}`,
-      correcao: `ork gate request ${threadId}`,
+      // RM-120 (D2): o retry_escalated gravado logo abaixo faz deste o pedido da escalacao, com o motivo explicito.
+      correcao: saidaAceita('retry-escalado', threadId).comando,
       rodada,
       limite,
       pausaQualquerModo: true,
