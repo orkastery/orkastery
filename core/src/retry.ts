@@ -77,8 +77,7 @@ import { agora, exec, tabela } from './util';
 import { ehImpedimentoDoDono, impedimentoResolvido, registrarImpedimentoDoDono } from './impedimento';
 import { ResultadoSync, sincronizarWorktree } from './worktree';
 import { avaliarDelegacao, conteudoDePremissas } from './delegation';
-import { aprovacaoHumanaProvada, aprovacoesHumanas } from './gates';
-import { motivoDoPedido, PedidoHitlQualquer } from './hitl-contract';
+import { aprovacoesHumanas, autorizacaoDaNovaJanela, escalacaoAtiva } from './gates';
 import { formatarDataHora, legendaDoFuso, localizarTexto } from './horario';
 import {
   ambienteDaConducao, canalDoProcesso, conducaoDaThread, ConducaoTomada, recusaDeConducao, registrarRecusa, tomarConducao,
@@ -408,37 +407,6 @@ export function tentativasFeitas(raiz: string, threadId: string, fase: Fase, mot
   ).length;
 }
 
-/**
- * RM-120 (D3): o indice da autorizacao mais recente da nova janela de retry desta fase e motivo, ou -1.
- *
- * Vale so o `human_gate` aprovado, com `sobre` `escalacao:retry.max_tentativas`, cujo pedido o nucleo abriu com o
- * motivo `retry.max_tentativas` e cujo recibo confere. O motivo da janela e o do `retry_escalated` mais recente da
- * mesma fase antes do pedido: aprovar a escalacao de outro motivo ou de outra fase nao abre esta janela.
- */
-export function autorizacaoDaNovaJanela(raiz: string, threadId: string, eventos: readonly EventoLedger[], fase: Fase,
-  motivo: MotivoGate): number {
-  for (let i = eventos.length - 1; i >= 0; i--) {
-    const e = eventos[i];
-    if (e.tipo !== 'human_gate' || e.estado !== 'aprovado' || e.fase !== fase) continue;
-    if (e.sobre !== 'escalacao:retry.max_tentativas' || typeof e.pedidoId !== 'string') continue;
-    const iPedido = eventos.findIndex((p, j) => j < i && p.tipo === 'hitl_requested' &&
-      (p.pedido as PedidoHitlQualquer | undefined)?.id === e.pedidoId);
-    if (iPedido < 0 || motivoDoPedido(eventos[iPedido].pedido as PedidoHitlQualquer) !== 'retry.max_tentativas') continue;
-    const escalada = eventos.slice(0, iPedido).filter((x) => x.tipo === TIPOS_DE_EVENTO.retryEscalado && x.fase === fase).at(-1);
-    if (escalada?.motivo !== motivo) continue;
-    if (!aprovacaoHumanaProvada(raiz, threadId, e)) continue;
-    return i;
-  }
-  return -1;
-}
-
-/** RM-120 (D3): a janela vigente desta fase e motivo ja registrou o `retry_escalated`? */
-function escaladoNaJanela(raiz: string, threadId: string, fase: Fase, motivo: MotivoGate): boolean {
-  const eventos = lerLedger(dirThread(raiz, threadId));
-  const desde = autorizacaoDaNovaJanela(raiz, threadId, eventos, fase, motivo);
-  return eventos.some((e, i) => i > desde && e.tipo === TIPOS_DE_EVENTO.retryEscalado && e.fase === fase);
-}
-
 /** O bloco de loop desta fase pausa para o humano neste modo? */
 export function blocoPausa(thread: Thread, fase: Fase): boolean {
   return blocoDaThread(thread, fase).pausa;
@@ -604,10 +572,11 @@ export function planejarRetry(
       effortAnterior: effortBase,
       automatica: false,
       bloqueio: 'escalacao.limite',
-      // RM-120 (D2, D13): o proximo passo aceito no estado. Antes do `retry_escalated`, o `ork retry run` registra a
-      // escalacao; depois dele, o dono responde ao pedido com `--motivo retry.max_tentativas`.
+      // RM-120 (D2, D13): o proximo passo aceito no estado. Sem escalacao ativa desta fase e motivo (`escalacaoAtiva`),
+      // o `ork retry run` registra a escalacao; com ela, o dono responde ao pedido com `--motivo retry.max_tentativas`.
       razao: textoDoCatalogo((m) => m.retry.limiteDeEscalacao(tentativas, motivo, fase, limite,
-        saidaAceita(escaladoNaJanela(raiz, threadId, fase, motivo) ? 'retry-escalado' : 'retry-pendente', threadId).comando)),
+        saidaAceita(escalacaoAtiva(raiz, threadId, lerLedger(dirThread(raiz, threadId)), fase, motivo)
+          ? 'retry-escalado' : 'retry-pendente', threadId).comando)),
     };
   }
 

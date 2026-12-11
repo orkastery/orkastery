@@ -26,8 +26,8 @@
       "claims": ["C3", "C7"],
       "descricao": "ignora a autorizacao mais recente da nova janela na contagem",
       "modulo": "retry",
-      "de": "autorizacaoDaNovaJanela(raiz, threadId, eventos, fase, motivo))",
-      "para": "-1)",
+      "de": "autorizacaoDaNovaJanela)(raiz, threadId, eventos, fase, motivo))",
+      "para": "autorizacaoDaNovaJanela)(raiz, threadId, eventos, fase, motivo) * 0 - 1)",
       "teste": "rm120-pausa-retry",
       "nome": "^RM120-JANELA:"
     },
@@ -40,6 +40,26 @@
       "para": " after it |",
       "teste": "rm120-pausa-retry",
       "nome": "^RM120-DOCS:"
+    },
+    {
+      "id": "M05",
+      "claims": ["C41"],
+      "descricao": "a escalacao ativa deixa de conferir o motivo e aceita a de outro motivo da fase",
+      "modulo": "gates",
+      "de": "(m === undefined || e.motivo === m)",
+      "para": "true",
+      "teste": "rm120-pausa-retry",
+      "nome": "^RM120-JANELA:"
+    },
+    {
+      "id": "M06",
+      "claims": ["C41"],
+      "descricao": "a escalacao ja autorizada continua ativa e a espera nova sem pausa volta a pedir o gate",
+      "modulo": "gates",
+      "de": "return escalados(m).some((i) => i > desde);",
+      "para": "return escalados(m).length > 0;",
+      "teste": "rm120-pausa-retry",
+      "nome": "^RM120-COMANDO:"
     }
   ]
 }

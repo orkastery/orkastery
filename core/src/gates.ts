@@ -18,7 +18,7 @@ import { dirThread, pausaNaThread } from './thread';
 import { textoDoCatalogo } from './locale';
 import { validarEvidenciaDoIngresso } from './hitl-ingress-receipt';
 import { validarEvidenciaLocal } from './hitl-local-receipt';
-import { alvoDoPedido, ehContratoDePedido, PedidoHitlQualquer } from './hitl-contract';
+import { alvoDoPedido, ehContratoDePedido, motivoDoPedido, PedidoHitlQualquer } from './hitl-contract';
 import { PULSE_PT_BR } from './locale-pulse';
 
 /** Onde um gate acontece. Uma policy declara em quais gates ela vale. */
@@ -252,12 +252,64 @@ export function saidaAceita(estado: EstadoDaSaida, threadId: string,
 }
 
 /**
- * O estado de uma espera `human.pending` na fase, pelos fatos do ledger: a escalacao registrada vence, depois a
- * pausa prevista do modo; o resto e `human.pending` sem pausa. O impedimento do dono e o retry pendente sao
+ * RM-120 (D3): o indice da autorizacao mais recente da nova janela de retry desta fase e motivo, ou -1.
+ *
+ * Vale so o `human_gate` aprovado, com `sobre` `escalacao:retry.max_tentativas`, cujo pedido o nucleo abriu com o
+ * motivo `retry.max_tentativas` e cujo recibo confere. O motivo da janela e o do `retry_escalated` mais recente da
+ * mesma fase antes do pedido: aprovar a escalacao de outro motivo ou de outra fase nao abre esta janela.
+ *
+ * GO-FIX 1 (A2): uma passada indexa o primeiro pedido de cada id com o motivo escalado vigente na fase naquele ponto;
+ * a volta pelas respostas so consulta o indice, sem refazer busca e filtro por candidato.
+ */
+export function autorizacaoDaNovaJanela(raiz: string, threadId: string, eventos: readonly EventoLedger[], fase: Fase,
+  motivo: MotivoGate): number {
+  const pedidos = new Map<string, { indice: number; deRetry: boolean; escalado: unknown }>();
+  let escalado: unknown;
+  eventos.forEach((e, i) => {
+    if (e.tipo === TIPOS_DE_EVENTO.retryEscalado && e.fase === fase) { escalado = e.motivo; return; }
+    if (e.tipo !== 'hitl_requested') return;
+    const pedido = e.pedido as PedidoHitlQualquer | undefined;
+    if (typeof pedido?.id !== 'string' || pedidos.has(pedido.id)) return;
+    pedidos.set(pedido.id, { indice: i, deRetry: motivoDoPedido(pedido) === 'retry.max_tentativas', escalado });
+  });
+  for (let i = eventos.length - 1; i >= 0; i--) {
+    const e = eventos[i];
+    if (e.tipo !== 'human_gate' || e.estado !== 'aprovado' || e.fase !== fase) continue;
+    if (e.sobre !== 'escalacao:retry.max_tentativas' || typeof e.pedidoId !== 'string') continue;
+    const pedido = pedidos.get(e.pedidoId);
+    if (!pedido || pedido.indice >= i || !pedido.deRetry || pedido.escalado !== motivo) continue;
+    if (!aprovacaoHumanaProvada(raiz, threadId, e)) continue;
+    return i;
+  }
+  return -1;
+}
+
+/**
+ * GO-FIX 1 (B1, A1): o predicado unico da escalacao de retry ativa. Ativa e o `retry_escalated` da fase e do motivo
+ * registrado depois da autorizacao provada mais recente da nova janela desse mesmo motivo
+ * (`autorizacaoDaNovaJanela`): a escalacao ja autorizada, ou a de outro motivo, nao e a ativa. Sem motivo, vale
+ * qualquer motivo escalado na fase cuja janela ainda espera a autorizacao. Somente leitura.
+ */
+export function escalacaoAtiva(raiz: string, threadId: string, eventos: readonly EventoLedger[], fase: Fase,
+  motivo?: MotivoGate): boolean {
+  const escalados = (m?: unknown) => eventos.flatMap((e, i) =>
+    e.tipo === TIPOS_DE_EVENTO.retryEscalado && e.fase === fase && (m === undefined || e.motivo === m) ? [i] : []);
+  const motivos = motivo ? [motivo]
+    : [...new Set(escalados().map((i) => eventos[i].motivo))].filter((m): m is MotivoGate => typeof m === 'string');
+  return motivos.some((m) => {
+    const desde = autorizacaoDaNovaJanela(raiz, threadId, eventos, fase, m);
+    return escalados(m).some((i) => i > desde);
+  });
+}
+
+/**
+ * O estado de uma espera `human.pending` na fase, pelos fatos do ledger: a escalacao ativa vence (`escalacaoAtiva`),
+ * depois a pausa prevista do modo; o resto e `human.pending` sem pausa. O impedimento do dono e o retry pendente sao
  * decididos por quem os conhece (o evento do impedimento e o plano do retry). Somente leitura.
  */
-export function estadoDaEspera(thread: Thread, eventos: readonly EventoLedger[], fase: Fase | null): EstadoDaSaida {
-  if (fase && eventos.some((e) => e.tipo === TIPOS_DE_EVENTO.retryEscalado && e.fase === fase)) return 'retry-escalado';
+export function estadoDaEspera(raiz: string, thread: Thread, eventos: readonly EventoLedger[],
+  fase: Fase | null): EstadoDaSaida {
+  if (fase && escalacaoAtiva(raiz, thread.id, eventos, fase)) return 'retry-escalado';
   let pausa = false;
   try { pausa = !!fase && pausaNaThread(thread, fase); } catch { pausa = false; }
   return pausa ? 'pausa-prevista' : 'sem-pausa';

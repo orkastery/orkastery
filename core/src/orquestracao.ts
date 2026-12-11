@@ -109,10 +109,10 @@ function blocoDaFase(thread: Thread, fase: Fase | null): { bloco: string; pausaS
  * correcao gravada que nao e pedido humano (o comando do impedimento, a escada) fica como veio; a que e
  * `ork gate request`, ou a ausente, sai da regra, que so devolve o comando que o nucleo aceita no estado.
  */
-export function saidaDaEspera(thread: Thread, eventos: readonly EventoLedger[], fase: Fase | null,
+export function saidaDaEspera(raiz: string, thread: Thread, eventos: readonly EventoLedger[], fase: Fase | null,
   gravada?: unknown): SaidaAceita | null {
   if (typeof gravada === 'string' && gravada !== '' && !gravada.startsWith('ork gate request')) return null;
-  return saidaAceita(estadoDaEspera(thread, eventos, fase), thread.id, { fase });
+  return saidaAceita(estadoDaEspera(raiz, thread, eventos, fase), thread.id, { fase });
 }
 
 interface MontarParada {
@@ -141,6 +141,7 @@ function parada(dados: MontarParada, quando: string): ParadaDaThread {
  * fonte que a reivindica fica com ela, e as demais so acrescentam evidencia.
  */
 function pausasAbertas(
+  raiz: string,
   thread: Thread,
   eventos: EventoLedger[],
   estados: Map<string, string> | null,
@@ -247,7 +248,7 @@ function pausasAbertas(
           // aceito no estado (com `--motivo retry.max_tentativas`, ou redespachar quando nao ha pausa).
           correcao: imp && !(typeof e.correcao === 'string' && e.correcao !== '')
             ? saidaAceita('impedimento', thread.id, { comandoDoImpedimento: imp.comando }).comando
-            : saidaDaEspera(thread, eventos, fase, e.correcao)?.comando ?? String(e.correcao),
+            : saidaDaEspera(raiz, thread, eventos, fase, e.correcao)?.comando ?? String(e.correcao),
           desdeEm: e.ts,
           sessaoViva: null,
           fonte: 'ledger',
@@ -273,7 +274,7 @@ function pausasAbertas(
           pausaSobre: pausaSobre || 'veredito do bloco',
           detalhe: textoDoCatalogo((m) => m.pulse.threadPausada(thread.faseAtual)),
           evidencia: 'thread.json (status: pausada)',
-          correcao: saidaAceita(estadoDaEspera(thread, eventos, thread.faseAtual), thread.id,
+          correcao: saidaAceita(estadoDaEspera(raiz, thread, eventos, thread.faseAtual), thread.id,
             { fase: thread.faseAtual }).comando,
           desdeEm: thread.atualizadaEm,
           sessaoViva: null,
@@ -491,7 +492,7 @@ export function montarMonitor(
     const { thread } = item;
     // Fatia 2 do ensaio da 0.5.0 (P2): o evento de `--dry-run` nao abre parada no monitor nem no pulse.
     const eventos = lerLedger(dirThread(item.raiz, thread.id)).filter((e) => !ehEnsaio(e));
-    const pausas = pausasAbertas(thread, eventos, estados, quando);
+    const pausas = pausasAbertas(item.raiz, thread, eventos, estados, quando);
     const impedimentos = impedimentosAbertos(item, eventos, item.raiz, quando);
 
     // O limite de paralelismo da maquina tambem trava, e o escalonador ja o calculou.

@@ -206,7 +206,7 @@ function saidaDaPausa(raiz: string, t: Thread): string {
   const eventos = lerLedger(dirThread(raiz, t.id));
   const espera = [...eventos].reverse().find((e) => ehEsperaDoDono(e));
   return espera && ehImpedimentoDoDono(espera.motivo) ? saidaAceita('impedimento', t.id).comando
-    : saidaAceita(estadoDaEspera(t, eventos, t.faseAtual), t.id, { fase: t.faseAtual }).comando;
+    : saidaAceita(estadoDaEspera(raiz, t, eventos, t.faseAtual), t.id, { fase: t.faseAtual }).comando;
 }
 
 /**

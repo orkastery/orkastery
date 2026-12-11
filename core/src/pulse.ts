@@ -284,7 +284,8 @@ export function comporPulse(carregado: ManifestoCarregado, entrada: {
   /** RM-120: a saida da regra unica para a espera do monitor, quando a correcao dela e o comando da regra. */
   const saidaDoMonitor = (id: string, fase: Fase | null, correcao: string): SaidaAceita | null => {
     try {
-      const saida = saidaDaEspera(lerThread(carregado.raiz, id), lerLedger(dirThread(carregado.raiz, id)), fase, correcao);
+      const saida = saidaDaEspera(carregado.raiz, lerThread(carregado.raiz, id), lerLedger(dirThread(carregado.raiz, id)), fase,
+        correcao);
       return saida && saida.comando === correcao ? saida : null;
     } catch { return null; }
   };

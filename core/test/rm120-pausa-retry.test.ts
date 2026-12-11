@@ -15,7 +15,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { projetoTemporario, ProjetoDeTeste, runtimeFalso } from './apoio';
 import { aprovarSimulado, CHAVE_SIMULADA, comCredencialSimulada } from './hitl-simulado';
 import { cliNoProcesso } from './cli-in-processo';
-import { aprovacaoHumanaProvada, comandoDoPedido, EstadoDaSaida, estadoDaEspera, saidaAceita } from '../src/gates';
+import { aprovacaoHumanaProvada, comandoDoPedido, escalacaoAtiva, EstadoDaSaida, estadoDaEspera, saidaAceita } from '../src/gates';
 import { PerguntaAoDono, vereditoDoGate } from '../src/hitl-contract';
 import { CONSEQUENCIA_DA_ACAO } from '../src/hitl-lote';
 import { RETRY_PT_BR } from '../src/locale-retry';
@@ -307,7 +307,7 @@ test('RM120-COMANDO: a pausa prevista recomenda o ork gate request que o núcleo
   const c = cenario('cmd-pausa');
   try {
     const t = esperaNaFase(c, 'pausa', 'classic', 'PLAN');
-    const estado = estadoDaEspera(t, eventos(c, t.id), 'PLAN');
+    const estado = estadoDaEspera(c.p.dir, t, eventos(c, t.id), 'PLAN');
     assert.equal(estado, 'pausa-prevista');
     const saida = saidaAceita(estado, t.id);
     assert.equal(saida.comando, `ork gate request ${t.id}`);
@@ -320,7 +320,7 @@ test('RM120-COMANDO: o retry escalado recomenda o pedido com --motivo retry.max_
   const c = cenario('cmd-escalado');
   try {
     const t = esperaNaFase(c, 'escalado', 'auto', 'GO', true);
-    const estado = estadoDaEspera(t, eventos(c, t.id), 'GO');
+    const estado = estadoDaEspera(c.p.dir, t, eventos(c, t.id), 'GO');
     assert.equal(estado, 'retry-escalado');
     const saida = saidaAceita(estado, t.id);
     assert.equal(saida.comando, `ork gate request ${t.id} --motivo retry.max_tentativas`);
@@ -368,7 +368,7 @@ test('RM120-COMANDO: human.pending sem pausa não ensina gate recusado', () => {
   const c = cenario('cmd-sem-pausa');
   try {
     const t = esperaNaFase(c, 'sem pausa', 'auto', 'GO');
-    const estado = estadoDaEspera(t, eventos(c, t.id), 'GO');
+    const estado = estadoDaEspera(c.p.dir, t, eventos(c, t.id), 'GO');
     assert.equal(estado, 'sem-pausa');
     const saida = saidaAceita(estado, t.id, { fase: 'GO' });
     assert.equal(saida.comando.startsWith('ork gate request'), false);
@@ -376,6 +376,34 @@ test('RM120-COMANDO: human.pending sem pausa não ensina gate recusado', () => {
     assert.ok(saida.texto.includes(`ork thread close ${t.id}`));
     assert.equal(nucleoAceitaGate(c, t.id, `ork gate request ${t.id}`), false, 'o gate sem pausa e recusado');
     assertSuperficies(c, t.id, saida.comando);
+  } finally { c.limpar(); }
+});
+
+test('RM120-COMANDO: a espera nova sem pausa depois da escalação autorizada recomenda o redespacho da fase', () => {
+  const c = cenario('cmd-apos-janela');
+  try {
+    const t = esperaNaFase(c, 'apos janela', 'auto', 'GO');
+    const lerEstado = () => estadoDaEspera(c.p.dir, lerThread(c.p.dir, t.id), eventos(c, t.id), 'GO');
+    escalarNoLimite(c, t.id, 'GO', 'claims.failed');
+    assert.equal(comCredencialSimulada(lerEstado), 'retry-escalado');
+    assert.equal(responderEscalacao(c, t.id, 'a'), 'aprovado');
+    // Outro motivo chega ao limite na nova janela, sem escalacao propria: a acao seguinte e o retry, nao o pedido.
+    tentativasNoLimite(c, t.id, 'GO', 'verify.failed');
+    const plano = planoDe(c, t.id, 'GO', 'verify.failed');
+    assert.ok(plano.razao.endsWith(`proximo passo aceito: ork retry run ${t.id}`), plano.razao);
+    // A espera nova, gravada como o observador grava, fica fora de pausa no #Auto: redespachar a fase.
+    const dir = dirThread(c.p.dir, t.id);
+    registrar(dir, t.id, 'phase_result', { fase: 'GO', evidencia: 'fixture SIMULADA' });
+    registrar(dir, t.id, 'gate_blocked', { gate: 'phase.dispatch', motivo: 'human.pending', fase: 'GO', modo: 'auto',
+      detalhe: 'fixture SIMULADA', correcao: `ork gate request ${t.id}` });
+    const redespacho = `ork phase run ${t.id} GO --prompt "<pedido da fase>"`;
+    const estado = comCredencialSimulada(lerEstado);
+    assert.equal(estado, 'sem-pausa');
+    assert.equal(saidaAceita(estado, t.id, { fase: 'GO' }).comando, redespacho);
+    comCredencialSimulada(() => assertSuperficies(c, t.id, redespacho));
+    assert.equal(nucleoAceitaGate(c, t.id, `ork gate request ${t.id}`), false, 'o gate sem pausa e recusado');
+    // Sem a credencial do ingresso, o recibo da autorizacao nao confere e a escalacao continua a ativa.
+    assert.equal(lerEstado(), 'retry-escalado');
   } finally { c.limpar(); }
 });
 
@@ -407,7 +435,7 @@ test('RM120-COMANDO: os cinco estados têm a mesma recomendação em pt-BR e ing
     assert.notEqual(pt.texto, en.texto, `${estado}: o texto e traduzido`);
     for (const texto of [pt.texto, en.texto]) {
       assert.ok(texto.includes(pt.comando), `${estado}: o texto traz o comando`);
-      assert.equal(/—/.test(texto), false, `${estado}: sem travessao`);
+      assert.equal(texto.includes(String.fromCharCode(0x2014)), false, `${estado}: sem travessao`);
     }
     if (pt.comando.startsWith('ork gate request')) assert.equal(comandoDoPedido('ork-t', estado), pt.comando);
     else assert.equal(comandoDoPedido('ork-t', estado), null);
@@ -544,6 +572,46 @@ test('RM120-JANELA: autorização de outro motivo, outra fase, sem prova ou recu
     escalarNoLimite(c, a.id, 'GO', 'claims.failed');
     assert.equal(responderEscalacao(c, a.id, 'a'), 'aprovado');
     assert.equal(planejarRetry(c.p.carregado, a.id, { motivo: 'claims.failed', fase: 'GO' }).tentativas, limite);
+  } finally { c.limpar(); }
+});
+
+test('RM120-JANELA: dois motivos na mesma fase seguem cada um a própria escalação, contagem e ação seguinte', () => {
+  const c = cenario('janela-dois-motivos');
+  try {
+    const t = esperaNaFase(c, 'dois motivos', 'auto', 'GO');
+    const limite = c.p.carregado.manifesto.retry.max_tentativas;
+    const pedido = `proximo passo aceito: ork gate request ${t.id} --motivo retry.max_tentativas`;
+    const retry = `proximo passo aceito: ork retry run ${t.id}`;
+    const ativa = (motivo?: MotivoGate) => comCredencialSimulada(() => escalacaoAtiva(c.p.dir, t.id, eventos(c, t.id), 'GO', motivo));
+    // verify.failed no limite sem escalacao; claims.failed escalado. Cada um ensina a propria acao seguinte.
+    tentativasNoLimite(c, t.id, 'GO', 'verify.failed');
+    escalarNoLimite(c, t.id, 'GO', 'claims.failed');
+    const claimsEscalado = planoDe(c, t.id, 'GO', 'claims.failed');
+    assert.deepEqual([claimsEscalado.tentativas, claimsEscalado.bloqueio], [limite, 'escalacao.limite']);
+    assert.ok(claimsEscalado.razao.endsWith(pedido), claimsEscalado.razao);
+    const verifyPendente = planoDe(c, t.id, 'GO', 'verify.failed');
+    assert.deepEqual([verifyPendente.tentativas, verifyPendente.bloqueio], [limite, 'escalacao.limite']);
+    assert.ok(verifyPendente.razao.endsWith(retry), verifyPendente.razao);
+    assert.deepEqual([ativa('claims.failed'), ativa('verify.failed'), ativa()], [true, false, true]);
+    // So claims.failed autorizado: a janela dele recomeca; verify.failed continua no limite e ensina o retry.
+    assert.equal(responderEscalacao(c, t.id, 'a'), 'aprovado');
+    const claimsLivre = planoDe(c, t.id, 'GO', 'claims.failed');
+    assert.deepEqual([claimsLivre.tentativas, claimsLivre.bloqueio], [0, null]);
+    const verifyDepois = planoDe(c, t.id, 'GO', 'verify.failed');
+    assert.deepEqual([verifyDepois.tentativas, verifyDepois.bloqueio], [limite, 'escalacao.limite']);
+    assert.ok(verifyDepois.razao.endsWith(retry), verifyDepois.razao);
+    assert.deepEqual([ativa('claims.failed'), ativa('verify.failed'), ativa()], [false, false, false]);
+    // O retry de verify.failed escala o proprio motivo; so entao o pedido vira a acao seguinte dele.
+    const r = executarRetry(c.p.carregado, t.id, { motivo: 'verify.failed', fase: 'GO' });
+    assert.equal(r.plano.bloqueio, 'escalacao.limite');
+    assert.ok(planoDe(c, t.id, 'GO', 'verify.failed').razao.endsWith(pedido));
+    assert.deepEqual([ativa('claims.failed'), ativa('verify.failed')], [false, true]);
+    // A autorizacao seguinte abre a janela de verify.failed e nao mexe na de claims.failed.
+    assert.equal(responderEscalacao(c, t.id, 'a'), 'aprovado');
+    const verifyLivre = planoDe(c, t.id, 'GO', 'verify.failed');
+    assert.deepEqual([verifyLivre.tentativas, verifyLivre.bloqueio], [0, null]);
+    assert.equal(planoDe(c, t.id, 'GO', 'claims.failed').tentativas, 0);
+    assert.equal(ativa(), false);
   } finally { c.limpar(); }
 });
 
