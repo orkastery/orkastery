@@ -10,6 +10,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { projetoTemporario, runtimePorConta } from './apoio';
 import { controllerSimulado } from './controller-simulado';
+import { aprovarSimulado, comCredencialSimulada } from './hitl-simulado';
 import { encerrarController } from '../src/adapters/codex-controller';
 import { lerLedger } from '../src/ledger';
 import { hashDoPrompt, modoDaSessaoDoBloco, rodarFase } from '../src/phase';
@@ -41,8 +42,12 @@ test('defeito 2: claude-bg no PLAN de bloco GOAL..MASTER nao nega Edit/Write; no
     claude.conta(p.dir, 'a');
     const auto = novaThread(p.carregado, { nome: 'plan auto', modo: 'auto' }).thread;
     const classic = novaThread(p.carregado, { nome: 'plan classic', modo: 'classic' }).thread;
+    // RM-120 (D10, D19): no #Classic o PLAN abre o bloco seguinte ao GOAL, que pausa. O GOAL e aprovado pelo
+    // ingresso simulado e o despacho roda com a credencial simulada que o portao reconfere; o #Auto nao pausa.
+    aprovarSimulado(p.dir, classic.id, 'GOAL');
     const negaEscrita = (id: string) => {
-      const r = rodarFase(p.carregado, id, { fase: 'PLAN', prompt: 'plano SIMULADO', runtime: 'claude-bg', dryRun: true });
+      const r = comCredencialSimulada(() =>
+        rodarFase(p.carregado, id, { fase: 'PLAN', prompt: 'plano SIMULADO', runtime: 'claude-bg', dryRun: true }));
       assert.equal(r.bloqueado, false, r.erro);
       const i = r.comando.indexOf('--disallowedTools');
       return i >= 0 && /\bEdit\b/.test(r.comando[i + 1]) && /\bWrite\b/.test(r.comando[i + 1]);
@@ -84,7 +89,15 @@ for (const caso of [
       exec('git', ['commit', '-m', 'base do teste com os stubs ignorados'], p.dir);
       const t = novaThread(p.carregado, { nome: `codex ${caso.modo}`, modo: caso.modo }).thread;
       dir = dirThread(p.dir, t.id);
-      const r = rodarFase(p.carregado, t.id, { fase: caso.fase, prompt: 'fase SIMULADA FINALIZAR-SIMULADO', runtime: 'codex', model: 'modelo-SIMULADO' });
+      // RM-120 (D10, D19): no #Classic os blocos GOAL e PLAN pausam; cada um que antecede a fase e aprovado pelo
+      // ingresso simulado, e o despacho roda com a credencial simulada que o portao reconfere.
+      if (caso.modo === 'classic') {
+        for (const anterior of t.fases.slice(0, t.fases.indexOf(caso.fase))) {
+          if (anterior === 'GOAL' || anterior === 'PLAN') aprovarSimulado(p.dir, t.id, anterior);
+        }
+      }
+      const r = comCredencialSimulada(() => rodarFase(p.carregado, t.id,
+        { fase: caso.fase, prompt: 'fase SIMULADA FINALIZAR-SIMULADO', runtime: 'codex', model: 'modelo-SIMULADO' }));
       assert.equal(r.verificada, true, r.erro);
       const turno = turnoAberto(f.runtimeHome);
       assert.equal(turno.method, caso.metodo);
