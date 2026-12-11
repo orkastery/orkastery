@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-11-23T11:32:59-03:00
+atualizado_em: 2026-12-11T12:12:03-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -148,13 +148,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-11-23 | Julio |
-| Documentação | Em revisão | — | 2026-11-23 | Julio |
-| Código | Mesclado | commit `d101f3e` · PR ##205 | 2026-11-23 | Julio |
-| Testes | Aprovados | — | 2026-11-23 | Julio |
-| Deploy | Não implantado | — | 2026-11-23 | Julio |
-| Exposição | Flag desligada | — | 2026-11-23 | Julio |
-| Habilitação | Pendente | — | 2026-11-23 | Julio |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-11 | Julio |
+| Documentação | Em revisão | sem registro | 2026-12-11 | Julio |
+| Código | Mesclado | commit `d101f3e` · PR ##205 | 2026-12-11 | Julio |
+| Testes | Aprovados | sem registro | 2026-12-11 | Julio |
+| Deploy | Não implantado | sem registro | 2026-12-11 | Julio |
+| Exposição | Flag desligada | sem registro | 2026-12-11 | Julio |
+| Habilitação | Pendente | sem registro | 2026-12-11 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -284,3 +284,4 @@ Pontos que a página não confirma:
 | 2026-10-29 | O ensaio real sem tela parou quando a fase pediu `find`, porque não havia canal de aprovação; a homologação foi dividida em F5a e F5b | Stream do `grok` com `stopReason: cancelled` e fase em `human.pending` | Julio |
 | 2026-10-31 | D3 decidida: alternativa a, lista fechada de comandos com `dontAsk`, sem `--always-approve` e sem ampliar o sandbox | Resposta "4A" do dono no terminal; guia `22-permissions-and-safety`; `grok --help` | Julio |
 | 2026-11-01 | F5a implementada na thread `ork-rm067f5agrok`: regras para os comandos do ciclo, negação que permite continuar e bloqueio tipado quando a negação encerra a sessão | Testes do `grok` simulado, watcher e mutantes da F5a | sessão executora GO (Codex) |
+| 2026-12-11 | Entrega de sessões e login do Grok Build entrou na main pelo PR #362 e saiu na 0.6.26 | PR #362 e seção 0.6.26 do CHANGELOG | versão 0.6.26 |

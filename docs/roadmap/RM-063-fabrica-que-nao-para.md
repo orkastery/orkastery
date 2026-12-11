@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-11-29T20:29:38-03:00
+atualizado_em: 2026-12-11T12:12:03-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -137,13 +137,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-11-29 | Julio |
-| Documentação | Em revisão | — | 2026-11-29 | Julio |
-| Código | Mesclado | commit `ae07465` · PR #319 · anteriores: adc973d (PR #144) | 2026-11-29 | Julio |
-| Testes | Em execução | — | 2026-11-29 | Julio |
-| Deploy | Produção | release: v0.6.0 (F4, F6, F7 e H1 a H4), @orkastery/cli no npm | 2026-11-29 | Julio |
-| Exposição | Parcial | — | 2026-11-29 | Julio |
-| Habilitação | Em andamento | — | 2026-11-29 | Julio |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-11 | Julio |
+| Documentação | Em revisão | sem registro | 2026-12-11 | Julio |
+| Código | Mesclado | commit `ae07465` · PR #319 · anteriores: adc973d (PR #144) | 2026-12-11 | Julio |
+| Testes | Em execução | sem registro | 2026-12-11 | Julio |
+| Deploy | Produção | release: v0.6.0 (F4, F6, F7 e H1 a H4), @orkastery/cli no npm | 2026-12-11 | Julio |
+| Exposição | Parcial | sem registro | 2026-12-11 | Julio |
+| Habilitação | Em andamento | sem registro | 2026-12-11 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -169,3 +169,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-11-27 | Escopo ampliado para impedir oferta de merge antes de PR, CI e CHECK estarem aptos | Resumo de 26/11/2026 ofereceu merge de PR em rascunho com CI vermelho e CHECK pedindo mudança | sessão GO `ork-achadosdacon` (#Fast) |
 | 2026-11-29 | Acréscimo entregue: apenas PR apto vira oferta de merge; os demais estados ficam no bloqueio do condutor e fora da contagem do dono | Testes `core/test/rm063-resumo-pr.test.ts` e `core/test/rm063-conducao-batida.test.ts`; commit `9d705108` | sessão GO `ork-rm063resumo` (#Fast) |
 | 2026-11-29 | Acréscimo de 27/11/2026 mesclado na `main` e incluído na 0.6.15 | PR #319, merge `ae074655`; seção 0.6.15 do CHANGELOG | thread `ork-rm063resumo` na entrega; thread `ork-versao06152` na versão |
+| 2026-12-11 | Diagnóstico da batida do Pulse entrou na main pelo PR #372 e saiu na 0.6.26 | PR #372 e seção 0.6.26 do CHANGELOG | versão 0.6.26 |

@@ -6,19 +6,24 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+## [0.6.26] - 2026-12-11
+
+A 0.6.26 inclui pausa humana, retry autorizável, compatibilidade de adaptadores e Git, sessões e login do Grok Build e diagnóstico do Pulse (RM-063, RM-067, RM-119 e RM-120).
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
 ### Adicionado
 
-- **Nova janela de retry autorizada pelo dono (RM-120, alvo próxima versão):** o pedido de `retry.max_tentativas` recomenda "Autorizar nova rodada" com a ação `aprovar` e mantém "Solicitar revisão" e "Continuar esperando". A resposta autenticada que autoriza grava `human_gate` aprovado, e as tentativas da mesma fase e motivo passam a contar depois dela, com o limite do manifesto, voltando a escalar nele.
+- **Nova janela de retry autorizada pelo dono (RM-120, alvo 0.6.26):** o pedido de `retry.max_tentativas` recomenda "Autorizar nova rodada" com a ação `aprovar` e mantém "Solicitar revisão" e "Continuar esperando". A resposta autenticada que autoriza grava `human_gate` aprovado, e as tentativas da mesma fase e motivo passam a contar depois dela, com o limite do manifesto, voltando a escalar nele.
 
 ### Alterado
 
-- **Pausa humana vale no despacho (RM-120, alvo próxima versão):** em `#Classic` e `#Maestro`, `ork phase run` e `ork_phase_run` recusam com `human.pending` e `ork gate request <thread>` a fase que abre o bloco seguinte enquanto a pausa do bloco anterior não tem aprovação humana provada, antes de qualquer escrita. O despacho posterior deixa de fechar a pausa no monitor. `#Auto` e `#Fast` não ganham pausa.
-- **Recomendação de saída aceita pelo núcleo (RM-120, alvo próxima versão):** monitor, pulse, board, `ork retry plan`, as escalações do retry e do fix e o doctor recomendam `ork gate request <thread>` só na pausa prevista, `--motivo retry.max_tentativas` enquanto o `retry_escalated` da fase e do motivo espera a autorização da nova janela, `ork retry run <thread>` antes da escalação daquele motivo e, fora da pausa, `ork phase run <thread> <fase>` ou `ork thread close <thread>`.
+- **Pausa humana vale no despacho (RM-120, alvo 0.6.26):** em `#Classic` e `#Maestro`, `ork phase run` e `ork_phase_run` recusam com `human.pending` e `ork gate request <thread>` a fase que abre o bloco seguinte enquanto a pausa do bloco anterior não tem aprovação humana provada, antes de qualquer escrita. O despacho posterior deixa de fechar a pausa no monitor. `#Auto` e `#Fast` não ganham pausa.
+- **Recomendação de saída aceita pelo núcleo (RM-120, alvo 0.6.26):** monitor, pulse, board, `ork retry plan`, as escalações do retry e do fix e o doctor recomendam `ork gate request <thread>` só na pausa prevista, `--motivo retry.max_tentativas` enquanto o `retry_escalated` da fase e do motivo espera a autorização da nova janela, `ork retry run <thread>` antes da escalação daquele motivo e, fora da pausa, `ork phase run <thread> <fase>` ou `ork thread close <thread>`.
 
 ### Corrigido
 
 - **Diagnóstico da batida do Pulse (RM-063):** o doctor reprova uma execução recente que terminou com erro, tanto com cron quanto com outro agendador, e indica como consultar o detalhe.
-
 - **Adaptadores e Git do MCP compatíveis com configurações do projeto (RM-119):** os adaptadores Claude Code e Codex instalam fronteiras CommonJS, e o doctor recusa uma fronteira ausente, inválida ou incompatível antes de selecionar o destino para despacho, escada ou retry, com reparo por reinstalação. Instalações anteriores sem a fronteira pedem `ork adapter install claude-code` e `ork adapter install codex` mesmo quando o projeto não declara `type: module`. O perfil Git comum passa a aceitar somente `remote.<nome>.gh-resolved` e `remote.<nome>.glab-resolved-head` em status, commit, SHIP, preparo de CI e consulta de experiência; subchaves ativas continuam recusadas antes de efeito.
 - **Sessões do Grok Build (RM-067):** o despacho, o watcher e o inventário reconhecem as sessões do Agent Host pelos metadados dos arquivos, com suporte ao formato anterior.
 - **Login do Grok Build (RM-067):** o doctor verifica cada perfil com `grok whoami`, usando o diretório da conta. A conferência e o despacho removem as chaves de API do Grok e do Cursor do ambiente do processo.

@@ -6,7 +6,7 @@ categoria: melhoria
 pai: null
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-10T18:41:23-03:00
+atualizado_em: 2026-12-11T12:13:04-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,12 +18,12 @@ estado:
 sdlc:
   thread: ork-issue356hook
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 evidencias:
   codigo:
     commit: c963148
-    pr: null
+    pr: 370
 ---
 
 # RM-119: Adaptadores e Git do MCP compatíveis com configurações do projeto
@@ -61,7 +61,7 @@ As duas chaves passivas seguem os mesmos limites de tamanho e controles de `remo
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** correção de portabilidade executada em tarefas atômicas pelo PLAN aprovado da thread.
-- **Horizonte / alvo / previsão / confiança / marcos:** alvo na próxima versão; fronteiras, doctor, perfil Git, documentação, mutantes e verify oficial.
+- **Horizonte / alvo / previsão / confiança / marcos:** saiu na 0.6.26; fronteiras, doctor, perfil Git, documentação, mutantes e verify oficial.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** os gates da thread e o verify oficial controlam o avanço da candidata.
 - **Premissas / riscos / mitigação:** um `package.json` inválido ou indeterminado nunca é tratado como saudável; a lista positiva impede que metadados passivos ampliem a superfície Git ativa.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** D1 a D14 estão no GOAL, no PLAN e no ledger da thread.
@@ -77,13 +77,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-10 | Manutenção do núcleo |
-| Documentação | Em revisão | sem registro | 2026-12-10 | Manutenção do núcleo |
-| Código | Mesclado | commit `c963148` | 2026-12-10 | Manutenção do núcleo |
-| Testes | Em execução | sem registro | 2026-12-10 | Manutenção do núcleo |
-| Deploy | Não implantado | sem registro | 2026-12-10 | Manutenção do núcleo |
-| Exposição | Flag desligada | sem registro | 2026-12-10 | Manutenção do núcleo |
-| Habilitação | Pendente | sem registro | 2026-12-10 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-11 | Manutenção do núcleo |
+| Documentação | Em revisão | sem registro | 2026-12-11 | Manutenção do núcleo |
+| Código | Mesclado | commit `c963148` · PR #370 | 2026-12-11 | Manutenção do núcleo |
+| Testes | Em execução | sem registro | 2026-12-11 | Manutenção do núcleo |
+| Deploy | Não implantado | sem registro | 2026-12-11 | Manutenção do núcleo |
+| Exposição | Flag desligada | sem registro | 2026-12-11 | Manutenção do núcleo |
+| Habilitação | Pendente | sem registro | 2026-12-11 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
@@ -96,3 +96,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-12-10 | Item criado com os contratos da candidata | GOAL, PLAN e CHECK da thread | condução #Auto da thread |
+| 2026-12-11 | Entrega entrou na main pelo PR #370 e saiu na 0.6.26 | PR #370 e seção 0.6.26 do CHANGELOG | versão 0.6.26 |

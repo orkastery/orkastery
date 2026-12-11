@@ -6,7 +6,7 @@ categoria: melhoria
 pai: null
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-11T00:19:01-03:00
+atualizado_em: 2026-12-11T12:13:05-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,12 +18,12 @@ estado:
 sdlc:
   thread: ork-issue357paus
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 evidencias:
   codigo:
     commit: 2cc8847
-    pr: null
+    pr: 371
 ---
 
 # RM-120: Pausa humana no despacho e nova janela de retry
@@ -82,7 +82,7 @@ O pedido de `retry.max_tentativas` oferece "Autorizar nova rodada" (ação `apro
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** frente 0 (issues de usuários), executada em tarefas atômicas pelo PLAN aprovado da thread.
-- **Horizonte / alvo / previsão / confiança / marcos:** alvo na próxima versão; portão, recomendação, nova janela, documentação, mutantes e verify oficial.
+- **Horizonte / alvo / previsão / confiança / marcos:** saiu na 0.6.26; portão, recomendação, nova janela, documentação, mutantes e verify oficial.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** os gates da thread e o verify oficial controlam o avanço da candidata.
 - **Premissas / riscos / mitigação:** a matriz de blocos de `core/src/modos.ts` segue como fonte da pausa; aprovação só vem do ingresso humano autenticado; a autorização da janela fica presa à fase e ao motivo, e o limite continua o do manifesto.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** as decisões estão no GOAL, no PLAN e no ledger da thread.
@@ -99,7 +99,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Em desenvolvimento | sem registro | 2026-12-11 | Manutenção do núcleo |
 | Documentação | Em revisão | sem registro | 2026-12-11 | Manutenção do núcleo |
-| Código | Mesclado | commit `2cc8847` | 2026-12-11 | Manutenção do núcleo |
+| Código | Mesclado | commit `2cc8847` · PR #371 | 2026-12-11 | Manutenção do núcleo |
 | Testes | Em execução | sem registro | 2026-12-11 | Manutenção do núcleo |
 | Deploy | Não implantado | sem registro | 2026-12-11 | Manutenção do núcleo |
 | Exposição | Flag desligada | sem registro | 2026-12-11 | Manutenção do núcleo |
@@ -116,3 +116,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-12-11 | Item criado com os contratos da candidata | GOAL, PLAN e CHECK da thread | condução #Auto da thread |
+| 2026-12-11 | Entrega entrou na main pelo PR #371 e saiu na 0.6.26 | PR #371 e seção 0.6.26 do CHANGELOG | versão 0.6.26 |
