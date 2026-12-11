@@ -185,6 +185,19 @@ export const PULSE_PT_BR = {
     sugerida: (item: string, onde: string, passo: string, comando: string) => `  ${item} (${onde}): ${passo}; ${comando}`,
     semThread: 'sem thread',
   },
+  /**
+   * RM-120 (D2, D6, D13): a saida que o nucleo aceita em cada estado, pela regra unica de `saidaAceita` (gates.ts).
+   * O comando vai inteiro no texto; o `comandoResposta` do pulse leva so o comando.
+   */
+  saida: {
+    pausaPrevista: (comando: string) => `aprove a pausa prevista do bloco pelo pedido humano: ${comando}`,
+    retryEscalado: (comando: string) =>
+      `o retry chegou ao limite de retry.max_tentativas; o dono autoriza nova rodada ou pede revisao: ${comando}`,
+    retryPendente: (comando: string) => `o retry ainda nao escalou; re-despache a fase pelo retry: ${comando}`,
+    semPausa: (redespacho: string, fechar: string) =>
+      `esta fase nao fecha bloco com pausa neste modo; corrija e redespache com ${redespacho}, ou encerre com ${fechar}`,
+    impedimento: (comando: string, retry: string) => `o dono roda ${comando} no terminal; depois, ${retry} re-despacha a fase`,
+  },
   /** A descricao de cada motivo tipado: a fonte de `DESCRICAO_DO_MOTIVO` (reserva do detalhe da parada). */
   motivos: {
     'artifact.missing': 'artefato exigido pela fase nao existe no disco',
@@ -358,6 +371,15 @@ export const PULSE_EN: typeof PULSE_PT_BR = {
       `${reservados} roadmap item(s) reserved for it with nobody working`,
     sugerida: (item, onde, passo, comando) => `  ${item} (${onde}): ${passo}; ${comando}`,
     semThread: 'no thread',
+  },
+  saida: {
+    pausaPrevista: (comando) => `approve the planned block pause through the human request: ${comando}`,
+    retryEscalado: (comando) =>
+      `the retry reached the retry.max_tentativas limit; the owner authorizes a new round or asks for review: ${comando}`,
+    retryPendente: (comando) => `the retry has not escalated yet; re-dispatch the phase through the retry: ${comando}`,
+    semPausa: (redespacho, fechar) =>
+      `this phase does not close a block with a pause in this mode; fix and re-dispatch with ${redespacho}, or close with ${fechar}`,
+    impedimento: (comando, retry) => `the owner runs ${comando} in the terminal; then ${retry} re-dispatches the phase`,
   },
   motivos: {
     'artifact.missing': 'an artifact the phase requires does not exist on disk',

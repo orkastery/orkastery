@@ -15,7 +15,9 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { projetoTemporario, ProjetoDeTeste, runtimeFalso } from './apoio';
 import { aprovarSimulado, CHAVE_SIMULADA, comCredencialSimulada } from './hitl-simulado';
 import { cliNoProcesso } from './cli-in-processo';
-import { abrirPedidoGate, assinaturaDaResposta, responderGate } from '../src/hitl-gates';
+import { comandoDoPedido, EstadoDaSaida, estadoDaEspera, saidaAceita } from '../src/gates';
+import { abrirPedidoGate, assinaturaDaResposta, prepararPedidoGate, responderGate } from '../src/hitl-gates';
+import { comLocale } from '../src/locale';
 import { lerLedger, registrar } from '../src/ledger';
 import { criarServidorMcp } from '../src/mcp-server';
 import { definicaoDoModo } from '../src/modos';
@@ -241,4 +243,109 @@ test('RM120-DESPACHO: variante de ciclo e modo aposentado são lidos por thread.
     assert.equal(pendente?.pausaSobre, 'objetivo');
     assertRecusaSemEscrita(c, antiga.id, 'PLAN', 'GOAL');
   } finally { c.limpar(); }
+});
+
+/** Thread na fase, com a conclusao registrada e a espera `human.pending` gravada como o observador grava. */
+function esperaNaFase(c: Cenario, nome: string, modo: Modo, fase: Fase, escalada = false): Thread {
+  const t = thread(c, nome, modo);
+  const atual = lerThread(c.p.dir, t.id); atual.faseAtual = fase; gravarThread(c.p.dir, atual);
+  const dir = dirThread(c.p.dir, t.id);
+  registrar(dir, t.id, 'phase_result', { fase, evidencia: 'fixture SIMULADA' });
+  registrar(dir, t.id, 'gate_blocked', { gate: 'phase.dispatch', motivo: 'human.pending', fase, modo,
+    detalhe: 'fixture SIMULADA', correcao: `ork gate request ${t.id}`, ...(escalada ? { pausaQualquerModo: true } : {}) });
+  if (escalada) {
+    registrar(dir, t.id, 'retry_escalated', { fase, motivo: 'phase.no-work-evidence', origem: 'retry.run',
+      tentativas: 3, limite: 3, modo, razao: 'fixture SIMULADA' });
+  }
+  return lerThread(c.p.dir, t.id);
+}
+
+/** O nucleo aceita o pedido do comando? `ork gate request <thread> [--motivo m]` vira o motivo do pedido. */
+function nucleoAceitaGate(c: Cenario, id: string, comando: string): boolean {
+  const motivo = /--motivo (\S+)/.exec(comando)?.[1] ?? 'human.pending';
+  try { prepararPedidoGate(c.p.dir, id, motivo); return true; } catch { return false; }
+}
+
+test('RM120-COMANDO: a pausa prevista recomenda o ork gate request que o núcleo aceita', () => {
+  const c = cenario('cmd-pausa');
+  try {
+    const t = esperaNaFase(c, 'pausa', 'classic', 'PLAN');
+    const estado = estadoDaEspera(t, eventos(c, t.id), 'PLAN');
+    assert.equal(estado, 'pausa-prevista');
+    const saida = saidaAceita(estado, t.id);
+    assert.equal(saida.comando, `ork gate request ${t.id}`);
+    assert.ok(saida.texto.includes(saida.comando));
+    assert.equal(nucleoAceitaGate(c, t.id, saida.comando), true);
+  } finally { c.limpar(); }
+});
+
+test('RM120-COMANDO: o retry escalado recomenda o pedido com --motivo retry.max_tentativas', () => {
+  const c = cenario('cmd-escalado');
+  try {
+    const t = esperaNaFase(c, 'escalado', 'auto', 'GO', true);
+    const estado = estadoDaEspera(t, eventos(c, t.id), 'GO');
+    assert.equal(estado, 'retry-escalado');
+    const saida = saidaAceita(estado, t.id);
+    assert.equal(saida.comando, `ork gate request ${t.id} --motivo retry.max_tentativas`);
+    assert.equal(nucleoAceitaGate(c, t.id, saida.comando), true);
+    // O comando sem motivo, que as superficies ensinavam, e recusado no #Auto.
+    assert.equal(nucleoAceitaGate(c, t.id, `ork gate request ${t.id}`), false);
+  } finally { c.limpar(); }
+});
+
+test('RM120-COMANDO: o retry ainda não escalado recomenda ork retry run, e o gate da escalação é recusado', () => {
+  const c = cenario('cmd-pendente');
+  try {
+    const t = thread(c, 'pendente', 'auto');
+    const atual = lerThread(c.p.dir, t.id); atual.faseAtual = 'GO'; gravarThread(c.p.dir, atual);
+    registrar(dirThread(c.p.dir, t.id), t.id, 'gate_blocked', { gate: 'phase.result', motivo: 'phase.no-work-evidence', fase: 'GO',
+      modo: 'auto', detalhe: 'fixture SIMULADA' });
+    const saida = saidaAceita('retry-pendente', t.id);
+    assert.equal(saida.comando, `ork retry run ${t.id}`);
+    assert.equal(saida.comando.startsWith('ork gate request'), false);
+    assert.equal(nucleoAceitaGate(c, t.id, `ork gate request ${t.id} --motivo retry.max_tentativas`), false,
+      'sem retry_escalated, o pedido da escalacao e recusado');
+  } finally { c.limpar(); }
+});
+
+test('RM120-COMANDO: human.pending sem pausa não ensina gate recusado', () => {
+  const c = cenario('cmd-sem-pausa');
+  try {
+    const t = esperaNaFase(c, 'sem pausa', 'auto', 'GO');
+    const estado = estadoDaEspera(t, eventos(c, t.id), 'GO');
+    assert.equal(estado, 'sem-pausa');
+    const saida = saidaAceita(estado, t.id, { fase: 'GO' });
+    assert.equal(saida.comando.startsWith('ork gate request'), false);
+    assert.equal(saida.comando, `ork phase run ${t.id} GO --prompt "<pedido da fase>"`);
+    assert.ok(saida.texto.includes(`ork thread close ${t.id}`));
+    assert.equal(nucleoAceitaGate(c, t.id, `ork gate request ${t.id}`), false, 'o gate sem pausa e recusado');
+  } finally { c.limpar(); }
+});
+
+test('RM120-COMANDO: o impedimento do dono devolve o comando dele e o ork retry run', () => {
+  const c = cenario('cmd-impedimento');
+  try {
+    const t = thread(c, 'impedimento', 'auto');
+    const saida = saidaAceita('impedimento', t.id, { comandoDoImpedimento: '`cd <worktree> && claude`' });
+    assert.equal(saida.comando, `ork retry run ${t.id}`);
+    assert.ok(saida.texto.includes('cd <worktree> && claude'));
+    assert.ok(saida.texto.includes(`ork retry run ${t.id}`));
+  } finally { c.limpar(); }
+});
+
+test('RM120-COMANDO: os cinco estados têm a mesma recomendação em pt-BR e inglês', () => {
+  const estados: EstadoDaSaida[] = ['pausa-prevista', 'retry-escalado', 'retry-pendente', 'sem-pausa', 'impedimento'];
+  const extra = { fase: 'GO', comandoDoImpedimento: '`cd <worktree> && claude`' };
+  for (const estado of estados) {
+    const pt = comLocale('pt-BR', () => saidaAceita(estado, 'ork-t', extra));
+    const en = comLocale('en', () => saidaAceita(estado, 'ork-t', extra));
+    assert.equal(pt.comando, en.comando, `${estado}: o comando nao depende do idioma`);
+    assert.notEqual(pt.texto, en.texto, `${estado}: o texto e traduzido`);
+    for (const texto of [pt.texto, en.texto]) {
+      assert.ok(texto.includes(pt.comando), `${estado}: o texto traz o comando`);
+      assert.equal(/—/.test(texto), false, `${estado}: sem travessao`);
+    }
+    if (pt.comando.startsWith('ork gate request')) assert.equal(comandoDoPedido('ork-t', estado), pt.comando);
+    else assert.equal(comandoDoPedido('ork-t', estado), null);
+  }
 });
