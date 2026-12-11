@@ -233,7 +233,7 @@ test('a escalada do B3 pausa ate o #Auto, que nao tem pausa prevista', () => {
   const { thread } = novaThread(p.carregado, { nome: 'Migracao', modo: 'auto' });
   assert.equal(thread.blocos.filter((b) => b.pausa).length, 0, '#Auto nao tem pausa prevista');
 
-  // O limite de tentativas do manifesto estourou: `ork retry run` grava exatamente isto.
+  // O limite de tentativas do manifesto estourou: `ork retry run` grava exatamente isto, o gate e o `retry_escalated`.
   registrarGateBloqueado(dirThread(p.dir, thread.id), thread.id, {
     gate: 'phase.dispatch',
     motivo: 'human.pending',
@@ -243,13 +243,16 @@ test('a escalada do B3 pausa ate o #Auto, que nao tem pausa prevista', () => {
     fase: 'GO',
     pausaQualquerModo: true,
   });
+  registrar(dirThread(p.dir, thread.id), thread.id, 'retry_escalated', { fase: 'GO', motivo: 'phase.no-work-evidence',
+    origem: 'retry.run', tentativas: 3, limite: 3, modo: 'auto', razao: 'limite de 3 tentativas estourado' });
 
   const l = linha(monitorar(p), thread.id);
   assert.equal(l.precisaDeHumano, true, 'a escalada pausa QUALQUER modo, inclusive #Auto');
   assert.equal(l.pausas.length, 1);
   assert.equal(l.pausas[0].fase, 'GO');
   assert.match(l.pausas[0].detalhe, /limite de 3 tentativas/);
-  assert.match(l.pausas[0].correcao, /ork gate request/);
+  // RM-120 (D2): o pedido que o #Auto aceita aqui e o da escalacao, com o motivo explicito.
+  assert.equal(l.pausas[0].correcao, `ork gate request ${thread.id} --motivo retry.max_tentativas`);
   p.limpar();
 });
 

@@ -23,6 +23,8 @@ import { criarServidorMcp } from '../src/mcp-server';
 import { definicaoDoModo } from '../src/modos';
 import { ehAprovacaoDaPausa } from '../src/ocupacao';
 import { montarMonitor } from '../src/orquestracao';
+import { planejar } from '../src/board';
+import { montarPulse } from '../src/pulse';
 import { pendenciaDoDono } from '../src/parado-no-condutor';
 import { pausaSemAprovacaoNoDespacho, rodarFase } from '../src/phase';
 import { caminhoThread, dirThread, gravarThread, lerThread, novaThread } from '../src/thread';
@@ -266,6 +268,25 @@ function nucleoAceitaGate(c: Cenario, id: string, comando: string): boolean {
   try { prepararPedidoGate(c.p.dir, id, motivo); return true; } catch { return false; }
 }
 
+/** As tres superficies do monitor: a correcao da parada, a vaga do board e o `comandoResposta` do pulse. */
+function superficies(c: Cenario, id: string): { monitor: string[]; board: string[]; pulse: string[] } {
+  const linha = montarMonitor(c.p.carregado, { semRuntime: true }).linhas.find((l) => l.thread === id);
+  const board = planejar(c.p.carregado, { estados: null }).vagas.filter((v) => v.thread === id);
+  const pulse = montarPulse(c.p.carregado, { semRuntime: true, registrar: false }).precisaDeHumanoAgora.filter((i) => i.thread === id);
+  return { monitor: (linha?.pausas ?? []).map((p) => p.correcao), board: board.map((v) => v.correcao),
+    pulse: pulse.map((i) => i.comandoResposta) };
+}
+
+/** Nenhuma superficie recomenda `ork gate request` que o nucleo recusaria; todas trazem o comando da regra. */
+function assertSuperficies(c: Cenario, id: string, comando: string): void {
+  const s = superficies(c, id);
+  for (const [nome, lista] of Object.entries(s)) {
+    assert.ok(lista.length > 0, `${nome}: a espera aparece`);
+    assert.ok(lista.every((x) => x === comando), `${nome}: ${JSON.stringify(lista)} deveria ser ${comando}`);
+  }
+  if (comando.startsWith('ork gate request')) assert.equal(nucleoAceitaGate(c, id, comando), true);
+}
+
 test('RM120-COMANDO: a pausa prevista recomenda o ork gate request que o núcleo aceita', () => {
   const c = cenario('cmd-pausa');
   try {
@@ -290,6 +311,7 @@ test('RM120-COMANDO: o retry escalado recomenda o pedido com --motivo retry.max_
     assert.equal(nucleoAceitaGate(c, t.id, saida.comando), true);
     // O comando sem motivo, que as superficies ensinavam, e recusado no #Auto.
     assert.equal(nucleoAceitaGate(c, t.id, `ork gate request ${t.id}`), false);
+    assertSuperficies(c, t.id, saida.comando);
   } finally { c.limpar(); }
 });
 
@@ -319,6 +341,7 @@ test('RM120-COMANDO: human.pending sem pausa não ensina gate recusado', () => {
     assert.equal(saida.comando, `ork phase run ${t.id} GO --prompt "<pedido da fase>"`);
     assert.ok(saida.texto.includes(`ork thread close ${t.id}`));
     assert.equal(nucleoAceitaGate(c, t.id, `ork gate request ${t.id}`), false, 'o gate sem pausa e recusado');
+    assertSuperficies(c, t.id, saida.comando);
   } finally { c.limpar(); }
 });
 

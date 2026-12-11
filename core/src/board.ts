@@ -29,6 +29,8 @@ import {
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from './ledger';
 import { dirEstado, ManifestoCarregado } from './manifest';
 import { tagDoModo } from './modos';
+import { estadoDaEspera, saidaAceita } from './gates';
+import { ehEsperaDoDono, ehImpedimentoDoDono } from './impedimento';
 import {
   avaliarOcupacao,
   ehAprovacaoHumana,
@@ -37,7 +39,7 @@ import {
   sessaoLivreDaVaga,
 } from './ocupacao';
 import { dirThread, lerThread, listarIds, pausasDaThread } from './thread';
-import { PedidoNaFila, PlanoDoEscalonador, ThreadNoBoard, VagaDaThread } from './types';
+import { PedidoNaFila, PlanoDoEscalonador, Thread, ThreadNoBoard, VagaDaThread } from './types';
 import { agora, tabela } from './util';
 import { ehRegistroDeAdocao } from './sessoes-adopt';
 import { formatarDesde, legendaDoFuso, localizarTexto } from './horario';
@@ -197,6 +199,17 @@ export function vagaDoDespacho(carregado: ManifestoCarregado, threadId: string, 
 }
 
 /**
+ * RM-120 (D2, D13): a saida aceita para a thread em pausa humana, pela regra unica de `gates.ts`. A espera mais nova
+ * do ledger que e impedimento do dono devolve o retry; as demais, o estado da espera na fase atual.
+ */
+function saidaDaPausa(raiz: string, t: Thread): string {
+  const eventos = lerLedger(dirThread(raiz, t.id));
+  const espera = [...eventos].reverse().find((e) => ehEsperaDoDono(e));
+  return espera && ehImpedimentoDoDono(espera.motivo) ? saidaAceita('impedimento', t.id).comando
+    : saidaAceita(estadoDaEspera(t, eventos, t.faseAtual), t.id, { fase: t.faseAtual }).comando;
+}
+
+/**
  * As vagas do projeto ocupadas agora, pela regra do portao de vaga do despacho (`vagaDoDespacho`): a conducao de uma
  * sessao viva (salvo a parada ou escalada) e o despacho em curso. RM-063 (F6): a maquina ociosa conta por aqui. `exceto`
  * tira a propria thread; `desdeProprio` desempata dois despachos pela ultima vaga. Somente leitura, mais antiga primeiro.
@@ -353,7 +366,9 @@ export function planejar(
         situacao: 'pausada',
         motivo: 'human.pending',
         detalhe: oc.detalhe,
-        correcao: oc.correcao ?? `ork gate request ${t.id}`,
+        // RM-120 (D2, D6): a correcao gravada que nao e pedido humano fica; o `ork gate request`, ou a falta de
+        // correcao, sai da regra unica, que so devolve o comando aceito no estado da thread.
+        correcao: oc.correcao && !oc.correcao.startsWith('ork gate request') ? oc.correcao : saidaDaPausa(raiz, t),
         leases: meus,
       });
       continue;

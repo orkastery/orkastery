@@ -7,7 +7,8 @@ import { detectarFasesOrfas, FaseOrfa, FontesDeVida } from './liveness';
 import { ManifestoCarregado } from './manifest';
 import { pendentesDeScore, PendenteDeScore, ORDEM_DAS_CLASSES } from './master';
 import { assinaturaProposta } from './master-batch';
-import { montarMonitor } from './orquestracao';
+import { montarMonitor, saidaDaEspera } from './orquestracao';
+import { saidaAceita, SaidaAceita } from './gates';
 import { pedidoCurtoDoImpedimento } from './impedimento';
 import { pedidoCurtoDaEscada } from './runtime-escada';
 import { autorizada, LeituraDaAutorizacao, lerAutorizacao } from './autorizacao-duravel';
@@ -20,7 +21,7 @@ import { ehRegistroDeAdocao } from './sessoes-adopt';
 import type { RodarCli } from './forja/api';
 import type { SondasDaForja } from './forja/resolver';
 import { lerLedger } from './ledger';
-import { FASES, MonitorDeOrquestracao, RadarDeSessoes, Thread, EventoLedger } from './types';
+import { Fase, FASES, MonitorDeOrquestracao, RadarDeSessoes, Thread, EventoLedger } from './types';
 import { agora, noPath } from './util';
 import { formatarDataHoraRotulada, localizarTexto } from './horario';
 import { msg, remontar, textoDoCatalogo } from './locale';
@@ -280,6 +281,13 @@ export function comporPulse(carregado: ManifestoCarregado, entrada: {
     return mesclada.get(thread)!;
   };
   const VERIFICACAO = ['claims.failed', 'claims.unverifiable', 'verify.failed', 'verify.regression', 'verify.timeout', 'verify.sem-veredito', 'ci.failed'];
+  /** RM-120: a saida da regra unica para a espera do monitor, quando a correcao dela e o comando da regra. */
+  const saidaDoMonitor = (id: string, fase: Fase | null, correcao: string): SaidaAceita | null => {
+    try {
+      const saida = saidaDaEspera(lerThread(carregado.raiz, id), lerLedger(dirThread(carregado.raiz, id)), fase, correcao);
+      return saida && saida.comando === correcao ? saida : null;
+    } catch { return null; }
+  };
   for (const l of monitor.linhas) for (const p of l.paradas) {
     // O monitor recebido pode ser um retrato anterior ao resultado do executor. O pulse reconcilia
     // o pedido original no ledger e nunca reapresenta como aberto o que já recebeu phase_result.
@@ -308,13 +316,19 @@ export function comporPulse(carregado: ManifestoCarregado, entrada: {
     const mesmaEspera=humanos.find(s=>s.thread===l.thread && s.fase===p.fase &&
       p.sessaoEstado==='blocked' && !!s.sessionId && p.evidencia.includes(s.sessionId.slice(0,8)));
     if(mesmaEspera) {mesmaEspera.fontes.push('monitor');mesmaEspera.evidencia.push(p.evidencia);continue;}
+    // RM-120 (D2, D6): a espera humana do monitor recomenda pela regra unica; o texto leva o comando aceito no estado,
+    // e o `comandoResposta` leva so o comando. Correcao que nao e da regra (impedimento, escada, sessao) sai como veio.
+    const saida = p.motivo === 'human.pending' && !p.impedimento && !p.escada ? saidaDoMonitor(l.thread, p.fase, p.correcao) : null;
     const item: ItemPulse={id:`thread:${l.thread}:${p.fase}:${p.motivo}:${p.fonte}`,classe:'thread',motivo:p.motivo,
       thread:l.thread,fase:p.fase,sessionId:null,desdeEm:p.desdeEm,paradaHaMin:p.paradaHaMin,impacto:impacto(p.fase),
-      pergunta:p.detalhe,opcoes:[],recomendacao:p.correcao,comandoResposta:p.correcao,evidencia:[p.evidencia],
-      fontes:['monitor'],contextoLogs:[]};
+      pergunta:p.detalhe,opcoes:[],recomendacao:saida?.texto ?? p.correcao,comandoResposta:saida?.comando ?? p.correcao,
+      evidencia:[p.evidencia],fontes:['monitor'],contextoLogs:[]};
     // RM-055: o impedimento do despacho sai no contrato curto, com o comando exato e o re-despacho depois.
     if (p.impedimento) {
       item.impedimento = { motivo: p.motivo, comando: p.impedimento.comando, retry: `ork retry run ${l.thread}` };
+      // RM-120 (D13): sem correcao gravada, a recomendacao e a do estado impedimento: o comando do dono e o retry.
+      const doImpedimento = saidaAceita('impedimento', l.thread, { comandoDoImpedimento: p.impedimento.comando });
+      if (p.correcao === doImpedimento.comando) item.recomendacao = doImpedimento.texto;
       try {
         const curto = pedidoCurtoDoImpedimento({ thread: l.thread, fase: p.fase, motivo: p.motivo, detalhe: p.detalhe,
           desdeEm: p.desdeEm, impedimento: p.impedimento }, quando);

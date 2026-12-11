@@ -29,7 +29,7 @@
 
 import * as adapter from './adapters/claude-bg';
 import { estadosDeSessao, planejar, threadsDeTodosOsPerfis, perfisDetectados } from './board';
-import { DESCRICAO_DO_MOTIVO } from './gates';
+import { DESCRICAO_DO_MOTIVO, estadoDaEspera, saidaAceita, SaidaAceita } from './gates';
 import { ehEnsaio, lerLedger, TIPOS_DE_EVENTO } from './ledger';
 import { argumentoDeLease } from './leases';
 import { ManifestoCarregado } from './manifest';
@@ -104,9 +104,15 @@ function blocoDaFase(thread: Thread, fase: Fase | null): { bloco: string; pausaS
   }
 }
 
-/** Comando que o humano roda para liberar uma pausa da thread. */
-function comandoDeAprovacao(threadId: string, _sobre: string): string {
-  return `ork gate request ${threadId}`;
+/**
+ * RM-120 (D2, D6): a saida aceita para a espera `human.pending` da fase, pela regra unica de `gates.ts`. A
+ * correcao gravada que nao e pedido humano (o comando do impedimento, a escada) fica como veio; a que e
+ * `ork gate request`, ou a ausente, sai da regra, que so devolve o comando que o nucleo aceita no estado.
+ */
+export function saidaDaEspera(thread: Thread, eventos: readonly EventoLedger[], fase: Fase | null,
+  gravada?: unknown): SaidaAceita | null {
+  if (typeof gravada === 'string' && gravada !== '' && !gravada.startsWith('ork gate request')) return null;
+  return saidaAceita(estadoDaEspera(thread, eventos, fase), thread.id, { fase });
 }
 
 interface MontarParada {
@@ -193,7 +199,7 @@ function pausasAbertas(
           correcao:
             sessaoEstado === 'blocked'
               ? textoDoCatalogo((m) => m.pulse.responderSessao(sessionId.slice(0, 8), sessionId))
-              : comandoDeAprovacao(thread.id, sobre),
+              : saidaAceita('pausa-prevista', thread.id).comando,
           desdeEm: e.ts,
           sessaoViva,
           sessaoEstado,
@@ -237,9 +243,11 @@ function pausasAbertas(
             ? e.detalhe
             : textoDoCatalogo((m) => m.pulse.motivos['human.pending']),
           evidencia: `ledger ${TIPOS_DE_EVENTO.gateBloqueado} (gate ${String(e.gate ?? '?')})`,
-          correcao: typeof e.correcao === 'string' && e.correcao !== ''
-            ? e.correcao
-            : comandoDeAprovacao(thread.id, pausaSobre),
+          // RM-120 (D2): o `ork gate request` gravado no gate da escalacao ou do observador vira o comando
+          // aceito no estado (com `--motivo retry.max_tentativas`, ou redespachar quando nao ha pausa).
+          correcao: imp && !(typeof e.correcao === 'string' && e.correcao !== '')
+            ? saidaAceita('impedimento', thread.id, { comandoDoImpedimento: imp.comando }).comando
+            : saidaDaEspera(thread, eventos, fase, e.correcao)?.comando ?? String(e.correcao),
           desdeEm: e.ts,
           sessaoViva: null,
           fonte: 'ledger',
@@ -265,7 +273,8 @@ function pausasAbertas(
           pausaSobre: pausaSobre || 'veredito do bloco',
           detalhe: textoDoCatalogo((m) => m.pulse.threadPausada(thread.faseAtual)),
           evidencia: 'thread.json (status: pausada)',
-          correcao: comandoDeAprovacao(thread.id, pausaSobre),
+          correcao: saidaAceita(estadoDaEspera(thread, eventos, thread.faseAtual), thread.id,
+            { fase: thread.faseAtual }).comando,
           desdeEm: thread.atualizadaEm,
           sessaoViva: null,
           fonte: 'thread.json',
