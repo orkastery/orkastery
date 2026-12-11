@@ -519,7 +519,7 @@ const PT_BR = {
     dsnProcessoLimpo: 'a DSN do arquivo não está no ambiente deste processo',
     dsnNoAmbienteCorrecao: 'tire essas variáveis do ambiente que o host repassa aos agentes (no Hermes, ~/.hermes/.env), com backup, ' +
       'e passe a DSN do projeto por memory.database_url_file',
-    filaEscaladoCorrecao: 'pedido escalado alem do limite de retry.max_tentativas: ork retry list e ork gate request <thread>',
+    filaEscaladoCorrecao: 'pedido escalado alem do limite de retry.max_tentativas: ork retry list e ork gate request <thread> --motivo retry.max_tentativas',
     filaEsperaCorrecao: 'ork retry resume retoma o que ja liberou',
     governanca: (g: { usuario: string; total: number; semThread: number; ambiguas: number; ok: boolean; ausentes: readonly string[] }) =>
       `${g.usuario}, Claude e Codex, global com histórico: ${g.total} sessões; ` +
@@ -1125,7 +1125,7 @@ const EN: Mensagens = {
     dsnProcessoLimpo: "the file's DSN is not in this process environment",
     dsnNoAmbienteCorrecao: 'remove these variables from the environment the host passes to agents (in Hermes, `~/.hermes/.env`), ' +
       'with a backup, and pass the project DSN through `memory.database_url_file`',
-    filaEscaladoCorrecao: 'request escalated past the retry.max_tentativas limit: `ork retry list` and `ork gate request <thread>`',
+    filaEscaladoCorrecao: 'request escalated past the retry.max_tentativas limit: `ork retry list` and `ork gate request <thread> --motivo retry.max_tentativas`',
     filaEsperaCorrecao: '`ork retry resume` picks up what is already released',
     governanca: (g) =>
       `${g.usuario}, Claude and Codex, global with history: ${g.total} sessions; ` +

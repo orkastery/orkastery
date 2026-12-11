@@ -322,6 +322,11 @@ test('RM120-COMANDO: o retry escalado recomenda o pedido com --motivo retry.max_
     // O comando sem motivo, que as superficies ensinavam, e recusado no #Auto.
     assert.equal(nucleoAceitaGate(c, t.id, `ork gate request ${t.id}`), false);
     assertSuperficies(c, t.id, saida.comando);
+    // O doctor, diante da fila escalada, ensina o mesmo pedido com o motivo, nas duas linguas.
+    for (const locale of ['pt-BR', 'en'] as const) {
+      const correcao = comLocale(locale, () => msg().doctor.filaEscaladoCorrecao);
+      assert.ok(correcao.includes(String(comandoDoPedido('<thread>', 'retry-escalado'))), `${locale}: ${correcao}`);
+    }
   } finally { c.limpar(); }
 });
 
