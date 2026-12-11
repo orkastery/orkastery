@@ -35,6 +35,7 @@ import { argumentoDeLease } from './leases';
 import { ManifestoCarregado } from './manifest';
 import { tagDoModo } from './modos';
 import {
+  ehAprovacaoDaPausa,
   ehAprovacaoHumana,
   ehPausaPrevista,
   faseTemPausaPrevista,
@@ -143,8 +144,9 @@ function pausasAbertas(
   if (thread.status === 'fechada') return [];
 
   // Fonte 1: o ledger, que e onde a pausa prevista pelo modo fica registrada com a
-  // sessao que a produziu. Aberta enquanto ninguem aprovou e a conducao nao passou
-  // para uma fase POSTERIOR (redespachar a mesma fase nao resolve pausa nenhuma).
+  // sessao que a produziu. RM-120 (D9): aberta enquanto nao ha aprovacao correlacionada a
+  // pausa do bloco (fase final e `pausaSobre`) nem MASTER concluido. Despacho posterior, de
+  // qualquer fase, nao fecha a pausa, e aprovacao de `escalacao:*` tambem nao.
   eventos.forEach((e, i) => {
     if (!ehPausaPrevista(e)) return;
     const fase = faseDoEvento(thread, e);
@@ -152,12 +154,8 @@ function pausasAbertas(
     if (!fase) return;
     const previsto = blocoDaThread(thread, fase);
     if (!previsto.pausa || previsto.fases.at(-1) !== fase) return;
-    const iFase = fase ? thread.fases.indexOf(fase) : -1;
-    const resolvida = eventos.slice(i + 1).some((p) => {
-      if (ehAprovacaoHumana(p)) return true;
-      if (p.tipo === TIPOS_DE_EVENTO.masterConcluido) return true;
-      return p.tipo === TIPOS_DE_EVENTO.faseDespachada && indiceDaFase(thread, p.fase) > iFase;
-    });
+    const resolvida = eventos.slice(i + 1).some((p) =>
+      ehAprovacaoDaPausa(p, previsto) || p.tipo === TIPOS_DE_EVENTO.masterConcluido);
     if (resolvida) return;
 
     const sessionId = typeof e.sessionId === 'string' ? e.sessionId : '';

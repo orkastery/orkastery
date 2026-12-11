@@ -22,7 +22,7 @@
 
 import { ehEnsaio, TIPOS_DE_EVENTO } from './ledger';
 import { ehEsperaDoDono, ehImpedimentoDoDono } from './impedimento';
-import { estadoDeTrabalho, EventoLedger, Fase, MotivoGate, Thread } from './types';
+import { BlocoDeLoop, estadoDeTrabalho, EventoLedger, Fase, MotivoGate, Thread } from './types';
 import { ehRegistroDeAdocao } from './sessoes-adopt';
 
 /** Estado que o `ork phase run` grava quando o bloco despachado pausa ao fim. */
@@ -47,6 +47,17 @@ export const EVENTOS_QUE_DESTRAVAM: readonly string[] = [
 /** O evento e uma autorizacao humana ja registrada (resposta ao `ork gate request`)? */
 export function ehAprovacaoHumana(e: EventoLedger): boolean {
   return e.tipo === TIPOS_DE_EVENTO.pausaHumana && e.estado === 'aprovado';
+}
+
+/**
+ * RM-120 (D9): a aprovacao humana que fecha a pausa PROGRAMADA de um bloco. Ela casa a fase final do
+ * bloco e o `sobre` igual ao `pausaSobre` dele; a aprovacao de escalacao (`sobre` com `escalacao:`)
+ * nunca fecha pausa programada, nem quando a escalacao cai na mesma fase. So a forma: quem autoriza
+ * (o portao do despacho) confere tambem a prova do recibo por `aprovacaoHumanaProvada`.
+ */
+export function ehAprovacaoDaPausa(e: EventoLedger, bloco: Pick<BlocoDeLoop, 'fases' | 'pausa' | 'pausaSobre'>): boolean {
+  return ehAprovacaoHumana(e) && bloco.pausa && e.fase === bloco.fases[bloco.fases.length - 1] &&
+    typeof e.sobre === 'string' && !e.sobre.startsWith('escalacao:') && e.sobre === bloco.pausaSobre;
 }
 
 /** O evento e a pausa PREVISTA gravada no despacho do ultimo bloco? */
@@ -198,16 +209,16 @@ function pausaHumanaAberta(
     // RM-055: o impedimento do despacho que so o dono resolve tambem e pausa humana: nao ocupa vaga.
     const escalada = ehEsperaDoDono(e, TIPOS_DE_EVENTO.gateBloqueado);
     if (!prevista && !escalada) continue;
-    const iFase = indiceDaFase(e.fase);
-    // Na pausa prevista, redespachar a MESMA fase nao resolve pausa nenhuma: so o
-    // avanco para fase posterior, a aprovacao humana ou o MASTER concluido resolvem.
+    // RM-120 (D9): na pausa prevista, so a aprovacao correlacionada ao bloco (fase final e `pausaSobre`) ou o
+    // MASTER concluido resolvem. O `phase_dispatch` posterior deixou de valer como autorizacao: o portao do
+    // despacho recusa o bloco seguinte sem a aprovacao, e o despacho que exista sem ela nao fecha a pausa.
+    const bloco = prevista && indiceDaFase(e.fase) >= 0 ? thread.blocos.find((b) => b.fases.includes(e.fase as Fase)) : undefined;
+    // Como na fonte 1 do monitor: a previsao antiga nao cria pausa que o modo corrente nao tem.
+    if (bloco && (!bloco.pausa || bloco.fases[bloco.fases.length - 1] !== e.fase)) continue;
     const resolvida = eventos.slice(i + 1).some((p) => {
-      if (ehAprovacaoHumana(p)) return true;
       if (p.tipo === TIPOS_DE_EVENTO.masterConcluido) return true;
-      if (escalada && EVENTOS_QUE_DESTRAVAM.includes(p.tipo)) return true;
-      return (
-        prevista && p.tipo === TIPOS_DE_EVENTO.faseDespachada && indiceDaFase(p.fase) > iFase
-      );
+      if (prevista) return bloco ? ehAprovacaoDaPausa(p, bloco) : ehAprovacaoHumana(p);
+      return ehAprovacaoHumana(p) || EVENTOS_QUE_DESTRAVAM.includes(p.tipo);
     });
     if (resolvida) continue;
     // Ensaio de 03/10/2026 (RM-049): a escalada traz a correcao gravada no gate (no impedimento do dono,
