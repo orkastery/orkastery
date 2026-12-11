@@ -93,11 +93,11 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-060](RM-060-site-como-produto.md) | Site como produto: os dois sites públicos com o mesmo rigor do núcleo | Em desenvolvimento | Mesclado | Não iniciados | Não implantado | 2026-10-12 |
 | [RM-061](RM-061-cli-em-ingles-e-pt-br.md) | CLI em inglês e pt-BR | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-10-29 |
 | [RM-062](RM-062-repositorio-publico-sem-dado-privado.md) | Repositório público sem dado privado | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-11-23 |
-| [RM-063](RM-063-fabrica-que-nao-para.md) | Fábrica que não para | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-11-29 |
+| [RM-063](RM-063-fabrica-que-nao-para.md) | Fábrica que não para | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-11 |
 | [RM-064](RM-064-conta-esgotada-nao-para-a-fase.md) | Conta esgotada não para a fase | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-11-23 |
 | [RM-065](RM-065-gitlab-com-paridade-ao-github.md) | GitLab com paridade ao GitHub | Disponível | Mesclado | Aprovados | Produção | 2026-10-27 |
 | [RM-066](RM-066-google-antigravity-homologado.md) | Google Antigravity homologado ao lado de Codex e Claude Code | Backlog | Não iniciado | Não iniciados | Não implantado | 2026-11-23 |
-| [RM-067](RM-067-grok-build-homologado.md) | Grok Build homologado ao lado de Codex e Claude Code | Em desenvolvimento | Mesclado | Aprovados | Não implantado | 2026-11-23 |
+| [RM-067](RM-067-grok-build-homologado.md) | Grok Build homologado ao lado de Codex e Claude Code | Em desenvolvimento | Mesclado | Aprovados | Não implantado | 2026-12-11 |
 | [RM-068](RM-068-security-scan-no-check.md) | Security scan no CHECK | Disponível | Mesclado | Aprovados | Produção | 2026-11-26 |
 | [RM-069](RM-069-dsn-fora-do-ambiente-dos-agentes.md) | DSN com senha fora do ambiente dos agentes | Disponível | Mesclado | Aprovados | Produção | 2026-10-27 |
 | [RM-070](RM-070-grok-bot-como-camada-de-conducao.md) | Grok Bot como camada de condução do Orkastery | Backlog | Não iniciado | Não iniciados | Não implantado | 2026-11-23 |
@@ -147,7 +147,7 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-116](RM-116-aprovacao-local-do-claude-code-no-macos.md) | Aprovação local do Claude Code no macOS | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-08 |
 | [RM-117](RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md) | Limite de sessões por perfil e prioridade entre threads | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-08 |
 | [RM-118](RM-118-testes-instaveis-com-causa-provada.md) | Testes instáveis com causa provada | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-09 |
-| [RM-119](RM-119-adaptadores-e-git-mcp-compativeis-com-configuracoes-do-projeto.md) | Adaptadores e Git do MCP compatíveis com configurações do projeto | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-10 |
+| [RM-119](RM-119-adaptadores-e-git-mcp-compativeis-com-configuracoes-do-projeto.md) | Adaptadores e Git do MCP compatíveis com configurações do projeto | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-11 |
 | [RM-120](RM-120-pausa-humana-no-despacho-e-nova-janela-de-retry.md) | Pausa humana no despacho e nova janela de retry | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-11 |
 | [RM-121](RM-121-memoria-do-orkmind-compartilhada-por-time.md) | Memória do OrkMind compartilhada por time | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-12-10 |
 
