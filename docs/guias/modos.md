@@ -203,7 +203,7 @@ São três esperas diferentes, cada uma com o seu comando:
 | Espera | Quando acontece | Comando aceito |
 | --- | --- | --- |
 | Pausa prevista do bloco | Ao fim do bloco que pausa em `#Classic` e `#Maestro` | `ork gate request <thread>` |
-| Escalação de retry | Depois de `retry_escalated`, em qualquer modo | `ork gate request <thread> --motivo retry.max_tentativas` |
+| Escalação de retry | Depois do `retry_escalated` da fase e do motivo, até a autorização da nova janela, em qualquer modo | `ork gate request <thread> --motivo retry.max_tentativas` |
 | `human.pending` fora da pausa | Em fase que não fecha bloco com pausa | corrigir e redespachar com `ork phase run <thread> <fase>`, ou `ork thread close <thread>` |
 
 A pausa prevista vale no despacho: `ork phase run` e `ork_phase_run` recusam com

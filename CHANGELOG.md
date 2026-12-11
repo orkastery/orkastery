@@ -13,7 +13,7 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 ### Alterado
 
 - **Pausa humana vale no despacho (RM-120, alvo próxima versão):** em `#Classic` e `#Maestro`, `ork phase run` e `ork_phase_run` recusam com `human.pending` e `ork gate request <thread>` a fase que abre o bloco seguinte enquanto a pausa do bloco anterior não tem aprovação humana provada, antes de qualquer escrita. O despacho posterior deixa de fechar a pausa no monitor. `#Auto` e `#Fast` não ganham pausa.
-- **Recomendação de saída aceita pelo núcleo (RM-120, alvo próxima versão):** monitor, pulse, board, `ork retry plan`, as escalações do retry e do fix e o doctor recomendam `ork gate request <thread>` só na pausa prevista, `--motivo retry.max_tentativas` depois de `retry_escalated`, `ork retry run <thread>` antes da escalação e, fora da pausa, `ork phase run <thread> <fase>` ou `ork thread close <thread>`.
+- **Recomendação de saída aceita pelo núcleo (RM-120, alvo próxima versão):** monitor, pulse, board, `ork retry plan`, as escalações do retry e do fix e o doctor recomendam `ork gate request <thread>` só na pausa prevista, `--motivo retry.max_tentativas` enquanto o `retry_escalated` da fase e do motivo espera a autorização da nova janela, `ork retry run <thread>` antes da escalação daquele motivo e, fora da pausa, `ork phase run <thread> <fase>` ou `ork thread close <thread>`.
 
 ### Corrigido
 

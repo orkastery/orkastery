@@ -63,8 +63,8 @@ Em `#Classic` e `#Maestro`, a fase que abre um bloco novo só é despachada quan
 | Estado | Recomendação |
 | --- | --- |
 | Pausa prevista do bloco | `ork gate request <thread>` |
-| Retry escalado (`retry_escalated` gravado) | `ork gate request <thread> --motivo retry.max_tentativas` |
-| Retry no limite, ainda não escalado | `ork retry run <thread>` |
+| Retry escalado (`retry_escalated` da fase e do motivo, ainda sem autorização da nova janela) | `ork gate request <thread> --motivo retry.max_tentativas` |
+| Retry no limite, sem escalação ativa do mesmo motivo | `ork retry run <thread>` |
 | `human.pending` fora da pausa prevista | corrigir e redespachar com `ork phase run <thread> <fase>`, ou encerrar com `ork thread close <thread>` |
 | Impedimento do dono | a ação do dono e depois `ork retry run <thread>` |
 
@@ -72,7 +72,7 @@ Monitor, pulse, board, `ork retry plan`, as escalações do retry e do fix e o d
 
 ### Nova janela de retry
 
-O pedido de `retry.max_tentativas` oferece "Autorizar nova rodada" (ação `aprovar`, recomendada), "Solicitar revisão" e "Continuar esperando". A resposta autenticada que escolhe autorizar grava `human_gate` aprovado com `sobre` `escalacao:retry.max_tentativas`. As tentativas da fase e do motivo da escalação passam a contar depois dessa autorização, com o mesmo limite do manifesto, e voltam a escalar quando ele é alcançado. Autorização de outra fase, de outro motivo, sem recibo, revisão ou espera não abre janela.
+O pedido de `retry.max_tentativas` oferece "Autorizar nova rodada" (ação `aprovar`, recomendada), "Solicitar revisão" e "Continuar esperando". A resposta autenticada que escolhe autorizar grava `human_gate` aprovado com `sobre` `escalacao:retry.max_tentativas`. As tentativas da fase e do motivo da escalação passam a contar depois dessa autorização, com o mesmo limite do manifesto, e voltam a escalar quando ele é alcançado. Autorização de outra fase, de outro motivo, sem recibo, revisão ou espera não abre janela. A escalação autorizada deixa de ser a ativa: outro motivo da mesma fase no limite volta a recomendar `ork retry run <thread>`, e uma espera `human.pending` nova fora da pausa prevista recomenda redespachar a fase.
 
 ### Relação com outros itens
 
