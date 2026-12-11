@@ -1,0 +1,62 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-pulsecron",
+  "branch": "ork/ork-pulsecron-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-pulsecron",
+      "fase": "GO",
+      "arquivo": "core/src/doctor-pulse-cron.ts",
+      "alegacao": "Uma falha recente da batida reprova o doctor com cron ou agendador externo e uma rodada posterior com código zero restaura o check.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm063-batida.test.js core/dist-test/test/rm063-hosts-nucleo.test.js core/dist-test/test/rm039-doctor-ramos.test.js core/dist-test/test/rm039-doctor-cron.test.js core/dist-test/test/pulse-delivery.test.js"
+      ],
+      "criadoEm": "2026-12-11T12:16:32.594Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [
+    {
+      "id": "C2",
+      "reason": "artifact-not-in-checkout"
+    }
+  ],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-pulsecron",
+    "head": "392288a03052d223f3ca3af24441f78d449000e8",
+    "verifyRun": "37d361ba-3472-4bcb-8d2c-ca31af9ce3f6",
+    "claimsSha256": "5dd7ca025a7958a162c7804c9a873864faf26dfa01e1341b917e4077fcde55ef"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "392288a03052d223f3ca3af24441f78d449000e8",
+    "sha256": "bb507883a9b275e8bf71c89d92d9653cb55d50bab6c574c3462ac658eb9447ea"
+  }
+}
