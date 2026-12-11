@@ -166,7 +166,16 @@ do `hitl.log` passou de 30 minutos. O `ork doctor` reprova quando o projeto tem 
 nenhuma batida deste projeto, com ou sem `pulse-host.json`, e a correção é `ork fabrica batida
 instalar`. A linha que roda a varredura de outro projeto, ou de outro checkout, não conta. Quem
 bate por outro agendador (timer do systemd, batida do host) prova a batida pelo `hitl.log`: uma
-rodada de até 30 minutos basta.
+rodada bem-sucedida de até 30 minutos basta. Se a última rodada recente terminou com
+código diferente de zero, o doctor pede `ork fabrica batida status` para identificar a falha.
+
+Em um container, a entrada no crontab depende de um processo `cron` em execução. Se a imagem
+não inicia esse processo, configure a chamada da varredura a cada 15 minutos no agendador que
+gerencia o ambiente. No Coder, o template pode agendar a varredura com
+[`coder_script`](https://coder.com/docs/templates/extending-templates#run-scripts-on-workspace-lifecycle-events).
+Use um agendador por projeto. Depois da primeira execução, confirme o código de saída e a hora
+da última rodada com `ork fabrica batida status`. Se o erro indicar que `pulse-host.json` está
+ausente, configure o transporte deste ambiente antes de repetir a varredura.
 
 Provas de operação:
 
