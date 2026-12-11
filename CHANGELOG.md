@@ -6,6 +6,15 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Adicionado
+
+- **Nova janela de retry autorizada pelo dono (RM-120, alvo próxima versão):** o pedido de `retry.max_tentativas` recomenda "Autorizar nova rodada" com a ação `aprovar` e mantém "Solicitar revisão" e "Continuar esperando". A resposta autenticada que autoriza grava `human_gate` aprovado, e as tentativas da mesma fase e motivo passam a contar depois dela, com o limite do manifesto, voltando a escalar nele.
+
+### Alterado
+
+- **Pausa humana vale no despacho (RM-120, alvo próxima versão):** em `#Classic` e `#Maestro`, `ork phase run` e `ork_phase_run` recusam com `human.pending` e `ork gate request <thread>` a fase que abre o bloco seguinte enquanto a pausa do bloco anterior não tem aprovação humana provada, antes de qualquer escrita. O despacho posterior deixa de fechar a pausa no monitor. `#Auto` e `#Fast` não ganham pausa.
+- **Recomendação de saída aceita pelo núcleo (RM-120, alvo próxima versão):** monitor, pulse, board, `ork retry plan`, as escalações do retry e do fix e o doctor recomendam `ork gate request <thread>` só na pausa prevista, `--motivo retry.max_tentativas` depois de `retry_escalated`, `ork retry run <thread>` antes da escalação e, fora da pausa, `ork phase run <thread> <fase>` ou `ork thread close <thread>`.
+
 ### Corrigido
 
 - **Adaptadores e Git do MCP compatíveis com configurações do projeto (RM-119):** os adaptadores Claude Code e Codex instalam fronteiras CommonJS, e o doctor recusa uma fronteira ausente, inválida ou incompatível antes de selecionar o destino para despacho, escada ou retry, com reparo por reinstalação. Instalações anteriores sem a fronteira pedem `ork adapter install claude-code` e `ork adapter install codex` mesmo quando o projeto não declara `type: module`. O perfil Git comum passa a aceitar somente `remote.<nome>.gh-resolved` e `remote.<nome>.glab-resolved-head` em status, commit, SHIP, preparo de CI e consulta de experiência; subchaves ativas continuam recusadas antes de efeito.

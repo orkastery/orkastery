@@ -14,7 +14,7 @@ A tabela única substitui as listas anteriores e ordena o realinhamento pelas fr
 
 | Ordem | Frente | Itens | Resultado que libera a próxima etapa |
 | --- | --- | --- | --- |
-| 0 | Issues de usuários (ordem do dono em 24/11/2026) | [RM-096](RM-096-nucleo-portatil-no-macos.md) e [RM-080](RM-080-saida-completa-e-causa-tipada-no-verify.md) F0 | O pacote instalado percorre o primeiro ciclo no macOS; infraestrutura ausente produz diagnóstico tipado e nunca um verde falso |
+| 0 | Issues de usuários (ordem do dono em 24/11/2026) | [RM-096](RM-096-nucleo-portatil-no-macos.md), [RM-080](RM-080-saida-completa-e-causa-tipada-no-verify.md) F0 e [RM-120](RM-120-pausa-humana-no-despacho-e-nova-janela-de-retry.md) | O pacote instalado percorre o primeiro ciclo no macOS; infraestrutura ausente produz diagnóstico tipado e nunca um verde falso; a pausa humana vale no despacho e toda recomendação de saída é aceita pelo núcleo |
 | 1 | A — decisão e execução do dono | [RM-093](RM-093-acao-do-dono-executada-pela-fabrica.md) e [RM-048](RM-048-hitl-humano-no-centro.md), com [RM-092](RM-092-ratificacao-autenticada-de-contrato-publico-no-auto.md) | Pergunta curta segue um padrão único; autorização autenticada fica presa ao escopo, à validade, ao canal e à prova; a fábrica executa a ação reservada sem pedir terminal ao dono |
 | 1 | B — medição do fluxo | [RM-071](RM-071-relatorio-da-esteira-do-sdlc.md) F1 e F2 | Espera ganha motivo tipado e vazão útil passa a ter fórmula e origem, em paralelo à frente A |
 | 2 | B — ritmo, fluidez, qualidade e intenção | [RM-071](RM-071-relatorio-da-esteira-do-sdlc.md) F3 a F6 e [RM-094](RM-094-caixa-de-intencoes.md) F1 | O fluxo mostra ritmo, intervenções, qualidade e gargalo semanal; a caixa captura intenção sem autorizar execução |
@@ -148,6 +148,7 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-117](RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md) | Limite de sessões por perfil e prioridade entre threads | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-08 |
 | [RM-118](RM-118-testes-instaveis-com-causa-provada.md) | Testes instáveis com causa provada | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-09 |
 | [RM-119](RM-119-adaptadores-e-git-mcp-compativeis-com-configuracoes-do-projeto.md) | Adaptadores e Git do MCP compatíveis com configurações do projeto | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-10 |
+| [RM-120](RM-120-pausa-humana-no-despacho-e-nova-janela-de-retry.md) | Pausa humana no despacho e nova janela de retry | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-11 |
 | [RM-121](RM-121-memoria-do-orkmind-compartilhada-por-time.md) | Memória do OrkMind compartilhada por time | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-12-10 |
 
 <!-- ork-docs:indice:fim -->

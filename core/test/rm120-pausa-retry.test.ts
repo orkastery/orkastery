@@ -545,3 +545,59 @@ test('RM120-JANELA: autorização de outro motivo, outra fase, sem prova ou recu
     assert.equal(planejarRetry(c.p.carregado, a.id, { motivo: 'claims.failed', fase: 'GO' }).tentativas, limite);
   } finally { c.limpar(); }
 });
+
+const RAIZ_DO_REPOSITORIO = path.resolve(__dirname, '../../..');
+const doRepositorio = (caminho: string) => fs.readFileSync(path.join(RAIZ_DO_REPOSITORIO, caminho), 'utf8');
+const PAGINA_RM120 = 'docs/roadmap/RM-120-pausa-humana-no-despacho-e-nova-janela-de-retry.md';
+/** Os comandos que a regra central devolve, com o identificador generico da documentacao. */
+const COMANDOS_DA_REGRA = [
+  comandoDoPedido('<thread>', 'pausa-prevista'),
+  comandoDoPedido('<thread>', 'retry-escalado'),
+  'ork retry run <thread>',
+  'ork phase run <thread> <fase>',
+  'ork thread close <thread>',
+] as string[];
+
+/** O trecho de uma secao do CHANGELOG, ate a proxima secao de versao. */
+function secaoDoChangelog(titulo: string): string {
+  const changelog = doRepositorio('CHANGELOG.md');
+  const inicio = changelog.indexOf(titulo);
+  assert.ok(inicio >= 0, `CHANGELOG sem ${titulo}`);
+  const fim = changelog.indexOf('\n## ', inicio + titulo.length);
+  return changelog.slice(inicio, fim < 0 ? changelog.length : fim);
+}
+
+test('RM120-DOCS: página RM-120, índice, frente 0, CHANGELOG e guia de modos descrevem o mesmo contrato', () => {
+  const pagina = doRepositorio(PAGINA_RM120);
+  assert.match(pagina, /^id: RM-120$/m);
+  assert.match(pagina, /^  thread: ork-issue357paus$/m);
+  for (const relacao of ['RM-048-hitl-humano-no-centro.md', 'RM-057-hitl-por-alternativas.md']) {
+    assert.ok(pagina.includes(`](${relacao})`), `a pagina liga ${relacao}`);
+    assert.ok(fs.existsSync(path.join(RAIZ_DO_REPOSITORIO, 'docs/roadmap', relacao)), `${relacao} existe`);
+  }
+  assert.match(pagina, /alvo na próxima versão/);
+  for (const comando of COMANDOS_DA_REGRA) assert.ok(pagina.includes(comando), `a pagina ensina ${comando}`);
+  assert.match(pagina, /Autorizar nova rodada/);
+  const indice = doRepositorio('docs/roadmap/README.md');
+  const link = '[RM-120](RM-120-pausa-humana-no-despacho-e-nova-janela-de-retry.md)';
+  const frente0 = indice.split('\n').find((l) => l.startsWith('| 0 | Issues de usuários')) ?? '';
+  assert.ok(frente0.includes(link), 'a frente 0 traz a RM-120');
+  const itens = indice.slice(indice.indexOf('<!-- ork-docs:indice:inicio -->'), indice.indexOf('<!-- ork-docs:indice:fim -->'));
+  assert.equal(itens.split('\n').filter((l) => l.startsWith(`| ${link} |`)).length, 1, 'uma linha da RM-120 no indice');
+  // O CHANGELOG registra a pausa em Alterado e a nova janela, sem afirmar publicacao.
+  const naoPublicado = secaoDoChangelog('## Não publicado');
+  const grupo = (nome: string) => {
+    const i = naoPublicado.indexOf(`### ${nome}\n`);
+    const fim = naoPublicado.indexOf('\n### ', i + 1);
+    return i < 0 ? '' : naoPublicado.slice(i, fim < 0 ? naoPublicado.length : fim);
+  };
+  assert.match(grupo('Alterado'), /^- \*\*Pausa humana vale no despacho \(RM-120/m);
+  assert.match(grupo('Adicionado'), /^- \*\*Nova janela de retry autorizada pelo dono \(RM-120/m);
+  assert.doesNotMatch(naoPublicado.split('\n').filter((l) => l.includes('RM-120')).join('\n'), /lançad[ao]|publicad[ao] no npm/i);
+  // O guia de modos separa as tres esperas, cada uma com o comando aceito.
+  const modos = doRepositorio('docs/guias/modos.md');
+  const secao = modos.slice(modos.indexOf('### Pausa prevista, escalação de retry e nova janela (RM-120)'));
+  assert.ok(secao.length > 0 && modos.includes('### Pausa prevista, escalação de retry e nova janela (RM-120)'));
+  for (const comando of COMANDOS_DA_REGRA) assert.ok(secao.includes(comando), `o guia de modos ensina ${comando}`);
+  assert.match(secao, /nova janela/);
+});
