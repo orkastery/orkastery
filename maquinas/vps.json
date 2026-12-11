@@ -4,17 +4,17 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.25",
-  "publicadoEm": "2026-12-10T23:45:05.199Z",
+  "publicadoEm": "2026-12-11T00:18:46.915Z",
   "threads": [
     {
       "id": "ork-issue356hook",
       "nome": "issue 356 e 358",
       "modo": "#Auto",
-      "fase": "GO",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue356hook-full",
-      "atualizadaEm": "2026-12-10T23:32:18.855Z",
+      "atualizadaEm": "2026-12-11T00:18:46.424Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -23,9 +23,9 @@
       "modelo": "opus",
       "esforco": "high",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-10T23:34:03.972Z",
-        "motivo": "sessão 3963428d encerrada (done)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
@@ -41,13 +41,13 @@
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "xhigh",
+      "runtime": "claude-bg",
+      "modelo": "opus",
+      "esforco": "high",
       "sessao": {
         "viva": false,
-        "desdeEm": "2026-12-10T22:53:45.918Z",
-        "motivo": "sessão 01a26211 caiu (runtime.unavailable)"
+        "desdeEm": "2026-12-11T00:18:53.588Z",
+        "motivo": "sessão 3e9c5948 sem processo (fantasma)"
       }
     }
   ]
