@@ -1,0 +1,1100 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-issue357paus",
+  "branch": "ork/ork-issue357paus-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-issue357paus",
+      "fase": "GOAL",
+      "arquivo": "core/src/phase.ts",
+      "alegacao": "A matriz de modos impede Classic e Maestro de despachar a fase que abre o bloco seguinte sem aprovação humana da última fase do bloco anterior, mantém a pausa visível, aceita o despacho após aprovação e não cria pausa nova em Auto ou Fast.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-DESPACHO 6"
+      ],
+      "criadoEm": "2026-12-10T18:30:13.083Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-issue357paus",
+      "fase": "GOAL",
+      "arquivo": "core/src/orquestracao.ts",
+      "alegacao": "Toda recomendação de pulse, monitor, board, retry plan e escalação que começa com ork gate request é aceita pelo núcleo no estado que a produziu, e retry.max_tentativas sempre leva o motivo explícito.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-COMANDO 5"
+      ],
+      "criadoEm": "2026-12-10T18:30:13.422Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-issue357paus",
+      "fase": "GOAL",
+      "arquivo": "core/src/retry.ts",
+      "alegacao": "A resposta humana autenticada que aprova retry.max_tentativas grava veredito aprovado e abre uma nova janela de tentativas limitada à mesma fase e motivo, que volta a escalar quando o novo limite é alcançado.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-JANELA 4"
+      ],
+      "criadoEm": "2026-12-10T18:30:13.850Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-issue357paus",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "RM-120, CHANGELOG e a documentação pública em pt-BR e inglês descrevem a mesma pausa no despacho, os comandos aceitos e a nova janela de retry, vinculando RM-120 a RM-048 e RM-057 para a próxima versão.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-DOCS 3",
+        "npm --prefix core run build && node core/dist/index.js docs verificar",
+        "node core/scripts/checar-changelog.cjs --base origin/main"
+      ],
+      "criadoEm": "2026-12-10T18:30:23.760Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/src/ocupacao.ts",
+      "alegacao": "A ocupação preserva a pausa prevista até aprovação humana ou terminal válido, sem tratar phase_dispatch posterior como autorização.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-DESPACHO 6 && TZ=UTC node --test core/dist-test/test/orquestracao.test.js"
+      ],
+      "criadoEm": "2026-12-10T19:06:38.291Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/test/orquestracao.test.ts",
+      "alegacao": "O caso legado de condução posterior afirma que a pausa continua aberta sem aprovação explícita.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-DESPACHO 6 && TZ=UTC node --test core/dist-test/test/orquestracao.test.js"
+      ],
+      "criadoEm": "2026-12-10T19:06:38.396Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm120-pausa-retry.test.ts",
+      "alegacao": "Os casos RM120 exercitam despacho, recomendações, autorização da nova janela e paridade documental apenas em repositórios temporários e por injeção.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-DESPACHO 6 && TZ=UTC node --test core/dist-test/test/orquestracao.test.js"
+      ],
+      "criadoEm": "2026-12-10T19:06:38.465Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/src/gates.ts",
+      "alegacao": "A recomendação de condução tem um único domicílio junto da autoridade dos gates e devolve apenas ação aceita pelo estado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-COMANDO 3"
+      ],
+      "criadoEm": "2026-12-10T19:06:38.546Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/src/board.ts",
+      "alegacao": "O board usa a recomendação central e não oferece gate recusado para human.pending fora de pausa prevista.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-COMANDO 3"
+      ],
+      "criadoEm": "2026-12-10T19:06:38.628Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/src/pulse.ts",
+      "alegacao": "O pulse usa a recomendação central para recomendacao e comandoResposta sem divergir do monitor.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-COMANDO 3"
+      ],
+      "criadoEm": "2026-12-10T19:06:38.694Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/src/hitl-gates.ts",
+      "alegacao": "O pedido de retry.max_tentativas recomenda autorizar nova rodada com ação aprovar e conserva revisão e espera com consequências verdadeiras.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-JANELA 4"
+      ],
+      "criadoEm": "2026-12-10T19:06:38.778Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/src/hitl-contract.ts",
+      "alegacao": "O veredito do gate reconhece aprovar em retry.max_tentativas como aprovado sem ampliar outros motivos.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-JANELA 4"
+      ],
+      "criadoEm": "2026-12-10T19:06:38.853Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-retry.ts",
+      "alegacao": "Toda mensagem nova de recomendação e nova janela tem paridade pt-BR e inglês.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-JANELA 4"
+      ],
+      "criadoEm": "2026-12-10T19:06:38.952Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/src/fix.ts",
+      "alegacao": "A escalada de fix usa a recomendação central com motivo retry.max_tentativas aceito pelo núcleo.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-COMANDO 5 && TZ=UTC node --test core/dist-test/test/locale-f2b-snapshot.test.js core/dist-test/test/locale-f3b-snapshot.test.js core/dist-test/test/locale-f3c-snapshot.test.js core/dist-test/test/locale-f3d-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-10T19:06:39.011Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/test/fixtures/locale-f2b-pt-BR.json",
+      "alegacao": "Somente as entradas F2b alteradas por retry, monitor, pulse e board mudam; F3b, F3c e F3d ficam byte a byte.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-COMANDO 5 && TZ=UTC node --test core/dist-test/test/locale-f2b-snapshot.test.js core/dist-test/test/locale-f3b-snapshot.test.js core/dist-test/test/locale-f3c-snapshot.test.js core/dist-test/test/locale-f3d-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-10T19:06:39.105Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-120-pausa-humana-no-despacho-e-nova-janela-de-retry.md",
+      "alegacao": "A página RM-120 descreve o portão, a recomendação válida e a nova janela, vinculada a RM-048 e RM-057 para a próxima versão.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-DOCS 1"
+      ],
+      "criadoEm": "2026-12-10T19:06:39.175Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A seção Não publicado registra a pausa no despacho em Alterado e a nova janela de retry.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-DOCS 1"
+      ],
+      "criadoEm": "2026-12-10T19:06:39.253Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/modos.md",
+      "alegacao": "O guia de modos distingue pausa prevista, escalação de retry e autorização da nova janela.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-DOCS 1"
+      ],
+      "criadoEm": "2026-12-10T19:06:39.335Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/test/mutantes/rm120-pausa-retry.json",
+      "alegacao": "Mutantes RM-120 matam a retirada do portão, o gate sem motivo, a contagem sem a última autorização e a quebra da paridade; qualquer volta falha a claim.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node -e 'const {spawnSync}=require(\"node:child_process\"); const ids=[\"M01\",\"M02\",\"M03\",\"M04\"]; let falhou=0; for (const id of ids) { const r=spawnSync(process.execPath,[\"core/scripts/mutante.cjs\",\"core/test/mutantes/rm120-pausa-retry.json\",id],{stdio:\"inherit\",env:{...process.env,TZ:\"UTC\"}}); if (r.status!==0) falhou=r.status||1; } process.exit(falhou);'"
+      ],
+      "criadoEm": "2026-12-10T19:06:39.651Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/sincronismo-hitl.md",
+      "alegacao": "O guia HITL descreve o pedido retry.max_tentativas, suas alternativas e o veredito autenticado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-DOCS 3 && TZ=UTC npm --prefix core run build && TZ=UTC node core/dist/index.js docs verificar && TZ=UTC node core/scripts/checar-changelog.cjs --base origin/main"
+      ],
+      "criadoEm": "2026-12-10T19:06:53.792Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/verificacao.md",
+      "alegacao": "O guia de verificação descreve a contagem desde a autorização mais recente e a nova escalação no limite.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-DOCS 3 && TZ=UTC npm --prefix core run build && TZ=UTC node core/dist/index.js docs verificar && TZ=UTC node core/scripts/checar-changelog.cjs --base origin/main"
+      ],
+      "criadoEm": "2026-12-10T19:06:53.870Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "A referência pt-BR ensina os comandos aceitos para pausa prevista, retry.max_tentativas e human.pending fora de pausa.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-DOCS 3 && TZ=UTC npm --prefix core run build && TZ=UTC node core/dist/index.js docs verificar && TZ=UTC node core/scripts/checar-changelog.cjs --base origin/main"
+      ],
+      "criadoEm": "2026-12-10T19:06:53.946Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/cli.en.md",
+      "alegacao": "A referência inglesa mantém paridade com a referência pt-BR para os comandos aceitos e a nova janela.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-DOCS 3 && TZ=UTC npm --prefix core run build && TZ=UTC node core/dist/index.js docs verificar && TZ=UTC node core/scripts/checar-changelog.cjs --base origin/main"
+      ],
+      "criadoEm": "2026-12-10T19:06:54.024Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-pulse.ts",
+      "alegacao": "A recomendação central para pausa prevista, escalação registrada, retry ainda não escalado e human.pending sem pausa tem textos equivalentes em pt-BR e inglês.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-COMANDO 3"
+      ],
+      "criadoEm": "2026-12-10T19:09:19.669Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/src/phase.ts",
+      "alegacao": "O portão do bloco seguinte aceita somente aprovação da fase final com sobre igual à pausaSobre do bloco e rejeita aprovações de escalacao:* sem escrever estado.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-DESPACHO 8"
+      ],
+      "criadoEm": "2026-12-10T21:28:26.296Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/test/playbook-runtime-integration.test.ts",
+      "alegacao": "As fixtures de integração do playbook que atravessam blocos usam aprovação simulada válida ou modo sem pausa coerente e permanecem verdes com o portão.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/playbook-runtime-integration.test.js"
+      ],
+      "criadoEm": "2026-12-10T21:28:26.386Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm037-modo-do-bloco.test.ts",
+      "alegacao": "Os casos de modo do bloco preparam a aprovação simulada válida quando cruzam bloco pausado e preservam o contrato de runtime da sessão.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm037-modo-do-bloco.test.js"
+      ],
+      "criadoEm": "2026-12-10T21:28:26.473Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/test/memoria.test.ts",
+      "alegacao": "As fixtures de memória que despacham fase posterior preparam aprovação simulada válida ou modo sem pausa sem alterar as asserções de proveniência.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/memoria.test.js"
+      ],
+      "criadoEm": "2026-12-10T21:28:26.563Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/test/despacho-grok.test.ts",
+      "alegacao": "As fixtures de despacho Grok atravessam bloco pausado apenas com aprovação simulada válida e preservam as asserções de seleção do runtime.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/despacho-grok.test.js"
+      ],
+      "criadoEm": "2026-12-10T21:28:26.672Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/src/roadmap-status.ts",
+      "alegacao": "O roadmap status não considera aprovação de escalacao:* como resolução de pausa programada e conserva a pausa até aprovação correlacionada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-DESPACHO 8 && TZ=UTC node --test core/dist-test/test/roadmap-status.test.js"
+      ],
+      "criadoEm": "2026-12-10T21:28:26.787Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C31",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/src/maestro-runtime.ts",
+      "alegacao": "A projeção Maestro não considera aprovação de escalacao:* como resposta à pausa do bloco e mantém pedidos não correlacionados separados.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-DESPACHO 8 && TZ=UTC node --test core/dist-test/test/maestro-runtime.test.js"
+      ],
+      "criadoEm": "2026-12-10T21:28:26.888Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/src/parado-no-condutor.ts",
+      "alegacao": "A leitura do condutor só encerra pausa programada com aprovação de fase e sobre correlacionados e não com autorização de nova janela.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-DESPACHO 8 && TZ=UTC node --test core/dist-test/test/rm037-fatia4-parado-no-condutor.test.js"
+      ],
+      "criadoEm": "2026-12-10T21:28:27.027Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale.ts",
+      "alegacao": "O catálogo do doctor em pt-BR e inglês recomenda --motivo retry.max_tentativas para a escalação e mantém paridade de idioma.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-COMANDO 6 && TZ=UTC node --test core/dist-test/test/locale-f2a-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-10T21:28:27.118Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/test/fixtures/locale-f2a-pt-BR.json",
+      "alegacao": "A fixture F2a muda somente a entrada do doctor afetada pela escalação e registra o comando com motivo explícito.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-COMANDO 6 && TZ=UTC node --test core/dist-test/test/locale-f2a-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-10T21:28:27.203Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C35",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/test/claude-worktree-permissions.test.ts",
+      "alegacao": "O caso GO-FIX 2 (D14) do #Maestro prepara a aprovação simulada provada do PLAN, com sobre igual à pausaSobre do bloco, antes de despachar e redespachar o GO, e continua verde com o portão estrito.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/claude-worktree-permissions.test.js"
+      ],
+      "criadoEm": "2026-12-11T01:00:24.637Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C36",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm037-fatia4-parado-no-condutor.test.ts",
+      "alegacao": "As aprovações literais de pausa prevista do condutor gravam sobre igual à pausaSobre do bloco que pausa, em thread cujo modo pausa naquela fase, e os casos N5, S-b e S-e e rodada 5 continuam verdes com a leitura correlacionada.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node --test core/dist-test/test/rm037-fatia4-parado-no-condutor.test.js"
+      ],
+      "criadoEm": "2026-12-11T01:00:25.715Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C37",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/src/fix.ts",
+      "alegacao": "A escalada de fix usa a recomendação central com motivo retry.max_tentativas aceito pelo núcleo, e os retratos F2b, F3b, F3c e F3d passam sem nenhum caso pulado.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-COMANDO 6 && bash -o pipefail -c 'out=$(TZ=UTC node --test core/dist-test/test/locale-f2b-snapshot.test.js core/dist-test/test/locale-f3b-snapshot.test.js core/dist-test/test/locale-f3c-snapshot.test.js core/dist-test/test/locale-f3d-snapshot.test.js); code=$?; printf \"%s\\n\" \"$out\"; test \"$code\" -eq 0 && printf \"%s\\n\" \"$out\" | grep -q \"^# skipped 0$\"'"
+      ],
+      "criadoEm": "2026-12-11T01:00:28.267Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C38",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/test/fixtures/locale-f2b-pt-BR.json",
+      "alegacao": "Somente as entradas F2b alteradas por retry, monitor, pulse, board e pedido da nova janela mudam; F3b, F3c e F3d ficam byte a byte, e os quatro retratos passam sem nenhum caso pulado.",
+      "negativa": true,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-COMANDO 6 && bash -o pipefail -c 'out=$(TZ=UTC node --test core/dist-test/test/locale-f2b-snapshot.test.js core/dist-test/test/locale-f3b-snapshot.test.js core/dist-test/test/locale-f3c-snapshot.test.js core/dist-test/test/locale-f3d-snapshot.test.js); code=$?; printf \"%s\\n\" \"$out\"; test \"$code\" -eq 0 && printf \"%s\\n\" \"$out\" | grep -q \"^# skipped 0$\"'"
+      ],
+      "criadoEm": "2026-12-11T01:00:31.568Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C39",
+      "thread": "ork-issue357paus",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-pulse.ts",
+      "alegacao": "A recomendação central para os cinco estados (pausa prevista, retry escalado, retry ainda não escalado, human.pending sem pausa e impedimento do dono) tem textos equivalentes em pt-BR e inglês.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-COMANDO 6"
+      ],
+      "criadoEm": "2026-12-11T01:00:33.371Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C40",
+      "thread": "ork-issue357paus",
+      "fase": "GO",
+      "arquivo": "core/src/index.ts",
+      "alegacao": "O ork phase run do CLI, diante da recusa do portão do bloco seguinte, sai 1 com human.pending e a correção ork gate request <thread>, sem anunciar gate_blocked que não foi gravado, igual ao retorno do MCP.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-DESPACHO 8"
+      ],
+      "criadoEm": "2026-12-11T02:16:16.153Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C41",
+      "thread": "ork-issue357paus",
+      "fase": "GO",
+      "arquivo": "core/src/gates.ts",
+      "alegacao": "A escalação de retry ativa tem um único predicado (escalacaoAtiva), correlacionado à fase, ao motivo e à janela ainda sem autorização provada; retry plan, estadoDaEspera, monitor, pulse e board o usam. Com dois motivos na mesma fase, cada um segue a própria contagem e ação seguinte, e a espera nova sem pausa depois de uma escalação autorizada recomenda o redespacho da fase.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-COMANDO 7 && TZ=UTC node core/scripts/conferir-casos.cjs core/dist-test/test/rm120-pausa-retry.test.js RM120-JANELA 5",
+        "TZ=UTC npm --prefix core run build && TZ=UTC npm --prefix core run build:test && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm120-pausa-retry.json M05 && TZ=UTC node core/scripts/mutante.cjs core/test/mutantes/rm120-pausa-retry.json M06"
+      ],
+      "criadoEm": "2026-12-11T04:36:55.768Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-issue357paus",
+    "head": "8778287c92b8577fa70880b3c7161ab636c6bd83",
+    "verifyRun": "8499dfb2-944a-45ac-9dc2-443a6a61a43f",
+    "claimsSha256": "6bcc5f0a7907e968edd8c703c8e09df4947eeb57a9ea55b72363ccfb36f3f2e6"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "8778287c92b8577fa70880b3c7161ab636c6bd83",
+    "sha256": "38f1afb2313b94102e1d577204b3f1c24d4a5ed74e908659233110aebbb2d4e1"
+  }
+}
