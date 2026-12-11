@@ -1,0 +1,45 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M01",
+      "claims": ["C1", "C7", "C25", "C40"],
+      "descricao": "retira o portao do despacho do bloco seguinte",
+      "modulo": "phase",
+      "de": "const semAprovacao = pausaSemAprovacaoNoDespacho(raiz, thread, fase);",
+      "para": "const semAprovacao = null;",
+      "teste": "rm120-pausa-retry",
+      "nome": "^RM120-DESPACHO:"
+    },
+    {
+      "id": "M02",
+      "claims": ["C2", "C8", "C9", "C10", "C33", "C37", "C39"],
+      "descricao": "volta a recomendar o gate da escalacao sem o motivo explicito",
+      "modulo": "gates",
+      "de": "return `ork gate request ${threadId} --motivo retry.max_tentativas`;",
+      "para": "return `ork gate request ${threadId}`;",
+      "teste": "rm120-pausa-retry",
+      "nome": "^RM120-COMANDO:"
+    },
+    {
+      "id": "M03",
+      "claims": ["C3", "C7"],
+      "descricao": "ignora a autorizacao mais recente da nova janela na contagem",
+      "modulo": "retry",
+      "de": "autorizacaoDaNovaJanela(raiz, threadId, eventos, fase, motivo))",
+      "para": "-1)",
+      "teste": "rm120-pausa-retry",
+      "nome": "^RM120-JANELA:"
+    },
+    {
+      "id": "M04",
+      "claims": ["C4", "C20", "C21", "C22", "C23"],
+      "descricao": "quebra a paridade da referencia inglesa do retry plan",
+      "conteudo": "docs/referencia/cli.en.md",
+      "de": " after it (RM-120) |",
+      "para": " after it |",
+      "teste": "rm120-pausa-retry",
+      "nome": "^RM120-DOCS:"
+    }
+  ]
+}
