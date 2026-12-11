@@ -4,29 +4,25 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.25",
-  "publicadoEm": "2026-12-11T00:30:04.821Z",
+  "publicadoEm": "2026-12-11T00:55:56.543Z",
   "threads": [
     {
       "id": "ork-issue356hook",
       "nome": "issue 356 e 358",
       "modo": "#Auto",
-      "fase": "CHECK",
+      "fase": "SHIP",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue356hook-full",
-      "atualizadaEm": "2026-12-11T00:18:46.424Z",
-      "entregue": null,
+      "atualizadaEm": "2026-12-11T00:55:55.990Z",
+      "entregue": "6d954bf",
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
       "runtime": "claude-bg",
       "modelo": "opus",
       "esforco": "high",
-      "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-11T00:27:28.541Z",
-        "motivo": "sessão 386f3c88 encerrada (done)"
-      }
+      "sessao": null
     },
     {
       "id": "ork-issue357paus",
