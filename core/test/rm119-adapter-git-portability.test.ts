@@ -266,12 +266,14 @@ test('RM119-PUBLIC: pagina, indice e changelog registram o contrato sem anunciar
   const changelog = fs.readFileSync(path.join(CATALOGO, 'CHANGELOG.md'), 'utf8');
   assert.match(pagina,
     /^# RM-119: Adaptadores e Git do MCP compatíveis com configurações do projeto$/m);
+  assert.match(pagina, /PR #370/);
+  assert.ok(pagina.includes('saiu na 0.6.26'));
   assert.equal(indice.split(`[RM-119](${relativo})`).length - 1, 1);
-  const naoPublicado = changelog.split('## Não publicado')[1]?.split(/^## \[/m)[0] ?? '';
+  const versao = changelog.split('## [0.6.26] - 2026-12-11')[1]?.split(/^## \[/m)[0] ?? '';
   for (const trecho of ['fronteiras CommonJS', 'doctor', 'escada', 'retry', 'gh-resolved',
     'glab-resolved-head', 'status, commit, SHIP, preparo de CI e consulta de experiência',
-    'subchaves ativas']) assert.match(naoPublicado, new RegExp(trecho));
-  assert.doesNotMatch(naoPublicado, /publicad[ao]|lançad[ao]|disponível em/iu);
+    'subchaves ativas']) assert.match(versao, new RegExp(trecho));
+  assert.doesNotMatch(versao, /publicad[ao]|lançad[ao]|disponível em/iu);
 });
 
 test('RM119-MUTANTES: especificacao cobre C1 a C26 com alvos unicos de produto ou documento', () => {

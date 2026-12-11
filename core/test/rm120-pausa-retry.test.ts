@@ -644,7 +644,8 @@ test('RM120-DOCS: página RM-120, índice, frente 0, CHANGELOG e guia de modos d
     assert.ok(pagina.includes(`](${relacao})`), `a pagina liga ${relacao}`);
     assert.ok(fs.existsSync(path.join(RAIZ_DO_REPOSITORIO, 'docs/roadmap', relacao)), `${relacao} existe`);
   }
-  assert.match(pagina, /alvo na próxima versão/);
+  assert.match(pagina, /PR #371/);
+  assert.ok(pagina.includes('saiu na 0.6.26'));
   for (const comando of COMANDOS_DA_REGRA) assert.ok(pagina.includes(comando), `a pagina ensina ${comando}`);
   assert.match(pagina, /Autorizar nova rodada/);
   const indice = doRepositorio('docs/roadmap/README.md');
@@ -653,16 +654,16 @@ test('RM120-DOCS: página RM-120, índice, frente 0, CHANGELOG e guia de modos d
   assert.ok(frente0.includes(link), 'a frente 0 traz a RM-120');
   const itens = indice.slice(indice.indexOf('<!-- ork-docs:indice:inicio -->'), indice.indexOf('<!-- ork-docs:indice:fim -->'));
   assert.equal(itens.split('\n').filter((l) => l.startsWith(`| ${link} |`)).length, 1, 'uma linha da RM-120 no indice');
-  // O CHANGELOG registra a pausa em Alterado e a nova janela, sem afirmar publicacao.
-  const naoPublicado = secaoDoChangelog('## Não publicado');
+  // A versão registra a pausa em Alterado e a nova janela, sem afirmar publicação no texto dos itens.
+  const versao = secaoDoChangelog('## [0.6.26] - 2026-12-11');
   const grupo = (nome: string) => {
-    const i = naoPublicado.indexOf(`### ${nome}\n`);
-    const fim = naoPublicado.indexOf('\n### ', i + 1);
-    return i < 0 ? '' : naoPublicado.slice(i, fim < 0 ? naoPublicado.length : fim);
+    const i = versao.indexOf(`### ${nome}\n`);
+    const fim = versao.indexOf('\n### ', i + 1);
+    return i < 0 ? '' : versao.slice(i, fim < 0 ? versao.length : fim);
   };
   assert.match(grupo('Alterado'), /^- \*\*Pausa humana vale no despacho \(RM-120/m);
   assert.match(grupo('Adicionado'), /^- \*\*Nova janela de retry autorizada pelo dono \(RM-120/m);
-  assert.doesNotMatch(naoPublicado.split('\n').filter((l) => l.includes('RM-120')).join('\n'), /lançad[ao]|publicad[ao] no npm/i);
+  assert.doesNotMatch(versao.split('\n').filter((l) => l.includes('RM-120')).join('\n'), /lançad[ao]|publicad[ao] no npm/i);
   // O guia de modos separa as tres esperas, cada uma com o comando aceito.
   const modos = doRepositorio('docs/guias/modos.md');
   const secao = modos.slice(modos.indexOf('### Pausa prevista, escalação de retry e nova janela (RM-120)'));
