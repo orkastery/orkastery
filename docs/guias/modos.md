@@ -196,6 +196,28 @@ resultado de falha de execução (`runtime.unavailable`, `runtime.silencio`, `ar
 não abre a pausa: o humano não recebe, para aprovar, uma fase que não terminou. Parecer
 negativo (`claims.failed`, `verify.*`, `ci.failed`) é fase concluída e abre a pausa.
 
+### Pausa prevista, escalação de retry e nova janela (RM-120)
+
+São três esperas diferentes, cada uma com o seu comando:
+
+| Espera | Quando acontece | Comando aceito |
+| --- | --- | --- |
+| Pausa prevista do bloco | Ao fim do bloco que pausa em `#Classic` e `#Maestro` | `ork gate request <thread>` |
+| Escalação de retry | Depois do `retry_escalated` da fase e do motivo, até a autorização da nova janela, em qualquer modo | `ork gate request <thread> --motivo retry.max_tentativas` |
+| `human.pending` fora da pausa | Em fase que não fecha bloco com pausa | corrigir e redespachar com `ork phase run <thread> <fase>`, ou `ork thread close <thread>` |
+
+A pausa prevista vale no despacho: `ork phase run` e `ork_phase_run` recusam com
+`human.pending` a fase que abre o bloco seguinte enquanto a última fase do bloco anterior não
+tem aprovação humana provada, com o mesmo `sobre` da pausa do bloco. A recusa acontece antes de
+qualquer escrita e não grava `gate_blocked`. Despachar a fase seguinte não conta como aprovação.
+`#Auto` e `#Fast` continuam sem pausa prevista.
+
+A escalação de retry é outra coisa: a aprovação dela não abre bloco. Ela autoriza uma **nova
+janela** de tentativas: o pedido recomenda "Autorizar nova rodada", e a resposta autenticada que
+a escolhe faz as tentativas da mesma fase e do mesmo motivo contarem de novo a partir dela, com o
+limite do manifesto. No limite, a escalação volta a acontecer. Antes de o retry registrar a
+escalação, o comando aceito é `ork retry run <thread>`.
+
 ### Runtime por bloco, contas e fallback (I-33)
 
 O `#setup` escolhe runtime, modelo e esforço por **bloco** de cada modo, e a ordem de fallback

@@ -184,7 +184,9 @@ export function vereditoDoGate(pedido: PedidoHitlQualquer, opcao: PedidoHitl['op
   return {
     fase: pedido.fase,
     sobre: alvo.sobre,
-    estado: opcao?.acao === 'aprovar' && motivo === 'human.pending'
+    // RM-120 (D3): aprovar vale como aprovado na pausa (`human.pending`) e na nova janela de retry
+    // (`retry.max_tentativas`); nos demais motivos, aprovar continua sem liberar nada.
+    estado: opcao?.acao === 'aprovar' && (motivo === 'human.pending' || motivo === 'retry.max_tentativas')
       ? 'aprovado' : opcao?.acao === 'recusar' ? 'recusado' : 'aguardando',
     opcao: opcao?.numero ?? null,
   };

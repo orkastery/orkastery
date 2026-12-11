@@ -159,6 +159,7 @@ test('Maestro planejamento usa documentos MCP sem grant Edit; capacidade e reval
 import { rodarFase } from '../src/phase';
 import { redespachar } from '../src/retry';
 import { lerThread } from '../src/thread';
+import { aprovarSimulado, comCredencialSimulada } from './hitl-simulado';
 
 test('GO-FIX 2 (D14): retry run claude-bg sai com as mesmas flags de permissão do phase run, no PLAN e no GO', () => {
   const permissoes = (args: string[]) => ({ allow: lista(args, '--allowedTools'), deny: lista(args, '--disallowedTools'),
@@ -170,10 +171,14 @@ test('GO-FIX 2 (D14): retry run claude-bg sai com as mesmas flags de permissão 
     const f = preparar('claude-retry-' + perfil, perfil, 'maestro');
     try {
       for (const fase of ['PLAN', 'GO'] as const) {
-        const run = rodarFase(f.p.carregado, f.t.id, { fase, runtime: 'claude-bg', prompt: 'retomada ' + fase, dryRun: true });
+        // RM-120 (D10, D19): o GO abre o bloco seguinte ao GOAL-PLAN, que pausa no #Maestro. A fixture aprova o PLAN
+        // pelo ingresso simulado e despacha com a credencial simulada no ambiente, que o portao reconfere.
+        if (fase === 'GO') aprovarSimulado(f.p.dir, f.t.id, 'PLAN');
+        const run = comCredencialSimulada(() =>
+          rodarFase(f.p.carregado, f.t.id, { fase, runtime: 'claude-bg', prompt: 'retomada ' + fase, dryRun: true }));
         assert.equal(run.bloqueado, false, run.erro);
-        const retry = redespachar(f.p.carregado, lerThread(f.p.dir, f.t.id), fase, run.promptPath, run.promptSha256,
-          { runtime: 'claude-bg', dryRun: true });
+        const retry = comCredencialSimulada(() => redespachar(f.p.carregado, lerThread(f.p.dir, f.t.id), fase,
+          run.promptPath, run.promptSha256, { runtime: 'claude-bg', dryRun: true }));
         assert.equal(retry.ok, true, retry.detalhe);
         assert.deepEqual(permissoes(retry.comando), permissoes(run.comando), `${perfil} ${fase}`);
         if (fase === 'PLAN') {

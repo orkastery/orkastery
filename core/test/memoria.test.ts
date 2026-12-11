@@ -39,6 +39,7 @@ import { lerLedger, registrar } from '../src/ledger';
 import { dirThread } from '../src/thread';
 import { ConsultaDelimitada, EntradaDeMemoria, Thread } from '../src/types';
 import { projetoTemporario, ProjetoDeTeste } from './apoio';
+import { aprovarSimulado, comCredencialSimulada } from './hitl-simulado';
 
 /** Liga o regime `orkmind` no manifesto do projeto de teste, com base propria declarada. */
 function ligarOrkmind(projeto: ProjetoDeTeste, variavel = 'ORKASTERY_TESTE_DSN'): ManifestoCarregado {
@@ -413,13 +414,18 @@ test('o ledger registra a injecao com colecao e proveniencia de cada item', () =
     const memoria = abrirMemoria(carregado, { driver: new DriverEmMemoria() });
     const { thread } = novaThread(carregado, { nome: 'ledger', modo: 'classic' });
     fecharDecisao(projeto.dir, thread.id, 'D1', 'evidencia da injecao vai para o ledger');
+    // RM-120 (D10, D19): no #Classic o GO vem depois dos blocos GOAL e PLAN, que pausam. A fixture aprova os
+    // dois pelo ingresso simulado e despacha com a credencial simulada que o portao reconfere.
+    aprovarSimulado(projeto.dir, thread.id, 'GOAL');
+    aprovarSimulado(projeto.dir, thread.id, 'PLAN');
 
-    rodarFase(carregado, thread.id, {
+    const run = comCredencialSimulada(() => rodarFase(carregado, thread.id, {
       fase: 'GO',
       prompt: 'implementar',
       dryRun: true,
       memoria,
-    });
+    }));
+    assert.equal(run.bloqueado, false, run.erro);
     const eventos = lerLedger(dirThread(projeto.dir, thread.id));
     const injecao = eventos.find((e) => e.tipo === 'memory_injected');
     assert.ok(injecao, 'a injecao precisa virar evento no ledger');

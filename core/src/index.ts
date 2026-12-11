@@ -1340,6 +1340,17 @@ function comandoPhase(args: Args): number {
       console.error(m.baselinePendente);
       return 1;
     }
+    // RM-120 (D1): a recusa do portao do bloco seguinte acontece antes de qualquer escrita e nao grava
+    // `gate_blocked`: diz o bloco que espera o dono e o comando aceito, sem a linha do prompt nao gravado.
+    if (r.motivo === 'human.pending' && r.promptPath === '' && r.correcao) {
+      if (args.opcoes.json === true) {
+        console.log(JSON.stringify({ motivo: r.motivo, detalhe: r.erro, correcao: r.correcao }, null, 2));
+        return 1;
+      }
+      console.error(m.recusado(`${r.erro}`));
+      console.error(m.correcao(r.correcao));
+      return 1;
+    }
     // RM-061 (F2a): o resumo do despacho sai pelo catalogo; o rotulo tem largura 14, como antes.
     const campo = (rotulo: string, valor: string) => `  ${rotulo.padEnd(14)} : ${valor}`, rt = m.rotulos;
     if (r.dryRun && !r.bloqueado) {

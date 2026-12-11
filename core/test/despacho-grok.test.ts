@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { projetoTemporario } from './apoio';
 import { esperarEventoDepoisDaFronteira } from './espera-evento';
 import { grokFalso } from './grok-falso';
+import { aprovarSimulado, comCredencialSimulada } from './hitl-simulado';
 import { dirThread, lerThread, novaThread } from '../src/thread';
 import { lerLedger, registrar } from '../src/ledger';
 import { rodarFase } from '../src/phase';
@@ -259,7 +260,11 @@ test('GD8: no PLAN que fecha o bloco, o grok vai em read-only pelo phase run e p
   const c = cenario('plano', true, 'classic');
   const auto = cenario('plano-auto');
   try {
-    const r = rodarFase(c.p.carregado, c.t.id, { fase: 'PLAN', prompt: PROMPT, runtime: 'grok', model: 'grok-modelo', dryRun: true });
+    // RM-120 (D10, D19): no #Classic o PLAN abre o bloco seguinte ao GOAL, que pausa; o GOAL e aprovado pelo
+    // ingresso simulado e o despacho roda com a credencial simulada que o portao reconfere.
+    aprovarSimulado(c.p.dir, c.t.id, 'GOAL');
+    const r = comCredencialSimulada(() =>
+      rodarFase(c.p.carregado, c.t.id, { fase: 'PLAN', prompt: PROMPT, runtime: 'grok', model: 'grok-modelo', dryRun: true }));
     assert.equal(r.bloqueado, false, r.erro);
     assert.equal(sandbox(r.comando), 'read-only');
     const prompt = path.join(c.dir, 'prompt-plano.md');

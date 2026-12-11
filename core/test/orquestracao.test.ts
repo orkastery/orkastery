@@ -10,8 +10,8 @@
  * lease de verdade, fila de rate limit gravada pelo proprio `ork phase run`.
  */
 
-import { aprovarSimulado } from './hitl-simulado';
-import { registrar } from '../src/ledger';
+import { aprovarSimulado, comCredencialSimulada } from './hitl-simulado';
+import { lerLedger, registrar } from '../src/ledger';
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
@@ -28,6 +28,7 @@ import {
   textoDoMonitor,
 } from '../src/orquestracao';
 import { TAG_DE_MODO_DESCONHECIDO } from '../src/modos';
+import { ehAprovacaoDaPausa } from '../src/ocupacao';
 import { rodarFase } from '../src/phase';
 import { caminhoThread, dirThread, gravarThread, lerThread, novaThread } from '../src/thread';
 import { MonitorDeOrquestracao } from '../src/types';
@@ -50,6 +51,22 @@ function linha(m: MonitorDeOrquestracao, id: string) {
   return achada;
 }
 
+/**
+ * RM-120 (D10, D19): o despacho das fixtures que cruzam bloco pausado. Cada bloco pausado anterior ao bloco da
+ * fase, ainda sem aprovacao correlacionada, e aprovado pelo ingresso SIMULADO na ultima fase dele, e o despacho
+ * roda com a credencial simulada no ambiente, que o portao reconfere. O portao nunca e desligado.
+ */
+function despachar(p: ReturnType<typeof projetoTemporario>, id: string, opcoes: Parameters<typeof rodarFase>[2]) {
+  const t = lerThread(p.dir, id);
+  const alvo = t.blocos.findIndex((b) => b.fases.includes(opcoes.fase));
+  for (const b of t.blocos.slice(0, Math.max(0, alvo))) {
+    if (b.pausa && !lerLedger(dirThread(p.dir, id)).some((e) => ehAprovacaoDaPausa(e, b))) {
+      aprovarSimulado(p.dir, id, b.fases[b.fases.length - 1]);
+    }
+  }
+  return comCredencialSimulada(() => rodarFase(p.carregado, id, opcoes));
+}
+
 /** Faz a sessao do runtime falso "terminar": ela some do `claude agents --json`. */
 function sessaoTerminou(runtime: ReturnType<typeof runtimeFalso>): void {
   fs.rmSync(path.join(runtime.dir, 'sessao'), { force: true });
@@ -69,7 +86,7 @@ test('o bloco que fecha com pausa vira pausa aberta com o que o humano decide', 
 
   // `#Classic` fecha o bloco PLAN com pausa humana sobre "plano".
   const { thread } = novaThread(p.carregado, { nome: 'Checkout novo', modo: 'classic' });
-  const r = rodarFase(p.carregado, thread.id, { fase: 'PLAN', prompt: 'desenhe o plano' });
+  const r = despachar(p, thread.id, { fase: 'PLAN', prompt: 'desenhe o plano' });
   assert.equal(r.pausaAoFim, true, 'o despacho do PLAN fecha o bloco que pausa');
 
   // Com a sessao AINDA VIVA no runtime, a pausa e prevista, nao valendo: nao adianta
@@ -117,7 +134,7 @@ test('a aprovacao humana registrada fecha a pausa, e o monitor limpa', (t) => {
   });
 
   const { thread } = novaThread(p.carregado, { nome: 'Pagamentos', modo: 'classic' });
-  rodarFase(p.carregado, thread.id, { fase: 'PLAN', prompt: 'plano' });
+  despachar(p, thread.id, { fase: 'PLAN', prompt: 'plano' });
   sessaoTerminou(runtime);
   assert.equal(monitorar(p).resumo.aguardandoHumano, 1);
 
@@ -128,7 +145,7 @@ test('a aprovacao humana registrada fecha a pausa, e o monitor limpa', (t) => {
   assert.match(textoDoMonitor(depois), /Nenhuma thread parada/);
 });
 
-test('a conducao que segue para a fase seguinte fecha a pausa sem aprovacao explicita', (t) => {
+test('a conducao que segue para a fase seguinte nao fecha a pausa sem aprovacao explicita', (t) => {
   const p = projetoTemporario('monitor-seguiu');
   const runtime = runtimeFalso('monitor-seguiu');
   t.after(() => {
@@ -148,12 +165,26 @@ test('a conducao que segue para a fase seguinte fecha a pausa sem aprovacao expl
   sessaoTerminou(runtime);
   assert.equal(monitorar(p).resumo.aguardandoHumano, 1, 'redespacho da mesma fase nao destrava');
 
-  // Um despacho de fase POSTERIOR quer dizer que a conducao passou do bloco.
-  rodarFase(p.carregado, thread.id, { fase: 'GO', prompt: 'implemente' });
+  // RM-120 (D1, D9): o despacho da fase POSTERIOR sem aprovacao e recusado antes de escrever, e a pausa segue aberta.
+  const antes = lerLedger(dirThread(p.dir, thread.id)).length;
+  const recusa = comCredencialSimulada(() => rodarFase(p.carregado, thread.id, { fase: 'GO', prompt: 'implemente' }));
+  assert.equal(recusa.bloqueado, true);
+  assert.equal(recusa.motivo, 'human.pending');
+  assert.equal(recusa.correcao, `ork gate request ${thread.id}`);
+  assert.equal(lerLedger(dirThread(p.dir, thread.id)).length, antes, 'a recusa nao grava nada no ledger');
+  // O `phase_dispatch` posterior que exista no ledger (historico de antes do portao) tambem nao fecha a pausa.
+  registrar(dirThread(p.dir, thread.id), thread.id, 'phase_dispatch', { fase: 'GO', modo: 'maestro', bloco: 'GO-CHECK-SHIP' });
+  const semAprovacao = monitorar(p);
+  assert.equal(semAprovacao.resumo.aguardandoHumano, 1, 'despacho posterior nao e aprovacao');
+  assert.equal(linha(semAprovacao, thread.id).pausas[0].pausaSobre, 'premissas');
+
+  // So a aprovacao correlacionada fecha a pausa, e o mesmo despacho passa.
+  aprovarSimulado(p.dir, thread.id, 'PLAN');
+  assert.equal(monitorar(p).resumo.aguardandoHumano, 0, 'a aprovacao correlacionada fecha a pausa');
+  const aceito = comCredencialSimulada(() => rodarFase(p.carregado, thread.id, { fase: 'GO', prompt: 'implemente' }));
+  assert.equal(aceito.bloqueado, false, aceito.erro);
   sessaoTerminou(runtime);
-  const depois = monitorar(p);
-  assert.equal(depois.resumo.aguardandoHumano, 0, 'a conducao passou do bloco que pausava');
-  assert.equal(linha(depois, thread.id).situacao, 'pode-avancar');
+  assert.equal(linha(monitorar(p), thread.id).situacao, 'pode-avancar');
 });
 
 test('a pausa do bloco seguinte abre sozinha quando o modo pausa varias vezes', (t) => {
@@ -166,16 +197,16 @@ test('a pausa do bloco seguinte abre sozinha quando o modo pausa varias vezes', 
 
   // `#Classic` pausa em GOAL (objetivo), em PLAN (plano) e de novo em CHECK (evidencias).
   const { thread } = novaThread(p.carregado, { nome: 'Encadeada', modo: 'classic' });
-  rodarFase(p.carregado, thread.id, { fase: 'PLAN', prompt: 'plano' });
+  despachar(p, thread.id, { fase: 'PLAN', prompt: 'plano' });
   sessaoTerminou(runtime);
   assert.equal(monitorar(p).linhas[0].pausas[0].pausaSobre, 'plano');
 
   // O bloco GO-CHECK fecha em CHECK: e ali que a proxima pausa abre sozinha.
-  rodarFase(p.carregado, thread.id, { fase: 'CHECK', prompt: 'confira' });
+  despachar(p, thread.id, { fase: 'CHECK', prompt: 'confira' });
   sessaoTerminou(runtime);
   const m = monitorar(p);
   const l = linha(m, thread.id);
-  assert.equal(l.pausas.length, 1, 'a pausa de plano fechou quando o CHECK foi despachado');
+  assert.equal(l.pausas.length, 1, 'a pausa de plano fechou com a aprovacao correlacionada que o despacho do CHECK exige');
   assert.equal(l.pausas[0].fase, 'CHECK');
   assert.equal(l.pausas[0].pausaSobre, 'evidencias, com autorizacao antecipada de push',
     'agora o humano decide as evidencias');
@@ -202,7 +233,7 @@ test('a escalada do B3 pausa ate o #Auto, que nao tem pausa prevista', () => {
   const { thread } = novaThread(p.carregado, { nome: 'Migracao', modo: 'auto' });
   assert.equal(thread.blocos.filter((b) => b.pausa).length, 0, '#Auto nao tem pausa prevista');
 
-  // O limite de tentativas do manifesto estourou: `ork retry run` grava exatamente isto.
+  // O limite de tentativas do manifesto estourou: `ork retry run` grava exatamente isto, o gate e o `retry_escalated`.
   registrarGateBloqueado(dirThread(p.dir, thread.id), thread.id, {
     gate: 'phase.dispatch',
     motivo: 'human.pending',
@@ -212,13 +243,16 @@ test('a escalada do B3 pausa ate o #Auto, que nao tem pausa prevista', () => {
     fase: 'GO',
     pausaQualquerModo: true,
   });
+  registrar(dirThread(p.dir, thread.id), thread.id, 'retry_escalated', { fase: 'GO', motivo: 'phase.no-work-evidence',
+    origem: 'retry.run', tentativas: 3, limite: 3, modo: 'auto', razao: 'limite de 3 tentativas estourado' });
 
   const l = linha(monitorar(p), thread.id);
   assert.equal(l.precisaDeHumano, true, 'a escalada pausa QUALQUER modo, inclusive #Auto');
   assert.equal(l.pausas.length, 1);
   assert.equal(l.pausas[0].fase, 'GO');
   assert.match(l.pausas[0].detalhe, /limite de 3 tentativas/);
-  assert.match(l.pausas[0].correcao, /ork gate request/);
+  // RM-120 (D2): o pedido que o #Auto aceita aqui e o da escalacao, com o motivo explicito.
+  assert.equal(l.pausas[0].correcao, `ork gate request ${thread.id} --motivo retry.max_tentativas`);
   p.limpar();
 });
 
@@ -262,7 +296,7 @@ test('a fase morta por rate limit vira impedimento com a hora que o runtime diss
 
   const { thread } = novaThread(p.carregado, { nome: 'Indexador', modo: 'auto' });
   runtime.proximoDespachoMorreDeRateLimit('Claude AI usage limit reached|4102444800\n');
-  const r = rodarFase(p.carregado, thread.id, { fase: 'GO', prompt: 'indexe' });
+  const r = despachar(p, thread.id, { fase: 'GO', prompt: 'indexe' });
   assert.ok(r.naFila, 'o despacho morto entrou na fila duravel');
 
   const l = linha(monitorar(p), thread.id);
@@ -301,7 +335,7 @@ test('gate tipado reprovado fica aberto ate a fase voltar a ser despachada', (t)
   assert.match(l.impedimentos[0].correcao, /ork fix open/);
 
   // O despacho seguinte so acontece porque o bloqueio deixou de valer.
-  rodarFase(p.carregado, thread.id, { fase: 'CHECK', prompt: 'reverifique' });
+  despachar(p, thread.id, { fase: 'CHECK', prompt: 'reverifique' });
   assert.equal(linha(monitorar(p), thread.id).temImpedimento, false);
 });
 
@@ -336,7 +370,7 @@ test('o tempo parado sai do carimbo da parada e passa do limite de atencao', (t)
   });
 
   const { thread } = novaThread(p.carregado, { nome: 'Esquecida', modo: 'classic' });
-  rodarFase(p.carregado, thread.id, { fase: 'PLAN', prompt: 'plano' });
+  despachar(p, thread.id, { fase: 'PLAN', prompt: 'plano' });
   sessaoTerminou(runtime);
 
   const agora = monitorar(p);
@@ -370,7 +404,7 @@ test('quem espera humano vem primeiro, e a parada mais velha vem no topo', (t) =
 
   adquirirRegiao(p.dir, 'path:core/**', { thread: livre.id, motivo: 'GO' });
   adquirirRegiao(p.dir, 'path:core/src/x.ts', { thread: impedida.id, motivo: 'GO' });
-  rodarFase(p.carregado, pausada.id, { fase: 'PLAN', prompt: 'plano' });
+  despachar(p, pausada.id, { fase: 'PLAN', prompt: 'plano' });
   sessaoTerminou(runtime);
 
   const m = monitorar(p);
@@ -418,7 +452,7 @@ test('sem runtime o monitor declara a fonte e avisa A MAIS, nunca a menos', (t) 
   });
 
   const { thread } = novaThread(p.carregado, { nome: 'Sem medida', modo: 'classic' });
-  rodarFase(p.carregado, thread.id, { fase: 'PLAN', prompt: 'plano' });
+  despachar(p, thread.id, { fase: 'PLAN', prompt: 'plano' });
   // A sessao continua VIVA no runtime falso; o monitor apenas nao pergunta.
   const m = monitorar(p);
   assert.equal(m.runtimeConsultado, false);
@@ -480,7 +514,7 @@ test('`ork orquestracao status --json` e parseavel e `--exigir-limpo` sai != 0 c
   const limpo = ork(p.dir, ['orquestracao', 'status', '--sem-runtime', '--exigir-limpo']);
   assert.equal(limpo.codigo, 0, limpo.saida);
 
-  rodarFase(p.carregado, thread.id, { fase: 'PLAN', prompt: 'plano' });
+  despachar(p, thread.id, { fase: 'PLAN', prompt: 'plano' });
   sessaoTerminou(runtime);
 
   const json = ork(p.dir, ['monitor', 'status', '--sem-runtime', '--json']);
@@ -608,7 +642,7 @@ test('sessao BLOCKED no runtime e pausa VALENDO, e nao uma sessao que ainda vai 
   });
 
   const { thread } = novaThread(p.carregado, { nome: 'Publicar pacote', modo: 'classic' });
-  const r = rodarFase(p.carregado, thread.id, { fase: 'PLAN', prompt: 'desenhe o plano' });
+  const r = despachar(p, thread.id, { fase: 'PLAN', prompt: 'desenhe o plano' });
   assert.equal(r.pausaAoFim, true);
 
   // Trabalhando: a pausa e prevista, nao chegou, e ninguem e acordado.
@@ -645,7 +679,7 @@ test('sessao que voltou a trabalhar sai da fila do humano sem intervencao', (t) 
   });
 
   const { thread } = novaThread(p.carregado, { nome: 'Retomada', modo: 'classic' });
-  rodarFase(p.carregado, thread.id, { fase: 'PLAN', prompt: 'plano' });
+  despachar(p, thread.id, { fase: 'PLAN', prompt: 'plano' });
   runtime.estadoDaSessao('blocked');
   assert.equal(montarMonitor(p.carregado).resumo.aguardandoHumano, 1);
 

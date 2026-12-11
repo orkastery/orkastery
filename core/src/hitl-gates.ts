@@ -27,6 +27,7 @@ import { Canal, conferirCanalSelecionado } from './hitl-canais';
 import { NativeAnswer, NativeContext, authenticateNative, nativeContextSchema, nativeSignature } from './hitl-native';
 import { exigirModoVivo } from './modos';
 import { ErroDoCatalogo, msg } from './locale';
+import { RETRY_PT_BR } from './locale-retry';
 import { resultadoDoPedido } from './pedido-conducao';
 import { registrarGateBloqueado } from './gates';
 
@@ -461,10 +462,16 @@ export function prepararPedidoGate(raiz: string, id: string, motivo = 'human.pen
   const primeira = semConclusao ? 'Aprovar sem conclusão provada (conferi a entrega)'
     : motivo === 'human.pending' ? 'Aprovar com as evidências apresentadas' : 'Reconhecer e encaminhar a correção';
   const recomendada = recomendadaDoGate(motivo, semConclusao, parecerNegativo);
+  // RM-120 (D3): a escalacao de retry oferece a nova janela como acao `aprovar`; revisar e esperar nao liberam retry.
+  const janela = RETRY_PT_BR.novaJanela;
   const opcoes = motivo === 'security.scan-unscanned' ? [
     ['Instalar a cobertura indicada e rodar o verify novamente', 'responder'],
     ['Autorizar nominalmente o SHIP sem varredura', 'responder'],
     ['Continuar esperando', 'esperar'],
+  ] as const : motivo === 'retry.max_tentativas' ? [
+    [janela.autorizar, 'aprovar'],
+    [janela.revisar, 'recusar'],
+    [janela.esperar, 'esperar'],
   ] as const : [
     [primeira, motivo === 'human.pending' ? 'aprovar' : 'responder'],
     ['Solicitar revisão', 'recusar'],
@@ -478,7 +485,9 @@ export function prepararPedidoGate(raiz: string, id: string, motivo = 'human.pen
         : letra === 'b'
           ? 'o SHIP entrega o SHA do corpo sem varrer as categorias listadas, em nome de quem respondeu'
           : CONSEQUENCIA_DA_ACAO[acao]
-      : CONSEQUENCIA_DA_ACAO[acao];
+      : motivo === 'retry.max_tentativas'
+        ? letra === 'a' ? janela.consequenciaAutorizar : letra === 'b' ? janela.consequenciaRevisar : janela.consequenciaEsperar
+        : CONSEQUENCIA_DA_ACAO[acao];
     return { letra, texto, acao, consequencia,
       ...(letra === recomendada.letra ? { recomendada: true as const, porque: recomendada.porque } : {}) };
   });
@@ -626,6 +635,7 @@ function recomendadaDoGate(motivo: string, semConclusao: string | null, parecer:
   if (motivo === 'security.scan-unscanned') {
     return { letra: 'a', porque: 'repor a cobertura preserva a verificação antes de decidir sobre o SHIP' };
   }
+  if (motivo === 'retry.max_tentativas') return { letra: 'a', porque: RETRY_PT_BR.novaJanela.porque };
   if (motivo !== 'human.pending') {
     return { letra: 'a', porque: `escalação tipada ${motivo}: reconhecer encaminha a correção dirigida` };
   }

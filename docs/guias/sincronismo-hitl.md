@@ -810,6 +810,28 @@ o pedido ao turno que parou nem entregar a resposta, e o caminho era o `claude a
 - **O que isto NÃO prova:** a entrega numa sessão `claude --bg` de verdade, que esta fatia não abriu. O guia diz os
   passos da prova e o que acontece se o formato no destino for outro: a entrega falha fechada.
 
+## N. Pausa no despacho e nova janela de retry (RM-120, 11/12/2026)
+
+- **A pausa vale no despacho:** em `#Classic` e `#Maestro`, `ork phase run` e `ork_phase_run`
+  recusam a fase que abre o bloco seguinte com `human.pending` e `ork gate request <thread>`
+  enquanto a última fase do bloco anterior não tem `human_gate` aprovado com o mesmo `sobre` da
+  pausa do bloco e recibo do ingresso que confere. A recusa não grava nada. Despachar a fase
+  seguinte não fecha a pausa no monitor, e a aprovação de uma escalação (`escalacao:<motivo>`)
+  não abre bloco.
+- **O pedido da nova janela:** depois de `retry_escalated`, o pedido de
+  `ork gate request <thread> --motivo retry.max_tentativas` traz três alternativas:
+  "Autorizar nova rodada" (ação `aprovar`, a recomendada), "Solicitar revisão" (`recusar`) e
+  "Continuar esperando" (`esperar`), cada uma com a consequência própria deste pedido.
+- **O veredito autenticado:** a resposta pelo ingresso que escolhe autorizar grava `human_gate`
+  aprovado, com `sobre` `escalacao:retry.max_tentativas` e o recibo. Revisão grava recusado e
+  espera não muda nada. Nos demais motivos de escalação, aprovar continua sem aprovar.
+- **O escopo da autorização:** vale só para a fase e o motivo da escalação que originou o
+  pedido. As tentativas contam de novo a partir dela, com o limite do manifesto, e no limite a
+  escalação volta. A recomendação de cada superfície segue a mesma regra do núcleo:
+  `ork gate request <thread>` na pausa prevista, `--motivo retry.max_tentativas` depois da
+  escalação, `ork retry run <thread>` antes dela e, fora da pausa,
+  `ork phase run <thread> <fase>` ou `ork thread close <thread>`.
+
 ## D. Rollback
 
 Desative apenas a entrada identificada da varredura de pulse no crontab, preservando as

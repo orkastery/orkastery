@@ -139,8 +139,23 @@ export const RETRY_PT_BR = {
     },
     'human.pending': {
       porque: 'nao e reprovacao de verdade, e espera de autorizacao: automatizar a espera seria a maquina se autorizando',
-      correcao: 'ork gate request <thread>',
+      // RM-120 (D14): o gate sem motivo so vale na pausa prevista; fora dela, o nucleo recusa o pedido.
+      correcao: 'na pausa prevista do bloco, ork gate request <thread>; fora dela, corrija e redespache com ' +
+        'ork phase run <thread> <fase> ou encerre com ork thread close <thread>',
     },
+  },
+  /**
+   * RM-120 (D3, D14): as alternativas do pedido de `retry.max_tentativas`. As consequencias novas moram so neste
+   * pedido; o catalogo generico das acoes (`CONSEQUENCIA_DA_ACAO`) nao muda. Cada linha cabe no teto de 140.
+   */
+  novaJanela: {
+    autorizar: 'Autorizar nova rodada',
+    revisar: 'Solicitar revisão',
+    esperar: 'Continuar esperando',
+    consequenciaAutorizar: 'abre nova janela de tentativas nesta fase e motivo, com o limite do manifesto',
+    consequenciaRevisar: 'o retry segue parado e a fase volta para revisão; nenhuma tentativa nova',
+    consequenciaEsperar: 'nada muda; o retry segue parado e o pedido continua na fila',
+    porque: 'a autorização vale só para esta fase e este motivo, e volta a escalar no limite',
   },
   usoPlanRun: (sub: string) => `uso: ork retry ${sub} <thread-id> [--motivo M] [--fase F]`,
   // textoDoPlano
@@ -217,9 +232,9 @@ export const RETRY_PT_BR = {
   // planejarRetry: a razao do plano (vai ao ledger)
   semReprovacao: 'nenhum gate reprovado no ledger desta thread',
   nadaARepetir: 'nao ha o que repetir: o ledger da thread nao tem reprovacao tipada pendente',
-  limiteDeEscalacao: (tentativas: number, motivo: string, fase: string, limite: number) =>
+  limiteDeEscalacao: (tentativas: number, motivo: string, fase: string, limite: number, proximo: string) =>
     `${tentativas} tentativa(s) automatica(s) por ${motivo} em ${fase}, no limite de ${limite} ` +
-    'do manifesto: escalacao tipada pausa qualquer modo, inclusive #Auto',
+    `do manifesto: escalacao tipada pausa qualquer modo, inclusive #Auto; proximo passo aceito: ${proximo}`,
   comDelegacao: (porque: string, razao: string, delegado: string, evidencia: string) =>
     `${porque}; ${razao}; delegado ${delegado}; evidência ${evidencia}`,
   blocoPausa: (fases: string, pausaSobre: string, acao: string) => `o bloco ${fases} pausa neste modo ` +
@@ -454,8 +469,18 @@ export const RETRY_EN: typeof RETRY_PT_BR = {
     },
     'human.pending': {
       porque: 'this is not a real failure but a wait for authorization: automating the wait would be the machine authorizing itself',
-      correcao: 'ork gate request <thread>',
+      correcao: 'at the planned block pause, `ork gate request <thread>`; outside it, fix and re-dispatch with ' +
+        '`ork phase run <thread> <fase>` or close with `ork thread close <thread>`',
     },
+  },
+  novaJanela: {
+    autorizar: 'Authorize a new round',
+    revisar: 'Request review',
+    esperar: 'Keep waiting',
+    consequenciaAutorizar: 'opens a new window of attempts for this phase and reason, with the manifest limit',
+    consequenciaRevisar: 'the retry stays stopped and the phase goes back for review; no new attempt',
+    consequenciaEsperar: 'nothing changes; the retry stays stopped and the request stays in the queue',
+    porque: 'the authorization covers only this phase and this reason, and escalates again at the limit',
   },
   usoPlanRun: (sub) => `usage: ork retry ${sub} <thread-id> [--motivo M] [--fase F]`,
   titulo: (thread) => `Retry plan for thread ${thread}`,
@@ -527,9 +552,9 @@ export const RETRY_EN: typeof RETRY_PT_BR = {
   },
   semReprovacao: 'no failed gate in the ledger of this thread',
   nadaARepetir: 'nothing to repeat: the thread ledger has no pending typed failure',
-  limiteDeEscalacao: (tentativas, motivo, fase, limite) =>
+  limiteDeEscalacao: (tentativas, motivo, fase, limite, proximo) =>
     `${tentativas} automatic attempt(s) for ${motivo} in ${fase}, at the manifest limit of ${limite}: ` +
-    'a typed escalation pauses any mode, including #Auto',
+    `a typed escalation pauses any mode, including #Auto; accepted next step: ${proximo}`,
   comDelegacao: (porque, razao, delegado, evidencia) => `${porque}; ${razao}; delegate ${delegado}; evidence ${evidencia}`,
   blocoPausa: (fases, pausaSobre, acao) => `the ${fases} block pauses in this mode ` +
     `(${pausaSobre}): action ${acao} waits for human authorization. The mode loosens the pause, never the verification.`,

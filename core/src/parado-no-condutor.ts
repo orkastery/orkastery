@@ -45,10 +45,10 @@ import { MOTIVOS_DE_ESCALACAO_HUMANA } from './hitl-gates';
 import { lerLedger } from './ledger';
 import { ManifestoCarregado } from './manifest';
 import { tagDoModo } from './modos';
-import { ehAprovacaoHumana, EVENTOS_QUE_DESTRAVAM } from './ocupacao';
+import { ehAprovacaoDaPausa, ehAprovacaoHumana, EVENTOS_QUE_DESTRAVAM } from './ocupacao';
 import { stopCorrelacionado } from './session-watcher-claude';
 import { dirThread, lerThread, listarIds } from './thread';
-import { ConducaoAtual, EventoLedger, SessaoNoRadar, Thread } from './types';
+import { ConducaoAtual, EventoLedger, Fase, SessaoNoRadar, Thread } from './types';
 import { exec } from './util';
 import { branchDaWorktree } from './worktree';
 import { branchRegistradaDaEntrega, mergesDasEntregasNaBase } from './merge-da-entrega';
@@ -714,7 +714,12 @@ export function pendenciaDoDono(t: Thread, eventos: readonly EventoLedger[], qua
   const despacho = ultimoDespacho(eventos);
   if (!despacho) return null;
   const depois = eventos.slice(eventos.lastIndexOf(despacho) + 1);
-  if (despacho.pausaAoFim === true && !depois.some(ehAprovacaoHumana)) return 'pausa prevista ao fim do bloco';
+  // RM-120 (D9): so a aprovacao correlacionada a pausa do bloco despachado devolve o passo; a de escalacao
+  // (`escalacao:*`) e a de outra fase ou outro `sobre` nao fecham a pausa prevista.
+  if (despacho.pausaAoFim === true) {
+    const bloco = t.blocos.find((b) => b.fases.includes(despacho.fase as Fase));
+    if (!bloco || !depois.some((e) => ehAprovacaoDaPausa(e, bloco))) return 'pausa prevista ao fim do bloco';
+  }
   if (perguntaAberta(eventos, despacho.ts, quando)) return 'pergunta aberta';
   const sid = texto(despacho.sessionId);
   if (sid && bloqueioPendente(eventos, sid, despacho.ts)) return 'prompt de permissão pendente';

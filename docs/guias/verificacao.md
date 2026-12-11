@@ -634,6 +634,19 @@ não compila sem política).
    manifesto pelo **mesmo motivo** na **mesma fase**, a ação vira `escalar-humano`, inclusive
    no `#Auto`.
 
+### Nova janela depois da escalação (RM-120)
+
+No limite, antes de o retry registrar a escalação, o passo aceito é `ork retry run <thread>`:
+ele grava o `gate_blocked` e o `retry_escalated`. Depois disso, o pedido é
+`ork gate request <thread> --motivo retry.max_tentativas`, e o `ork retry plan` diz qual dos
+dois vale no estado.
+
+O dono que escolhe "Autorizar nova rodada" pelo ingresso autenticado abre uma nova janela. As
+tentativas passam a contar **desde a autorização mais recente** da mesma fase e do mesmo motivo,
+com o mesmo limite do manifesto. Quando a nova janela chega ao limite, a escalação acontece de
+novo e pede outra autorização. Autorização de outra fase, de outro motivo, sem recibo que
+confere, "Solicitar revisão" ou "Continuar esperando" não abrem janela.
+
 ---
 
 ## 4. Retry tipado

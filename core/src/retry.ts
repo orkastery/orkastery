@@ -26,7 +26,7 @@ import * as path from 'node:path';
 import { abrirRodada, ResultadoDoReverify, reverificar } from './fix';
 import { resolverRuntime } from './runtimes';
 import { alvosDaOrdemDeFallback, AlvoDeFallback, configDoBloco, lerSetup, limitesDoBloco } from './setup';
-import { registrarGateBloqueado } from './gates';
+import { registrarGateBloqueado, saidaAceita } from './gates';
 import { EventoLedger } from './types';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from './ledger';
 import { raizDoEstado } from './estado-thread';
@@ -77,7 +77,7 @@ import { agora, exec, tabela } from './util';
 import { ehImpedimentoDoDono, impedimentoResolvido, registrarImpedimentoDoDono } from './impedimento';
 import { ResultadoSync, sincronizarWorktree } from './worktree';
 import { avaliarDelegacao, conteudoDePremissas } from './delegation';
-import { aprovacoesHumanas } from './gates';
+import { aprovacoesHumanas, autorizacaoDaNovaJanela, escalacaoAtiva } from './gates';
 import { formatarDataHora, legendaDoFuso, localizarTexto } from './horario';
 import {
   ambienteDaConducao, canalDoProcesso, conducaoDaThread, ConducaoTomada, recusaDeConducao, registrarRecusa, tomarConducao,
@@ -398,7 +398,9 @@ export function tentativasFeitas(raiz: string, threadId: string, fase: Fase, mot
   const eventos = lerLedger(dirThread(raiz, threadId));
   // RM-063 (F4): a escada de `runtime.unavailable` vale por episodio, e as tentativas dela tambem: o pedido novo da fase
   // (`ork phase run`) recomeca a contagem.
-  const desde = motivo === 'runtime.unavailable' ? inicioDoEpisodio(eventos, fase) : -1;
+  // RM-120 (D3): a autorizacao provada da nova janela, nesta fase e motivo, tambem recomeca a contagem.
+  const desde = Math.max(motivo === 'runtime.unavailable' ? inicioDoEpisodio(eventos, fase) : -1,
+    autorizacaoDaNovaJanela(raiz, threadId, eventos, fase, motivo));
   // RM-055 (continuacao, D2): a recusa pelo impedimento do dono fica no ledger com `conta: false` e nao conta.
   return eventos.filter(
     (e, i) => i > desde && e.tipo === TIPOS_DE_EVENTO.retryTentado && e.fase === fase && e.motivo === motivo && e.conta !== false
@@ -570,7 +572,11 @@ export function planejarRetry(
       effortAnterior: effortBase,
       automatica: false,
       bloqueio: 'escalacao.limite',
-      razao: textoDoCatalogo((m) => m.retry.limiteDeEscalacao(tentativas, motivo, fase, limite)),
+      // RM-120 (D2, D13): o proximo passo aceito no estado. Sem escalacao ativa desta fase e motivo (`escalacaoAtiva`),
+      // o `ork retry run` registra a escalacao; com ela, o dono responde ao pedido com `--motivo retry.max_tentativas`.
+      razao: textoDoCatalogo((m) => m.retry.limiteDeEscalacao(tentativas, motivo, fase, limite,
+        saidaAceita(escalacaoAtiva(raiz, threadId, lerLedger(dirThread(raiz, threadId)), fase, motivo)
+          ? 'retry-escalado' : 'retry-pendente', threadId).comando)),
     };
   }
 
@@ -1211,7 +1217,8 @@ export function retomarPedido(
       motivo: 'human.pending',
       modo: thread.modo,
       detalhe: escolha.razao,
-      correcao: `ork gate request ${thread.id}`,
+      // RM-120 (D2): o retry_escalated gravado logo abaixo faz deste o pedido da escalacao, com o motivo explicito.
+      correcao: saidaAceita('retry-escalado', thread.id).comando,
       fase: pedido.fase,
       slug: pedido.slug,
       pedido: pedido.id,
@@ -1882,7 +1889,9 @@ export function executarRetry(
         motivo: plano.acao === 'sem-retry' ? (plano.motivo as MotivoGate) : 'human.pending',
         modo: thread.modo,
         detalhe: plano.razao,
-        correcao: plano.politica?.correcao ?? `ork gate request ${threadId}`,
+        // RM-120 (D2): no limite, o pedido da escalacao com o motivo explicito; sem retry, a correcao da politica.
+        correcao: plano.bloqueio === 'escalacao.limite' ? saidaAceita('retry-escalado', threadId).comando
+          : plano.politica?.correcao ?? `ork gate request ${threadId}`,
         fase: plano.fase,
         origem: 'retry.run',
         pausaQualquerModo: true,
@@ -2231,7 +2240,8 @@ function rotacionarConta(carregado: ManifestoCarregado, thread: Thread, plano: P
   const escalar = (razao: string, diagnostico: string): ResultadoDeRetry => {
     if (!opcoes.dryRun) {
       registrarGateBloqueado(dir, thread.id, { gate: 'phase.dispatch', motivo: 'human.pending', modo: thread.modo, detalhe: diagnostico,
-        diagnostico, correcao: `ork gate request ${thread.id}`, fase, origem: 'retry.rotacao', pausaQualquerModo: true });
+        diagnostico, correcao: saidaAceita('retry-escalado', thread.id).comando, fase, origem: 'retry.rotacao',
+        pausaQualquerModo: true });
       registrar(dir, thread.id, TIPOS_DE_EVENTO.retryEscalado, { fase, motivo, origem: 'retry.rotacao', acao: plano.acao,
         tentativas: plano.tentativas, limite: plano.limite, modo: thread.modo, razao });
     }
@@ -2477,7 +2487,8 @@ function trocarDestinoDoModelo(carregado: ManifestoCarregado, thread: Thread, pl
   const escalar = (razao: string, diagnostico: string): ResultadoDeRetry => {
     if (!opcoes.dryRun) {
       registrarGateBloqueado(dir, thread.id, { gate: 'phase.dispatch', motivo: 'human.pending', modo: thread.modo, detalhe: diagnostico,
-        diagnostico, correcao: `ork gate request ${thread.id}`, fase, origem: 'retry.modelo', pausaQualquerModo: true });
+        diagnostico, correcao: saidaAceita('retry-escalado', thread.id).comando, fase, origem: 'retry.modelo',
+        pausaQualquerModo: true });
       registrar(dir, thread.id, TIPOS_DE_EVENTO.retryEscalado, { fase, motivo, origem: 'retry.modelo', acao: plano.acao,
         tentativas: plano.tentativas, limite: plano.limite, modo: thread.modo, razao });
     }

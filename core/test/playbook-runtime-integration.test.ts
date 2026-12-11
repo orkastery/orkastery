@@ -4,6 +4,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { projetoTemporario } from './apoio';
 import { controllerSimulado, esperarCondicao } from './controller-simulado';
+import { aprovarSimulado, comCredencialSimulada } from './hitl-simulado';
 import { gravarThread, novaThread } from '../src/thread';
 import { rodarFase } from '../src/phase';
 import { encerrarController, lerEstadoController } from '../src/adapters/codex-controller';
@@ -22,8 +23,13 @@ for (const fase of ['GO', 'CHECK'] as const) {
         // a branch fonte, enquanto o manifesto conserva a base de integração.
         t.base.branch = 'ork/fonte-da-thread';
         gravarThread(p.dir, t);
+        // RM-120 (D10, D19): no #Classic o CHECK vem depois dos blocos GOAL e PLAN, que pausam. A fixture aprova
+        // os dois pelo ingresso simulado e despacha com a credencial simulada que o portao reconfere.
+        aprovarSimulado(p.dir, t.id, 'GOAL');
+        aprovarSimulado(p.dir, t.id, 'PLAN');
       }
-      const r = rodarFase(p.carregado, t.id, { fase, prompt: 'pedido SIMULADO', runtime: 'codex', model: 'modelo-SIMULADO' });
+      const r = comCredencialSimulada(() =>
+        rodarFase(p.carregado, t.id, { fase, prompt: 'pedido SIMULADO', runtime: 'codex', model: 'modelo-SIMULADO' }));
       assert.equal(r.sessionId !== null, true, r.erro);
       controlador = r.controlador;
       const chamadas = fs.readFileSync(path.join(f.runtimeHome, 'params.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l));

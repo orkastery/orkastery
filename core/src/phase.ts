@@ -24,7 +24,8 @@ import { PedidoDeDespacho, ResultadoDeDespacho, resolverRuntime, runtimeConhecid
 import { alvosDaOrdemDeFallback, configDoBloco, fallbackDoBloco, lerSetup, limitesDoBloco } from './setup';
 import { DestinoDoDegrau, prontidaoDoDestino } from './runtime-escada';
 import { definicaoDoModo } from './modos';
-import { registrarGateBloqueado } from './gates';
+import { aprovacaoHumanaProvada, registrarGateBloqueado } from './gates';
+import { ehAprovacaoDaPausa } from './ocupacao';
 import { avaliarPolicies, avisos, bloqueantes, motivoDominante, ViolacaoDePolicy } from './policies';
 import { enfileirar, marcarContaDaFalha } from './ratelimit';
 import { registrarImpedimentoDoDono } from './impedimento';
@@ -51,6 +52,7 @@ import {
   PedidoDeRetomada,
   SessaoDaThread,
   SinalDeFalhaDeConta,
+  BlocoDeLoop,
   Thread,
 } from './types';
 import { agora, gravar, tabela } from './util';
@@ -949,6 +951,33 @@ export function rodarFase(carregado: ManifestoCarregado, threadId: string, opcoe
   }
 }
 
+/**
+ * RM-120 (D1, D9, D12, D19): o primeiro bloco pausado ANTERIOR ao bloco da fase alvo sem aprovacao humana
+ * provada da pausa, ou null. Le `thread.blocos`, entao vale para variante de ciclo e para modo aposentado;
+ * o salto de bloco tambem e conferido, porque todo bloco pausado anterior precisa da sua aprovacao. A
+ * aprovacao precisa casar a fase final e o `pausaSobre` do bloco (`ehAprovacaoDaPausa`) e ter o recibo
+ * reconferido (`aprovacaoHumanaProvada`); a de `escalacao:*` e a sem prova nao fecham a pausa. Somente leitura.
+ */
+export function pausaSemAprovacaoNoDespacho(raiz: string, thread: Thread, fase: Fase): BlocoDeLoop | null {
+  const alvo = thread.blocos.findIndex((b) => b.fases.includes(fase));
+  const pausados = alvo > 0 ? thread.blocos.slice(0, alvo).filter((b) => b.pausa) : [];
+  if (pausados.length === 0) return null;
+  const eventos = lerLedger(dirThread(raiz, thread.id));
+  return pausados.find((b) => !eventos.some((e) => ehAprovacaoDaPausa(e, b) &&
+    aprovacaoHumanaProvada(raiz, thread.id, e))) ?? null;
+}
+
+/** RM-120: a recusa tipada `human.pending` do portao, sem prompt, sem sessao e sem nada gravado. */
+function recusaDaPausa(thread: Thread, fase: Fase, bloco: BlocoDeLoop, opcoes: OpcoesRun): ResultadoRunRetido {
+  const ultima = bloco.fases[bloco.fases.length - 1];
+  const erro = `human.pending: o bloco ${bloco.fases.join('-')} pausa ao fim de ${ultima} sobre ${bloco.pausaSobre}` +
+    ` e ainda nao tem aprovacao humana; ${fase} so e despachada depois dela, e nada foi gravado`;
+  return { thread, slug: '', promptPath: '', promptSha256: '', comando: [], sessionId: null, verificada: false,
+    pausaAoFim: pausaNaThread(thread, fase), dryRun: opcoes.dryRun === true,
+    runtime: opcoes.runtime ?? '', model: opcoes.model ?? '', effort: opcoes.effort ?? '',
+    bloqueado: true, motivo: 'human.pending', violacoes: [], erro, correcao: `ork gate request ${thread.id}` };
+}
+
 /** A primeira passada que parou para a baseline devolve a tomada retida junto (interno ao `rodarFase`). */
 type ResultadoRunRetido = ResultadoRun & { retida?: ConducaoTomada };
 
@@ -967,6 +996,10 @@ function rodarFaseSobLock(
   const thread = lerThread(raiz, threadId);
   const fase = opcoes.fase;
   const dir = dirThread(raiz, thread.id);
+  // RM-120 (D1, D9, D12): o portao do bloco seguinte vem antes de qualquer escrita, inclusive do
+  // diretorio de trabalho. Sem `gate_blocked`: a recusa e o retorno, como na `baseline.pendente`.
+  const semAprovacao = pausaSemAprovacaoNoDespacho(raiz, thread, fase);
+  if (semAprovacao) return recusaDaPausa(thread, fase, semAprovacao, opcoes);
   if (!opcoes.dryRun) garantirDiretorioDoTrabalho(raiz, thread.id);
   const slug = slugDaSessao(thread, fase);
   // Resolve UMA vez o trio runtime/modelo/esforco: o mesmo objeto vai ao runtime adapter,
