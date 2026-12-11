@@ -277,7 +277,8 @@ function configPassiva(chave: string, valor: string, credenciaisInertes = false,
     if (chave==='http.version') return /^(?:HTTP\/1\.1|HTTP\/2)$/i.test(valor);
   }
   if (chave==='init.defaultbranch') return /^[a-zA-Z0-9][a-zA-Z0-9._/-]*$/.test(valor);
-  if (/^remote\.[a-zA-Z0-9._-]+\.(url|fetch)$/.test(chave) || /^branch\.[a-zA-Z0-9._/-]+\.(remote|merge)$/.test(chave))
+  if (/^remote\.[a-zA-Z0-9._-]+\.(url|fetch|gh-resolved|glab-resolved-head)$/.test(chave) ||
+      /^branch\.[a-zA-Z0-9._/-]+\.(remote|merge)$/.test(chave))
     return valor.length<=2048 && !/[\x00-\x1f]/.test(valor);
   return false;
 }

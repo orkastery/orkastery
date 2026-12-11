@@ -1,0 +1,115 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M01",
+      "claims": ["C1", "C2", "C7", "C9", "C10", "C15", "C20", "C26"],
+      "descricao": "omite package.json do inventario instalado",
+      "modulo": "hosts",
+      "de": "if (entrada.name === '__pycache__' || entrada.name.endsWith('.pyc'))",
+      "para": "if (entrada.name === '__pycache__' || entrada.name.endsWith('.pyc') || entrada.name === 'package.json')",
+      "teste": "rm119-adapter-git-portability",
+      "nome": "^RM119-INSTALL:"
+    },
+    {
+      "id": "M02",
+      "claims": ["C2", "C20", "C26"],
+      "descricao": "interrompe o transporte controlado antes do evento Stop",
+      "arquivo": "adapters/claude-code/hooks/ork-sensor.js",
+      "de": "  let r = enviar(payload);",
+      "para": "  return;",
+      "teste": "rm119-adapter-git-portability",
+      "nome": "^RM119-HOOKS:"
+    },
+    {
+      "id": "M03",
+      "claims": ["C3", "C11", "C12", "C13", "C16", "C17", "C20", "C23", "C26"],
+      "descricao": "ignora o tipo de modulo efetivo dos hooks",
+      "modulo": "runtime-context",
+      "de": "conferirCommonJsEfetivo(raiz, hook);",
+      "para": "void hook;",
+      "teste": "rm119-adapter-git-portability",
+      "nome": "^RM119-DOCTOR:"
+    },
+    {
+      "id": "M04",
+      "claims": ["C4", "C20", "C26"],
+      "descricao": "deixa de mapear a fronteira para codex hooks",
+      "modulo": "hosts",
+      "de": "['hooks/ork-sessao.js', 'hooks/package.json'].includes(fonte.relativo)",
+      "para": "['hooks/ork-sessao.js'].includes(fonte.relativo)",
+      "teste": "rm119-adapter-git-portability",
+      "nome": "^RM119-CODEX:"
+    },
+    {
+      "id": "M05",
+      "claims": ["C5", "C14", "C20", "C22", "C26"],
+      "descricao": "recusa as chaves passivas resolvidas",
+      "modulo": "mcp-git",
+      "de": "(url|fetch|gh-resolved|glab-resolved-head)",
+      "para": "(url|fetch)",
+      "teste": "mcp-git",
+      "nome": "^RM119-GITPASSIVE:"
+    },
+    {
+      "id": "M06",
+      "claims": ["C6", "C14", "C20", "C22", "C26"],
+      "descricao": "aceita uma subchave remota ativa",
+      "modulo": "mcp-git",
+      "de": "(url|fetch|gh-resolved|glab-resolved-head)",
+      "para": "(url|fetch|gh-resolved|glab-resolved-head|pushurl)",
+      "teste": "mcp-git",
+      "nome": "^RM119-GITACTIVE:"
+    },
+    {
+      "id": "M07",
+      "claims": ["C7", "C11", "C15", "C16", "C17", "C20", "C21", "C26"],
+      "descricao": "retira a causa localizada em pt-BR",
+      "modulo": "locale",
+      "de": "runtime.context.installation: fronteira CommonJS dos hooks ausente, invalida ou incompativel",
+      "para": "runtime.context.installation: adaptador incompativel",
+      "teste": "rm119-adapter-git-portability",
+      "nome": "^RM119-DOCTOR:"
+    },
+    {
+      "id": "M08",
+      "claims": ["C8", "C20", "C26"],
+      "descricao": "retira o titulo publico da pagina RM-119",
+      "conteudo": "docs/roadmap/RM-119-adaptadores-e-git-mcp-compativeis-com-configuracoes-do-projeto.md",
+      "de": "# RM-119: Adaptadores e Git do MCP compatíveis com configurações do projeto",
+      "para": "# RM-119: Portabilidade pendente",
+      "teste": "rm119-adapter-git-portability",
+      "nome": "^RM119-PUBLIC:"
+    },
+    {
+      "id": "M09",
+      "claims": ["C18", "C20", "C26"],
+      "descricao": "desvia o link da RM-119 no indice",
+      "conteudo": "docs/roadmap/README.md",
+      "de": "[RM-119](RM-119-adaptadores-e-git-mcp-compativeis-com-configuracoes-do-projeto.md)",
+      "para": "[RM-119](RM-119-ausente.md)",
+      "teste": "rm119-adapter-git-portability",
+      "nome": "^RM119-PUBLIC:"
+    },
+    {
+      "id": "M10",
+      "claims": ["C19", "C20", "C25", "C26"],
+      "descricao": "retira o alcance comum das chaves passivas no changelog",
+      "conteudo": "CHANGELOG.md",
+      "de": "status, commit, SHIP, preparo de CI e consulta de experiência",
+      "para": "status local",
+      "teste": "rm119-adapter-git-portability",
+      "nome": "^RM119-PUBLIC:"
+    },
+    {
+      "id": "M11",
+      "claims": ["C24", "C26"],
+      "descricao": "permite sobrescrever package.json alheio em codex hooks",
+      "modulo": "hosts",
+      "de": "const barrado = precisamDeDecisao.length > 0 && opcoes.force !== true;",
+      "para": "const barrado = precisamDeDecisao.some((a) => a.relativo !== '.codex/hooks/package.json') && opcoes.force !== true;",
+      "teste": "rm119-adapter-git-portability",
+      "nome": "^RM119-CODEX:"
+    }
+  ]
+}

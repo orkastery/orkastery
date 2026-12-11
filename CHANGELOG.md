@@ -8,6 +8,7 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ### Corrigido
 
+- **Adaptadores e Git do MCP compatíveis com configurações do projeto (RM-119):** os adaptadores Claude Code e Codex instalam fronteiras CommonJS, e o doctor recusa uma fronteira ausente, inválida ou incompatível antes de selecionar o destino para despacho, escada ou retry, com reparo por reinstalação. Instalações anteriores sem a fronteira pedem `ork adapter install claude-code` e `ork adapter install codex` mesmo quando o projeto não declara `type: module`. O perfil Git comum passa a aceitar somente `remote.<nome>.gh-resolved` e `remote.<nome>.glab-resolved-head` em status, commit, SHIP, preparo de CI e consulta de experiência; subchaves ativas continuam recusadas antes de efeito.
 - **Sessões do Grok Build (RM-067):** o despacho, o watcher e o inventário reconhecem as sessões do Agent Host pelos metadados dos arquivos, com suporte ao formato anterior.
 - **Login do Grok Build (RM-067):** o doctor verifica cada perfil com `grok whoami`, usando o diretório da conta. A conferência e o despacho removem as chaves de API do Grok e do Cursor do ambiente do processo.
 

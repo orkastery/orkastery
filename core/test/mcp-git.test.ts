@@ -10,7 +10,7 @@ import { auditarEstado, comEstadoParaGit } from '../src/estado-thread';
 import { adquirirRegiao, lerLease, liberar } from '../src/leases';
 import { exec } from '../src/util';
 import { lerLedger } from '../src/ledger';
-import { ambienteGitMcp, commitMcp, PedidoCommitMcp, estadoGitMcp } from '../src/mcp-git';
+import { ambienteGitMcp, commitMcp, configuracaoPassivaGitMcp, PedidoCommitMcp, estadoGitMcp } from '../src/mcp-git';
 
 isolarConfiguracaoGlobalDoGit('mcp-git');
 
@@ -19,6 +19,37 @@ test('Git MCP: ambiente mínimo elimina overrides Git do ingresso',()=>{
     GIT_WORK_TREE:'/fora',GIT_CONFIG_COUNT:'1',GIT_SSH_COMMAND:'COMANDO_NAO_EXECUTAR'});
   assert.equal(env.HOME,'/fixture');assert.equal(env.USER,'teste');
   assert.deepEqual(Object.keys(env).filter(chave=>chave.startsWith('GIT_')),[]);
+});
+
+test('RM119-GITPASSIVE: status e commit aceitam metadados resolvidos com os limites de remote url', async () => fixture(async f => {
+  const chaves = ['remote.origin.gh-resolved', 'remote.origin.glab-resolved-head'] as const;
+  for (const chave of chaves) f.git(['config', chave, `valor-${chave}`]);
+  const antes = fs.readFileSync(path.join(f.raiz, '.git/config'));
+  assert.equal(estadoGitMcp(f.raiz, f.id).source.head, f.pedido.expectedHead);
+  const commit = await commitMcp(f.raiz, f.pedido);
+  assert.equal(commit.ok, true, commit.erro ?? '');
+  assert.deepEqual(fs.readFileSync(path.join(f.raiz, '.git/config')), antes);
+  for (const chave of chaves) {
+    assert.equal(configuracaoPassivaGitMcp(chave, 'a'.repeat(2048)), true);
+    assert.equal(configuracaoPassivaGitMcp(chave, 'a'.repeat(2049)), false);
+    for (let codigo = 0; codigo <= 0x1f; codigo++)
+      assert.equal(configuracaoPassivaGitMcp(chave, `valor${String.fromCharCode(codigo)}`), false, `${chave} U+${codigo.toString(16)}`);
+  }
+  assert.equal(configuracaoPassivaGitMcp('remote.nome-valido_1.gh-resolved', 'valor'), true);
+}));
+
+test('RM119-GITACTIVE: subchaves remotas ativas continuam recusadas antes de qualquer efeito', async () => {
+  for (const chave of ['remote.origin.uploadpack', 'remote.origin.receivepack', 'remote.origin.pushurl']) {
+    await fixture(async f => {
+      f.git(['config', chave, 'COMANDO_OU_TRANSPORTE_NAO_EXECUTAR']);
+      assert.throws(() => estadoGitMcp(f.raiz, f.id), /configuracao preservada/);
+      const commit = await commitMcp(f.raiz, f.pedido);
+      assert.equal(commit.ok, false);
+      assert.match(commit.erro ?? '', /configuracao preservada/);
+      assert.equal(commit.erro?.includes('COMANDO_OU_TRANSPORTE_NAO_EXECUTAR'), false);
+      assert.equal(f.git(['rev-parse', 'HEAD']).trim(), f.pedido.expectedHead);
+    });
+  }
 });
 
 async function fixture(fn: (f: {raiz:string; wt:string; id:string; pedido:PedidoCommitMcp; git:(args:string[])=>string})=>Promise<void>) {

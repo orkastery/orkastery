@@ -33,6 +33,17 @@ async function fixture(fn:(f:{raiz:string;wt:string;remoto:string;id:string;pedi
     if(xdg===undefined)delete process.env.XDG_CONFIG_HOME;else process.env.XDG_CONFIG_HOME=xdg;fs.rmSync(home,{recursive:true,force:true});}
 }
 
+test('RM119-GITPASSIVE: perfil de SHIP aceita metadados resolvidos e recusa subchaves ativas', async () => fixture(async f => {
+  for (const chave of ['remote.origin.gh-resolved', 'remote.origin.glab-resolved-head'])
+    f.git(['config', chave, `valor-${chave}`]);
+  assert.doesNotThrow(() => criarPerfilShipMcp(f.raiz, 'bare-local'));
+  for (const chave of ['remote.origin.uploadpack', 'remote.origin.receivepack', 'remote.origin.pushurl']) {
+    f.git(['config', chave, 'INERTE_NAO_EXECUTAR']);
+    assert.throws(() => criarPerfilShipMcp(f.raiz, 'bare-local'), /mcp\.ship\.config\.unsupported/);
+    f.git(['config', '--unset-all', chave]);
+  }
+}));
+
 test('SHIP MCP: API integral verifica em sandbox, mergeia e prova push no bare fixado', { skip: semCodexSandbox() },async()=>fixture(async f=>{
   const perfil=criarPerfilShipMcp(f.raiz,'bare-local');const r=await shipMcp(perfil,f.pedido);
   assert.equal(r.ok,true,r.erro??r.resultado?.detalhe);assert.equal(r.resultado!.pushVerificado,true);

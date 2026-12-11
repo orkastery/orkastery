@@ -19,6 +19,20 @@ with the paths declared one by one, and writes `INSTALADO.json` with the source 
 file. That file is what later lets you detect that someone edited the installed copy instead of the
 catalog.
 
+### Hook module boundary
+
+The adapter installs a `package.json` with `type: commonjs` at the plugin root. This boundary keeps a
+project `package.json` with `type: module` from changing the format of the installed JavaScript hooks.
+`ork doctor` checks the effective module type and the receipt without executing any hook. If the
+boundary is missing, invalid, or incompatible, the runtime stays out of the automatic staircase and retry.
+
+Repair the installed copy from the catalog and run the diagnosis again:
+
+```bash
+ork adapter install claude-code
+ork doctor
+```
+
 Copying the adapter does not enable the plugin in Claude. The native commands above register
 the marketplace and enable the plugin in the current project. First confirm that the name
 `orkastery` does not belong to another marketplace, and preserve the existing settings.

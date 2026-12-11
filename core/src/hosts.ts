@@ -334,10 +334,11 @@ function fonteDoHost(host: Host, projeto: string,
     const raizDoDestino = path.join(projeto, '.codex');
     return { ...fonte, relativo: '.codex/hooks.json', destino: path.join(raizDoDestino, 'hooks.json'), raizDoDestino };
   }
-  if (host === 'codex' && fonte.relativo === 'hooks/ork-sessao.js') {
+  if (host === 'codex' && ['hooks/ork-sessao.js', 'hooks/package.json'].includes(fonte.relativo)) {
     const raizDoDestino = path.join(projeto, '.codex');
-    return { ...fonte, relativo: '.codex/hooks/ork-sessao.js',
-      destino: path.join(raizDoDestino, 'hooks', 'ork-sessao.js'), raizDoDestino };
+    const nome = path.basename(fonte.relativo);
+    return { ...fonte, relativo: `.codex/hooks/${nome}`,
+      destino: path.join(raizDoDestino, 'hooks', nome), raizDoDestino };
   }
   return fonte;
 }

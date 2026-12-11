@@ -306,6 +306,7 @@ const PT_BR = {
   },
   runtimeContext: {
     instalacaoAusente: 'runtime.context.installation: instale/verifique o adaptador do runtime neste projeto',
+    tipoDeModuloIncompativel: 'runtime.context.installation: fronteira CommonJS dos hooks ausente, invalida ou incompativel',
     comDestino: (mensagem: string, destino: string, host: string) =>
       `${mensagem}; destino relativo ${destino}; repare com ork adapter install ${host}`,
   },
@@ -870,6 +871,7 @@ const EN: Mensagens = {
   },
   runtimeContext: {
     instalacaoAusente: 'runtime.context.installation: install/check the runtime adapter in this project',
+    tipoDeModuloIncompativel: 'runtime.context.installation: the hooks CommonJS boundary is missing, invalid, or incompatible',
     comDestino: (mensagem, destino, host) =>
       `${mensagem}; relative target ${destino}; repair with ork adapter install ${host}`,
   },
