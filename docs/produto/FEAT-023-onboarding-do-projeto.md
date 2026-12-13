@@ -4,7 +4,7 @@ tipo: feature
 titulo: Onboarding do projeto
 estado: vigente
 pai: MOD-01
-roadmap: [RM-015]
+roadmap: [RM-015, RM-122]
 owner: Julio
 aprovador: Julio
 verificado_em: 2026-09-24T21:30:00-03:00
@@ -31,7 +31,7 @@ fontes:
 
 - **Estado:** vigente · **Verificado em:** 2026-09-24 · **Versão:** main@f9d9bc1
 - **Onde fica:** [PLAT-01](PLAT-01-orkastery.md) > [SYS-01](SYS-01-nucleo-ork.md) > [MOD-01](MOD-01-conducao-de-threads.md)
-- **Roadmap:** [RM-015](../roadmap/RM-015-onboarding-do-nucleo.md)
+- **Roadmap:** [RM-015](../roadmap/RM-015-onboarding-do-nucleo.md), [RM-122](../roadmap/RM-122-onboarding-sem-commit-por-maquina.md)
 - **Dono da página / aprovador:** Julio / Julio
 
 ## Comportamento

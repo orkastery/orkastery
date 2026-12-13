@@ -4,7 +4,7 @@ tipo: feature
 titulo: Pacote de experiência de orquestração
 estado: vigente
 pai: MOD-06
-roadmap: [RM-051]
+roadmap: [RM-051, RM-122]
 owner: Equipe Orkastery
 aprovador: Manutenção Orkastery
 verificado_em: 2026-10-01T02:40:00-03:00
@@ -23,7 +23,7 @@ fontes:
 
 - **Estado:** vigente · **Verificado em:** 2026-10-01 · **Versão:** main@732ce8d (PR #33), publicada na 0.5.0
 - **Onde fica:** [integração com hosts](MOD-06-integracao-com-hosts.md).
-- **Roadmap:** [RM-051](../roadmap/RM-051-pacote-de-experiencia.md).
+- **Roadmap:** [RM-051](../roadmap/RM-051-pacote-de-experiencia.md), [RM-122](../roadmap/RM-122-onboarding-sem-commit-por-maquina.md).
 
 ## Comportamento
 
