@@ -289,6 +289,84 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-issue373git",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-124-git-da-apple-no-mcp.md",
+      "alegacao": "A RM-124 registra a issue #373 como fonte, limita a correção somente a darwin, separa a prova local da evidência pós-merge e não declara resultado real em macOS já concluído; testes locais e verify oficial estão verdes.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm124-git-apple.test.js"
+      ],
+      "criadoEm": "2026-12-13T13:29:19.441Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-issue373git",
+      "fase": "GO",
+      "arquivo": "core/test/rm124-git-apple.test.ts",
+      "alegacao": "Os casos RM-124 recusam identidade portátil de worker após saída ou sinal e, no Linux com proc presente, exigem starttime; somente a porta interna procIndisponivel seleciona o caminho portátil.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test --test-name-pattern=\"RM-124 (caminho portátil|Linux mantém)\" core/dist-test/test/rm124-git-apple.test.js"
+      ],
+      "criadoEm": "2026-12-13T13:29:19.518Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-issue373git",
+      "fase": "GO",
+      "arquivo": "core/test/ci-macos.test.ts",
+      "alegacao": "A guarda do CI exige que o nome focado usado pelo workflow exista como caso em rm124-git-apple.test.ts.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/ci-macos.test.js"
+      ],
+      "criadoEm": "2026-12-13T13:29:19.572Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [],
@@ -305,13 +383,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-issue373git",
-    "head": "be786d2767d45ee4cc5ce665643ce39eda8ba433",
-    "verifyRun": "d462a72a-f667-4111-bb6c-198b4980520c",
-    "claimsSha256": "9cd4034ad0ad757b3ff7283b641d01e2ec0a923e32a7dfde38f430bdde4fe715"
+    "head": "f7ec6897330ddb753af151e742797161cd95c3a2",
+    "verifyRun": "0a02e155-38ab-4b7a-b1f8-d9e2e6f2b442",
+    "claimsSha256": "4057e9d37844424ede558fa31ffe72355f70cc399502ba49592fefcdf1401228"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "be786d2767d45ee4cc5ce665643ce39eda8ba433",
-    "sha256": "a62064576b7f6ebc8d80bb22a2ec8d2aaa8e10ff67d5f8f47aafa2acba88a7dd"
+    "head": "f7ec6897330ddb753af151e742797161cd95c3a2",
+    "sha256": "c0bc5e3dc199f62e567b143adcdc11aa9e3c5ac7ec317849ed5db57eb775e6e0"
   }
 }
