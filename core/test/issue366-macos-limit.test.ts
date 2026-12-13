@@ -40,7 +40,19 @@ test('issue 366: ork_verify conclui com darwin simulado no servidor MCP e no wor
     adicionarClaim(projeto.dir, thread.id, { arquivo: 'README.md', alegacao: 'o README existe',
       verificar: ['test -f README.md'], semProvaLocal: true });
     const preload = path.join(apoio, 'darwin.cjs');
-    fs.writeFileSync(preload, "Object.defineProperty(process, 'platform', { value: 'darwin' });\n");
+    // O supervisor antigo fazia vinte leituras antes de gravar o PID, enquanto o worker fazia uma.
+    // A espera por leitura torna essa assimetria determinística no Linux sem mudar o caso macOS: /proc continua ausente.
+    fs.writeFileSync(preload, `'use strict';\n` +
+      `const fs = require('node:fs');\n` +
+      `const original = fs.readFileSync;\n` +
+      `fs.readFileSync = (arquivo, ...resto) => {\n` +
+      `  if (String(arquivo) === '/proc' || String(arquivo).startsWith('/proc/')) {\n` +
+      `    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);\n` +
+      `    const erro = new Error('proc indisponivel'); erro.code = 'ENOENT'; throw erro;\n` +
+      `  }\n` +
+      `  return original(arquivo, ...resto);\n` +
+      `};\n` +
+      `Object.defineProperty(process, 'platform', { value: 'darwin' });\n`);
     const harness = path.join(apoio, 'mcp-harness.cjs');
     const recibo = path.join(apoio, 'resultado.json');
     const servidor = path.resolve(__dirname, '../src/mcp-server.js');

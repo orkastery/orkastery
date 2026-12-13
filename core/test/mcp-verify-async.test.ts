@@ -19,7 +19,8 @@ function inicio(pid = process.pid): string | null {
 }
 
 const fakeVivo = {
-  lancar: () => ({ pid: process.pid, inicio: inicio() }),
+  credencialDoWorker: () => 'credencial-fixture-worker',
+  lancar: () => ({ processo: { pid: process.pid, inicio: inicio() }, liberar: () => undefined, cancelar: () => undefined }),
   processoVivo: () => true,
 };
 
@@ -76,7 +77,10 @@ test('fila pesada ocupada aparece como na-fila e libera a mesma rodada para conc
 
 test('pedido repetido enquanto a rodada vive devolve o mesmo id e não relança', () => {
   const f = fixture('repetida'); let lancamentos = 0;
-  const dep = { ...fakeVivo, lancar: () => { lancamentos++; return { pid: process.pid, inicio: inicio() }; } };
+  const dep = { ...fakeVivo, lancar: () => {
+    lancamentos++;
+    return { processo: { pid: process.pid, inicio: inicio() }, liberar: () => undefined, cancelar: () => undefined };
+  } };
   try {
     const primeira = iniciarVerifyMcp(f.p.dir, f.thread.id, { host: 'codex', despacho: null }, dep);
     const segunda = iniciarVerifyMcp(f.p.dir, f.thread.id, { host: 'codex', despacho: null }, dep);
@@ -103,12 +107,50 @@ test('veredito assíncrono coincide com o verify canônico para o mesmo HEAD', (
   const f = fixture('paridade');
   try {
     const rodada = iniciarVerifyMcp(f.p.dir, f.thread.id, { host: 'codex', despacho: null }, fakeVivo);
-    const async = executarVerifyMcpWorker(f.p.dir, f.thread.id, rodada.rodadaId);
+    const async = executarVerifyMcpWorker(f.p.dir, f.thread.id, rodada.rodadaId, 'credencial-fixture-worker');
     assert.equal(async.estado, 'concluido', JSON.stringify(async.falha));
     const direto = verificar(f.p.carregado, f.thread.id, { conducao: { canal: 'cli' } });
     assert.deepEqual({ ok: async.veredito?.ok, commit: async.veredito?.commit, motivos: async.veredito?.motivos,
       check: async.veredito?.check }, { ok: direto.ok, commit: direto.commit, motivos: direto.motivos, check: direto.check });
     assert.equal(async.veredito?.texto, textoDoVerify(async.veredito!.resultado));
     assert.deepEqual(async.veredito?.resultado.comandos.map((c) => [c.nome, c.ok]), direto.comandos.map((c) => [c.nome, c.ok]));
+  } finally { f.p.limpar(); }
+});
+
+test('PID sem marca de início e sem ChildProcess vivo falha fechado', () => {
+  const f = fixture('pid-sem-handle');
+  const dep = {
+    credencialDoWorker: () => 'credencial-sem-handle',
+    lancar: () => ({ processo: { pid: process.pid, inicio: null }, liberar: () => undefined, cancelar: () => undefined }),
+  };
+  try {
+    const rodada = iniciarVerifyMcp(f.p.dir, f.thread.id, { host: 'codex', despacho: null }, dep);
+    const consultada = consultarVerifyMcp(f.p.dir, f.thread.id, rodada.rodadaId);
+    assert.equal(consultada.estado, 'falhou');
+    assert.equal(consultada.falha?.motivo, 'verify.processo-morto');
+  } finally { f.p.limpar(); }
+});
+
+test('worker recusa credencial alheia mesmo com o PID esperado', () => {
+  const f = fixture('credencial-alheia');
+  try {
+    const rodada = iniciarVerifyMcp(f.p.dir, f.thread.id, { host: 'codex', despacho: null }, fakeVivo);
+    assert.throws(() => executarVerifyMcpWorker(f.p.dir, f.thread.id, rodada.rodadaId, 'credencial-alheia'),
+      /mcp\.verify\.worker\.identity/);
+  } finally { f.p.limpar(); }
+});
+
+test('Linux continua recusando PID cuja marca de início mudou', { skip: process.platform !== 'linux' || inicio() === null }, () => {
+  const f = fixture('inicio-linux');
+  const dep = {
+    credencialDoWorker: () => 'credencial-inicio-linux',
+    lancar: () => ({ processo: { pid: process.pid, inicio: `${inicio()}-reutilizado` },
+      liberar: () => undefined, cancelar: () => undefined }),
+  };
+  try {
+    const rodada = iniciarVerifyMcp(f.p.dir, f.thread.id, { host: 'codex', despacho: null }, dep);
+    const consultada = consultarVerifyMcp(f.p.dir, f.thread.id, rodada.rodadaId);
+    assert.equal(consultada.estado, 'falhou');
+    assert.equal(consultada.falha?.motivo, 'verify.processo-morto');
   } finally { f.p.limpar(); }
 });
