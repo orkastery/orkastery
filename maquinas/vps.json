@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-13T09:45:02.666Z",
+  "publicadoEm": "2026-12-13T10:30:04.146Z",
   "threads": [
     {
       "id": "ork-issue366mac",
@@ -24,7 +24,7 @@
       "esforco": null,
       "sessao": {
         "viva": false,
-        "desdeEm": "2026-12-13T07:26:13.441Z",
+        "desdeEm": "2026-12-13T10:30:09.133Z",
         "motivo": "despacho de GOAL falhou (runtime.unavailable: runtime.context.installation: catalogo ou plugin incompleto; desti...)"
       }
     },
