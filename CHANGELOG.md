@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Corrigido
+
+- **Limites no macOS visíveis (RM-123):** o doctor, os prompts e os README mostram que `ork_ship` e `ork claims conferir` não rodam fora do Linux, indicam o caminho pelo CLI e preservam `ork_verify` no MCP.
+
 ## [0.6.26] - 2026-12-11
 
 A 0.6.26 inclui pausa humana, retry autorizável, compatibilidade de adaptadores e Git, sessões e login do Grok Build e diagnóstico do Pulse (RM-063, RM-067, RM-119 e RM-120).
