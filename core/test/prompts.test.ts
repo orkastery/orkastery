@@ -311,6 +311,8 @@ test('RM-016: Claude Code e Codex recebem o mesmo fecho obrigatório no prompt r
       assert.match(prompt, /## Fecho obrigatório do GO/);
       assert.match(prompt, /use `ork_verify` e aguarde o veredito verde por `ork_verify_status`/);
       assert.ok(prompt.includes(`\`ork verify ${thread.id}\``));
+      assert.match(prompt, /pare de repetir a ferramenta/);
+      assert.match(prompt, /não execute claims sem confinamento/);
       assert.ok(prompt.includes(`\`ork ci prepare ${thread.id}\``));
       assert.ok(prompt.includes(`\`ci(${thread.id}): bundle ...\``));
       assert.ok(prompt.includes(`\`.orkastery/threads/${thread.id}/pr-body.md\``));
@@ -332,6 +334,8 @@ test('RM-061 F3c: com o dono em ingles, o GO dos dois runtimes recebe o mesmo fe
       const prompt = fs.readFileSync(r.promptPath, 'utf8');
       assert.match(prompt, /\n## Mandatory GO closing\n\nBefore ending a block that includes GO, use `ork_verify` and wait for its green verdict through `ork_verify_status`/);
       assert.ok(prompt.includes(`\`ork verify ${thread.id}\``));
+      assert.match(prompt, /stop repeating the tool/);
+      assert.match(prompt, /do not run claims without confinement/);
       assert.ok(prompt.includes(`\`ork ci prepare ${thread.id}\``));
       assert.ok(prompt.includes(`\`ci(${thread.id}): bundle ...\``));
       assert.ok(prompt.includes(`\`.orkastery/threads/${thread.id}/pr-body.md\``));
