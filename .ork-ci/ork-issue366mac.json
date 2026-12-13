@@ -1,0 +1,447 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-issue366mac",
+  "branch": "ork/ork-issue366mac-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C3",
+      "thread": "ork-issue366mac",
+      "fase": "GOAL",
+      "arquivo": "core/src/executor-pedido-conducao.ts",
+      "alegacao": "Numa thread Auto sem pausa no macOS, o pedido ork verify da thread roda pelo executor do CLI, produz verify_run e nao abre criarExecutorSandbox.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/issue366-macos-limit.test.js"
+      ],
+      "criadoEm": "2026-12-13T10:39:48.310Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-verify-async.ts",
+      "alegacao": "ork_verify preserva o caminho de produção pelo executor do CLI e conclui uma rodada com darwin simulado no servidor MCP e no worker.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/issue366-macos-limit.test.js core/dist-test/test/ci-macos.test.js"
+      ],
+      "criadoEm": "2026-12-13T12:22:56.845Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/scripts/provar-macos-instalado.cjs",
+      "alegacao": "A prova do pacote instalado exige ork_verify concluído pelo MCP e a recusa claims.conferir.sandbox-indisponivel de ork claims conferir no macOS.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/issue366-macos-limit.test.js core/dist-test/test/ci-macos.test.js"
+      ],
+      "criadoEm": "2026-12-13T12:22:56.948Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/test/issue366-macos-limit.test.ts",
+      "alegacao": "O teste hermético injeta darwin por --require no servidor MCP e no worker e exige a conclusão de ork_verify.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/issue366-macos-limit.test.js core/dist-test/test/ci-macos.test.js"
+      ],
+      "criadoEm": "2026-12-13T12:22:57.028Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/test/ci-macos.test.ts",
+      "alegacao": "O contrato do job macOS exige ork_verify concluído, ork claims conferir recusado de forma tipada e preserva o verify pelo CLI.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/issue366-macos-limit.test.js core/dist-test/test/ci-macos.test.js"
+      ],
+      "criadoEm": "2026-12-13T12:22:57.100Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/src/doctor.ts",
+      "alegacao": "O doctor avisa sem bloquear fora do Linux sobre ork_ship e ork claims conferir, sem atribuir confinamento a ork_verify.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/doctor-portabilidade.test.js"
+      ],
+      "criadoEm": "2026-12-13T12:22:57.160Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/src/locale.ts",
+      "alegacao": "O catálogo pt-BR e inglês nomeia somente ork_ship e ork claims conferir como operações confinadas indisponíveis fora do Linux e informa os caminhos CLI e #Auto.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/doctor-portabilidade.test.js"
+      ],
+      "criadoEm": "2026-12-13T12:22:57.240Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/test/doctor-portabilidade.test.ts",
+      "alegacao": "Os testes do doctor exigem a fronteira real, os comandos CLI e o pedido exato por ork_request_conduction nos dois idiomas.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/doctor-portabilidade.test.js"
+      ],
+      "criadoEm": "2026-12-13T12:22:57.318Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/locale-f2a-pt-BR.json",
+      "alegacao": "As entradas doctor cli da fixture F2a preservam byte a byte o novo check de confinamento MCP.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/locale-f2a-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-13T12:22:57.420Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/src/locale-prompts.ts",
+      "alegacao": "O fecho de GO em pt-BR e inglês orienta o handoff por ork_request_conduction quando ork_ship recusa por plataforma, sem afirmar recusa de ork_verify.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/prompts.test.js core/dist-test/test/locale-f3b-snapshot.test.js core/dist-test/test/locale-f3c-snapshot.test.js core/dist-test/test/rm110-docs.test.js"
+      ],
+      "criadoEm": "2026-12-13T12:22:57.487Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/test/prompts.test.ts",
+      "alegacao": "Os testes de prompt exigem o handoff exato de ork ship publicar e proíbem a orientação antiga de recusa de ork_verify.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/prompts.test.js core/dist-test/test/locale-f3b-snapshot.test.js core/dist-test/test/locale-f3c-snapshot.test.js core/dist-test/test/rm110-docs.test.js"
+      ],
+      "criadoEm": "2026-12-13T12:22:57.561Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/locale-f3b-pt-BR.json",
+      "alegacao": "A fixture F3b preserva byte a byte as entradas de prompt afetadas pelo novo handoff de SHIP.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/prompts.test.js core/dist-test/test/locale-f3b-snapshot.test.js core/dist-test/test/locale-f3c-snapshot.test.js core/dist-test/test/rm110-docs.test.js"
+      ],
+      "criadoEm": "2026-12-13T12:22:57.641Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/locale-f3c-pt-BR.json",
+      "alegacao": "A fixture F3c preserva os prompts e hashes derivados do fecho de GO atualizado.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/prompts.test.js core/dist-test/test/locale-f3b-snapshot.test.js core/dist-test/test/locale-f3c-snapshot.test.js core/dist-test/test/rm110-docs.test.js"
+      ],
+      "criadoEm": "2026-12-13T12:22:57.716Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "README.md",
+      "alegacao": "O README em inglês documenta a fronteira real no macOS e os caminhos exatos pelo CLI e ork_request_conduction.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/issue366-macos-limit.test.js core/dist-test/test/ci-macos.test.js"
+      ],
+      "criadoEm": "2026-12-13T12:22:57.802Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "README.pt-BR.md",
+      "alegacao": "O README em português espelha a fronteira real no macOS e os caminhos exatos pelo CLI e ork_request_conduction.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/issue366-macos-limit.test.js core/dist-test/test/ci-macos.test.js"
+      ],
+      "criadoEm": "2026-12-13T12:22:57.885Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A seção Não publicado informa em pt-BR a mudança visível para quem usa o macOS.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/issue366-macos-limit.test.js core/dist-test/test/ci-macos.test.js"
+      ],
+      "criadoEm": "2026-12-13T12:22:57.975Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-issue366mac",
+    "head": "c270b257b5feda293bf17a6685f8443ce3418870",
+    "verifyRun": "ccf27a86-183c-44b6-ab90-8e2cf9423bcc",
+    "claimsSha256": "39408c2e313eef96d8fd01929a243031dd191584bdf2533273549e22739cce56"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "c270b257b5feda293bf17a6685f8443ce3418870",
+    "sha256": "4dba0d7b1e01b444b6090d49da9e155d66a4889e5d79d35f76a4d2121ee1ebcb"
+  }
+}
