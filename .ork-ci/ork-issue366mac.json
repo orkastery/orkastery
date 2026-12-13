@@ -644,13 +644,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-issue366mac",
-    "head": "e0f06965d557f71163e1c543a4456f499544e57b",
-    "verifyRun": "4aa85436-3f05-4ede-b20a-451cf00ad0b6",
+    "head": "18aae413819de11bce2358a0f6d04a9eb5352d06",
+    "verifyRun": "31392b5f-13c5-43e1-8172-97a57c759305",
     "claimsSha256": "2e6568576447b43c7ae415e0942953346b5eb98e0edaaaaeefaa6c7d6c4b29f5"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "e0f06965d557f71163e1c543a4456f499544e57b",
-    "sha256": "d0bcde015397abe4eb49402338bbafb30d1b39f6ed8b9c0af47bc7bcae04f876"
+    "head": "18aae413819de11bce2358a0f6d04a9eb5352d06",
+    "sha256": "08208ddd2856e15d74f5e225c2ac997cf86c956e96a98509407eaca232e5585b"
   }
 }
