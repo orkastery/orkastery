@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-13T14:51:08.793Z",
+  "publicadoEm": "2026-12-13T15:00:05.653Z",
   "threads": [
     {
       "id": "ork-issue366mac",
@@ -45,9 +45,9 @@
       "modelo": "opus",
       "esforco": "high",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-13T14:57:30.479Z",
+        "motivo": "sessão b306b800 encerrada (done)"
       }
     }
   ]
