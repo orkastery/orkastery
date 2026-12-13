@@ -42,6 +42,7 @@ export interface GanchosDeTesteCommitMcp {
   /** Porta interna da suíte: nunca integra PedidoCommitMcp nem o schema da ferramenta. */
   plataforma?: NodeJS.Platform;
   configuracaoEmbutida?: string;
+  procIndisponivel?: boolean;
 }
 export const TIPO_MCP_GIT_ROLLBACK_FAILED = 'mcp_git_rollback_failed' as const;
 export interface EventoMcpGitRollbackFailed {
@@ -633,7 +634,22 @@ export async function commitMcp(raiz: string,pedido: PedidoCommitMcp,signal?: Ab
       ? fs.realpathSync(fs.mkdtempSync(path.join(fs.realpathSync(TMP_DO_WORKER),'ork-mcp-git-teste-'))) : undefined;
     const child=spawn(process.execPath,[__filename,'--worker'],{env:ambiente(),detached:true,stdio:['pipe','pipe','pipe']});
     let stdout='',erro=false,fechou=false,inicio:string|undefined,ganchoExecutando=false;
-    const identidade=()=>{try {const st=fs.readFileSync(`/proc/${child.pid}/stat`,'utf8');return st.slice(st.lastIndexOf(')')+2).split(' ')[19];}catch{return undefined;}};
+    const identidade=()=>{
+      const pid=child.pid;if(!pid)return undefined;
+      try {
+        if(ganchosDeTeste?.procIndisponivel) {
+          const ausente=new Error('proc indisponivel') as NodeJS.ErrnoException;ausente.code='ENOENT';throw ausente;
+        }
+        const st=fs.readFileSync(`/proc/${pid}/stat`,'utf8'),inicioNoProc=st.slice(st.lastIndexOf(')')+2).split(' ')[19];
+        return inicioNoProc ? `proc:${pid}:${inicioNoProc}` : undefined;
+      } catch(e) {
+        const codigo=(e as NodeJS.ErrnoException).code;
+        if(codigo!=='ENOENT' && codigo!=='ENOTDIR')return undefined;
+        // Sem /proc, o handle do ChildProcess e a identidade portatil. Antes do reap o PID nao pode ser
+        // reutilizado; depois do reap, exitCode ou signalCode deixa a identidade indisponivel.
+        return child.exitCode===null && child.signalCode===null ? `child:${pid}` : undefined;
+      }
+    };
     const terminar=()=>{erro=true;if(!fechou && inicio && identidade()===inicio) {try{process.kill(-child.pid!,'SIGKILL');}catch{}}};
     const rodarGancho=()=>{
       if(!canalDeTeste || ganchoExecutando || !fs.existsSync(path.join(canalDeTeste,'adicionado')))return;

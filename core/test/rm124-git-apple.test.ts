@@ -69,11 +69,11 @@ test('RM-124 reproduz unknown sem NOSYSTEM', async () => fixture(async f => {
   /mcp\.git\.execution-profile\.unsupported: configuracao preservada \(inventario inconclusivo\)/);
 }));
 
-test('RM-124 configuração embutida simulada permite status e commit em darwin', async () => fixture(async f => {
+test('RM-124 configuração embutida e ausência de proc permitem status e commit em darwin', async () => fixture(async f => {
   const cenario = { plataforma: 'darwin' as const, configuracaoEmbutida: CONFIGURACAO_EMBUTIDA_APPLE };
   assert.equal(estadoGitMcpEmTeste(f.raiz, f.id, cenario).source.head, f.pedido.expectedHead);
   const resultado = await commitMcp(f.raiz, f.pedido, undefined, undefined,
-    { depoisDoAdd: () => undefined, ...cenario });
+    { depoisDoAdd: () => undefined, procIndisponivel: true, ...cenario });
   assert.equal(resultado.ok, true, resultado.erro ?? '');
 }));
 
