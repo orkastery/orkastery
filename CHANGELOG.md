@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Corrigido
+
+- **Git da Apple no MCP (RM-124):** no macOS, o ambiente mínimo do worker deixa de ler a camada de configuração de sistema. O escopo `unknown` continua recusado, variáveis `GIT_*` do cliente continuam fora do worker e operações autenticadas dependem de helper declarado na configuração global do usuário.
+
 ## [0.6.26] - 2026-12-11
 
 A 0.6.26 inclui pausa humana, retry autorizável, compatibilidade de adaptadores e Git, sessões e login do Grok Build e diagnóstico do Pulse (RM-063, RM-067, RM-119 e RM-120).

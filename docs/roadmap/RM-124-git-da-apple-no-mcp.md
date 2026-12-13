@@ -1,0 +1,91 @@
+---
+id: RM-124
+tipo: roadmap
+titulo: Git da Apple no MCP sem configuração de sistema
+categoria: melhoria
+pai: null
+features: []
+owner: mantenedores
+atualizado_em: 2026-12-13T07:52:00-03:00
+estado:
+  ciclo: Em desenvolvimento
+  documentacao: Rascunho
+  codigo: Branch criada
+  testes: Em execução
+  deploy: Não implantado
+  exposicao: Flag desligada
+  habilitacao: Pendente
+evidencias:
+  codigo:
+    commit: null
+    pr: null
+sdlc:
+  thread: ork-issue373git
+  modo: "#Auto"
+---
+
+# RM-124: Git da Apple no MCP sem configuração de sistema
+
+> **Em uma frase:** o worker Git do MCP omite a camada de configuração de sistema no macOS para que status e commit não parem no escopo `unknown` do Git da Apple.
+
+<!-- ork-docs:relance:inicio -->
+
+| Ciclo do item | Código | Testes | Deploy | Exposição |
+| --- | --- | --- | --- | --- |
+| Em desenvolvimento | Branch criada | Em execução | Não implantado | Flag desligada |
+
+<!-- ork-docs:relance:fim -->
+
+## Problema e resultado
+
+- **Público e problema/oportunidade:** pessoas que usam o MCP no macOS recebem `mcp.git.execution-profile.unsupported` antes de `ork_git_status` e `ork_git_commit` concluírem, porque o Git da Apple relata sua configuração embutida com escopo `unknown`.
+- **Evidências e fonte:** [issue #373](https://github.com/orkastery/orkastery/issues/373) e comentário de triagem de 13/12/2026. A equipe ainda não reproduziu o defeito num Mac; a causa vem do relato e da leitura do código.
+- **Objetivo/OKR:** fazer o ambiente mínimo do worker omitir a camada de sistema somente em `darwin`, sem confiar em configuração adicional nem herdar variáveis do cliente.
+- **Hipótese:** se o worker definir `GIT_CONFIG_NOSYSTEM=1` em `darwin`, então o inventário deixa de receber as entradas embutidas com escopo `unknown`, porque o Git não lê essa camada.
+- **Métrica principal / linha de base / meta / janela / fonte:** claims C1 a C10 e verify oficial verdes no HEAD entregue; a prova real em macOS fica registrada depois do merge.
+- **Métricas de proteção:** `unknown` continua recusado; outras plataformas mantêm o ambiente atual; nenhuma variável `GIT_*` do cliente passa ao worker.
+
+## Escopo e validação
+
+- **Incluído:** ambiente mínimo em `core/src/mcp-git.ts`, reprodução hermética, documentação pública em PT-BR e inglês e passo focado no job `portabilidade-macos`.
+- **Fora de escopo:** aceitar ou reclassificar `unknown`; trocar `/usr/bin/git`; herdar `GIT_*`; instalar helper; corrigir verify ou SHIP no macOS, acompanhados pela issue #366.
+- **Entregáveis e critérios de aceite:** teste focado local prova a condição por plataforma e as rotas MCP; documentação registra o efeito sobre helper; o workflow guarda a prova real sem `continue-on-error`.
+- **Piloto, medição e critérios de expansão/interrupção:** após o merge, a condução registra o job real em macOS. Falha independente vira demanda separada e não amplia esta correção.
+
+## Plano e decisões
+
+- **Prioridade / método / pontuação / justificativa / data:** correção de bloqueio da fase GO; priorizada pela triagem da issue em 13/12/2026, sem pontuação numérica declarada.
+- **Horizonte / alvo / previsão / confiança / marcos:** implementação, verify, CHECK, SHIP e prova pós-merge; sem promessa de data de publicação.
+- **Dependências e bloqueios (ID, owner, próxima revisão):** issue #366 para verify e SHIP no macOS; mantenedores revisam após a prova pós-merge.
+- **Premissas / riscos / mitigação:** a camada embutida pode fornecer `credential.helper`; a referência pública exige helper no arquivo global do usuário. A supervisão do worker pode revelar outra limitação no Mac; a prova real a registra separadamente.
+- **Decisões, alternativas e ADRs (ID, decisor, data, link):** D1 omite a camada de sistema somente em `darwin`; D2 mantém a simulação numa porta interna de teste; D3 deixa a prova real pós-merge. As três decisões estão no ledger da thread.
+
+## Estado com evidências
+
+O código está na branch da thread. Testes locais e verify ainda precisam concluir; nenhum resultado real em macOS, merge, deploy ou publicação é declarado nesta página.
+
+O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
+
+<!-- ork-docs:estado:inicio -->
+
+| Dimensão | Estado | Evidência | Data | Responsável |
+| --- | --- | --- | --- | --- |
+| Ciclo do item | Em desenvolvimento | thread ork-issue373git | 2026-12-13 | mantenedores |
+| Documentação | Rascunho | esta página | 2026-12-13 | mantenedores |
+| Código | Branch criada | branch da thread | 2026-12-13 | mantenedores |
+| Testes | Em execução | claims pendentes | 2026-12-13 | mantenedores |
+| Deploy | Não implantado | sem registro | 2026-12-13 | mantenedores |
+| Exposição | Flag desligada | sem registro | 2026-12-13 | mantenedores |
+| Habilitação | Pendente | sem registro | 2026-12-13 | mantenedores |
+
+<!-- ork-docs:estado:fim -->
+
+## Responsabilidades e histórico
+
+- **RACI (R / A / C / I):** R: thread ork-issue373git; A: mantenedores; C: triagem da issue; I: usuários do MCP no macOS.
+- **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão da thread planeja e implementa no modo `#Auto`; decisões autônomas ficam no ledger e o CHECK independente revisa a entrega.
+- **Próxima ação, responsável e prazo:** concluir verify, CHECK e SHIP; condução da thread; sem prazo público declarado.
+
+| Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
+| --- | --- | --- | --- |
+| 2026-12-13 | Item criado com solução restrita a `darwin` e prova real pós-merge | issue #373 e comentário de triagem | sessão PLAN no modo `#Auto`, com D1 a D3 no ledger |

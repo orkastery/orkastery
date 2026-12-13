@@ -30,6 +30,19 @@ test('RM-124 referência pública mantém paridade em PT-BR e inglês', () => {
   assert.match(en, /macOS[\s\S]*GIT_CONFIG_NOSYSTEM=1[\s\S]*global configuration[\s\S]*credential helper/);
 });
 
+test('RM-124 roadmap e changelog registram escopo sem antecipar a prova real', () => {
+  const raiz = path.resolve(__dirname, '..', '..', '..');
+  const roadmap = fs.readFileSync(path.join(raiz, 'docs/roadmap/RM-124-git-da-apple-no-mcp.md'), 'utf8');
+  const indice = fs.readFileSync(path.join(raiz, 'docs/roadmap/README.md'), 'utf8');
+  const changelog = fs.readFileSync(path.join(raiz, 'CHANGELOG.md'), 'utf8');
+  const naoPublicado = changelog.slice(changelog.indexOf('## Não publicado'), changelog.indexOf('## [0.6.26]'));
+  assert.match(roadmap, /issue #373[\s\S]*somente em `darwin`[\s\S]*prova real em macOS fica registrada depois do merge/);
+  assert.match(roadmap, /nenhum resultado real em macOS, merge, deploy ou publicação é declarado/);
+  assert.match(indice, /RM-124-git-da-apple-no-mcp\.md[\s\S]*Branch criada[\s\S]*Não implantado/);
+  assert.match(naoPublicado, /Git da Apple no MCP \(RM-124\)[\s\S]*GIT_\*/);
+  assert.doesNotMatch([roadmap, naoPublicado].join('\n'), /\/Users\/|\/home\/|arm64|Apple Git-[0-9]+/);
+});
+
 async function fixture(fn: (f: { raiz: string; id: string; pedido: PedidoCommitMcp }) => Promise<void>) {
   const p = projetoTemporario('rm124-git-apple');
   try {
