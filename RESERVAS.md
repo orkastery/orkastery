@@ -6,7 +6,6 @@ não edite à mão. Antes de começar um item: `ork roadmap reservas`.
 | Item | Com quem | Máquina | Thread | Desde | Nota |
 | --- | --- | --- | --- | --- | --- |
 | RM-067 | Danilo | danilo-coder-test003 | ork-grokauto | 09/12 18:33 | — |
-| RM-068 | Paschoal | note | — | 20/10 14:12 | security scan no CHECK (forja/security-scan) |
 
 ## Números de FEAT reservados
 
