@@ -471,6 +471,163 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-verify-async.ts",
+      "alegacao": "ork_verify autentica o worker antes de executá-lo, acompanha o ChildProcess sem /proc e mantém a marca de início de /proc obrigatória no Linux.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/dist-test/test/mcp-verify-async.test.js",
+        "npm --prefix core run build:test && node core/dist-test/test/issue366-macos-limit.test.js"
+      ],
+      "criadoEm": "2026-12-13T16:34:35.698Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C35",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-verify-worker.ts",
+      "alegacao": "O worker de ork_verify recebe a credencial somente pelo pipe do processo filho e recusa uma credencial alheia.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/dist-test/test/mcp-verify-async.test.js"
+      ],
+      "criadoEm": "2026-12-13T16:34:35.768Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C36",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/test/mcp-verify-async.test.ts",
+      "alegacao": "Os testes do verify assíncrono recusam PID sem handle, credencial alheia e marca de início alterada no Linux.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/dist-test/test/mcp-verify-async.test.js"
+      ],
+      "criadoEm": "2026-12-13T16:34:35.818Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C37",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/test/issue366-macos-limit.test.ts",
+      "alegacao": "O preload hermético simula darwin, nega leituras de /proc no servidor e no worker e exige ork_verify concluído.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/dist-test/test/issue366-macos-limit.test.js"
+      ],
+      "criadoEm": "2026-12-13T16:34:35.871Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C38",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/src/locale.ts",
+      "alegacao": "O catálogo pt-BR e inglês não conserva executorVerifyConfinadoOk sem uso.",
+      "negativa": false,
+      "verificar": [
+        "node -e \"const s=require('fs').readFileSync('core/src/locale.ts','utf8');process.exit(s.includes('executorVerifyConfinadoOk')?1:0)\""
+      ],
+      "criadoEm": "2026-12-13T16:34:35.925Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C39",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A seção Não publicado explica que ork_verify usa ChildProcess sem /proc e preserva a marca de início no Linux.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/dist-test/test/issue366-macos-limit.test.js"
+      ],
+      "criadoEm": "2026-12-13T16:34:35.974Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [],
@@ -487,13 +644,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-issue366mac",
-    "head": "5aaad5559a1677f11273d10b3adafc9f1fe97f50",
-    "verifyRun": "4e300d64-895d-4660-8c8d-7b7fe30922d8",
-    "claimsSha256": "d6ace48040f988e712737e2b759428843e1f20968517484a13dc1fdd986a52e0"
+    "head": "e0f06965d557f71163e1c543a4456f499544e57b",
+    "verifyRun": "4aa85436-3f05-4ede-b20a-451cf00ad0b6",
+    "claimsSha256": "2e6568576447b43c7ae415e0942953346b5eb98e0edaaaaeefaa6c7d6c4b29f5"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "5aaad5559a1677f11273d10b3adafc9f1fe97f50",
-    "sha256": "ded679e81ea88ba93fb2ceb1e9e6aaa024b1e44213e49ae602cefb6cac6c50cd"
+    "head": "e0f06965d557f71163e1c543a4456f499544e57b",
+    "sha256": "d0bcde015397abe4eb49402338bbafb30d1b39f6ed8b9c0af47bc7bcae04f876"
   }
 }
