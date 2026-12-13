@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-13T06:48:56.628Z",
+  "publicadoEm": "2026-12-13T06:49:01.501Z",
   "threads": [
     {
       "id": "ork-issue366mac",
@@ -25,6 +25,28 @@
       "sessao": {
         "viva": false,
         "desdeEm": "2026-12-13T06:48:56.164Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
+      }
+    },
+    {
+      "id": "ork-issue373git",
+      "nome": "Issue 373 git da Apple",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-issue373git-full",
+      "atualizadaEm": "2026-12-13T06:48:58.238Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-13T06:49:00.685Z",
         "motivo": "nenhuma sessão despachada na fase GOAL"
       }
     }
