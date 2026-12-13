@@ -6,22 +6,24 @@ categoria: melhoria
 pai: null
 features: []
 owner: mantenedores
-atualizado_em: 2026-12-13T07:52:00-03:00
+atualizado_em: 2026-12-13T10:53:19-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Rascunho
-  codigo: Branch criada
+  codigo: Mesclado
   testes: Aprovados
   deploy: Não implantado
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
   codigo:
-    commit: null
+    commit: 750f0d8
     pr: null
 sdlc:
   thread: ork-issue373git
   modo: "#Auto"
+  fase: SHIP
+  status: aberta
 ---
 
 # RM-124: Git da Apple no MCP sem configuração de sistema
@@ -32,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Branch criada | Aprovados | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Aprovados | Não implantado | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -70,10 +72,10 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | thread ork-issue373git | 2026-12-13 | mantenedores |
-| Documentação | Rascunho | esta página | 2026-12-13 | mantenedores |
-| Código | Branch criada | branch da thread | 2026-12-13 | mantenedores |
-| Testes | Aprovados | testes focados e verify oficial verdes; macOS real pendente | 2026-12-13 | mantenedores |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-13 | mantenedores |
+| Documentação | Rascunho | sem registro | 2026-12-13 | mantenedores |
+| Código | Mesclado | commit `750f0d8` | 2026-12-13 | mantenedores |
+| Testes | Aprovados | sem registro | 2026-12-13 | mantenedores |
 | Deploy | Não implantado | sem registro | 2026-12-13 | mantenedores |
 | Exposição | Flag desligada | sem registro | 2026-12-13 | mantenedores |
 | Habilitação | Pendente | sem registro | 2026-12-13 | mantenedores |
