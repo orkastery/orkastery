@@ -6,6 +6,6 @@ Antes de pegar um item do roadmap: `ork roadmap reservas`.
 | Máquina | Thread | Modo | Fase | Runtime | Item | Espera você | Publicado | Sessão |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | macmini | ork-abrirrm122em | #Fast | GO | sem despacho | — | — | 13/12 04:43 | parada desde 03:26: nenhuma sessão despachada na fase GO |
-| vps | ork-issue366mac | #Auto | GO | codex gpt-5.6-sol/xhigh | — | — | 13/12 13:24 | viva |
+| vps | ork-issue366mac | #Auto | GO | codex gpt-5.6-sol/xhigh | — | — | 13/12 13:45 | viva |
 
 Horários de Brasília.
