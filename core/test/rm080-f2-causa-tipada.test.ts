@@ -556,9 +556,12 @@ test('RM080-F2-FIX 6: o estado terminal do MCP verify assíncrono não leva o co
   }) as typeof verifyModulo.verificar);
   const { p, thread } = projetoDaRota('mcp-async');
   try {
-    const vivo = { lancar: () => ({ pid: process.pid, inicio: null }), processoVivo: () => true };
+    const credencial = 'credencial-rm080-worker';
+    const vivo = { credencialDoWorker: () => credencial,
+      lancar: () => ({ processo: { pid: process.pid, inicio: null }, liberar: () => undefined, cancelar: () => undefined }),
+      processoVivo: () => true };
     const rodada = iniciarVerifyMcp(p.dir, thread.id, { host: 'codex', despacho: null }, vivo);
-    const terminal = executarVerifyMcpWorker(p.dir, thread.id, rodada.rodadaId);
+    const terminal = executarVerifyMcpWorker(p.dir, thread.id, rodada.rodadaId, credencial);
     assert.equal(terminal.estado, 'concluido', JSON.stringify(terminal.falha));
     assert.equal(brutos.length, 1);
     assert.ok(JSON.stringify(brutos[0]).includes('"efeitoDaRota":"falha-comum"'), 'o resultado executável tem o contexto');
