@@ -6,7 +6,7 @@ import { projetoTemporario, isolarConfiguracaoGlobalDoGit } from './apoio';
 import { novaThread, gravarThread } from '../src/thread';
 import { adicionarClaim } from '../src/claims';
 import { exec } from '../src/util';
-import { ambienteGitMcp, commitMcp, estadoGitMcpEmTeste, PedidoCommitMcp } from '../src/mcp-git';
+import { ambienteGitMcp, commitMcp, estadoGitMcp, estadoGitMcpEmTeste, PedidoCommitMcp } from '../src/mcp-git';
 
 isolarConfiguracaoGlobalDoGit('rm124-git-apple');
 
@@ -74,5 +74,11 @@ test('RM-124 configuração embutida simulada permite status e commit em darwin'
   assert.equal(estadoGitMcpEmTeste(f.raiz, f.id, cenario).source.head, f.pedido.expectedHead);
   const resultado = await commitMcp(f.raiz, f.pedido, undefined, undefined,
     { depoisDoAdd: () => undefined, ...cenario });
+  assert.equal(resultado.ok, true, resultado.erro ?? '');
+}));
+
+test('RM-124 macOS real via MCP', { skip: process.platform !== 'darwin' }, async () => fixture(async f => {
+  assert.equal(estadoGitMcp(f.raiz, f.id).source.head, f.pedido.expectedHead);
+  const resultado = await commitMcp(f.raiz, f.pedido);
   assert.equal(resultado.ok, true, resultado.erro ?? '');
 }));

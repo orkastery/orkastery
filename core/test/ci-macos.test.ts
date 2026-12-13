@@ -23,6 +23,7 @@ test('jobs Linux e macOS percorrem o quickstart instalado e publicação exige a
   const script = fs.readFileSync(path.join(raiz, 'core/scripts/provar-macos-instalado.cjs'), 'utf8');
   assert.match(workflow, /portabilidade-macos:[\s\S]*runs-on: macos-latest/);
   assert.match(workflow, /portabilidade-macos:[\s\S]*node-version: '24'/);
+  assert.match(workflow, /portabilidade-macos:[\s\S]*provar ork_git_status e ork_git_commit com o Git do sistema[\s\S]*RM-124 macOS real via MCP/);
   assert.match(workflow, /portabilidade-linux:[\s\S]*runs-on: ubuntu-latest/);
   assert.equal(workflow.match(/node core\/scripts\/provar-macos-instalado\.cjs/g)?.length, 2);
   assert.match(script, /npm', \['pack'/);
