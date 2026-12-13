@@ -22,6 +22,14 @@ test('RM-124 ambiente darwin omite o sistema sem herdar GIT_* nas demais platafo
   assert.deepEqual(Object.keys(ambienteGitMcp(entrada, 'linux')).filter(chave => chave.startsWith('GIT_')), []);
 });
 
+test('RM-124 referência pública mantém paridade em PT-BR e inglês', () => {
+  const raiz = path.resolve(__dirname, '..', '..', '..');
+  const pt = fs.readFileSync(path.join(raiz, 'docs/referencia/cli.md'), 'utf8');
+  const en = fs.readFileSync(path.join(raiz, 'docs/referencia/cli.en.md'), 'utf8');
+  assert.match(pt, /macOS[\s\S]*GIT_CONFIG_NOSYSTEM=1[\s\S]*configuração global[\s\S]*helper de credencial/);
+  assert.match(en, /macOS[\s\S]*GIT_CONFIG_NOSYSTEM=1[\s\S]*global configuration[\s\S]*credential helper/);
+});
+
 async function fixture(fn: (f: { raiz: string; id: string; pedido: PedidoCommitMcp }) => Promise<void>) {
   const p = projetoTemporario('rm124-git-apple');
   try {

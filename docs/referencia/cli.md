@@ -369,6 +369,11 @@ aceitam `http.postBuffer` como inteiro não negativo, com sufixo opcional `k`, `
 `http.lowSpeedLimit` e `http.lowSpeedTime` como inteiros não negativos; e `http.version` como `HTTP/1.1` ou
 `HTTP/2`. O perfil do SHIP continua estrito e recusa essas chaves HTTP.
 
+No macOS, o ambiente mínimo define `GIT_CONFIG_NOSYSTEM=1`: o Git do sistema não lê a camada de
+configuração associada à instalação. A configuração global do usuário continua disponível. Por
+isso, uma operação autenticada de push só encontra um helper de credencial quando o arquivo global
+do usuário declara esse helper; o worker não instala, escolhe nem herda um helper do cliente.
+
 Configuração fora da lista e valor fora do domínio usam a recusa
 `mcp.git.execution-profile.unsupported: configuracao preservada (<chave-mascarada>, <escopo>)`. Chave sem valor
 segue a mesma lista positiva: é aceita quando a classe documentada admite o valor vazio e recusada fora dela. A chave

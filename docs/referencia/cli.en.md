@@ -369,6 +369,12 @@ transport, they also accept `http.postBuffer` as a non-negative integer with an 
 `http.lowSpeedLimit` and `http.lowSpeedTime` as non-negative integers; and `http.version` as `HTTP/1.1` or
 `HTTP/2`. The SHIP profile remains strict and rejects these HTTP keys.
 
+On macOS, the minimal environment sets `GIT_CONFIG_NOSYSTEM=1`: the system Git does not read the
+configuration layer associated with its installation. The user's global configuration remains
+available. Therefore, an authenticated push operation only finds a credential helper when the
+user's global file declares that helper; the worker does not install, select, or inherit a helper
+from the client.
+
 Configuration outside the list and an out-of-domain value use the refusal
 `mcp.git.execution-profile.unsupported: configuracao preservada (<masked-key>, <scope>)`. A key with no value follows
 the same positive list: it is accepted when the documented class admits an empty value and rejected outside it. A key
