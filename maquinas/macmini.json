@@ -1,0 +1,32 @@
+{
+  "contrato": "ork.fabrica-maquina/v1",
+  "maquina": "macmini",
+  "por": "Julio Pessoa",
+  "projeto": "orkastery",
+  "versaoOrk": "0.6.26",
+  "publicadoEm": "2026-12-13T07:43:17.830Z",
+  "threads": [
+    {
+      "id": "ork-abrirrm122em",
+      "nome": "onboarding sem commit por maquina",
+      "modo": "#Fast",
+      "fase": "GO",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-abrirrm122em-go",
+      "atualizadaEm": "2026-12-13T06:25:59.623Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-13T06:26:01.708Z",
+        "motivo": "nenhuma sessão despachada na fase GO"
+      }
+    }
+  ]
+}
