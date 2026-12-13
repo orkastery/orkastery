@@ -21,9 +21,13 @@ test('jobs Linux e macOS percorrem o quickstart instalado e publicação exige a
   const publicar = fs.readFileSync(path.join(raiz, '.github/workflows/publicar.yml'), 'utf8');
   const manifesto = fs.readFileSync(path.join(raiz, 'orkastery.yaml'), 'utf8');
   const script = fs.readFileSync(path.join(raiz, 'core/scripts/provar-macos-instalado.cjs'), 'utf8');
+  const testeRm124 = fs.readFileSync(path.join(raiz, 'core/test/rm124-git-apple.test.ts'), 'utf8');
   assert.match(workflow, /portabilidade-macos:[\s\S]*runs-on: macos-latest/);
   assert.match(workflow, /portabilidade-macos:[\s\S]*node-version: '24'/);
   assert.match(workflow, /portabilidade-macos:[\s\S]*provar ork_git_status e ork_git_commit com o Git do sistema[\s\S]*RM-124 macOS real via MCP/);
+  const casoRm124 = workflow.match(/--test-name-pattern="([^"]+)" core\/dist-test\/test\/rm124-git-apple\.test\.js/)?.[1];
+  assert.ok(casoRm124, 'o workflow declara o caso focado da RM-124');
+  assert.ok(testeRm124.includes(`test('${casoRm124}'`), 'o caso usado pelo workflow existe na fonte da suíte');
   assert.match(workflow, /portabilidade-linux:[\s\S]*runs-on: ubuntu-latest/);
   assert.equal(workflow.match(/node core\/scripts\/provar-macos-instalado\.cjs/g)?.length, 2);
   assert.match(script, /npm', \['pack'/);
