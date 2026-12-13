@@ -330,7 +330,6 @@ const PT_BR = {
     shellVerifyOk: (caminho: string, versao: string) => `${caminho} (Bash ${versao})`,
     shellVerifyAntigo: (caminho: string, versao: string) => `${caminho} (Bash ${versao}); compativel, mas antigo`,
     shellVerifyAtualizar: 'atualize o Bash do sistema quando possivel; o verify usa somente sintaxe compativel',
-    executorVerifyConfinadoOk: 'executor confinado disponivel para ork_ship e ork claims conferir',
     executorVerifyConfinadoIndisponivel: (plataforma: NodeJS.Platform) =>
       `executor confinado indisponivel em ${plataforma}: ork_ship e ork claims conferir nao rodam nesta plataforma`,
     executorVerifyConfinadoCorrecao:
@@ -949,7 +948,6 @@ const EN: Mensagens = {
     shellVerifyOk: (caminho, versao) => `${caminho} (Bash ${versao})`,
     shellVerifyAntigo: (caminho, versao) => `${caminho} (Bash ${versao}); compatible, but old`,
     shellVerifyAtualizar: 'update the system Bash when possible; verify uses compatible syntax only',
-    executorVerifyConfinadoOk: 'confined executor available for ork_ship and ork claims conferir',
     executorVerifyConfinadoIndisponivel: (plataforma) =>
       `confined executor unavailable on ${plataforma}: ork_ship and ork claims conferir do not run on this platform`,
     executorVerifyConfinadoCorrecao:
