@@ -4,25 +4,29 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-13T17:37:51.704Z",
+  "publicadoEm": "2026-12-13T17:39:04.037Z",
   "threads": [
     {
-      "id": "ork-issue366mac",
-      "nome": "Issue 366 verify no macOS",
+      "id": "ork-claimlintsui",
+      "nome": "issue374lint",
       "modo": "#Auto",
-      "fase": "SHIP",
+      "fase": "GOAL",
       "status": "aberta",
       "roadmap": null,
-      "branch": "ork/ork-issue366mac-full",
-      "atualizadaEm": "2026-12-13T17:37:51.151Z",
-      "entregue": "2e416c4",
+      "branch": "ork/ork-claimlintsui-full",
+      "atualizadaEm": "2026-12-13T17:38:58.092Z",
+      "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": "claude-bg",
-      "modelo": "opus",
-      "esforco": "high",
-      "sessao": null
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-13T17:39:03.191Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
+      }
     }
   ]
 }
