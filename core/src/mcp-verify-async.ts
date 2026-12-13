@@ -29,7 +29,7 @@ const LIMITE_ESTADO = 16 * 1024 * 1024;
 
 export interface FalhaVerifyMcp {
   motivo: 'verify.processo-morto' | 'verify.worker-failed' | 'verify.lease-perdida' |
-    'verify.sandbox-indisponivel' | 'fila-pesada.ocupada' | 'concurrency.lease-indeterminado' | 'conducao.em-andamento';
+    'fila-pesada.ocupada' | 'concurrency.lease-indeterminado' | 'conducao.em-andamento';
   detalhe: string;
   recusa?: RecusaDaFilaPesada | RecusaDeConducao;
 }
@@ -74,17 +74,7 @@ export interface DependenciasVerifyMcp {
 
 function agora(dep?: DependenciasVerifyMcp): string { return (dep?.agora?.() ?? new Date()).toISOString(); }
 
-export class ErroSandboxVerifyIndisponivel extends Error {
-  constructor() { super('executor VERIFY sandbox disponível somente em Linux'); }
-}
-
-export function exigirSandboxDoVerifyMcp(plataforma: NodeJS.Platform = process.platform): void {
-  if (plataforma !== 'linux') throw new ErroSandboxVerifyIndisponivel();
-}
-
 export function falhaDaExecucao(e: unknown): FalhaVerifyMcp {
-  if (e instanceof ErroSandboxVerifyIndisponivel)
-    return { motivo: 'verify.sandbox-indisponivel', detalhe: e.message };
   if (e instanceof ErroDaFilaPesada)
     return { motivo: e.recusa.motivo, detalhe: e.message, recusa: e.recusa };
   if (e instanceof ErroDeConducao)
@@ -310,7 +300,6 @@ export function executarVerifyMcpWorker(raiz: string, threadId: string, rodadaId
   // pode contar com a worktree livre; a ordem inversa deixava a recusa visível com a lease ainda presa.
   let terminal: Partial<EstadoVerifyMcp> | null = null;
   try {
-    exigirSandboxDoVerifyMcp();
     atualizar({ estado: 'na-fila', lane: 'fila-pesada' });
     const carregado = exigirManifesto(raiz);
     const resultado = comLocale('pt-BR', () => verificar(carregado, threadId, {

@@ -39,9 +39,12 @@ test('jobs Linux e macOS percorrem o quickstart instalado e publicação exige a
   assert.match(script, /'verify', threadId/);
   assert.match(script, /name: 'ork_verify'/);
   assert.match(script, /name: 'ork_verify_status'/);
-  assert.match(script, /verify\.sandbox-indisponivel/);
+  assert.match(script, /estado\.estado !== 'concluido'/);
+  assert.match(script, /'claims', 'conferir'/);
+  assert.match(script, /claims\.conferir\.sandbox-indisponivel/);
   assert.match(script, /process\.platform === 'darwin'/);
   assert.match(script, /mcpVerify/);
+  assert.match(script, /claimsConferir/);
   assert.match(script, /'security-scan', '--json'/);
   assert.match(script, /ORK_SECURITY_SCAN_REQUIRED: '1'/);
   assert.ok(script.indexOf("executar('npm', ['test']") < script.indexOf("executarComSaida('ork', ['security-scan'"));

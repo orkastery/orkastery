@@ -63,7 +63,7 @@ function dadosDaFerramenta(resultado) {
   catch { throw Error('ferramenta MCP não devolveu JSON válido'); }
 }
 
-async function provarRecusaVerifyMcp({ entradaInstalada, projeto, threadId, ambiente }) {
+async function provarVerifyMcp({ entradaInstalada, projeto, threadId, ambiente }) {
   const requererInstalado = createRequire(entradaInstalada);
   const { Client } = requererInstalado('@modelcontextprotocol/sdk/client/index.js');
   const { StdioClientTransport } = requererInstalado('@modelcontextprotocol/sdk/client/stdio.js');
@@ -75,8 +75,12 @@ async function provarRecusaVerifyMcp({ entradaInstalada, projeto, threadId, ambi
     env: ambiente,
     stderr: 'pipe',
   });
+  let stderr = '';
+  transporte.stderr?.on('data', (parte) => { stderr = (stderr + String(parte)).slice(-2000); });
+  let etapa = 'conectar';
   try {
     await cliente.connect(transporte);
+    etapa = 'iniciar ork_verify';
     const inicio = dadosDaFerramenta(await cliente.callTool({ name: 'ork_verify', arguments: { threadId } }));
     if (!inicio.rodadaId) throw Error('ork_verify não devolveu rodadaId');
     const prazo = Date.now() + 30_000;
@@ -84,18 +88,32 @@ async function provarRecusaVerifyMcp({ entradaInstalada, projeto, threadId, ambi
     while (estado.estado !== 'concluido' && estado.estado !== 'falhou') {
       if (Date.now() >= prazo) throw Error('ork_verify_status não terminou no prazo da prova macOS');
       await new Promise((resolve) => setTimeout(resolve, 50));
+      etapa = 'consultar ork_verify_status';
       estado = dadosDaFerramenta(await cliente.callTool({
         name: 'ork_verify_status', arguments: { threadId, rodadaId: inicio.rodadaId },
       }));
     }
-    if (estado.estado !== 'falhou' || estado.falha?.motivo !== 'verify.sandbox-indisponivel') {
-      throw Error(`ork_verify não recusou com verify.sandbox-indisponivel: ${estado.estado}/${estado.falha?.motivo ?? 'sem motivo'}`);
-    }
-    return 'recusa-tipada';
+    if (estado.estado !== 'concluido' || !estado.veredito || typeof estado.veredito.ok !== 'boolean')
+      throw Error(`ork_verify não concluiu a rodada: ${estado.estado}/${estado.falha?.motivo ?? 'sem motivo'}`);
+    return 'concluido';
+  } catch (e) {
+    const detalhe = stderr.trim();
+    throw Error(`${etapa}: ${e.message}${detalhe ? `; servidor MCP: ${detalhe}` : ''}`);
   } finally {
     await cliente.close();
     await transporte.close();
   }
+}
+
+function provarRecusaClaimsConferir(executarComSaida, threadId, worktree) {
+  const resultado = executarComSaida('ork', ['claims', 'conferir', threadId, '--claims', 'C1', '--json'], worktree);
+  if (resultado.codigo === 0) throw Error('ork claims conferir não recusou fora do Linux');
+  let dados;
+  try { dados = JSON.parse(resultado.stdout); }
+  catch { throw Error(`ork claims conferir não devolveu JSON válido (código ${resultado.codigo})`); }
+  if (dados.motivo !== 'claims.conferir.sandbox-indisponivel')
+    throw Error(`ork claims conferir recusou com motivo inesperado: ${dados.motivo ?? 'sem motivo'}`);
+  return 'recusa-tipada';
 }
 
 async function principal() {
@@ -172,7 +190,10 @@ async function principal() {
       '--verificar', "node -e \"const p=require('./package.json');process.exit(typeof p.scripts?.test==='string'?0:1)\""], worktree);
     executar('ork', ['verify', threadId, '--so-claims'], worktree);
     const mcpVerify = process.platform === 'darwin'
-      ? await provarRecusaVerifyMcp({ entradaInstalada, projeto, threadId, ambiente })
+      ? await provarVerifyMcp({ entradaInstalada, projeto, threadId, ambiente })
+      : 'nao-aplicavel';
+    const claimsConferir = process.platform === 'darwin'
+      ? provarRecusaClaimsConferir(executarComSaida, threadId, worktree)
       : 'nao-aplicavel';
     executar('npm', ['run', 'build'], worktree);
     executar('npm', ['test'], worktree);
@@ -184,13 +205,13 @@ async function principal() {
 
     process.stdout.write(JSON.stringify({ contrato: 'ork.prova-pacote-portatil/v1', plataforma: process.platform, pacote: nome,
       demo: 'ok', init: 'ok', doctor: 'capacidades-ok', worktree: 'ok', claimsAdd: 'ok', claims: 'ok', build: 'ok', test: 'ok',
-      mcpVerify, securityScan: coberturaDoScan.estado }) + '\n');
+      mcpVerify, claimsConferir, securityScan: coberturaDoScan.estado }) + '\n');
   } finally {
     fs.rmSync(temporario, { recursive: true, force: true });
   }
 }
 
-module.exports = { classificarSecurityScan, dadosDaFerramenta, provarRecusaVerifyMcp, resolverNoPath };
+module.exports = { classificarSecurityScan, dadosDaFerramenta, provarRecusaClaimsConferir, provarVerifyMcp, resolverNoPath };
 if (require.main === module) principal().catch((e) => {
   process.stderr.write(`${e.message}\n`);
   process.exitCode = 1;
