@@ -634,22 +634,7 @@ export async function commitMcp(raiz: string,pedido: PedidoCommitMcp,signal?: Ab
       ? fs.realpathSync(fs.mkdtempSync(path.join(fs.realpathSync(TMP_DO_WORKER),'ork-mcp-git-teste-'))) : undefined;
     const child=spawn(process.execPath,[__filename,'--worker'],{env:ambiente(),detached:true,stdio:['pipe','pipe','pipe']});
     let stdout='',erro=false,fechou=false,inicio:string|undefined,ganchoExecutando=false;
-    const identidade=()=>{
-      const pid=child.pid;if(!pid)return undefined;
-      try {
-        if(ganchosDeTeste?.procIndisponivel) {
-          const ausente=new Error('proc indisponivel') as NodeJS.ErrnoException;ausente.code='ENOENT';throw ausente;
-        }
-        const st=fs.readFileSync(`/proc/${pid}/stat`,'utf8'),inicioNoProc=st.slice(st.lastIndexOf(')')+2).split(' ')[19];
-        return inicioNoProc ? `proc:${pid}:${inicioNoProc}` : undefined;
-      } catch(e) {
-        const codigo=(e as NodeJS.ErrnoException).code;
-        if(codigo!=='ENOENT' && codigo!=='ENOTDIR')return undefined;
-        // Sem /proc, o handle do ChildProcess e a identidade portatil. Antes do reap o PID nao pode ser
-        // reutilizado; depois do reap, exitCode ou signalCode deixa a identidade indisponivel.
-        return child.exitCode===null && child.signalCode===null ? `child:${pid}` : undefined;
-      }
-    };
+    const identidade=()=>identidadeDoWorkerMcp(child,ganchosDeTeste?.procIndisponivel===true);
     const terminar=()=>{erro=true;if(!fechou && inicio && identidade()===inicio) {try{process.kill(-child.pid!,'SIGKILL');}catch{}}};
     const rodarGancho=()=>{
       if(!canalDeTeste || ganchoExecutando || !fs.existsSync(path.join(canalDeTeste,'adicionado')))return;
@@ -674,6 +659,25 @@ export async function commitMcp(raiz: string,pedido: PedidoCommitMcp,signal?: Ab
       resolve({ok:false,commit:null,erro:'mcp.git.worker.incomplete: conferir HEAD, indice e leases antes de repetir',estadoAuditado:false});
     });
   });
+}
+
+/** A porta de teste chama a mesma lógica usada pelo supervisor; o pedido MCP não a alcança. */
+function identidadeDoWorkerMcp(child:{pid?:number;exitCode:number|null;signalCode:NodeJS.Signals|null},
+  procIndisponivel=false): string|undefined {
+  const pid=child.pid;if(!pid)return undefined;
+  try {
+    if(procIndisponivel) {
+      const ausente=new Error('proc indisponivel') as NodeJS.ErrnoException;ausente.code='ENOENT';throw ausente;
+    }
+    const st=fs.readFileSync(`/proc/${pid}/stat`,'utf8'),inicioNoProc=st.slice(st.lastIndexOf(')')+2).split(' ')[19];
+    return inicioNoProc ? `proc:${pid}:${inicioNoProc}` : undefined;
+  } catch(e) {
+    const codigo=(e as NodeJS.ErrnoException).code;
+    if(codigo!=='ENOENT' && codigo!=='ENOTDIR')return undefined;
+    // Sem /proc, o handle do ChildProcess e a identidade portatil. Antes do reap o PID nao pode ser
+    // reutilizado; depois do reap, exitCode ou signalCode deixa a identidade indisponivel.
+    return child.exitCode===null && child.signalCode===null ? `child:${pid}` : undefined;
+  }
 }
 
 /** Sucesso do worker só existe com o SHA efetivo; forma parcial vira falha reconciliável. */
@@ -703,6 +707,7 @@ if(require.main===module && process.argv[2]==='--worker') {
 }
 
 /** Guards internos compartilhados: não expõem opções ao cliente MCP. */
-export { perfil as perfilGitMcp, git as gitPassivoMcp, fisico as caminhoFisicoGitMcp, arvoreMetadados as metadadosGitMcp, configPassiva as configuracaoPassivaGitMcp, ambiente as ambienteGitMcp };
+export { perfil as perfilGitMcp, git as gitPassivoMcp, fisico as caminhoFisicoGitMcp, arvoreMetadados as metadadosGitMcp,
+  configPassiva as configuracaoPassivaGitMcp, ambiente as ambienteGitMcp, identidadeDoWorkerMcp };
 /** O prazo do lease temporário do commit, que a posse própria reaproveitada precisa cobrir (B1 da RM-103). */
 export { TTL as PRAZO_DO_LEASE_DO_COMMIT_MS };

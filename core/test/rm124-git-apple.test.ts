@@ -6,7 +6,8 @@ import { projetoTemporario, isolarConfiguracaoGlobalDoGit } from './apoio';
 import { novaThread, gravarThread } from '../src/thread';
 import { adicionarClaim } from '../src/claims';
 import { exec } from '../src/util';
-import { ambienteGitMcp, commitMcp, estadoGitMcp, estadoGitMcpEmTeste, PedidoCommitMcp } from '../src/mcp-git';
+import { ambienteGitMcp, commitMcp, estadoGitMcp, estadoGitMcpEmTeste, identidadeDoWorkerMcp,
+  PedidoCommitMcp } from '../src/mcp-git';
 
 isolarConfiguracaoGlobalDoGit('rm124-git-apple');
 
@@ -77,6 +78,21 @@ test('RM-124 configuração embutida e ausência de proc permitem status e commi
     { depoisDoAdd: () => undefined, procIndisponivel: true, ...cenario });
   assert.equal(resultado.ok, true, resultado.erro ?? '');
 }));
+
+test('RM-124 caminho portátil recusa worker que já saiu ou recebeu sinal', () => {
+  const vivo = { pid: process.pid, exitCode: null, signalCode: null };
+  assert.equal(identidadeDoWorkerMcp(vivo, true), `child:${process.pid}`);
+  assert.equal(identidadeDoWorkerMcp({ ...vivo, exitCode: 0 }, true), undefined);
+  assert.equal(identidadeDoWorkerMcp({ ...vivo, signalCode: 'SIGTERM' }, true), undefined);
+});
+
+test('RM-124 Linux mantém starttime e só força caminho portátil pela porta de teste', {
+  skip: process.platform !== 'linux' || !fs.existsSync(`/proc/${process.pid}/stat`),
+}, () => {
+  const vivo = { pid: process.pid, exitCode: null, signalCode: null };
+  assert.match(identidadeDoWorkerMcp(vivo) ?? '', new RegExp(`^proc:${process.pid}:[0-9]+$`));
+  assert.equal(identidadeDoWorkerMcp(vivo, true), `child:${process.pid}`);
+});
 
 test('RM-124 macOS real via MCP', { skip: process.platform !== 'darwin' }, async () => fixture(async f => {
   assert.equal(estadoGitMcp(f.raiz, f.id).source.head, f.pedido.expectedHead);
