@@ -383,13 +383,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-issue373git",
-    "head": "f7ec6897330ddb753af151e742797161cd95c3a2",
-    "verifyRun": "0a02e155-38ab-4b7a-b1f8-d9e2e6f2b442",
+    "head": "22dbd025fcff4a081d7fe160e636cb6bac153981",
+    "verifyRun": "4b12db12-c336-44a7-8fcc-33d5c6ea964c",
     "claimsSha256": "4057e9d37844424ede558fa31ffe72355f70cc399502ba49592fefcdf1401228"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "f7ec6897330ddb753af151e742797161cd95c3a2",
-    "sha256": "c0bc5e3dc199f62e567b143adcdc11aa9e3c5ac7ec317849ed5db57eb775e6e0"
+    "head": "22dbd025fcff4a081d7fe160e636cb6bac153981",
+    "sha256": "2f961389898dc6d4b516442ef429dc3a943c23d8ed83d88115ec1c8fca096545"
   }
 }
