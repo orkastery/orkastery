@@ -1,0 +1,57 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { projetoTemporario, isolarConfiguracaoGlobalDoGit } from './apoio';
+import { novaThread, gravarThread } from '../src/thread';
+import { adicionarClaim } from '../src/claims';
+import { exec } from '../src/util';
+import { ambienteGitMcp, commitMcp, estadoGitMcpEmTeste, PedidoCommitMcp } from '../src/mcp-git';
+
+isolarConfiguracaoGlobalDoGit('rm124-git-apple');
+
+const CONFIGURACAO_EMBUTIDA_APPLE =
+  'unknown\0credential.helper\nosxkeychain\0unknown\0init.defaultbranch\nmain\0';
+
+test('RM-124 ambiente darwin omite o sistema sem herdar GIT_* nas demais plataformas', () => {
+  const entrada = { HOME: '/fixture', USER: 'teste', GIT_CONFIG_NOSYSTEM: '0', GIT_CONFIG_GLOBAL: '/fora',
+    GIT_DIR: '/fora', GIT_SSH_COMMAND: 'NAO_EXECUTAR' };
+  const darwin = ambienteGitMcp(entrada, 'darwin');
+  assert.equal(darwin.GIT_CONFIG_NOSYSTEM, '1');
+  assert.equal(darwin.GIT_CONFIG_GLOBAL, undefined);
+  assert.deepEqual(Object.keys(ambienteGitMcp(entrada, 'linux')).filter(chave => chave.startsWith('GIT_')), []);
+});
+
+async function fixture(fn: (f: { raiz: string; id: string; pedido: PedidoCommitMcp }) => Promise<void>) {
+  const p = projetoTemporario('rm124-git-apple');
+  try {
+    const t = novaThread(p.carregado, { nome: 'RM-124 Git Apple', modo: 'auto', criarWorktree: true }).thread;
+    gravarThread(p.dir, t);
+    const wt = t.worktree!;
+    const git = (args: string[]) => {
+      const r = exec('/usr/bin/git', args, wt);
+      assert.equal(r.ok, true, r.stderr);
+      return r.stdout;
+    };
+    const arquivo = 'rm124.txt';
+    fs.writeFileSync(path.join(wt, arquivo), 'configuracao isolada\n');
+    adicionarClaim(p.dir, t.id, { arquivo, alegacao: 'fixture RM-124', fase: 'GO',
+      verificar: ['node -e "process.exit(0)"'] });
+    await fn({ raiz: p.dir, id: t.id, pedido: { threadId: t.id, expectedHead: git(['rev-parse', 'HEAD']).trim(),
+      paths: [arquivo], mensagem: 'teste: RM-124 Git Apple' } });
+  } finally { p.limpar(); }
+}
+
+test('RM-124 reproduz unknown sem NOSYSTEM', async () => fixture(async f => {
+  assert.throws(() => estadoGitMcpEmTeste(f.raiz, f.id,
+    { plataforma: 'linux', configuracaoEmbutida: CONFIGURACAO_EMBUTIDA_APPLE }),
+  /mcp\.git\.execution-profile\.unsupported: configuracao preservada \(inventario inconclusivo\)/);
+}));
+
+test('RM-124 configuração embutida simulada permite status e commit em darwin', async () => fixture(async f => {
+  const cenario = { plataforma: 'darwin' as const, configuracaoEmbutida: CONFIGURACAO_EMBUTIDA_APPLE };
+  assert.equal(estadoGitMcpEmTeste(f.raiz, f.id, cenario).source.head, f.pedido.expectedHead);
+  const resultado = await commitMcp(f.raiz, f.pedido, undefined, undefined,
+    { depoisDoAdd: () => undefined, ...cenario });
+  assert.equal(resultado.ok, true, resultado.erro ?? '');
+}));
