@@ -5,8 +5,8 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { randomUUID } from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { ChildProcess, spawn } from 'node:child_process';
 import { comLockHitl } from './hitl-gates';
 import { exigirManifesto } from './manifest';
 import { validarArquivosEstadoMcp } from './mcp-artifacts';
@@ -59,18 +59,27 @@ export interface EstadoVerifyMcpPublico {
 }
 
 interface ProcessoDaRodada { pid: number; inicio: string | null }
+interface LancamentoDoWorker {
+  processo: ProcessoDaRodada;
+  liberar: () => void;
+  cancelar: () => void;
+}
 interface EstadoVerifyMcp extends Omit<EstadoVerifyMcpPublico, 'reutilizada'> {
   host: HostMcp;
   processo: ProcessoDaRodada | null;
+  credencialWorkerSha256?: string;
   lease: Lease;
 }
 
 export interface DependenciasVerifyMcp {
   agora?: () => Date;
+  credencialDoWorker?: () => string;
   inicioDoProcesso?: (pid: number) => string | null;
   processoVivo?: (processo: ProcessoDaRodada) => boolean;
-  lancar?: (pedido: { worker: string; raiz: string; threadId: string; rodadaId: string }) => ProcessoDaRodada;
+  lancar?: (pedido: { worker: string; raiz: string; threadId: string; rodadaId: string; credencial: string }) => LancamentoDoWorker;
 }
+
+const workersPortateis = new Map<string, ChildProcess>();
 
 function agora(dep?: DependenciasVerifyMcp): string { return (dep?.agora?.() ?? new Date()).toISOString(); }
 
@@ -90,8 +99,16 @@ function inicioDoProcesso(pid: number): string | null {
 }
 
 function processoVivo(processo: ProcessoDaRodada): boolean {
+  if (processo.inicio === null) return false;
   try { process.kill(processo.pid, 0); } catch { return false; }
-  return processo.inicio === null || inicioDoProcesso(processo.pid) === processo.inicio;
+  return inicioDoProcesso(processo.pid) === processo.inicio;
+}
+
+function sha256(valor: string): string { return createHash('sha256').update(valor).digest('hex'); }
+
+function credencialConfere(esperada: string | undefined, recebida: string): boolean {
+  if (!esperada || !/^[a-f0-9]{64}$/.test(esperada) || !recebida || Buffer.byteLength(recebida) > 128) return false;
+  return timingSafeEqual(Buffer.from(esperada, 'hex'), Buffer.from(sha256(recebida), 'hex'));
 }
 
 function mesmoLease(a: Lease | null, b: Lease): boolean {
@@ -174,12 +191,16 @@ function lerAtiva(dir: string, threadId: string): EstadoVerifyMcp | null {
 }
 
 function publico(estado: EstadoVerifyMcp, reutilizada?: boolean): EstadoVerifyMcpPublico {
-  const { host: _host, processo: _processo, lease: _lease, ...visivel } = estado;
+  const { host: _host, processo: _processo, credencialWorkerSha256: _credencial, lease: _lease, ...visivel } = estado;
   return { ...visivel, ...(reutilizada === undefined ? {} : { reutilizada }) };
 }
 
 function vivo(estado: EstadoVerifyMcp, dep?: DependenciasVerifyMcp): boolean {
-  return !!estado.processo && (dep?.processoVivo ?? processoVivo)(estado.processo);
+  if (!estado.processo) return false;
+  if (dep?.processoVivo) return dep.processoVivo(estado.processo);
+  if (estado.processo.inicio !== null) return processoVivo(estado.processo);
+  const child = workersPortateis.get(estado.rodadaId);
+  return !!child && child.pid === estado.processo.pid && child.exitCode === null && child.signalCode === null;
 }
 
 function liberarLeaseExata(raiz: string, estado: EstadoVerifyMcp): void {
@@ -200,18 +221,43 @@ function prazoDaLease(raiz: string, threadId: string): number {
   return ESPERA_DA_FILA_PESADA_MCP_MS + Math.max(PRAZO_DE_SESSAO_PADRAO_MS, prazoDaVerificacao(Math.max(...prazos), quantidade));
 }
 
-function lancarWorker(pedido: { worker: string; raiz: string; threadId: string; rodadaId: string }): ProcessoDaRodada {
+function lancarWorker(pedido: { worker: string; raiz: string; threadId: string; rodadaId: string;
+  credencial: string }): LancamentoDoWorker {
   const child = spawn(process.execPath, [pedido.worker, pedido.raiz, pedido.threadId, pedido.rodadaId], {
-    cwd: pedido.raiz, detached: true, stdio: 'ignore', env: process.env,
+    cwd: pedido.raiz, detached: true, stdio: ['pipe', 'ignore', 'ignore'], env: process.env,
   });
-  if (!child.pid) throw Error('mcp.verify.worker.spawn');
-  child.unref();
+  if (!child.pid || !child.stdin) throw Error('mcp.verify.worker.spawn');
+  child.stdin.on('error', () => { /* a consulta projeta falha se o worker sair antes do veredito */ });
   let inicio: string | null = null;
-  for (let i = 0; i < 20 && inicio === null; i++) {
-    inicio = inicioDoProcesso(child.pid);
-    if (inicio === null) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+  if (process.platform === 'linux') {
+    for (let i = 0; i < 20 && inicio === null; i++) {
+      inicio = inicioDoProcesso(child.pid);
+      if (inicio === null) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+    }
+    if (inicio === null) {
+      child.stdin.destroy();
+      if (child.exitCode === null && child.signalCode === null) try { process.kill(-child.pid, 'SIGKILL'); } catch { /* saiu */ }
+      throw Error('mcp.verify.worker.identity');
+    }
+  } else {
+    workersPortateis.set(pedido.rodadaId, child);
+    child.once('close', () => {
+      if (workersPortateis.get(pedido.rodadaId) === child) workersPortateis.delete(pedido.rodadaId);
+    });
   }
-  return { pid: child.pid, inicio };
+  let liberado = false;
+  const cancelar = () => {
+    child.stdin?.destroy();
+    if (child.exitCode === null && child.signalCode === null) try { process.kill(-child.pid!, 'SIGKILL'); } catch { /* saiu */ }
+    if (workersPortateis.get(pedido.rodadaId) === child) workersPortateis.delete(pedido.rodadaId);
+  };
+  return { processo: { pid: child.pid, inicio }, cancelar, liberar: () => {
+    if (liberado || child.exitCode !== null || child.signalCode !== null) throw Error('mcp.verify.worker.identity');
+    liberado = true;
+    child.stdin!.end(pedido.credencial);
+    child.unref();
+    (child.stdin as NodeJS.WritableStream & { unref?: () => void }).unref?.();
+  } };
 }
 
 export function iniciarVerifyMcp(raiz: string, threadId: string,
@@ -237,21 +283,26 @@ export function iniciarVerifyMcp(raiz: string, threadId: string,
       throw Error('lease.busy: verify assíncrono exige a worktree livre');
     const rodadaId = randomUUID();
     const instante = agora(dep);
+    const credencial = dep.credencialDoWorker?.() ?? randomUUID();
+    if (!credencial || Buffer.byteLength(credencial) > 128) throw Error('mcp.verify.worker.identity');
     const regiao = adquirirRegiao(raiz, nomeLease, { thread: threadId, motivo: `MCP VERIFY ASYNC ${rodadaId}`,
       ttlMs: prazoDaLease(raiz, threadId), retomarVencido: false });
     if (!regiao.ok || !regiao.lease) throw Error('lease.busy: verify assíncrono não adquiriu a worktree');
     let estado: EstadoVerifyMcp = { contrato: CONTRATO_VERIFY_MCP, rodadaId, threadId, despacho: vinculo.despacho,
       host: vinculo.host, estado: 'na-fila', lane: null, criadaEm: instante, atualizadaEm: instante,
-      processo: null, lease: regiao.lease };
+      processo: null, credencialWorkerSha256: sha256(credencial), lease: regiao.lease };
     gravarEstado(dir, estado);
     gravarAtomico(dir, 'active.json', { contrato: CONTRATO_VERIFY_MCP, rodadaId });
+    let lancamento: LancamentoDoWorker | null = null;
     try {
       const worker = path.resolve(__dirname, 'mcp-verify-worker.js');
-      const processo = (dep.lancar ?? lancarWorker)({ worker, raiz: fs.realpathSync(raiz), threadId, rodadaId });
-      estado = { ...estado, processo, atualizadaEm: agora(dep) };
+      lancamento = (dep.lancar ?? lancarWorker)({ worker, raiz: fs.realpathSync(raiz), threadId, rodadaId, credencial });
+      estado = { ...estado, processo: lancamento.processo, atualizadaEm: agora(dep) };
       gravarEstado(dir, estado);
+      lancamento.liberar();
       return publico(estado, false);
     } catch (e) {
+      lancamento?.cancelar();
       estado = { ...estado, estado: 'falhou', atualizadaEm: agora(dep),
         falha: { motivo: 'verify.worker-failed', detalhe: (e as Error).message } };
       gravarEstado(dir, estado);
@@ -280,12 +331,14 @@ function atualizarRodada(raiz: string, threadId: string, rodadaId: string,
 }
 
 /** Entrada do processo destacado; exportada para o teste hermético executar a mesma rodada sem transporte. */
-export function executarVerifyMcpWorker(raiz: string, threadId: string, rodadaId: string): EstadoVerifyMcpPublico {
+export function executarVerifyMcpWorker(raiz: string, threadId: string, rodadaId: string,
+  credencialWorker: string): EstadoVerifyMcpPublico {
   const dir = diretorioDasRodadas(raiz, threadId, false);
   let inicial = lerEstado(dir, threadId, rodadaId);
-  const inicioAtual = inicioDoProcesso(process.pid);
-  if (!inicial.processo || inicial.processo.pid !== process.pid ||
-      (inicial.processo.inicio !== null && inicial.processo.inicio !== inicioAtual)) throw Error('mcp.verify.worker.identity');
+  if (!credencialConfere(inicial.credencialWorkerSha256, credencialWorker) || !inicial.processo ||
+      inicial.processo.pid !== process.pid ||
+      (inicial.processo.inicio !== null && inicial.processo.inicio !== inicioDoProcesso(process.pid)))
+    throw Error('mcp.verify.worker.identity');
   if (!mesmoLease(lerLease(raiz, inicial.lease.nome), inicial.lease)) throw Error('mcp.verify.worker.lease');
   const atualizar = (mudanca: Partial<EstadoVerifyMcp>) => {
     inicial = atualizarRodada(raiz, threadId, rodadaId, (atual) => {

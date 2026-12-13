@@ -109,6 +109,7 @@ export const PROMPTS_PT_BR: MensagensDePrompts = {
     '## Fecho obrigatório do GO',
     '',
     `Antes de encerrar o bloco com GO, use \`ork_verify\` e aguarde o veredito verde por \`ork_verify_status\`; sem a consulta assíncrona, rode \`ork verify ${t}\` em primeiro plano. Rode também o build declarado no manifesto em primeiro plano.`,
+    `Se \`ork_ship\` recusar por plataforma ao avançar para SHIP, pare de repetir a ferramenta e peça à condução por \`ork_request_conduction\` o comando exato \`ork ship publicar ${t}\`.`,
     `Com o veredito verde, gere o bundle com \`ork_ci_prepare\` e o \`source.head\` do \`ork_git_status\`; sem a ferramenta, rode \`ork ci prepare ${t}\`. Faça o commit atômico final \`ci(${t}): bundle ...\` e siga para CHECK e SHIP conforme os gates.`,
     `Pedidos automáticos usam apenas \`ork phase run ${t} PLAN|GO|CHECK\`, \`ork verify ${t}\`, \`ork ci prepare ${t}\` ou \`ork ship publicar ${t}\`, sem opções adicionais. Dados de D15 ficam somente no \`phase_result\`; a prova nativa entra por \`provaEventId\`.`,
     `Grave \`.orkastery/threads/${t}/pr-body.md\` curto, no idioma do projeto, com o modo do CHECK da rodada (Agile Check ou Classic Check, da linha \`check\` do \`ork verify\`); ` +
@@ -205,6 +206,7 @@ export const PROMPTS_EN: MensagensDePrompts = {
     '## Mandatory GO closing',
     '',
     `Before ending a block that includes GO, use \`ork_verify\` and wait for its green verdict through \`ork_verify_status\`; without the asynchronous query, run \`ork verify ${t}\` in the foreground. Also run the manifest build in the foreground.`,
+    `If \`ork_ship\` refuses because of the platform while advancing to SHIP, stop repeating the tool and ask conduction through \`ork_request_conduction\` for the exact command \`ork ship publicar ${t}\`.`,
     `After the green verdict, generate the bundle with \`ork_ci_prepare\` and the \`source.head\` from \`ork_git_status\`; without the tool, run \`ork ci prepare ${t}\`. Make the final atomic commit \`ci(${t}): bundle ...\`, and continue to CHECK and SHIP as their gates allow.`,
     `Automatic requests use only \`ork phase run ${t} PLAN|GO|CHECK\`, \`ork verify ${t}\`, \`ork ci prepare ${t}\`, or \`ork ship publicar ${t}\`, without extra options. D15 data belongs only in \`phase_result\`; native proof is linked through \`provaEventId\`.`,
     `Write a short \`.orkastery/threads/${t}/pr-body.md\` in the project language, naming the CHECK mode of the round (Agile Check or Classic Check, from the \`check\` line of \`ork verify\`); ` +

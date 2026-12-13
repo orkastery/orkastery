@@ -330,6 +330,10 @@ const PT_BR = {
     shellVerifyOk: (caminho: string, versao: string) => `${caminho} (Bash ${versao})`,
     shellVerifyAntigo: (caminho: string, versao: string) => `${caminho} (Bash ${versao}); compativel, mas antigo`,
     shellVerifyAtualizar: 'atualize o Bash do sistema quando possivel; o verify usa somente sintaxe compativel',
+    executorVerifyConfinadoIndisponivel: (plataforma: NodeJS.Platform) =>
+      `executor confinado indisponivel em ${plataforma}: ork_ship e ork claims conferir nao rodam nesta plataforma`,
+    executorVerifyConfinadoCorrecao:
+      'use ork ship <thread> --para <base> e ork verify <thread> pelo CLI; em #Auto, use ork_request_conduction com os comandos exatos ork ship publicar <thread> e ork verify <thread>; as operacoes confinadas continuam sem fallback nao confinado',
     temporarioEstado: (causas: string[]) => causas.length
       ? `${causas.join(', ')}: a capacidade do diretorio temporario efetivo exige atencao`
       : 'temporario.ok: inodes e espaco do diretorio temporario efetivo acima dos limites',
@@ -913,6 +917,7 @@ const EN: Mensagens = {
       'sandbox do codex': 'codex sandbox',
       'trava portátil': 'portable lock',
       'shell do verify': 'verify shell',
+      'executor confinado': 'confined executor',
       'temporario efetivo': 'effective temporary directory',
       'permissoes do estado': 'state permissions',
       'pasta privada': 'private folder',
@@ -943,6 +948,10 @@ const EN: Mensagens = {
     shellVerifyOk: (caminho, versao) => `${caminho} (Bash ${versao})`,
     shellVerifyAntigo: (caminho, versao) => `${caminho} (Bash ${versao}); compatible, but old`,
     shellVerifyAtualizar: 'update the system Bash when possible; verify uses compatible syntax only',
+    executorVerifyConfinadoIndisponivel: (plataforma) =>
+      `confined executor unavailable on ${plataforma}: ork_ship and ork claims conferir do not run on this platform`,
+    executorVerifyConfinadoCorrecao:
+      'use ork ship <thread> --para <base> and ork verify <thread> through the CLI; in #Auto, use ork_request_conduction with the exact commands ork ship publicar <thread> and ork verify <thread>; confined operations still have no unconfined fallback',
     temporarioEstado: (causas) => causas.length
       ? `${causas.join(', ')}: the effective temporary directory capacity needs attention`
       : 'temporario.ok: inodes and space in the effective temporary directory are above their limits',

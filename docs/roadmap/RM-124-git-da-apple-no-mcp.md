@@ -6,7 +6,7 @@ categoria: melhoria
 pai: null
 features: []
 owner: mantenedores
-atualizado_em: 2026-12-13T10:53:19-03:00
+atualizado_em: 2026-12-13T12:39:41-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Rascunho
@@ -22,8 +22,8 @@ evidencias:
 sdlc:
   thread: ork-issue373git
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 ---
 
 # RM-124: Git da Apple no MCP sem configuração de sistema

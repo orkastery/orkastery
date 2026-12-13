@@ -96,6 +96,16 @@ export function checarShellDoVerify(resolver: () => ShellDoVerify | null = resol
     correcao: Number.isFinite(major) && major < 4 ? msg().doctor.shellVerifyAtualizar : undefined };
 }
 
+export function checarExecutorVerifyConfinado(plataforma: NodeJS.Platform = process.platform): Check | null {
+  if (plataforma === 'linux') return null;
+  return {
+    nome: 'executor confinado',
+    nivel: 'warn',
+    detalhe: msg().doctor.executorVerifyConfinadoIndisponivel(plataforma),
+    correcao: msg().doctor.executorVerifyConfinadoCorrecao,
+  };
+}
+
 const LIMITE_TEMPORARIO_PADRAO_PCT = 20;
 
 export interface CapacidadeDoTemporario {
@@ -607,6 +617,8 @@ export function checar(dirInicial: string = process.cwd(), nomesHerdados = nomes
   // As capacidades transversais novas vêm em seguida, sem esconder nem deslocar essa fronteira.
   checks.push(checarTravaPortatil());
   checks.push(checarShellDoVerify());
+  const executorConfinado = checarExecutorVerifyConfinado();
+  if (executorConfinado) checks.push(executorConfinado);
   checks.push(checarDiretorioTemporario());
 
   const git = noPath('git');
