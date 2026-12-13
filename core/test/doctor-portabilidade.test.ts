@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { mock, test } from 'node:test';
 const childProcess: typeof import('node:child_process') = require('node:child_process');
-import { checarShellDoVerify, checarTravaPortatil, sondarTravaDoNucleo } from '../src/doctor';
+import { checarExecutorVerifyConfinado, checarShellDoVerify, checarTravaPortatil, sondarTravaDoNucleo } from '../src/doctor';
 import { comLocale, nomeDoCheck } from '../src/locale';
 import { tomarConducao } from '../src/conducao';
 import { novaThread } from '../src/thread';
@@ -34,10 +34,26 @@ test('doctor bloqueia shell ausente, avisa Bash antigo e aprova Bash atual', () 
   assert.equal(atual.nivel, 'ok'); assert.match(atual.detalhe, /\/bin\/bash/);
 });
 
+test('doctor avisa sem bloquear quando o executor VERIFY confinado nao existe na plataforma', () => {
+  assert.equal(checarExecutorVerifyConfinado('linux').nivel, 'ok');
+  const macos = checarExecutorVerifyConfinado('darwin');
+  assert.equal(macos.nivel, 'warn');
+  assert.match(macos.detalhe, /ork_verify/);
+  assert.match(macos.detalhe, /ork_ship/);
+  assert.match(macos.detalhe, /ork claims conferir/);
+  assert.match(macos.correcao ?? '', /ork verify <thread>/);
+  assert.match(macos.correcao ?? '', /sem fallback nao confinado/);
+});
+
 test('nomes dos checks novos têm paridade em inglês', () => {
   comLocale('en', () => {
     assert.equal(nomeDoCheck('trava portátil'), 'portable lock');
     assert.equal(nomeDoCheck('shell do verify'), 'verify shell');
+    assert.equal(nomeDoCheck('executor VERIFY confinado'), 'confined VERIFY executor');
+    const macos = checarExecutorVerifyConfinado('darwin');
+    assert.equal(macos.nivel, 'warn');
+    assert.match(macos.detalhe, /do not run on this platform/);
+    assert.match(macos.correcao ?? '', /run ork verify <thread> through the CLI/);
   });
 });
 
