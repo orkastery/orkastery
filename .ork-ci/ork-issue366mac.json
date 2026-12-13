@@ -213,32 +213,6 @@
       ]
     },
     {
-      "id": "C23",
-      "thread": "ork-issue366mac",
-      "fase": "GO",
-      "arquivo": "core/test/fixtures/locale-f2a-pt-BR.json",
-      "alegacao": "As entradas doctor cli da fixture F2a preservam byte a byte o novo check de confinamento MCP.",
-      "negativa": false,
-      "verificar": [
-        "npm --prefix core run build:test && node --test core/dist-test/test/locale-f2a-snapshot.test.js"
-      ],
-      "criadoEm": "2026-12-13T12:22:57.420Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
       "id": "C24",
       "thread": "ork-issue366mac",
       "fase": "GO",
@@ -419,6 +393,84 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C31",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/scripts/provar-macos-instalado.cjs",
+      "alegacao": "A prova do pacote instalado valida a recusa de ork claims conferir no campo erro da saida JSON real do CLI e exige o prefixo claims.conferir.sandbox-indisponivel.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/issue366-macos-limit.test.js core/dist-test/test/ci-macos.test.js"
+      ],
+      "criadoEm": "2026-12-13T13:48:46.477Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/src/doctor.ts",
+      "alegacao": "No Linux o doctor nao acrescenta linha para o executor confinado; fora do Linux o check localizado se chama executor confinado e avisa sobre ork_ship e ork claims conferir.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/doctor-portabilidade.test.js core/dist-test/test/locale-f2a-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-13T13:48:46.599Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-issue366mac",
+      "fase": "GO",
+      "arquivo": "core/test/fixtures/locale-f2a-pt-BR.json",
+      "alegacao": "As entradas doctor cli da fixture F2a permanecem iguais as da main no Linux, sem linha nao sondada de executor confinado.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/locale-f2a-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-13T13:48:46.752Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [],
@@ -435,13 +487,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-issue366mac",
-    "head": "c270b257b5feda293bf17a6685f8443ce3418870",
-    "verifyRun": "ccf27a86-183c-44b6-ab90-8e2cf9423bcc",
-    "claimsSha256": "39408c2e313eef96d8fd01929a243031dd191584bdf2533273549e22739cce56"
+    "head": "e2c06a2a54a56c060d14ace063ca179231cf7904",
+    "verifyRun": "473210bf-b931-4cc4-a335-ed5721c91a37",
+    "claimsSha256": "d6ace48040f988e712737e2b759428843e1f20968517484a13dc1fdd986a52e0"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "c270b257b5feda293bf17a6685f8443ce3418870",
-    "sha256": "4dba0d7b1e01b444b6090d49da9e155d66a4889e5d79d35f76a4d2121ee1ebcb"
+    "head": "e2c06a2a54a56c060d14ace063ca179231cf7904",
+    "sha256": "2fcb228553be7c755835815af374d433766dae3364ddaf1f38714c6b118f50b2"
   }
 }
