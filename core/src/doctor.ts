@@ -97,7 +97,7 @@ export function checarShellDoVerify(resolver: () => ShellDoVerify | null = resol
 }
 
 export function checarExecutorVerifyConfinado(plataforma: NodeJS.Platform = process.platform): Check {
-  const nome = 'executor VERIFY confinado';
+  const nome = 'confinamento MCP';
   if (plataforma === 'linux') {
     return { nome, nivel: 'ok', detalhe: msg().doctor.executorVerifyConfinadoOk };
   }
