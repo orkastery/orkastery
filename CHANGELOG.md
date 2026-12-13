@@ -8,7 +8,7 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ### Corrigido
 
-- **Git da Apple no MCP (RM-124):** no macOS, o ambiente mínimo do worker deixa de ler a camada de configuração de sistema. O escopo `unknown` continua recusado, variáveis `GIT_*` do cliente continuam fora do worker e operações autenticadas dependem de helper declarado na configuração global do usuário.
+- **Git da Apple no MCP (RM-124):** no macOS, `ork_git_status` e `ork_git_commit` funcionam com o Git fixo do sistema. O ambiente mínimo deixa de ler a camada de configuração de sistema e a supervisão identifica o worker sem depender de `/proc`. O escopo `unknown` continua recusado, variáveis `GIT_*` do cliente continuam fora do worker e operações autenticadas dependem de helper declarado na configuração global do usuário.
 
 ## [0.6.26] - 2026-12-11
 

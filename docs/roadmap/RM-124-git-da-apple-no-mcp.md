@@ -42,7 +42,7 @@ sdlc:
 - **Evidências e fonte:** [issue #373](https://github.com/orkastery/orkastery/issues/373) e comentário de triagem de 13/12/2026. A equipe ainda não reproduziu o defeito num Mac; a causa vem do relato e da leitura do código.
 - **Objetivo/OKR:** fazer o ambiente mínimo do worker omitir a camada de sistema somente em `darwin`, sem confiar em configuração adicional nem herdar variáveis do cliente.
 - **Hipótese:** se o worker definir `GIT_CONFIG_NOSYSTEM=1` em `darwin`, então o inventário deixa de receber as entradas embutidas com escopo `unknown`, porque o Git não lê essa camada.
-- **Métrica principal / linha de base / meta / janela / fonte:** claims C1 a C10 e verify oficial verdes no HEAD entregue; a prova real em macOS fica registrada depois do merge.
+- **Métrica principal / linha de base / meta / janela / fonte:** claims e verify oficial verdes no HEAD entregue; o job `portabilidade-macos` prova o Git real no PR e a condução registra a evidência depois do merge.
 - **Métricas de proteção:** `unknown` continua recusado; outras plataformas mantêm o ambiente atual; nenhuma variável `GIT_*` do cliente passa ao worker.
 
 ## Escopo e validação
@@ -50,15 +50,15 @@ sdlc:
 - **Incluído:** ambiente mínimo em `core/src/mcp-git.ts`, reprodução hermética, documentação pública em PT-BR e inglês e passo focado no job `portabilidade-macos`.
 - **Fora de escopo:** aceitar ou reclassificar `unknown`; trocar `/usr/bin/git`; herdar `GIT_*`; instalar helper; corrigir verify ou SHIP no macOS, acompanhados pela issue #366.
 - **Entregáveis e critérios de aceite:** teste focado local prova a condição por plataforma e as rotas MCP; documentação registra o efeito sobre helper; o workflow guarda a prova real sem `continue-on-error`.
-- **Piloto, medição e critérios de expansão/interrupção:** após o merge, a condução registra o job real em macOS. Falha independente vira demanda separada e não amplia esta correção.
+- **Piloto, medição e critérios de expansão/interrupção:** o job real em macOS roda no PR; depois do merge, a condução registra a evidência. Falha independente vira demanda separada e não amplia esta correção.
 
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** correção de bloqueio da fase GO; priorizada pela triagem da issue em 13/12/2026, sem pontuação numérica declarada.
-- **Horizonte / alvo / previsão / confiança / marcos:** implementação, verify, CHECK, SHIP e prova pós-merge; sem promessa de data de publicação.
-- **Dependências e bloqueios (ID, owner, próxima revisão):** issue #366 para verify e SHIP no macOS; mantenedores revisam após a prova pós-merge.
-- **Premissas / riscos / mitigação:** a camada embutida pode fornecer `credential.helper`; a referência pública exige helper no arquivo global do usuário. A supervisão do worker pode revelar outra limitação no Mac; a prova real a registra separadamente.
-- **Decisões, alternativas e ADRs (ID, decisor, data, link):** D1 omite a camada de sistema somente em `darwin`; D2 mantém a simulação numa porta interna de teste; D3 deixa a prova real pós-merge. As três decisões estão no ledger da thread.
+- **Horizonte / alvo / previsão / confiança / marcos:** implementação, verify, CHECK, prova no PR, SHIP e registro da evidência; sem promessa de data de publicação.
+- **Dependências e bloqueios (ID, owner, próxima revisão):** issue #366 para verify e SHIP no macOS; mantenedores revisam a evidência registrada depois do merge.
+- **Premissas / riscos / mitigação:** a camada embutida pode fornecer `credential.helper`; a referência pública exige helper no arquivo global do usuário. Sem `/proc`, a supervisão usa o ciclo de vida do `ChildProcess` e mantém `/proc/<pid>/stat` no Linux.
+- **Decisões, alternativas e ADRs (ID, decisor, data, link):** D1 omite a camada de sistema somente em `darwin`; D2 mantém a simulação numa porta interna de teste; D3 distingue a prova no PR do registro depois do merge; D4 torna portátil a identidade do worker. As decisões estão no ledger da thread.
 
 ## Estado com evidências
 
@@ -88,4 +88,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
-| 2026-12-13 | Item criado com solução restrita a `darwin` e prova real pós-merge | issue #373 e comentário de triagem | sessão PLAN no modo `#Auto`, com D1 a D3 no ledger |
+| 2026-12-13 | Item criado com solução restrita a `darwin`, prova real no PR e registro depois do merge | issue #373 e comentário de triagem | sessões PLAN e GO no modo `#Auto`, com D1 a D4 no ledger |

@@ -26,8 +26,8 @@ test('RM-124 referência pública mantém paridade em PT-BR e inglês', () => {
   const raiz = path.resolve(__dirname, '..', '..', '..');
   const pt = fs.readFileSync(path.join(raiz, 'docs/referencia/cli.md'), 'utf8');
   const en = fs.readFileSync(path.join(raiz, 'docs/referencia/cli.en.md'), 'utf8');
-  assert.match(pt, /macOS[\s\S]*GIT_CONFIG_NOSYSTEM=1[\s\S]*configuração global[\s\S]*helper de credencial/);
-  assert.match(en, /macOS[\s\S]*GIT_CONFIG_NOSYSTEM=1[\s\S]*global configuration[\s\S]*credential helper/);
+  assert.match(pt, /macOS[\s\S]*GIT_CONFIG_NOSYSTEM=1[\s\S]*configuração global[\s\S]*helper de credencial[\s\S]*ork_git_status[\s\S]*ork_git_commit[\s\S]*ChildProcess/);
+  assert.match(en, /macOS[\s\S]*GIT_CONFIG_NOSYSTEM=1[\s\S]*global configuration[\s\S]*credential helper[\s\S]*ork_git_status[\s\S]*ork_git_commit[\s\S]*ChildProcess/);
 });
 
 test('RM-124 roadmap e changelog registram escopo sem antecipar a prova real', () => {
@@ -36,10 +36,11 @@ test('RM-124 roadmap e changelog registram escopo sem antecipar a prova real', (
   const indice = fs.readFileSync(path.join(raiz, 'docs/roadmap/README.md'), 'utf8');
   const changelog = fs.readFileSync(path.join(raiz, 'CHANGELOG.md'), 'utf8');
   const naoPublicado = changelog.slice(changelog.indexOf('## Não publicado'), changelog.indexOf('## [0.6.26]'));
-  assert.match(roadmap, /issue #373[\s\S]*somente em `darwin`[\s\S]*prova real em macOS fica registrada depois do merge/);
+  assert.match(roadmap, /issue #373[\s\S]*somente em `darwin`[\s\S]*job `portabilidade-macos` prova o Git real no PR[\s\S]*registra a evidência depois do merge/);
+  assert.match(roadmap, /Sem `\/proc`[\s\S]*ciclo de vida do `ChildProcess`[\s\S]*`\/proc\/<pid>\/stat` no Linux/);
   assert.match(roadmap, /nenhum resultado real em macOS, merge, deploy ou publicação é declarado/);
   assert.match(indice, /RM-124-git-da-apple-no-mcp\.md[\s\S]*Branch criada[\s\S]*Não implantado/);
-  assert.match(naoPublicado, /Git da Apple no MCP \(RM-124\)[\s\S]*GIT_\*/);
+  assert.match(naoPublicado, /Git da Apple no MCP \(RM-124\)[\s\S]*ork_git_status[\s\S]*ork_git_commit[\s\S]*Git fixo do sistema[\s\S]*GIT_\*/);
   assert.doesNotMatch([roadmap, naoPublicado].join('\n'), /\/Users\/|\/home\/|arm64|Apple Git-[0-9]+/);
 });
 

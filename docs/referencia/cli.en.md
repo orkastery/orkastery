@@ -375,6 +375,10 @@ available. Therefore, an authenticated push operation only finds a credential he
 user's global file declares that helper; the worker does not install, select, or inherit a helper
 from the client.
 
+`ork_git_status` and `ork_git_commit` also use the fixed `/usr/bin/git` on macOS. Supervision checks
+the process start time through `/proc/<pid>/stat` on Linux and uses the `ChildProcess` lifecycle when
+`/proc` does not exist, without accepting a reused PID.
+
 Configuration outside the list and an out-of-domain value use the refusal
 `mcp.git.execution-profile.unsupported: configuracao preservada (<masked-key>, <scope>)`. A key with no value follows
 the same positive list: it is accepted when the documented class admits an empty value and rejected outside it. A key
