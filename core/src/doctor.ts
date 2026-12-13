@@ -96,13 +96,10 @@ export function checarShellDoVerify(resolver: () => ShellDoVerify | null = resol
     correcao: Number.isFinite(major) && major < 4 ? msg().doctor.shellVerifyAtualizar : undefined };
 }
 
-export function checarExecutorVerifyConfinado(plataforma: NodeJS.Platform = process.platform): Check {
-  const nome = 'confinamento MCP';
-  if (plataforma === 'linux') {
-    return { nome, nivel: 'ok', detalhe: msg().doctor.executorVerifyConfinadoOk };
-  }
+export function checarExecutorVerifyConfinado(plataforma: NodeJS.Platform = process.platform): Check | null {
+  if (plataforma === 'linux') return null;
   return {
-    nome,
+    nome: 'executor confinado',
     nivel: 'warn',
     detalhe: msg().doctor.executorVerifyConfinadoIndisponivel(plataforma),
     correcao: msg().doctor.executorVerifyConfinadoCorrecao,
@@ -620,7 +617,8 @@ export function checar(dirInicial: string = process.cwd(), nomesHerdados = nomes
   // As capacidades transversais novas vêm em seguida, sem esconder nem deslocar essa fronteira.
   checks.push(checarTravaPortatil());
   checks.push(checarShellDoVerify());
-  checks.push(checarExecutorVerifyConfinado());
+  const executorConfinado = checarExecutorVerifyConfinado();
+  if (executorConfinado) checks.push(executorConfinado);
   checks.push(checarDiretorioTemporario());
 
   const git = noPath('git');

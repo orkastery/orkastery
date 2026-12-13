@@ -35,8 +35,8 @@ test('doctor bloqueia shell ausente, avisa Bash antigo e aprova Bash atual', () 
 });
 
 test('doctor avisa sem bloquear quando o executor VERIFY confinado nao existe na plataforma', () => {
-  assert.equal(checarExecutorVerifyConfinado('linux').nivel, 'ok');
-  const macos = checarExecutorVerifyConfinado('darwin');
+  assert.equal(checarExecutorVerifyConfinado('linux'), null);
+  const macos = checarExecutorVerifyConfinado('darwin')!;
   assert.equal(macos.nivel, 'warn');
   assert.doesNotMatch(macos.detalhe, /ork_verify/);
   assert.match(macos.detalhe, /ork_ship/);
@@ -52,8 +52,8 @@ test('nomes dos checks novos têm paridade em inglês', () => {
   comLocale('en', () => {
     assert.equal(nomeDoCheck('trava portátil'), 'portable lock');
     assert.equal(nomeDoCheck('shell do verify'), 'verify shell');
-    assert.equal(nomeDoCheck('confinamento MCP'), 'MCP confinement');
-    const macos = checarExecutorVerifyConfinado('darwin');
+    assert.equal(nomeDoCheck('executor confinado'), 'confined executor');
+    const macos = checarExecutorVerifyConfinado('darwin')!;
     assert.equal(macos.nivel, 'warn');
     assert.match(macos.detalhe, /do not run on this platform/);
     assert.match(macos.correcao ?? '', /ork ship <thread> --para <base>/);

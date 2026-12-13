@@ -918,7 +918,7 @@ const EN: Mensagens = {
       'sandbox do codex': 'codex sandbox',
       'trava portátil': 'portable lock',
       'shell do verify': 'verify shell',
-      'confinamento MCP': 'MCP confinement',
+      'executor confinado': 'confined executor',
       'temporario efetivo': 'effective temporary directory',
       'permissoes do estado': 'state permissions',
       'pasta privada': 'private folder',
