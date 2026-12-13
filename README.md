@@ -9,7 +9,7 @@
 > **In one sentence:** `ork` conducts AI coding agents (Claude Code and Codex) through parallel six-phase threads, checks every claim against the repository before it counts, and only calls you when the decision is really yours.
 
 - **Status:** in daily use · on npm as [`@orkastery/cli`](https://www.npmjs.com/package/@orkastery/cli), with [changes per version](CHANGELOG.md) · reviewed on 2026-09-27
-- **Platforms:** CI runs the installed-package quickstart on Linux and macOS, and npm publication requires the macOS proof. Those jobs are not required by the current `main` branch protection. Windows is not covered. #Noctum remains Linux-only while it is in development.
+- **Platforms:** CI runs the installed-package quickstart on Linux and macOS, and npm publication requires the macOS proof. Those jobs are not required by the current `main` branch protection. Windows is not covered. #Noctum remains Linux-only while it is in development. On macOS, the confined executor used by `ork_verify`, `ork_ship`, and `ork claims conferir` is unavailable; use `ork verify <thread>` through the CLI. These tools do not fall back to unconfined execution.
 - **Local approval on macOS:** the Claude Code channel is offered only after a real write and read proof in the validated private folder. Linux keeps descriptor access; macOS uses the validated path fallback. Codex keeps the connection rule.
 - **Proof:** GitHub CI on every PR: 2,733 core tests, 24 scenarios and 20 skills with 199 assertions, zero failures (CI of the `main` at PR #74, run 37102089623, 2026-10-03)
 - **Product and roadmap:** [`docs/produto/`](docs/produto/README.md) and [`docs/roadmap/`](docs/roadmap/README.md), checked against the code by `ork docs verificar`
