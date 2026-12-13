@@ -161,32 +161,6 @@
       ]
     },
     {
-      "id": "C7",
-      "thread": "ork-issue373git",
-      "fase": "PLAN",
-      "arquivo": "docs/roadmap/RM-124-git-da-apple-no-mcp.md",
-      "alegacao": "O roadmap registra a RM-124 com a fonte, o escopo darwin-only, a prova local e a prova pós-merge sem declarar reprodução real já concluída.",
-      "negativa": false,
-      "verificar": [
-        "npm --prefix core run build:test && node --test core/dist-test/test/rm124-git-apple.test.js"
-      ],
-      "criadoEm": "2026-12-13T10:45:57.681Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
       "id": "C8",
       "thread": "ork-issue373git",
       "fase": "PLAN",
@@ -263,6 +237,58 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-issue373git",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-git.ts",
+      "alegacao": "Sem /proc, o worker de commit conserva a identidade pelo ciclo de vida do ChildProcess e conclui sem aceitar PID reaproveitado; quando /proc existe, o Linux continua conferindo o starttime.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm124-git-apple.test.js"
+      ],
+      "criadoEm": "2026-12-13T12:03:18.405Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-issue373git",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/RM-124-git-da-apple-no-mcp.md",
+      "alegacao": "O roadmap registra que portabilidade-macos roda no PR, que a condução registra a evidência depois do merge e que a limitação conhecida de identidade sem /proc foi corrigida.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm124-git-apple.test.js"
+      ],
+      "criadoEm": "2026-12-13T12:03:18.469Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [],
@@ -279,13 +305,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-issue373git",
-    "head": "452867936bd5ce966c943b180634af2e00c0cda0",
-    "verifyRun": "0fd05014-fad2-44e6-88b6-fe237cf6a60d",
-    "claimsSha256": "cc1415ff5731542922c55aaf58f94f45877952d52d788724a8dbda2da9f69d4e"
+    "head": "be786d2767d45ee4cc5ce665643ce39eda8ba433",
+    "verifyRun": "d462a72a-f667-4111-bb6c-198b4980520c",
+    "claimsSha256": "9cd4034ad0ad757b3ff7283b641d01e2ec0a923e32a7dfde38f430bdde4fe715"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "452867936bd5ce966c943b180634af2e00c0cda0",
-    "sha256": "f7be6b09bd5b44010e9edea745997b5034c78de6eb5d76c3165dbaf4ed6df9d7"
+    "head": "be786d2767d45ee4cc5ce665643ce39eda8ba433",
+    "sha256": "a62064576b7f6ebc8d80bb22a2ec8d2aaa8e10ff67d5f8f47aafa2acba88a7dd"
   }
 }
