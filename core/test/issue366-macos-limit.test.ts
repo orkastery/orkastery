@@ -1,10 +1,14 @@
 import { strict as assert } from 'node:assert';
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawn } from 'node:child_process';
 import { adicionarClaim } from '../src/claims';
-import { novaThread } from '../src/thread';
+import { dirThread, novaThread } from '../src/thread';
+import { executarFormaVerify } from '../src/executor-pedido-conducao';
+import { lerLedger, registrar } from '../src/ledger';
+import { pedidosAbertosDeConducao } from '../src/pedido-conducao';
+import * as verifySandbox from '../src/verify-sandbox';
 import { dirTemporario, projetoTemporario } from './apoio';
 
 const raiz = path.resolve(__dirname, '..', '..', '..');
@@ -79,6 +83,85 @@ test('issue 366: ork_verify conclui com darwin simulado no servidor MCP e no wor
   } finally {
     projeto.limpar();
     fs.rmSync(apoio, { recursive: true, force: true });
+  }
+});
+
+test('issue 366: a prova instalada valida o erro real de claims conferir com darwin simulado', async () => {
+  const projeto = projetoTemporario('issue366-claims-darwin');
+  const apoio = dirTemporario('issue366-claims-preload');
+  try {
+    const { thread } = novaThread(projeto.carregado, { nome: 'claims no macOS', modo: 'auto', criarWorktree: true });
+    adicionarClaim(projeto.dir, thread.id, { arquivo: 'README.md', alegacao: 'o README existe',
+      verificar: ['test -f README.md'], semProvaLocal: true });
+    const preload = path.join(apoio, 'darwin.cjs');
+    fs.writeFileSync(preload, "Object.defineProperty(process, 'platform', { value: 'darwin' });\n");
+    const entrada = path.resolve(__dirname, '../src/index.js');
+    const harness = path.join(apoio, 'claims-harness.cjs');
+    const recibo = path.join(apoio, 'resultado.json');
+    fs.writeFileSync(harness, `'use strict';\n` +
+      `const fs = require('node:fs');\n` +
+      `const { main } = require(${JSON.stringify(entrada)});\n` +
+      `const { provarRecusaClaimsConferir } = require(${JSON.stringify(path.join(raiz, 'core/scripts/provar-macos-instalado.cjs'))});\n` +
+      `let stdout = '', stderr = ''; const log = console.log, error = console.error;\n` +
+      `console.log = (...args) => { stdout += args.join(' ') + '\\n'; };\n` +
+      `console.error = (...args) => { stderr += args.join(' ') + '\\n'; };\n` +
+      `let codigo; try { codigo = main(['claims', 'conferir', process.argv[2], '--claims', 'C1', '--json']); }\n` +
+      `finally { console.log = log; console.error = error; }\n` +
+      `try {\n` +
+      `  const prova = provarRecusaClaimsConferir(() => ({ codigo, stdout, stderr }), process.argv[2], process.cwd());\n` +
+      `  fs.writeFileSync(process.argv[3], JSON.stringify({ prova, codigo, stdout, stderr, plataforma: process.platform }));\n` +
+      `} catch (e) { fs.writeFileSync(process.argv[3], JSON.stringify({ erro: e.stack || e.message, codigo, stdout, stderr })); process.exitCode = 1; }\n`);
+    const codigo = await new Promise<number | null>((resolve, reject) => {
+      const filho = spawn(process.execPath, [harness, thread.id, recibo], {
+        cwd: thread.worktree!, env: { ...process.env, NODE_OPTIONS: `--require=${preload}` }, stdio: 'ignore',
+      });
+      const prazo = setTimeout(() => { filho.kill('SIGTERM'); reject(Error('prazo da prova de claims conferir')); }, 30_000);
+      filho.once('error', (erro) => { clearTimeout(prazo); reject(erro); });
+      filho.once('exit', (code) => { clearTimeout(prazo); resolve(code); });
+    });
+    const resultado = JSON.parse(fs.readFileSync(recibo, 'utf8')) as {
+      prova?: string; codigo?: number; stdout?: string; stderr?: string; plataforma?: string; erro?: string;
+    };
+    assert.equal(codigo, 0, resultado.erro ?? resultado.stderr);
+    assert.equal(resultado.prova, 'recusa-tipada');
+    assert.equal(resultado.plataforma, 'darwin');
+    const dados = JSON.parse(resultado.stdout ?? '') as { erro?: string; motivo?: string };
+    assert.match(dados.erro ?? '', /^claims\.conferir\.sandbox-indisponivel:/);
+    assert.equal(dados.motivo, undefined);
+  } finally {
+    projeto.limpar();
+    fs.rmSync(apoio, { recursive: true, force: true });
+  }
+});
+
+test('issue 366: pedido Auto de verify conclui em darwin sem abrir o executor confinado', () => {
+  const projeto = projetoTemporario('issue366-pedido-darwin');
+  const criarSandbox = mock.method(verifySandbox, 'criarExecutorSandbox', () => {
+    throw Error('o pedido de verify nao deve abrir criarExecutorSandbox');
+  });
+  const plataforma = Object.getOwnPropertyDescriptor(process, 'platform')!;
+  try {
+    const { thread } = novaThread(projeto.carregado, { nome: 'pedido verify no macOS', modo: 'auto', criarWorktree: true });
+    adicionarClaim(projeto.dir, thread.id, { arquivo: 'README.md', alegacao: 'o README existe',
+      verificar: ['test -f README.md'], semProvaLocal: true });
+    registrar(dirThread(projeto.dir, thread.id), thread.id, 'gate_blocked', {
+      fase: 'GO', gate: 'phase.dispatch', motivo: 'conducao.acao-necessaria', detalhe: 'fixture macOS',
+      correcao: `ork verify ${thread.id}`, comando: `ork verify ${thread.id}`, origem: 'mcp.request_conduction',
+      despacho: 'despacho-issue366', sessionId: 'sessao-issue366',
+      pedidoConducao: { contrato: 'ork.pedido-conducao/v1', host: 'codex', estado: 'aberto' },
+    });
+    const pedido = pedidosAbertosDeConducao(lerLedger(dirThread(projeto.dir, thread.id)), thread.id)[0];
+    Object.defineProperty(process, 'platform', { value: 'darwin' });
+    const efeito = executarFormaVerify(projeto.carregado, pedido);
+    const prova = lerLedger(dirThread(projeto.dir, thread.id)).find((evento) =>
+      evento.tipo === 'verify_run' && evento.eventId === efeito.provaEventId);
+    assert.equal(efeito.ok, true);
+    assert.equal(prova?.veredito, 'verdade sustentada');
+    assert.equal(criarSandbox.mock.callCount(), 0);
+  } finally {
+    Object.defineProperty(process, 'platform', plataforma);
+    criarSandbox.mock.restore();
+    projeto.limpar();
   }
 });
 

@@ -74,7 +74,7 @@ export interface DependenciasVerifyMcp {
 
 function agora(dep?: DependenciasVerifyMcp): string { return (dep?.agora?.() ?? new Date()).toISOString(); }
 
-export function falhaDaExecucao(e: unknown): FalhaVerifyMcp {
+function falhaDaExecucao(e: unknown): FalhaVerifyMcp {
   if (e instanceof ErroDaFilaPesada)
     return { motivo: e.recusa.motivo, detalhe: e.message, recusa: e.recusa };
   if (e instanceof ErroDeConducao)

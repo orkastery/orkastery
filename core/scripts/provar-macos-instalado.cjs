@@ -111,8 +111,8 @@ function provarRecusaClaimsConferir(executarComSaida, threadId, worktree) {
   let dados;
   try { dados = JSON.parse(resultado.stdout); }
   catch { throw Error(`ork claims conferir não devolveu JSON válido (código ${resultado.codigo})`); }
-  if (dados.motivo !== 'claims.conferir.sandbox-indisponivel')
-    throw Error(`ork claims conferir recusou com motivo inesperado: ${dados.motivo ?? 'sem motivo'}`);
+  if (typeof dados.erro !== 'string' || !dados.erro.startsWith('claims.conferir.sandbox-indisponivel:'))
+    throw Error(`ork claims conferir recusou com erro inesperado: ${dados.erro ?? 'sem erro'}`);
   return 'recusa-tipada';
 }
 
