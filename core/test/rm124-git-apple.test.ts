@@ -40,7 +40,7 @@ test('RM-124 roadmap e changelog registram escopo sem antecipar a prova real', (
   assert.match(roadmap, /issue #373[\s\S]*somente em `darwin`[\s\S]*job `portabilidade-macos` prova o Git real no PR[\s\S]*registra a evidência depois do merge/);
   assert.match(roadmap, /Sem `\/proc`[\s\S]*ciclo de vida do `ChildProcess`[\s\S]*`\/proc\/<pid>\/stat` no Linux/);
   assert.match(roadmap, /nenhum resultado real em macOS, merge, deploy ou publicação é declarado/);
-  assert.match(indice, /RM-124-git-da-apple-no-mcp\.md[\s\S]*Branch criada[\s\S]*Não implantado/);
+  assert.match(indice, /RM-124-git-da-apple-no-mcp\.md[\s\S]*(?:Branch criada|Mesclado)[\s\S]*Não implantado/);
   assert.match(naoPublicado, /Git da Apple no MCP \(RM-124\)[\s\S]*ork_git_status[\s\S]*ork_git_commit[\s\S]*Git fixo do sistema[\s\S]*GIT_\*/);
   assert.doesNotMatch([roadmap, naoPublicado].join('\n'), /\/Users\/|\/home\/|arm64|Apple Git-[0-9]+/);
 });
