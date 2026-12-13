@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
+const { createRequire } = require('node:module');
 
 const repo = path.resolve(__dirname, '..', '..');
 const core = path.join(repo, 'core');
@@ -56,7 +57,48 @@ function resolverNoPath(nome, env = process.env) {
   return null;
 }
 
-function principal() {
+function dadosDaFerramenta(resultado) {
+  const texto = (resultado.content ?? []).filter((item) => item.type === 'text').map((item) => item.text).join('');
+  try { return JSON.parse(texto); }
+  catch { throw Error('ferramenta MCP não devolveu JSON válido'); }
+}
+
+async function provarRecusaVerifyMcp({ entradaInstalada, projeto, threadId, ambiente }) {
+  const requererInstalado = createRequire(entradaInstalada);
+  const { Client } = requererInstalado('@modelcontextprotocol/sdk/client/index.js');
+  const { StdioClientTransport } = requererInstalado('@modelcontextprotocol/sdk/client/stdio.js');
+  const cliente = new Client({ name: 'ork-portabilidade-macos', version: '1' });
+  const transporte = new StdioClientTransport({
+    command: process.execPath,
+    args: [entradaInstalada, 'mcp', 'serve', '--project', projeto, '--host', 'codex'],
+    cwd: projeto,
+    env: ambiente,
+    stderr: 'pipe',
+  });
+  try {
+    await cliente.connect(transporte);
+    const inicio = dadosDaFerramenta(await cliente.callTool({ name: 'ork_verify', arguments: { threadId } }));
+    if (!inicio.rodadaId) throw Error('ork_verify não devolveu rodadaId');
+    const prazo = Date.now() + 30_000;
+    let estado = inicio;
+    while (estado.estado !== 'concluido' && estado.estado !== 'falhou') {
+      if (Date.now() >= prazo) throw Error('ork_verify_status não terminou no prazo da prova macOS');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      estado = dadosDaFerramenta(await cliente.callTool({
+        name: 'ork_verify_status', arguments: { threadId, rodadaId: inicio.rodadaId },
+      }));
+    }
+    if (estado.estado !== 'falhou' || estado.falha?.motivo !== 'verify.sandbox-indisponivel') {
+      throw Error(`ork_verify não recusou com verify.sandbox-indisponivel: ${estado.estado}/${estado.falha?.motivo ?? 'sem motivo'}`);
+    }
+    return 'recusa-tipada';
+  } finally {
+    await cliente.close();
+    await transporte.close();
+  }
+}
+
+async function principal() {
   const temporario = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-pacote-portatil-'));
   const pacotes = path.join(temporario, 'pacotes');
   const prefixo = path.join(temporario, 'instalado');
@@ -129,6 +171,9 @@ function principal() {
     executar('ork', ['claims', 'add', threadId, 'package.json', '--claim', 'o pacote da fixture tem script de teste',
       '--verificar', "node -e \"const p=require('./package.json');process.exit(typeof p.scripts?.test==='string'?0:1)\""], worktree);
     executar('ork', ['verify', threadId, '--so-claims'], worktree);
+    const mcpVerify = process.platform === 'darwin'
+      ? await provarRecusaVerifyMcp({ entradaInstalada, projeto, threadId, ambiente })
+      : 'nao-aplicavel';
     executar('npm', ['run', 'build'], worktree);
     executar('npm', ['test'], worktree);
     const scan = executarComSaida('ork', ['security-scan', '--json'], worktree, { env: { ORK_SECURITY_SCAN_REQUIRED: '1' } });
@@ -139,11 +184,14 @@ function principal() {
 
     process.stdout.write(JSON.stringify({ contrato: 'ork.prova-pacote-portatil/v1', plataforma: process.platform, pacote: nome,
       demo: 'ok', init: 'ok', doctor: 'capacidades-ok', worktree: 'ok', claimsAdd: 'ok', claims: 'ok', build: 'ok', test: 'ok',
-      securityScan: coberturaDoScan.estado }) + '\n');
+      mcpVerify, securityScan: coberturaDoScan.estado }) + '\n');
   } finally {
     fs.rmSync(temporario, { recursive: true, force: true });
   }
 }
 
-module.exports = { classificarSecurityScan, resolverNoPath };
-if (require.main === module) principal();
+module.exports = { classificarSecurityScan, dadosDaFerramenta, provarRecusaVerifyMcp, resolverNoPath };
+if (require.main === module) principal().catch((e) => {
+  process.stderr.write(`${e.message}\n`);
+  process.exitCode = 1;
+});
