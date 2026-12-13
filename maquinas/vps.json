@@ -4,28 +4,28 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-13T11:36:32.681Z",
+  "publicadoEm": "2026-12-13T11:46:30.242Z",
   "threads": [
     {
       "id": "ork-issue366mac",
       "nome": "Issue 366 verify no macOS",
       "modo": "#Auto",
-      "fase": "PLAN",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue366mac-full",
-      "atualizadaEm": "2026-12-13T10:47:04.386Z",
+      "atualizadaEm": "2026-12-13T11:46:29.732Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "xhigh",
+      "runtime": "claude-bg",
+      "modelo": "opus",
+      "esforco": "high",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-13T10:59:34.021Z",
-        "motivo": "sessão 01a26efe encerrada (completed)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
