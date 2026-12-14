@@ -104,6 +104,13 @@ lados continua pré-existente. Sem relatório declarado, a evidência nominal co
 nomes do extrator da saída. Com JUnit, todos os nomes de falha e erro ficam no ledger; o texto do
 terminal resume os primeiros dez.
 
+Na RM-126, o fallback textual de Jest e Vitest remove somente a duração final dos nomes vindos
+das linhas `×` e `✕`. A linha `FAIL` permanece íntegra. Quando o nome curto do glifo é o sufixo do
+nome completo da linha `FAIL`, o nome completo substitui a reserva curta antes da comparação exata.
+O extrator continua lendo as linhas `FAIL` depois de atingir o teto, mas não acrescenta novas
+falhas além dele. Texto de retry ou outro sufixo depois da duração impede o corte. Para nomes
+completos e estáveis em todos os formatos do runner, declare o relatório JUnit.
+
 Em baseline antiga ou comando sem TAP, quando falta nome em qualquer lado que falhou, vale a
 **comparação somente por comando**, compatível com a regra anterior. A saída diz essa granularidade
 e não afirma “0 regressões” por teste: sem os nomes, essa contagem não foi calculada. Baseline verde
