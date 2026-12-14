@@ -688,10 +688,10 @@ export interface ResultadoDoPreparoDoBundle {
   eventId?: string;
 }
 
-export function rodadaVigenteDaThread(raiz: string, threadId: string, head: string,
+export function rodadaVigenteDaThread(raiz: string, threadId: string, repositorio: string, head: string,
   claims = lerClaims(raiz, threadId)): ResultadoDaRodadaVigente {
   return rodadaVigente({ thread: threadId, eventos: lerLedger(dirThread(raiz, threadId)),
-    claims, head });
+    claims, repositorio, head });
 }
 
 /** Domicilio unico do preparo usado pelo CLI e pelo worker MCP. */
@@ -718,7 +718,7 @@ export function prepararBundleDaThread(carregado: ManifestoCarregado, threadId: 
   if (opcoes.mcp && head !== opcoes.mcp.expectedHead) throw Error('ci.bundle.head-divergente');
   const daBranch = manifestoDaBranch(carregado, head);
   const commands = comandosDoBundle(daBranch);
-  const rodada = rodadaVigenteDaThread(carregado.raiz, threadId, head, claims);
+  const rodada = rodadaVigenteDaThread(carregado.raiz, threadId, destino, head, claims);
   if (opcoes.mcp && !rodada.ok) throw Error(`ci.rodada.${rodada.causa}`);
   conferirCaminhoDoBundle(destino, nomeDoArquivo);
   const lint = lintDoBundle(activeClaims, carregado.manifesto.worktree.base_branch);

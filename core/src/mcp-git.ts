@@ -138,7 +138,6 @@ function conferirBundleDerivado(raiz:string,threadId:string,wt:string,expectedHe
   const reciboDoUltimo=ultimoVerify.recibo as Record<string,unknown>|undefined;
   if(!reciboDoUltimo || typeof reciboDoUltimo.claimsSha256!=='string' ||
       !/^[a-f0-9]{64}$/.test(reciboDoUltimo.claimsSha256))falha('bundle.verify.invalid');
-  if(ultimoVerify.commit!==expectedHead)falha('bundle.head.stale');
   const derivacao=bundle!.derivacao as Record<string,unknown>|undefined;
   if(!derivacao || derivacao.contrato!==CONTRATO_DERIVACAO_BUNDLE_CI)falha('bundle.receipt.missing');
   if(bundle!.thread!==threadId || derivacao.thread!==threadId)falha('bundle.thread.invalid');
@@ -147,7 +146,7 @@ function conferirBundleDerivado(raiz:string,threadId:string,wt:string,expectedHe
     falha('bundle.verify.invalid');
   if(derivacao.claimsSha256!==reciboDoUltimo.claimsSha256)falha('bundle.verify.invalid');
   const rodada=eventos.find(e=>e.tipo==='verify_run' && e.eventId===derivacao.verifyRun);
-  if(!rodada || rodada.veredito!=='verdade sustentada' || rodada.parcial===true || rodada.commit!==expectedHead)
+  if(!rodada || rodada.veredito!=='verdade sustentada' || rodada.parcial===true)
     falha('bundle.verify.invalid');
   const reciboDaRodada=rodada.recibo as Record<string,unknown>|undefined;
   if(reciboDaRodada?.claimsSha256!==derivacao.claimsSha256)falha('bundle.verify.invalid');
@@ -159,7 +158,7 @@ function conferirBundleDerivado(raiz:string,threadId:string,wt:string,expectedHe
   if(preparo.claimsSha256!==derivacao.claimsSha256)falha('bundle.verify.invalid');
   const sha256=createHash('sha256').update(bytes).digest('hex');
   if(preparo.sha256!==sha256)falha('bundle.changed');
-  const vigente=rodadaVigente({thread:threadId,eventos,claims,head:expectedHead});
+  const vigente=rodadaVigente({thread:threadId,eventos,claims,repositorio:wt,head:expectedHead});
   if(!vigente.ok) {
     if(vigente.causa==='head')falha('bundle.head.stale');
     if(vigente.causa==='claims')falha('bundle.claims.stale');

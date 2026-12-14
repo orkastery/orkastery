@@ -1,6 +1,7 @@
 /** Contrato leve da origem local do bundle, sem importar diretamente o runner ou o grafo do MCP. */
 import { claimsSha256DasAtivas, impressaoDosComandos } from './recibo-prova';
 import type { Claim, EventoLedger } from './types';
+import { exec } from './util';
 
 export const CONTRATO_DERIVACAO_BUNDLE_CI = 'ork.ci-bundle-derivacao/v1' as const;
 
@@ -22,8 +23,37 @@ interface EntradaDaRodadaVigente {
   thread: string;
   eventos: readonly EventoLedger[];
   claims: readonly Claim[];
+  repositorio: string;
   head: string;
+  /** Porta pura para testar a decisão sem fabricar SHAs no repositório real. */
+  valeParaHead?: ValidadorDaRodadaParaHead;
 }
+
+export type ValidadorDaRodadaParaHead = (repositorio: string, commit: string, head: string) => boolean;
+
+/**
+ * Os dois commits têm a mesma árvore de produto quando o verificado é ancestral e o diff até o
+ * HEAD contém somente blobs regulares, não executáveis, sob `.ork-ci/`. A saída crua com NUL
+ * preserva espaços iniciais e não transforma um caminho externo numa exceção.
+ */
+export const rodadaValeParaHead: ValidadorDaRodadaParaHead = (repositorio, commit, head) => {
+  if (commit === head) return true;
+  const ancestral = exec('git', ['merge-base', '--is-ancestor', commit, head], repositorio, 60000,
+    { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_TERMINAL_PROMPT: '0' });
+  if (!ancestral.ok) return false;
+  const diff = exec('git', ['diff', '--raw', '-z', '--no-renames', commit, head, '--'], repositorio, 60000,
+    { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_TERMINAL_PROMPT: '0' });
+  if (!diff.ok) return false;
+  const partes = diff.stdout.split('\0');
+  if (partes.at(-1) === '') partes.pop();
+  if (partes.length % 2 !== 0) return false;
+  for (let i = 0; i < partes.length; i += 2) {
+    const cabecalho = /^:([0-7]{6}) ([0-7]{6}) [0-9a-f]+ [0-9a-f]+ ([A-Z])$/.exec(partes[i]);
+    const caminho = partes[i + 1];
+    if (!cabecalho || cabecalho[2] !== '100644' || !caminho.startsWith('.ork-ci/')) return false;
+  }
+  return true;
+};
 
 /** A lista executada precisa cobrir exatamente as claims ativas e os comandos atuais. */
 export function listaExecutadaCobreAsClaims(rodada: EventoLedger, claims: readonly Claim[]): boolean {
@@ -60,8 +90,9 @@ export function rodadaVigente(entrada: EntradaDaRodadaVigente): ResultadoDaRodad
       typeof recibo?.claimsSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(recibo.claimsSha256)) {
     return { ok: false, causa: 'sem-recibo', commit };
   }
-  if (commit !== entrada.head) return { ok: false, causa: 'head', commit };
+  const valeParaHead = entrada.valeParaHead ?? rodadaValeParaHead;
+  if (!valeParaHead(entrada.repositorio, commit, entrada.head)) return { ok: false, causa: 'head', commit };
   if (!coberturaDasClaims(ultimo, entrada.claims)) return { ok: false, causa: 'claims', commit };
   return { ok: true, derivacao: { contrato: CONTRATO_DERIVACAO_BUNDLE_CI, thread: entrada.thread,
-    head: commit, verifyRun: ultimo.eventId, claimsSha256: recibo.claimsSha256 } };
+    head: entrada.head, verifyRun: ultimo.eventId, claimsSha256: recibo.claimsSha256 } };
 }

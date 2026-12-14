@@ -9,14 +9,16 @@ import { comandosDoBundle, prepararBundleDaThread } from '../src/ci';
 import { executarFormaCi } from '../src/executor-pedido-conducao';
 import { dirThread, gravarThread, novaThread } from '../src/thread';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from '../src/ledger';
-import { chaveDoReciboDeProva, impressaoDosComandos } from '../src/recibo-prova';
+import { chaveDoReciboDeProva, claimsSha256DasAtivas, impressaoDosComandos } from '../src/recibo-prova';
 import { manifestoDaBranch } from '../src/manifest';
 import { executarPreparoMcpNoProcesso } from '../src/mcp-ci';
+import { executarCommitMcpNoProcesso } from '../src/mcp-git';
 import { conferirBundle } from '../src/ship-publicar';
 import { branchDaWorktree } from '../src/worktree';
 import { pedidosAbertosDeConducao } from '../src/pedido-conducao';
 import { exec } from '../src/util';
-import type { EventoLedger } from '../src/types';
+import { rodadaValeParaHead, rodadaVigente } from '../src/ci-bundle-derivacao';
+import type { Claim, EventoLedger } from '../src/types';
 
 isolarConfiguracaoGlobalDoGit('rm127-bundle-manifesto-head');
 
@@ -79,5 +81,111 @@ test('T1: CLI, worker MCP e executor usam os comandos do manifesto versionado no
     assert.equal(conferido.estado, 'feita', conferido.texto);
     assert.ok(lerLedger(dirThread(p.dir, thread.id)).some((evento) => evento.tipo === 'ci_bundle_prepared'));
     assert.equal(exec('/usr/bin/git', ['status', '--porcelain'], wt).stdout, '');
+  } finally { p.limpar(); }
+});
+
+test('T2: a porta pura preserva o verifyRun ancestral e vincula a derivação ao HEAD atual', () => {
+  const claim = { id: 'C1', estado: 'pendente', verificar: ['true'] } as unknown as Claim;
+  const claims = [claim];
+  const commit = 'a'.repeat(40), head = 'b'.repeat(40);
+  const rodada: EventoLedger = { ts: new Date().toISOString(), thread: 'ork-fixture', tipo: 'verify_run',
+    eventId: 'verify-rm127-puro', commit, veredito: 'verdade sustentada', parcial: false,
+    recibo: { claimsSha256: claimsSha256DasAtivas(claims) },
+    claims: [{ id: claim.id, verificarSha256: impressaoDosComandos(claim.verificar) }] };
+  const aceita = rodadaVigente({ thread: 'ork-fixture', eventos: [rodada], claims,
+    repositorio: '/repositorio-nao-consultado', head, valeParaHead: () => true });
+  assert.equal(aceita.ok, true);
+  assert.deepEqual(aceita.ok && aceita.derivacao, { contrato: 'ork.ci-bundle-derivacao/v1', thread: 'ork-fixture',
+    head, verifyRun: rodada.eventId, claimsSha256: claimsSha256DasAtivas(claims) });
+  const recusa = rodadaVigente({ thread: 'ork-fixture', eventos: [rodada], claims,
+    repositorio: '/repositorio-nao-consultado', head, valeParaHead: () => false });
+  assert.deepEqual(recusa, { ok: false, causa: 'head', commit });
+});
+
+test('T2: a regra Git aceita só blobs regulares sob .ork-ci e compara caminhos crus', () => {
+  const p = projetoTemporario('rm127-regra-head');
+  const merges = projetoTemporario('rm127-regra-merge');
+  try {
+    const git = (raiz: string, args: string[]): string => {
+      const resultado = exec('/usr/bin/git', args, raiz);
+      assert.equal(resultado.ok, true, resultado.stderr);
+      return resultado.stdout.trim();
+    };
+    const base = git(p.dir, ['rev-parse', 'HEAD']);
+    assert.equal(rodadaValeParaHead(p.dir, base, base), true);
+    const bundle = commitar(p.dir, '.ork-ci/fixture.json', '{}\n', 'test: bundle regular');
+    assert.equal(rodadaValeParaHead(p.dir, base, bundle), true);
+    const produto = commitar(p.dir, 'core/produto.ts', 'export const produto = true;\n', 'test: produto');
+    assert.equal(rodadaValeParaHead(p.dir, bundle, produto), false);
+    const espaco = commitar(p.dir, ' .ork-ci/fora.js', 'fora\n', 'test: espaco inicial');
+    assert.equal(rodadaValeParaHead(p.dir, produto, espaco), false);
+
+    const antesDoLink = espaco;
+    fs.symlinkSync('../README.md', path.join(p.dir, '.ork-ci', 'link'));
+    git(p.dir, ['add', '--', '.ork-ci/link']);
+    git(p.dir, ['commit', '-m', 'test: symlink no bundle']);
+    const link = git(p.dir, ['rev-parse', 'HEAD']);
+    assert.equal(rodadaValeParaHead(p.dir, antesDoLink, link), false);
+
+    const antesDoGitlink = link;
+    git(p.dir, ['update-index', '--add', '--cacheinfo', `160000,${base},.ork-ci/sub`]);
+    git(p.dir, ['commit', '-m', 'test: gitlink no bundle']);
+    const gitlink = git(p.dir, ['rev-parse', 'HEAD']);
+    assert.equal(rodadaValeParaHead(p.dir, antesDoGitlink, gitlink), false);
+
+    git(p.dir, ['checkout', '-q', '-b', 'fora-da-linha', base]);
+    const outro = commitar(p.dir, '.ork-ci/outro.json', '{}\n', 'test: outra linha');
+    git(p.dir, ['checkout', '-q', 'main']);
+    assert.equal(rodadaValeParaHead(p.dir, outro, produto), false);
+
+    const baseMerge = git(merges.dir, ['rev-parse', 'HEAD']);
+    git(merges.dir, ['checkout', '-q', '-b', 'lado', baseMerge]);
+    commitar(merges.dir, 'core/lado.ts', 'export const lado = true;\n', 'test: produto lateral');
+    git(merges.dir, ['checkout', '-q', 'main']);
+    git(merges.dir, ['merge', '-q', '-s', 'ours', '--no-ff', '-m', 'test: merge com arvore igual', 'lado']);
+    const mergeIgual = git(merges.dir, ['rev-parse', 'HEAD']);
+    assert.equal(rodadaValeParaHead(merges.dir, baseMerge, mergeIgual), true);
+    git(merges.dir, ['checkout', '-q', '-b', 'merge-com-produto', baseMerge]);
+    git(merges.dir, ['merge', '-q', '--no-ff', '-m', 'test: merge com produto', 'lado']);
+    const mergeProduto = git(merges.dir, ['rev-parse', 'HEAD']);
+    assert.equal(rodadaValeParaHead(merges.dir, baseMerge, mergeProduto), false);
+  } finally {
+    p.limpar();
+    merges.limpar();
+  }
+});
+
+test('T2: preparo MCP e commit guardado reutilizam verify ancestral e ligam o bundle ao HEAD atual', async (t) => {
+  const p = projetoTemporario('rm127-preparo-ancestral');
+  try {
+    const thread = novaThread(p.carregado, { nome: 'verify ancestral', modo: 'auto', criarWorktree: true }).thread;
+    gravarThread(p.dir, thread);
+    const wt = thread.worktree!;
+    adicionarClaim(p.dir, thread.id, { arquivo: 'README.md', alegacao: 'claim da fixture ancestral', fase: 'GO',
+      verificar: ['node -e "process.exit(0)"'] });
+    const commitVerificado = exec('/usr/bin/git', ['rev-parse', 'HEAD'], wt).stdout.trim();
+    const claims = lerClaims(p.dir, thread.id).filter((claim) => claim.estado !== 'retirada');
+    const verify = registrar(dirThread(p.dir, thread.id), thread.id, TIPOS_DE_EVENTO.verificacao, {
+      commit: commitVerificado, recibo: chaveDoReciboDeProva(p.dir, thread.id, commitVerificado),
+      veredito: 'verdade sustentada', parcial: false, check: { modo: 'agile', origem: 'manifesto' },
+      claims: claims.map((claim) => ({ id: claim.id, verificarSha256: impressaoDosComandos(claim.verificar),
+        verificado: true, motivo: null })),
+    });
+    const headAtual = commitar(wt, '.ork-ci/nota.txt', 'nota\n', `ci(${thread.id}): nota da fixture`);
+
+    const gitMcp = require('../src/mcp-git') as typeof import('../src/mcp-git');
+    t.mock.method(gitMcp, 'perfilGitMcp', () => 'perfil-passivo-da-fixture');
+    t.mock.method(gitMcp, 'gitPassivoMcp', () => branchDaWorktree(thread));
+    const preparo = executarPreparoMcpNoProcesso(p.dir, { threadId: thread.id, expectedHead: headAtual });
+    assert.equal(preparo.ok, true, preparo.ok ? '' : preparo.erro);
+    assert.equal(preparo.ok && preparo.derivacao.head, headAtual);
+    assert.equal(preparo.ok && preparo.derivacao.verifyRun, verify.eventId);
+
+    const arquivo = `.ork-ci/${thread.id}.json`;
+    const commit = executarCommitMcpNoProcesso(p.dir, { threadId: thread.id, expectedHead: headAtual, paths: [arquivo],
+      mensagem: `ci(${thread.id}): bundle da fixture` });
+    assert.equal(commit.ok, true, commit.erro ?? '');
+    assert.equal(commit.artefatosDerivados?.[0]?.head, headAtual);
+    assert.equal(commit.artefatosDerivados?.[0]?.verifyRun, verify.eventId);
   } finally { p.limpar(); }
 });

@@ -53,6 +53,7 @@ import { Claim, ConducaoAtual, EventoLedger, MotivoGate, Thread } from './types'
 import { exec, ResultadoExec } from './util';
 import { comandosDoManifesto } from './verify';
 import { branchDaWorktree } from './worktree';
+import { rodadaValeParaHead } from './ci-bundle-derivacao';
 import { localeAtivo, Mensagens, msg, remontar, textoDoCatalogo } from './locale';
 import { preflightDoProjeto, type ResultadoPreflightEmpresa } from './rede-empresa-preflight';
 import { textoDoPreflightEmpresa } from './locale-network-empresa';
@@ -112,9 +113,9 @@ interface FatosDaThread {
   bundle: EtapaDaPista;
 }
 
-/** Os caminhos mudados so cabem no bundle (`.ork-ci/`)? Lista vazia tambem nao e produto. */
-function soOBundle(caminhos: string): boolean {
-  return caminhos.split('\n').map((l) => l.trim()).filter(Boolean).every((l) => l.startsWith('.ork-ci/'));
+/** A mesma decisão do preparo, inclusive modos de blob e caminhos crus. */
+function soOBundle(raiz: string, commit: string, head: string): boolean {
+  return rodadaValeParaHead(raiz, commit, head);
 }
 
 /**
@@ -127,8 +128,7 @@ function ultimoCommitDeProduto(raiz: string, baseRef: string | null, head: strin
   for (const linha of r.stdout.split('\n')) {
     const [sha, ct] = linha.split('\t');
     if (!sha || !SHA.test(sha)) continue;
-    const mudou = git(raiz, ['diff-tree', '--no-commit-id', '--name-only', '-r', '--root', sha]);
-    if (mudou.ok && soOBundle(mudou.stdout)) continue;
+    if (soOBundle(raiz, `${sha}^`, sha)) continue;
     const em = Number(ct) * 1000;
     if (Number.isFinite(em)) return { sha, em };
   }
@@ -177,9 +177,7 @@ function conferirVerify(raiz: string, eventos: readonly EventoLedger[], head: st
   }
   if (!commit || !head) return etapa('verify', 'pendente', textoDoCatalogo((m) => m.ship.publicar.verifyAntigo(curto(commit))));
   if (commit === head) return etapa('verify', 'feita', textoDoCatalogo((m) => m.ship.publicar.verifyNoHead(curto(head))));
-  const ancestral = git(raiz, ['merge-base', '--is-ancestor', commit, head]).ok;
-  const diff = ancestral ? git(raiz, ['diff', '--name-only', '--no-renames', commit, head]) : null;
-  const soBundle = !!diff?.ok && soOBundle(diff.stdout);
+  const soBundle = soOBundle(raiz, commit, head);
   return soBundle ? etapa('verify', 'feita', textoDoCatalogo((m) => m.ship.publicar.verifySoBundle(curto(commit))))
     : etapa('verify', 'pendente', textoDoCatalogo((m) => m.ship.publicar.verifyAntigo(curto(commit))));
 }
