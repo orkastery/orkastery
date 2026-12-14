@@ -1,0 +1,236 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-verifyvitest",
+  "branch": "ork/ork-verifyvitest-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-verifyvitest",
+      "fase": "GOAL",
+      "arquivo": "core/src/redacao-saida.ts",
+      "alegacao": "RM-126: as três rotas do extrator de saída normalizam a duração final de linhas de falha do fallback de Jest e Vitest, inclusive o caso documentado em que o nome termina em duração.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm126-vitest-fallback.test.js"
+      ],
+      "criadoEm": "2026-12-14T06:32:34.398Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-verifyvitest",
+      "fase": "GOAL",
+      "arquivo": "core/src/redacao-saida.ts",
+      "alegacao": "RM-126: uma falha de Vitest representada por uma linha com glifo e por uma linha FAIL é contada uma vez com o nome completo da linha FAIL, enquanto a linha com glifo permanece válida quando não há FAIL correspondente.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm126-vitest-fallback.test.js"
+      ],
+      "criadoEm": "2026-12-14T06:32:34.475Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-verifyvitest",
+      "fase": "GOAL",
+      "arquivo": "core/src/verify.ts",
+      "alegacao": "RM-126: duas rodadas do fallback de Vitest com a mesma falha e apenas a duração diferente são comparadas como falha pré-existente, sem regressão nominal, inclusive quando o nome termina em duração.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm126-vitest-fallback.test.js"
+      ],
+      "criadoEm": "2026-12-14T06:32:34.548Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-verifyvitest",
+      "fase": "GOAL",
+      "arquivo": "core/src/junit.ts",
+      "alegacao": "RM-126: um relatório JUnit válido continua substituindo os nomes extraídos da saída pelos nomes completos do XML sem alteração do contrato vigente.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm081-junit.test.js"
+      ],
+      "criadoEm": "2026-12-14T06:32:34.619Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-verifyvitest",
+      "fase": "GO",
+      "arquivo": "core/test/rm126-vitest-fallback.test.ts",
+      "alegacao": "RM-126: a suite cobre paridade entre string e fluxo, consolidacao de FAIL com glifo, duracoes finais de Vitest e Jest e o teto com uma falha a menos.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node --test core/dist-test/test/rm126-vitest-fallback.test.js core/dist-test/test/rm081-junit.test.js"
+      ],
+      "criadoEm": "2026-12-14T07:20:56.813Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-verifyvitest",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "RM-126: o changelog registra a identidade estavel do fallback, a precedencia de FAIL e o contrato JUnit inalterado.",
+      "negativa": false,
+      "verificar": [
+        "core/node_modules/.bin/markdownlint-cli2 CHANGELOG.md docs/guias/verificacao.md docs/roadmap/README.md docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md && npm --prefix core run build && node core/dist/index.js docs verificar"
+      ],
+      "criadoEm": "2026-12-14T07:29:05.151Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-verifyvitest",
+      "fase": "GO",
+      "arquivo": "docs/guias/verificacao.md",
+      "alegacao": "RM-126: o guia limita o corte a duracao final do glifo, explica a consolidacao com FAIL e indica JUnit para nomes completos estaveis.",
+      "negativa": false,
+      "verificar": [
+        "core/node_modules/.bin/markdownlint-cli2 CHANGELOG.md docs/guias/verificacao.md docs/roadmap/README.md docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md && npm --prefix core run build && node core/dist/index.js docs verificar"
+      ],
+      "criadoEm": "2026-12-14T07:29:05.220Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-verifyvitest",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "RM-126: o indice gerado liga a pagina sem fixar em teste os valores derivados da linha.",
+      "negativa": false,
+      "verificar": [
+        "test -f docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md && grep -Fq 'RM-126' CHANGELOG.md && grep -Fq 'RM-126' docs/guias/verificacao.md && grep -Fq '[RM-126](RM-126-nomes-estaveis-no-fallback-do-verify.md)' docs/roadmap/README.md"
+      ],
+      "criadoEm": "2026-12-14T07:29:05.284Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [
+    {
+      "id": "C5",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C6",
+      "reason": "artifact-not-in-checkout"
+    }
+  ],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ]
+}
