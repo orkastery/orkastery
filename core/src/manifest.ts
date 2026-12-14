@@ -1222,6 +1222,27 @@ export function comandosDoTextoDoManifesto(bruto: string): ComandosDoManifesto |
     fabricaCiInvalida: fabrica.fabricaCiInvalida };
 }
 
+/**
+ * O manifesto que vale para o verify e o bundle de uma branch e o versionado no HEAD dela.
+ * Quem chama pode estar noutro checkout; sem manifesto legivel no commit, preservamos o fallback
+ * para o manifesto ja carregado.
+ */
+export function manifestoDaBranch(carregado: ManifestoCarregado, head: string | null): ManifestoCarregado {
+  if (!head) return carregado;
+  for (const nome of [NOME_MANIFESTO, NOME_MANIFESTO_LEGADO]) {
+    const r = exec('git', ['show', `${head}:./${nome}`], carregado.raiz, 60000,
+      { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_TERMINAL_PROMPT: '0' });
+    if (!r.ok) continue;
+    const doHead = comandosDoTextoDoManifesto(r.stdout);
+    if (!doHead) return carregado;
+    return { ...carregado, manifesto: { ...carregado.manifesto,
+      verify: { ...carregado.manifesto.verify, typecheck: doHead.typecheck, build: doHead.build,
+        test: doHead.test, security_scan: doHead.securityScan },
+      ci: { ...carregado.manifesto.ci, command: doHead.ciCommand } } };
+  }
+  return carregado;
+}
+
 /** Documento da policy F6 vindo do manifesto da target; a validação fechada mora em excecao-recibo.ts. */
 export function excecaoDeReciboDoTextoDoManifesto(bruto: string): Record<string, ValorYaml> | null {
   return comandosDoTextoDoManifesto(bruto)?.excecaoRecibo ?? null;

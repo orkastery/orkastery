@@ -36,7 +36,8 @@ import { dirDoCacheDaForja } from './forja/cache';
 import { deFora, umaLinha } from './forja/texto';
 import { lerClaims } from './claims';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from './ledger';
-import { comandosDoTextoDoManifesto, ManifestoCarregado, NOME_MANIFESTO, NOME_MANIFESTO_LEGADO } from './manifest';
+import { manifestoDaBranch, ManifestoCarregado } from './manifest';
+export { manifestoDaBranch } from './manifest';
 import { tagDoModo } from './modos';
 import {
   conducaoAgora, ExecutorDoGh, forjaDoRemotoDoPulse, ghPadrao, LIMITE_DE_PRS, lerPrsDaForja, PrDaForja, refsLocais,
@@ -221,26 +222,6 @@ export function conferirBundle(raiz: string, t: Thread, branch: string, head: st
     return etapa('bundle', 'pendente', textoDoCatalogo((m) => m.ship.publicar.bundleManifestoMudou));
   }
   return etapa('bundle', 'feita', textoDoCatalogo((m) => m.ship.publicar.bundleFeito(ativas.length)));
-}
-
-/**
- * O manifesto que vale para o verify e o bundle de uma branch: o do HEAD dela (A15 da revisao, rodada 3). O `ork verify`
- * e o `ork ci prepare` rodam na worktree, com o `orkastery.yaml` da branch, e o runner do CI roda o codigo dela; quem
- * chama o publicar (a Pista, o condutor) pode estar noutro checkout, com outro manifesto. Sem manifesto versionado no
- * HEAD, ou ilegivel, vale o de quem chama.
- */
-export function manifestoDaBranch(carregado: ManifestoCarregado, head: string | null): ManifestoCarregado {
-  if (!head) return carregado;
-  for (const nome of [NOME_MANIFESTO, NOME_MANIFESTO_LEGADO]) {
-    const r = git(carregado.raiz, ['show', `${head}:./${nome}`]);
-    if (!r.ok) continue;
-    const doHead = comandosDoTextoDoManifesto(r.stdout);
-    if (!doHead) return carregado;
-    return { ...carregado, manifesto: { ...carregado.manifesto,
-      verify: { ...carregado.manifesto.verify, typecheck: doHead.typecheck, build: doHead.build, test: doHead.test, security_scan: doHead.securityScan },
-      ci: { ...carregado.manifesto.ci, command: doHead.ciCommand } } };
-  }
-  return carregado;
 }
 
 function fatosDaThread(carregado: ManifestoCarregado, t: Thread, refs: Map<string, string>, baseRef: string | null,
