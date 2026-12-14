@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-14T02:15:03.652Z",
+  "publicadoEm": "2026-12-14T02:41:34.291Z",
   "threads": [
     {
       "id": "ork-claimlintsui",
@@ -26,6 +26,28 @@
         "viva": false,
         "desdeEm": "2026-12-13T18:02:07.604Z",
         "motivo": "sessão 01a2708c encerrada (completed)"
+      }
+    },
+    {
+      "id": "ork-verifyvitest",
+      "nome": "issue368vit",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-verifyvitest-full",
+      "atualizadaEm": "2026-12-14T02:41:28.165Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-14T02:41:33.755Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
       }
     }
   ]
