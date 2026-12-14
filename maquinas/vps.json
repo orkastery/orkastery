@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-14T02:42:08.508Z",
+  "publicadoEm": "2026-12-14T02:42:16.947Z",
   "threads": [
     {
       "id": "ork-bundlemanif",
@@ -48,6 +48,28 @@
         "viva": true,
         "desdeEm": null,
         "motivo": null
+      }
+    },
+    {
+      "id": "ork-mensageiroin",
+      "nome": "issue365msg",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-mensageiroin-full",
+      "atualizadaEm": "2026-12-14T02:42:11.497Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-14T02:42:16.232Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
       }
     },
     {
