@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-14T06:34:54.180Z",
+  "publicadoEm": "2026-12-14T06:45:04.231Z",
   "threads": [
     {
       "id": "ork-bundlemanif",
@@ -36,7 +36,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-claimlintsui-full",
-      "atualizadaEm": "2026-12-14T06:34:53.578Z",
+      "atualizadaEm": "2026-12-14T06:42:49.001Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -80,7 +80,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-verifyvitest-full",
-      "atualizadaEm": "2026-12-14T06:34:53.687Z",
+      "atualizadaEm": "2026-12-14T06:42:18.314Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
