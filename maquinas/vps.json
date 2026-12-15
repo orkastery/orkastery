@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-15T18:24:50.869Z",
+  "publicadoEm": "2026-12-15T18:30:05.942Z",
   "threads": [
     {
       "id": "ork-bundlemanif",
@@ -80,7 +80,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-rm121pergunt-full",
-      "atualizadaEm": "2026-12-15T18:24:50.215Z",
+      "atualizadaEm": "2026-12-15T18:27:22.076Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -89,9 +89,9 @@
       "modelo": "opus",
       "esforco": "high",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-15T18:30:07.667Z",
+        "motivo": "sessão 0b5b5b52 encerrada (done)"
       }
     },
     {
