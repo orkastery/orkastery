@@ -9,7 +9,7 @@ Antes de pegar um item do roadmap: `ork roadmap reservas`.
 | vps | ork-bundlemanif | #Auto | GO | codex gpt-5.6-sol/xhigh | — | — | 15/12 15:24 | parada desde 14/12 07:41: sessão 01a27410 encerrada (completed) |
 | vps | ork-claimlintsui | #Auto | PLAN | codex gpt-5.6-sol/xhigh | — | — | 15/12 15:24 | parada desde 14/12 07:29: sessão 01a27410 encerrada (completed) |
 | vps | ork-mensageiroin | #Auto | GOAL | codex gpt-5.6-sol/high | — | — | 15/12 15:24 | parada desde 14/12 04:38: sessão 01a27376 encerrada (completed) |
-| vps | ork-rm121pergunt | #Auto | GOAL | sem despacho | — | — | 15/12 15:24 | parada desde 15:24: nenhuma sessão despachada na fase GOAL |
+| vps | ork-rm121pergunt | #Auto | GOAL | claude-bg opus/high | — | — | 15/12 15:24 | viva |
 | vps | ork-verifyvitest | #Auto | GO | codex gpt-5.6-sol/xhigh | — | — | 15/12 15:24 | parada desde 14/12 04:32: sessão 01a27367 encerrada (completed) |
 
 Horários de Brasília.
