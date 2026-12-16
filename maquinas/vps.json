@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-16T03:41:35.351Z",
+  "publicadoEm": "2026-12-16T03:41:41.792Z",
   "threads": [
     {
       "id": "ork-bundlemanif",
@@ -71,24 +71,6 @@
         "desdeEm": "2026-12-14T07:38:25.139Z",
         "motivo": "sessão 01a27376 encerrada (completed)"
       }
-    },
-    {
-      "id": "ork-rm121pergunt",
-      "nome": "rm121conhec",
-      "modo": "#Auto",
-      "fase": "SHIP",
-      "status": "aberta",
-      "roadmap": null,
-      "branch": "ork/ork-rm121pergunt-full",
-      "atualizadaEm": "2026-12-16T03:41:34.856Z",
-      "entregue": "699d795",
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "xhigh",
-      "sessao": null
     },
     {
       "id": "ork-verifyvitest",
