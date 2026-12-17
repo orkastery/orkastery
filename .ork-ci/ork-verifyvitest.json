@@ -15,7 +15,7 @@
         "npm --prefix core run build:test && node --test core/dist-test/test/rm126-vitest-fallback.test.js"
       ],
       "criadoEm": "2026-12-14T06:32:34.398Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -41,7 +41,7 @@
         "npm --prefix core run build:test && node --test core/dist-test/test/rm126-vitest-fallback.test.js"
       ],
       "criadoEm": "2026-12-14T06:32:34.475Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -67,7 +67,7 @@
         "npm --prefix core run build:test && node --test core/dist-test/test/rm126-vitest-fallback.test.js"
       ],
       "criadoEm": "2026-12-14T06:32:34.548Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -93,7 +93,61 @@
         "npm --prefix core run build:test && node --test core/dist-test/test/rm081-junit.test.js"
       ],
       "criadoEm": "2026-12-14T06:32:34.619Z",
-      "estado": "pendente",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-verifyvitest",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md",
+      "alegacao": "RM-126: CHANGELOG, guia de verificação, página e índice do roadmap descrevem em pt-BR o fallback nominal corrigido sem atribuir a mudança ao caminho JUnit.",
+      "negativa": false,
+      "verificar": [
+        "core/node_modules/.bin/markdownlint-cli2 CHANGELOG.md docs/guias/verificacao.md docs/roadmap/README.md docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md",
+        "npm --prefix core run build && node core/dist/index.js docs verificar"
+      ],
+      "criadoEm": "2026-12-14T06:32:34.702Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-verifyvitest",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md",
+      "alegacao": "RM-126: a página pública existe e está ligada pelo CHANGELOG, pelo guia e pelo índice gerado, sem depender de um valor fixo de estado na linha do índice.",
+      "negativa": false,
+      "verificar": [
+        "test -f docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md && grep -Fq 'RM-126' CHANGELOG.md && grep -Fq 'RM-126' docs/guias/verificacao.md && grep -Fq '[RM-126](RM-126-nomes-estaveis-no-fallback-do-verify.md)' docs/roadmap/README.md",
+        "core/node_modules/.bin/markdownlint-cli2 CHANGELOG.md docs/guias/verificacao.md docs/roadmap/README.md docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md && npm --prefix core run build && node core/dist/index.js docs verificar"
+      ],
+      "criadoEm": "2026-12-14T06:42:18.311Z",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -119,7 +173,7 @@
         "npm --prefix core run build:test && node --test core/dist-test/test/rm126-vitest-fallback.test.js core/dist-test/test/rm081-junit.test.js"
       ],
       "criadoEm": "2026-12-14T07:20:56.813Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -145,7 +199,7 @@
         "core/node_modules/.bin/markdownlint-cli2 CHANGELOG.md docs/guias/verificacao.md docs/roadmap/README.md docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md && npm --prefix core run build && node core/dist/index.js docs verificar"
       ],
       "criadoEm": "2026-12-14T07:29:05.151Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -171,7 +225,7 @@
         "core/node_modules/.bin/markdownlint-cli2 CHANGELOG.md docs/guias/verificacao.md docs/roadmap/README.md docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md && npm --prefix core run build && node core/dist/index.js docs verificar"
       ],
       "criadoEm": "2026-12-14T07:29:05.220Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -197,7 +251,7 @@
         "test -f docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md && grep -Fq 'RM-126' CHANGELOG.md && grep -Fq 'RM-126' docs/guias/verificacao.md && grep -Fq '[RM-126](RM-126-nomes-estaveis-no-fallback-do-verify.md)' docs/roadmap/README.md"
       ],
       "criadoEm": "2026-12-14T07:29:05.284Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -213,16 +267,7 @@
       ]
     }
   ],
-  "deferredClaims": [
-    {
-      "id": "C5",
-      "reason": "artifact-not-in-checkout"
-    },
-    {
-      "id": "C6",
-      "reason": "artifact-not-in-checkout"
-    }
-  ],
+  "deferredClaims": [],
   "commands": [
     {
       "name": "ci",
@@ -232,5 +277,17 @@
       "name": "security_scan",
       "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
     }
-  ]
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-verifyvitest",
+    "head": "4a51cf6f14ee93ab8ef8daa7ff05473a968ad168",
+    "verifyRun": "8df2bbb3-cc54-41d5-b287-78208caf6908",
+    "claimsSha256": "cf6f3d2069d7f952e7a1489b36b168da585fe26fd7d21c8539bf0f1a40a22694"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "4a51cf6f14ee93ab8ef8daa7ff05473a968ad168",
+    "sha256": "17bc696286cd5dffe8a73dfee1fc574ac93d6ef191a26139f81f4981d700f8a0"
+  }
 }
