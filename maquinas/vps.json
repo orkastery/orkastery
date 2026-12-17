@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-17T11:03:42.396Z",
+  "publicadoEm": "2026-12-17T11:15:02.844Z",
   "threads": [
     {
       "id": "ork-bundlemanif",
@@ -71,24 +71,6 @@
         "desdeEm": "2026-12-14T07:38:25.139Z",
         "motivo": "sessão 01a27376 encerrada (completed)"
       }
-    },
-    {
-      "id": "ork-verifyvitest",
-      "nome": "issue368vit",
-      "modo": "#Auto",
-      "fase": "SHIP",
-      "status": "aberta",
-      "roadmap": null,
-      "branch": "ork/ork-verifyvitest-full",
-      "atualizadaEm": "2026-12-17T11:03:41.871Z",
-      "entregue": "87534dc",
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
-      "runtime": "claude-bg",
-      "modelo": "opus",
-      "esforco": "high",
-      "sessao": null
     }
   ]
 }
