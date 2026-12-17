@@ -19,6 +19,8 @@ Com o mod `ork-pista` ligado na sua sessão (papel `dono`), `/pista` abre um pai
 | conflito | o GitHub diz que o PR mergeia sem conflito com a base |
 | entrega | o `ship_done` está no ledger |
 
+O preparo e a pista leem o manifesto versionado no HEAD e compartilham a mesma regra para decidir se uma rodada ainda vale. O `verify` pode estar num ancestral quando o diff posterior contém somente caminhos sob `.ork-ci/`, todos como blobs regulares. Caminho fora desse diretório, caminho com prefixo parecido, link simbólico, gitlink ou commit fora da linha do HEAD recusa a exceção.
+
 Cada etapa que não está feita traz o texto do núcleo. Embaixo, o próximo passo: o que o núcleo diz que destrava a entrega, com o comando que resolve. A faixa acima do prompt resume o que pede você ("1 pronta para publicar · 1 pede o seu push · /pista"); o que só anda sozinho (CI rodando, PR esperando o merge) não entra nela.
 
 Quando o projeto tem inscrição ativa na rede da empresa, a leitura também traz o preflight coletivo calculado da

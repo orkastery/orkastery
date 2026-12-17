@@ -8,6 +8,7 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ### Corrigido
 
+- **Bundle e pista no mesmo manifesto e HEAD (RM-127):** o preparo do bundle lê o manifesto versionado no HEAD da branch. Uma rodada verde em ancestral só continua válida quando as mudanças posteriores são blobs regulares sob `.ork-ci/`, usando a mesma decisão no preparo, na pista e no commit guardado.
 - **Git da Apple no MCP (RM-124):** no macOS, `ork_git_status` e `ork_git_commit` funcionam com o Git fixo do sistema. O ambiente mínimo deixa de ler a camada de configuração de sistema e a supervisão identifica o worker sem depender de `/proc`. O escopo `unknown` continua recusado, variáveis `GIT_*` do cliente continuam fora do worker e operações autenticadas dependem de helper declarado na configuração global do usuário.
 - **Limites no macOS visíveis (RM-123):** o doctor, os prompts e os README mostram que `ork_ship` e `ork claims conferir` não rodam fora do Linux, indicam o caminho pelo CLI e preservam `ork_verify` no MCP. Sem `/proc`, o worker de verify usa uma credencial de lançamento e o ciclo de vida do processo filho; no Linux, a identidade continua conferida pelo instante de início do processo.
 

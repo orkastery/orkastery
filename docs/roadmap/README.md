@@ -151,5 +151,6 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-120](RM-120-pausa-humana-no-despacho-e-nova-janela-de-retry.md) | Pausa humana no despacho e nova janela de retry | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-11 |
 | [RM-121](RM-121-memoria-do-orkmind-compartilhada-por-time.md) | Memória do OrkMind compartilhada por time | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-12-10 |
 | [RM-124](RM-124-git-da-apple-no-mcp.md) | Git da Apple no MCP sem configuração de sistema | Em desenvolvimento | Mesclado | Aprovados | Não implantado | 2026-12-13 |
+| [RM-127](RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md) | Bundle e pista concordam sobre manifesto e HEAD | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-14 |
 
 <!-- ork-docs:indice:fim -->
