@@ -14,6 +14,39 @@ export const LIMITE_DO_TRECHO = 1024;
 export const LIMITE_DE_TESTES = 10;
 const LIMITE_DO_NOME = 200;
 
+type OrigemDoNome = 'outro' | 'glifo' | 'fail';
+interface NomeReportado { nome: string; origem: OrigemDoNome }
+
+function linhaDeFallback(linha: string): { nome: string; origem: 'glifo' | 'fail' } | null {
+  const fail = /^\s*(FAIL|✕|×)\s+(\S.*?)\s*$/.exec(linha);
+  if (!fail) return null;
+  const origem = fail[1] === 'FAIL' ? 'fail' : 'glifo';
+  const nome = origem === 'glifo'
+    ? fail[2].replace(/\s+(?:\d+(?:\.\d+)?m?s|\(\d+(?:\.\d+)?\s*m?s\))$/, '')
+    : fail[2];
+  return { nome, origem };
+}
+
+function somarNomeReportado(nomes: NomeReportado[], nome: string, origem: OrigemDoNome,
+  limite = Number.POSITIVE_INFINITY): void {
+  const limpo = nome.trim().slice(0, LIMITE_DO_NOME);
+  if (!limpo) return;
+  const exato = nomes.find((n) => n.nome === limpo);
+  if (exato) {
+    if (origem === 'fail') exato.origem = 'fail';
+    return;
+  }
+  if (origem === 'fail') {
+    const reserva = nomes.findIndex((n) => n.origem === 'glifo' && limpo.endsWith(` > ${n.nome}`));
+    if (reserva >= 0) {
+      nomes[reserva] = { nome: limpo, origem };
+      return;
+    }
+  }
+  if (origem === 'glifo' && nomes.some((n) => n.origem === 'fail' && n.nome.endsWith(` > ${limpo}`))) return;
+  if (nomes.length < limite) nomes.push({ nome: limpo, origem });
+}
+
 /** O trecho que vai ao ledger, ou o aviso de que ele foi omitido de proposito. */
 export function redigirSaida(saida: string): string {
   const redigida = redigirCredenciaisUrl(saida.trim()).slice(-LIMITE_DO_TRECHO);
@@ -28,19 +61,17 @@ export function redigirSaida(saida: string): string {
  * quando ha subteste) e as linhas `FAIL <arquivo>` de jest e vitest. Ate 10 nomes.
  */
 export function testesQueCairam(saida: string): string[] {
-  const nomes: string[] = [];
+  const nomes: NomeReportado[] = [];
   for (const linha of saida.split('\n')) {
     const tap = /^\s*not ok \d+ - (.+?)\s*(?:#.*)?$/.exec(linha);
-    const fail = /^\s*(?:FAIL|✕|×)\s+(\S.*?)\s*$/.exec(linha);
-    const nome = (tap?.[1] ?? fail?.[1] ?? '').trim();
-    if (!nome || nomes.includes(nome)) continue;
-    nomes.push(nome.slice(0, LIMITE_DO_NOME));
-    if (nomes.length === LIMITE_DE_TESTES) break;
+    const fallback = linhaDeFallback(linha);
+    if (tap) somarNomeReportado(nomes, tap[1], 'outro', LIMITE_DE_TESTES);
+    else if (fallback) somarNomeReportado(nomes, fallback.nome, fallback.origem, LIMITE_DE_TESTES);
   }
   // RM-037 (fatia 6): o reporter `spec`, o padrao do `node --test` 24 fora de TTY, nao imprime `not ok`;
   // os nomes moram na secao "failing tests" do fim da saida.
   if (nomes.length === 0) return falhasDeTeste(saida).map((f) => f.nome).slice(0, LIMITE_DE_TESTES);
-  return nomes;
+  return nomes.map((n) => n.nome);
 }
 
 /** Um teste que o runner reportou como reprovado, e se a falha foi do relogio do proprio runner. */
@@ -98,10 +129,12 @@ export function falhasDeTeste(saida: string): FalhaDeTeste[] {
     }
   }
   if (falhas.length === 0) {
+    const fallback: NomeReportado[] = [];
     for (const linha of linhas) {
-      const fail = /^\s*(?:FAIL|✕|×)\s+(\S.*?)\s*$/.exec(linha);
-      if (fail) somar(fail[1], false);
+      const lida = linhaDeFallback(linha);
+      if (lida) somarNomeReportado(fallback, lida.nome, lida.origem);
     }
+    for (const f of fallback) somar(f.nome, false);
   }
   return falhas;
 }
@@ -113,11 +146,11 @@ export function falhasDeTeste(saida: string): FalhaDeTeste[] {
 export function analisarFalhasEmFluxo(
   percorrer: (visitar: (linha: string) => void) => void
 ): AnaliseDeFalhasEmFluxo {
-  const nomes: string[] = [];
+  const nomes: NomeReportado[] = [];
   const falhas: FalhaDeTeste[] = [];
+  const fallback: NomeReportado[] = [];
   const somarNome = (nome: string) => {
-    const limpo = nome.trim().slice(0, LIMITE_DO_NOME);
-    if (limpo && !nomes.includes(limpo) && nomes.length < LIMITE_DE_TESTES) nomes.push(limpo);
+    somarNomeReportado(nomes, nome, 'outro', LIMITE_DE_TESTES);
   };
   const somarFalha = (nome: string, relogio: boolean) => {
     const limpo = nome.trim().slice(0, LIMITE_DO_NOME);
@@ -165,12 +198,16 @@ export function analisarFalhasEmFluxo(
       }
     }
 
-    const fail = /^\s*(?:FAIL|✕|×)\s+(\S.*?)\s*$/.exec(linha);
+    const fail = linhaDeFallback(linha);
     if (fail) {
-      somarNome(fail[1]);
-      somarFalha(fail[1], false);
+      somarNomeReportado(nomes, fail.nome, fail.origem, LIMITE_DE_TESTES);
+      somarNomeReportado(fallback, fail.nome, fail.origem);
     }
   });
   fecharTap();
-  return { testesQueCairam: nomes.length ? nomes : falhas.map((f) => f.nome).slice(0, LIMITE_DE_TESTES), falhasDeTeste: falhas };
+  for (const f of fallback) somarFalha(f.nome, false);
+  return {
+    testesQueCairam: nomes.length ? nomes.map((n) => n.nome) : falhas.map((f) => f.nome).slice(0, LIMITE_DE_TESTES),
+    falhasDeTeste: falhas,
+  };
 }
