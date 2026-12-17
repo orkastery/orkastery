@@ -34,14 +34,16 @@ export type ValidadorDaRodadaParaHead = (repositorio: string, commit: string, he
 /**
  * Os dois commits têm a mesma árvore de produto quando o verificado é ancestral e o diff até o
  * HEAD contém somente blobs regulares, não executáveis, sob `.ork-ci/`. A saída crua com NUL
- * preserva espaços iniciais e não transforma um caminho externo numa exceção.
+ * preserva espaços iniciais e não transforma um caminho externo numa exceção. As opções explícitas
+ * vencem `diff.ignoreSubmodules`, o `ignore` do `.gitmodules` e `diff.relative`, que esconderiam produto.
  */
 export const rodadaValeParaHead: ValidadorDaRodadaParaHead = (repositorio, commit, head) => {
   if (commit === head) return true;
   const ancestral = exec('git', ['merge-base', '--is-ancestor', commit, head], repositorio, 60000,
     { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_TERMINAL_PROMPT: '0' });
   if (!ancestral.ok) return false;
-  const diff = exec('git', ['diff', '--raw', '-z', '--no-renames', commit, head, '--'], repositorio, 60000,
+  const diff = exec('git', ['diff', '--raw', '-z', '--no-renames', '--ignore-submodules=none', '--no-relative',
+    commit, head, '--'], repositorio, 60000,
     { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_TERMINAL_PROMPT: '0' });
   if (!diff.ok) return false;
   const partes = diff.stdout.split('\0');

@@ -155,6 +155,64 @@ test('T2: a regra Git aceita só blobs regulares sob .ork-ci e compara caminhos 
   }
 });
 
+function gitDaFixture(raiz: string, args: string[]): string {
+  const resultado = exec('/usr/bin/git', args, raiz);
+  assert.equal(resultado.ok, true, resultado.stderr);
+  return resultado.stdout.trim();
+}
+
+test('A1: gitlink de produto com ignore = all no .gitmodules é recusado', () => {
+  const p = projetoTemporario('rm127-gitlink-ignorado');
+  try {
+    const primeiro = gitDaFixture(p.dir, ['rev-parse', 'HEAD']);
+    const segundo = commitar(p.dir, '.gitmodules',
+      '[submodule "vendor/lib"]\n\tpath = vendor/lib\n\turl = ./vendor-lib\n\tignore = all\n', 'test: submodulo ignorado');
+    gitDaFixture(p.dir, ['update-index', '--add', '--cacheinfo', `160000,${primeiro},vendor/lib`]);
+    gitDaFixture(p.dir, ['commit', '-m', 'test: gitlink de produto']);
+    const verificado = gitDaFixture(p.dir, ['rev-parse', 'HEAD']);
+    gitDaFixture(p.dir, ['update-index', '--cacheinfo', `160000,${segundo},vendor/lib`]);
+    gitDaFixture(p.dir, ['commit', '-m', 'test: sobe o gitlink de produto']);
+    const head = gitDaFixture(p.dir, ['rev-parse', 'HEAD']);
+
+    // Controle: a configuração da fixture esconde mesmo a mudança de um diff comum.
+    assert.equal(gitDaFixture(p.dir, ['diff', '--raw', verificado, head, '--']), '');
+    assert.match(gitDaFixture(p.dir, ['diff-tree', '-r', '--ignore-submodules=none', verificado, head]), /\tvendor\/lib$/);
+    assert.equal(rodadaValeParaHead(p.dir, verificado, head), false);
+  } finally { p.limpar(); }
+});
+
+test('A1: diff.relative numa subpasta não esconde arquivo mudado fora dela', () => {
+  const p = projetoTemporario('rm127-diff-relativo');
+  try {
+    const verificado = commitar(p.dir, 'projeto/README.md', '# subprojeto\n', 'test: projeto na subpasta');
+    const head = commitar(p.dir, 'core/fora.ts', 'export const fora = true;\n', 'test: produto fora da subpasta');
+    gitDaFixture(p.dir, ['config', 'diff.relative', 'true']);
+    const subpasta = path.join(p.dir, 'projeto');
+
+    // Controle: a partir da subpasta, um diff comum não mostra o arquivo de fora.
+    assert.equal(gitDaFixture(subpasta, ['diff', '--raw', verificado, head, '--']), '');
+    assert.equal(rodadaValeParaHead(subpasta, verificado, head), false);
+  } finally { p.limpar(); }
+});
+
+test('A2: commits de linhas diferentes que só diferem em .ork-ci são recusados pela ancestralidade', () => {
+  const p = projetoTemporario('rm127-linhas-diferentes');
+  try {
+    const base = gitDaFixture(p.dir, ['rev-parse', 'HEAD']);
+    gitDaFixture(p.dir, ['checkout', '-q', '-b', 'linha-a', base]);
+    const linhaA = commitar(p.dir, '.ork-ci/fixture.json', '{"linha":"a"}\n', 'test: bundle da linha a');
+    gitDaFixture(p.dir, ['checkout', '-q', '-b', 'linha-b', base]);
+    const linhaB = commitar(p.dir, '.ork-ci/fixture.json', '{"linha":"b"}\n', 'test: bundle da linha b');
+
+    // Controle: o diff sozinho seria aceito (um blob regular, modificado, sob .ork-ci/).
+    assert.match(gitDaFixture(p.dir, ['diff', '--raw', linhaA, linhaB, '--']),
+      /^:100644 100644 [0-9a-f]+ [0-9a-f]+ M\t\.ork-ci\/fixture\.json$/);
+    assert.equal(rodadaValeParaHead(p.dir, base, linhaB), true);
+    assert.equal(rodadaValeParaHead(p.dir, linhaA, linhaB), false);
+    assert.equal(rodadaValeParaHead(p.dir, linhaB, linhaA), false);
+  } finally { p.limpar(); }
+});
+
 test('T2: preparo MCP e commit guardado reutilizam verify ancestral e ligam o bundle ao HEAD atual', async (t) => {
   const p = projetoTemporario('rm127-preparo-ancestral');
   try {
