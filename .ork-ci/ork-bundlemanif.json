@@ -16,7 +16,7 @@
         "node --test core/dist-test/test/rm127-bundle-manifesto-head.test.js"
       ],
       "criadoEm": "2026-12-14T06:15:20.144Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -43,7 +43,7 @@
         "node --test core/dist-test/test/rm127-bundle-manifesto-head.test.js"
       ],
       "criadoEm": "2026-12-14T06:15:20.307Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -70,7 +70,7 @@
         "node --test core/dist-test/test/rm127-bundle-manifesto-head.test.js"
       ],
       "criadoEm": "2026-12-14T06:15:20.477Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -97,7 +97,34 @@
         "node --test core/dist-test/test/rm127-bundle-manifesto-head.test.js"
       ],
       "criadoEm": "2026-12-14T06:15:20.611Z",
-      "estado": "pendente",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-bundlemanif",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md",
+      "alegacao": "CHANGELOG, página RM-127, guia da pista e contrato do preparo MCP documentam a fonte do manifesto e a validade da rodada ancestral limitada a .ork-ci/.",
+      "negativa": false,
+      "verificar": [
+        "core/node_modules/.bin/markdownlint-cli2 CHANGELOG.md docs/roadmap/RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md docs/guias/pista-de-entrega.md docs/referencia/contratos/ci-prepare-mcp.md",
+        "node -e \"const fs=require('node:fs');const p=['CHANGELOG.md','docs/roadmap/RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md','docs/guias/pista-de-entrega.md','docs/referencia/contratos/ci-prepare-mcp.md'].map(f=>fs.readFileSync(f,'utf8')).join('\\\\n');if(!p.includes('RM-127')||!p.includes('manifesto')||!p.includes('.ork-ci/'))process.exit(1)\""
+      ],
+      "criadoEm": "2026-12-14T06:15:20.755Z",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -124,7 +151,7 @@
         "node --test core/dist-test/test/rm127-bundle-manifesto-head.test.js"
       ],
       "criadoEm": "2026-12-14T06:15:58.721Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -151,7 +178,7 @@
         "node --test core/dist-test/test/rm127-bundle-manifesto-head.test.js"
       ],
       "criadoEm": "2026-12-14T06:55:18.034Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -178,7 +205,7 @@
         "node --test core/dist-test/test/rm127-bundle-manifesto-head.test.js"
       ],
       "criadoEm": "2026-12-14T06:55:18.224Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -204,7 +231,7 @@
         "node -e \"const s=require('node:fs').readFileSync('CHANGELOG.md','utf8');if(!s.includes('RM-127')||!s.includes('manifesto')||!s.includes('.ork-ci/'))process.exit(1)\""
       ],
       "criadoEm": "2026-12-14T06:55:18.292Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -230,7 +257,7 @@
         "node -e \"const s=require('node:fs').readFileSync('docs/guias/pista-de-entrega.md','utf8');if(!s.includes('manifesto versionado no HEAD')||!s.includes('somente caminhos sob `.ork-ci/`'))process.exit(1)\""
       ],
       "criadoEm": "2026-12-14T06:55:18.367Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -256,7 +283,7 @@
         "node -e \"const s=require('node:fs').readFileSync('docs/referencia/contratos/ci-prepare-mcp.md','utf8');if(!s.includes('HEAD atual')||!s.includes('verifyRun')||!s.includes('somente caminhos sob `.ork-ci/`'))process.exit(1)\""
       ],
       "criadoEm": "2026-12-14T06:55:18.447Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -283,7 +310,7 @@
         "node -e \"const s=require('node:fs').readFileSync('docs/roadmap/README.md','utf8');if(!s.includes('[RM-127](RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md)'))process.exit(1)\""
       ],
       "criadoEm": "2026-12-14T06:55:18.535Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -309,7 +336,7 @@
         "node -e \"const s=require('node:fs').readFileSync('docs/guias/pista-de-entrega.md','utf8');if(!s.includes('manifesto versionado no HEAD')||!s.includes('mesma regra')||!s.includes('.ork-ci/'))process.exit(1)\""
       ],
       "criadoEm": "2026-12-14T06:57:21.895Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -335,7 +362,7 @@
         "node -e \"const s=require('node:fs').readFileSync('docs/referencia/contratos/ci-prepare-mcp.md','utf8');if(!s.includes('HEAD atual')||!s.includes('verifyRun')||!s.includes('.ork-ci/'))process.exit(1)\""
       ],
       "criadoEm": "2026-12-14T06:57:21.963Z",
-      "estado": "pendente",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -362,7 +389,34 @@
         "node --test core/dist-test/test/ship-publicar.test.js"
       ],
       "criadoEm": "2026-12-14T10:31:09.531Z",
-      "estado": "pendente",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-bundlemanif",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-git.ts",
+      "alegacao": "O commit MCP recusa um bundle associado a uma rodada de outro HEAD como mcp.git.bundle.head.stale antes de conferir o recibo, preservando a excecao RM-127 para ancestral com mudancas apenas sob .ork-ci/.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node --test core/dist-test/test/rm101-bundle-mcp.test.js core/dist-test/test/rm127-bundle-manifesto-head.test.js"
+      ],
+      "criadoEm": "2026-12-17T10:13:47.910Z",
+      "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
         "suite-inteira",
@@ -378,12 +432,7 @@
       ]
     }
   ],
-  "deferredClaims": [
-    {
-      "id": "C5",
-      "reason": "artifact-not-in-checkout"
-    }
-  ],
+  "deferredClaims": [],
   "commands": [
     {
       "name": "ci",
@@ -393,5 +442,17 @@
       "name": "security_scan",
       "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
     }
-  ]
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-bundlemanif",
+    "head": "e876eb0bf4aa34804f55d3bfd81d0f897df1822b",
+    "verifyRun": "7941dcfe-b6e5-4215-9a6f-4da9c140f2e3",
+    "claimsSha256": "b3bb450b3595ba96dc19d0e04e58cfa615a60201fc00df6d68f78eb5c27d18a3"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "e876eb0bf4aa34804f55d3bfd81d0f897df1822b",
+    "sha256": "97cf4c24cb31f56b1b354286b753c726cdb2260fbfd64d271627df2a3644df70"
+  }
 }
