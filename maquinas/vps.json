@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-18T19:30:03.635Z",
+  "publicadoEm": "2026-12-18T19:54:48.757Z",
   "threads": [
     {
       "id": "ork-claimlintsui",
@@ -76,23 +76,19 @@
       "id": "ork-roadmapesta2",
       "nome": "roadmapestado",
       "modo": "#Auto",
-      "fase": "CHECK",
+      "fase": "SHIP",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-roadmapesta2-full",
-      "atualizadaEm": "2026-12-18T19:27:04.857Z",
-      "entregue": null,
+      "atualizadaEm": "2026-12-18T19:54:48.022Z",
+      "entregue": "501745a",
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
       "runtime": "codex",
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
-      "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-18T18:45:49.787Z",
-        "motivo": "sessão 01a28a61 encerrada (completed)"
-      }
+      "sessao": null
     }
   ]
 }
