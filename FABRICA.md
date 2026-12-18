@@ -9,6 +9,6 @@ Antes de pegar um item do roadmap: `ork roadmap reservas`.
 | vps | ork-bundlemanif | #Auto | GO | claude-bg opus/high | — | sim: autorizacao da retomada | 18/12 10:45 | parada desde 17/12 08:59: sessão 9ba01bd2 encerrada (done) |
 | vps | ork-claimlintsui | #Auto | PLAN | codex gpt-5.6-sol/xhigh | — | — | 18/12 10:45 | parada desde 14/12 07:29: sessão 01a27410 encerrada (completed) |
 | vps | ork-mensageiroin | #Auto | GOAL | codex gpt-5.6-sol/high | — | — | 18/12 10:45 | parada desde 14/12 04:38: sessão 01a27376 encerrada (completed) |
-| vps | ork-roadmapesta2 | #Auto | CHECK | codex gpt-5.6-sol/xhigh | — | — | 18/12 10:45 | parada desde 10:44: sessão 01a2894d encerrada (completed) |
+| vps | ork-roadmapesta2 | #Auto | PLAN | claude-bg opus/high | — | — | 18/12 10:45 | viva |
 
 Horários de Brasília.
