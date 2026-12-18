@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { prepararBundleCi } from '../src/ci';
+import { prepararBundleCi, type BundleCi } from '../src/ci';
 import { adicionarClaim, anexarComando, retirarClaim } from '../src/claims';
 import { tomarConducao } from '../src/conducao';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from '../src/ledger';
@@ -1004,17 +1004,19 @@ test('publicar: o verify e o bundle valem pelo manifesto do HEAD da branch, e na
     const r = publicarEntrega(p.carregado, thread.id, { executorGh: ghFalso(p).executor, forja: FORJA, dryRun: true });
     assert.equal(r.acao, 'publicaria', `${r.detalhe} ${r.correcao}`);
 
-    // O bundle gerado sem o build que o manifesto da branch pede nao vale, mesmo que quem chama tambem nao tenha o build.
+    // O preparo comum nao consegue mais gerar um bundle sem o build que o manifesto da branch pede,
+    // mesmo quando quem chama carrega o manifesto antigo.
     fs.rmSync(manifesto);
     assert.equal(exec('git', ['checkout', '-q', branch], p.dir).ok, true);
-    const semBuild = path.relative(p.dir, prepararBundleCi(p.carregado, thread.id));
-    exec('git', ['add', '--', semBuild], p.dir);
-    exec('git', ['commit', '-q', '-m', `ci(${thread.id}): bundle sem o build`], p.dir);
+    const comBuildDoHead = path.relative(p.dir, prepararBundleCi(p.carregado, thread.id));
+    const bundleDoHead = JSON.parse(fs.readFileSync(path.join(p.dir, comBuildDoHead), 'utf8')) as BundleCi;
+    assert.ok(bundleDoHead.commands?.some((comando) => comando.name === 'build'));
+    exec('git', ['add', '--', comBuildDoHead], p.dir);
+    exec('git', ['commit', '-q', '-m', `ci(${thread.id}): bundle do HEAD`], p.dir);
     exec('git', ['checkout', '-q', 'main'], p.dir);
     fs.writeFileSync(manifesto, original);
     const rs = publicarEntrega(p.carregado, thread.id, { executorGh: ghFalso(p).executor, forja: FORJA, dryRun: true });
-    assert.equal(rs.motivo, 'artifact.missing', rs.detalhe);
-    assert.match(rs.detalhe, /os comandos de verify do manifesto mudaram depois dele/);
+    assert.equal(rs.acao, 'publicaria', rs.detalhe);
   } finally {
     fs.writeFileSync(manifesto, original);
     p.limpar();

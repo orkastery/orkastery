@@ -1,0 +1,563 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-bundlemanif",
+  "branch": "ork/ork-bundlemanif-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-bundlemanif",
+      "fase": "GOAL",
+      "arquivo": "core/src/ci.ts",
+      "alegacao": "O preparo comum usa os comandos do manifesto versionado no HEAD da branch, e CLI, worker MCP e executor da condução escrevem o mesmo bundle que a pista confere quando o manifesto do chamador diverge.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node --test core/dist-test/test/rm127-bundle-manifesto-head.test.js"
+      ],
+      "criadoEm": "2026-12-14T06:15:20.144Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-bundlemanif",
+      "fase": "GOAL",
+      "arquivo": "core/src/ci-bundle-derivacao.ts",
+      "alegacao": "Uma rodada verde em ancestral do HEAD continua vigente quando somente caminhos sob .ork-ci/ mudaram depois, e o preparo MCP aceita essa rodada sem exigir novo verify.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node --test core/dist-test/test/rm127-bundle-manifesto-head.test.js"
+      ],
+      "criadoEm": "2026-12-14T06:15:20.307Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-bundlemanif",
+      "fase": "GOAL",
+      "arquivo": "core/src/ci-bundle-derivacao.ts",
+      "alegacao": "A rodada continua recusada quando o commit verificado não é ancestral do HEAD ou quando qualquer caminho fora de .ork-ci/ mudou depois do verify, preservando as recusas tipadas.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node --test core/dist-test/test/rm127-bundle-manifesto-head.test.js"
+      ],
+      "criadoEm": "2026-12-14T06:15:20.477Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-bundlemanif",
+      "fase": "GOAL",
+      "arquivo": "core/src/ship-publicar.ts",
+      "alegacao": "Uma única função decide se a rodada vale para o HEAD, e tanto a pista quanto a derivação do bundle usam essa decisão sem regras paralelas.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node --test core/dist-test/test/rm127-bundle-manifesto-head.test.js"
+      ],
+      "criadoEm": "2026-12-14T06:15:20.611Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-bundlemanif",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md",
+      "alegacao": "CHANGELOG, página RM-127, guia da pista e contrato do preparo MCP documentam a fonte do manifesto e a validade da rodada ancestral limitada a .ork-ci/.",
+      "negativa": false,
+      "verificar": [
+        "core/node_modules/.bin/markdownlint-cli2 CHANGELOG.md docs/roadmap/RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md docs/guias/pista-de-entrega.md docs/referencia/contratos/ci-prepare-mcp.md",
+        "node -e \"const fs=require('node:fs');const p=['CHANGELOG.md','docs/roadmap/RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md','docs/guias/pista-de-entrega.md','docs/referencia/contratos/ci-prepare-mcp.md'].map(f=>fs.readFileSync(f,'utf8')).join('\\\\n');if(!p.includes('RM-127')||!p.includes('manifesto')||!p.includes('.ork-ci/'))process.exit(1)\""
+      ],
+      "criadoEm": "2026-12-14T06:15:20.755Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-bundlemanif",
+      "fase": "GOAL",
+      "arquivo": "core/src/mcp-git.ts",
+      "alegacao": "Após reaproveitar uma rodada verde ancestral limitada a .ork-ci/, o bundle derivado permanece vinculado ao HEAD atual e o commit guardado o aceita; divergências reais de HEAD continuam recusadas.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node --test core/dist-test/test/rm127-bundle-manifesto-head.test.js"
+      ],
+      "criadoEm": "2026-12-14T06:15:58.721Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-bundlemanif",
+      "fase": "PLAN",
+      "arquivo": "core/src/manifest.ts",
+      "alegacao": "manifestoDaBranch tem um único domicílio neutro, preserva o fallback atual e fornece os comandos do manifesto versionado no HEAD ao preparo, à pista e à entrega noturna.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node --test core/dist-test/test/rm127-bundle-manifesto-head.test.js"
+      ],
+      "criadoEm": "2026-12-14T06:55:18.034Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-bundlemanif",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm127-bundle-manifesto-head.test.ts",
+      "alegacao": "A suíte RM-127 reproduz as partes A e B em projetos descartáveis e cobre CLI, worker MCP, executor da condução, pista, preparo e commit guardado, incluindo os controles de mudança de produto e commit não ancestral.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node --test core/dist-test/test/rm127-bundle-manifesto-head.test.js"
+      ],
+      "criadoEm": "2026-12-14T06:55:18.224Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-bundlemanif",
+      "fase": "PLAN",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "O CHANGELOG descreve em pt-BR a correção RM-127 para a fonte do manifesto e a rodada ancestral limitada a .ork-ci/.",
+      "negativa": false,
+      "verificar": [
+        "node -e \"const s=require('node:fs').readFileSync('CHANGELOG.md','utf8');if(!s.includes('RM-127')||!s.includes('manifesto')||!s.includes('.ork-ci/'))process.exit(1)\""
+      ],
+      "criadoEm": "2026-12-14T06:55:18.292Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-bundlemanif",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/pista-de-entrega.md",
+      "alegacao": "O guia da pista explica que preparo e pista leem o manifesto versionado no HEAD e compartilham a regra que só aceita mudanças posteriores sob .ork-ci/.",
+      "negativa": false,
+      "verificar": [
+        "node -e \"const s=require('node:fs').readFileSync('docs/guias/pista-de-entrega.md','utf8');if(!s.includes('manifesto versionado no HEAD')||!s.includes('somente caminhos sob `.ork-ci/`'))process.exit(1)\""
+      ],
+      "criadoEm": "2026-12-14T06:55:18.367Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-bundlemanif",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/contratos/ci-prepare-mcp.md",
+      "alegacao": "O contrato do preparo MCP distingue o HEAD atual do verifyRun ancestral e documenta aceitação somente quando o diff posterior fica sob .ork-ci/, preservando as recusas tipadas.",
+      "negativa": false,
+      "verificar": [
+        "node -e \"const s=require('node:fs').readFileSync('docs/referencia/contratos/ci-prepare-mcp.md','utf8');if(!s.includes('HEAD atual')||!s.includes('verifyRun')||!s.includes('somente caminhos sob `.ork-ci/`'))process.exit(1)\""
+      ],
+      "criadoEm": "2026-12-14T06:55:18.447Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-bundlemanif",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice gerado do roadmap inclui a página RM-127 e permanece em paridade com o frontmatter, sem teste preso a um estado fixo da linha.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist/index.js docs verificar --pr",
+        "node -e \"const s=require('node:fs').readFileSync('docs/roadmap/README.md','utf8');if(!s.includes('[RM-127](RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md)'))process.exit(1)\""
+      ],
+      "criadoEm": "2026-12-14T06:55:18.535Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-bundlemanif",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/pista-de-entrega.md",
+      "alegacao": "O guia da pista explica que preparo e pista leem o manifesto versionado no HEAD e compartilham a mesma regra, limitada a mudanças posteriores em .ork-ci/.",
+      "negativa": false,
+      "verificar": [
+        "node -e \"const s=require('node:fs').readFileSync('docs/guias/pista-de-entrega.md','utf8');if(!s.includes('manifesto versionado no HEAD')||!s.includes('mesma regra')||!s.includes('.ork-ci/'))process.exit(1)\""
+      ],
+      "criadoEm": "2026-12-14T06:57:21.895Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-bundlemanif",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/contratos/ci-prepare-mcp.md",
+      "alegacao": "O contrato do preparo MCP distingue o HEAD atual do verifyRun ancestral e documenta aceitação limitada a mudanças posteriores em .ork-ci/, preservando as recusas tipadas.",
+      "negativa": false,
+      "verificar": [
+        "node -e \"const s=require('node:fs').readFileSync('docs/referencia/contratos/ci-prepare-mcp.md','utf8');if(!s.includes('HEAD atual')||!s.includes('verifyRun')||!s.includes('.ork-ci/'))process.exit(1)\""
+      ],
+      "criadoEm": "2026-12-14T06:57:21.963Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-bundlemanif",
+      "fase": "GO",
+      "arquivo": "core/test/ship-publicar.test.ts",
+      "alegacao": "A regressão da pista confirma que o preparo comum não consegue mais produzir um bundle com comandos diferentes do manifesto versionado no HEAD.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node --test core/dist-test/test/ship-publicar.test.js"
+      ],
+      "criadoEm": "2026-12-14T10:31:09.531Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-bundlemanif",
+      "fase": "GO",
+      "arquivo": "core/src/mcp-git.ts",
+      "alegacao": "O commit MCP recusa um bundle associado a uma rodada de outro HEAD como mcp.git.bundle.head.stale antes de conferir o recibo, preservando a excecao RM-127 para ancestral com mudancas apenas sob .ork-ci/.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node --test core/dist-test/test/rm101-bundle-mcp.test.js core/dist-test/test/rm127-bundle-manifesto-head.test.js"
+      ],
+      "criadoEm": "2026-12-17T10:13:47.910Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-bundlemanif",
+      "fase": "GO",
+      "arquivo": "core/src/ci-bundle-derivacao.ts",
+      "alegacao": "O diff que decide se a rodada vale para o HEAD fixa --ignore-submodules=none e --no-relative, sem depender da configuração do repositório.",
+      "negativa": false,
+      "verificar": [
+        "node -e \"const s=require('node:fs').readFileSync('core/src/ci-bundle-derivacao.ts','utf8');if(!/'diff', '--raw', '-z', '--no-renames', '--ignore-submodules=none', '--no-relative'/.test(s))process.exit(1)\""
+      ],
+      "criadoEm": "2026-12-17T11:57:55.246Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-bundlemanif",
+      "fase": "GO",
+      "arquivo": "core/test/rm127-bundle-manifesto-head.test.ts",
+      "alegacao": "A suíte RM-127 recusa, com Git real, gitlink de produto com ignore = all, arquivo fora da subpasta com diff.relative=true e commits de linhas diferentes que só diferem em .ork-ci/.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node --test core/dist-test/test/rm127-bundle-manifesto-head.test.js"
+      ],
+      "criadoEm": "2026-12-17T11:57:56.087Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-bundlemanif",
+      "fase": "GO",
+      "arquivo": "docs/guias/pista-de-entrega.md",
+      "alegacao": "O guia da pista diz que apagar um arquivo em .ork-ci/ invalida a rodada.",
+      "negativa": false,
+      "verificar": [
+        "node -e \"const s=require('node:fs').readFileSync('docs/guias/pista-de-entrega.md','utf8');if(!/Apagar um arquivo em .\\.ork-ci\\/. também invalida a rodada/.test(s))process.exit(1)\""
+      ],
+      "criadoEm": "2026-12-17T11:57:56.992Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-bundlemanif",
+      "fase": "CHECK",
+      "arquivo": "docs/roadmap/RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md",
+      "alegacao": "A página RM-127 traz o estado pós-merge que o contrato exige e a prosa diz que o Mesclado só vale com o merge na main, sem se contradizer.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist/index.js docs verificar --pr >/dev/null && grep -q \"só vale quando o PR desta thread entrar na \\`main\\` com commit de merge\" docs/roadmap/RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md && ! grep -q \"não afirma merge\" docs/roadmap/RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md"
+      ],
+      "criadoEm": "2026-12-18T16:43:30.527Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-bundlemanif",
+    "head": "542d740e71f240e9bbc9755223097d058bc009c2",
+    "verifyRun": "18d14615-a855-46f4-a44c-51516e363a72",
+    "claimsSha256": "1150d2d19024d531ed762fd024b4a52f5bdcbc386e84a32eb0d56dd5df8f9594"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "542d740e71f240e9bbc9755223097d058bc009c2",
+    "sha256": "4bf16631bb588cedd28b0e6ce9531d553d4cada3e5b1d1e0af86cce12fb5fe00"
+  }
+}

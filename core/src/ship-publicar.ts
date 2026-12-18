@@ -36,7 +36,8 @@ import { dirDoCacheDaForja } from './forja/cache';
 import { deFora, umaLinha } from './forja/texto';
 import { lerClaims } from './claims';
 import { lerLedger, registrar, TIPOS_DE_EVENTO } from './ledger';
-import { comandosDoTextoDoManifesto, ManifestoCarregado, NOME_MANIFESTO, NOME_MANIFESTO_LEGADO } from './manifest';
+import { manifestoDaBranch, ManifestoCarregado } from './manifest';
+export { manifestoDaBranch } from './manifest';
 import { tagDoModo } from './modos';
 import {
   conducaoAgora, ExecutorDoGh, forjaDoRemotoDoPulse, ghPadrao, LIMITE_DE_PRS, lerPrsDaForja, PrDaForja, refsLocais,
@@ -52,6 +53,7 @@ import { Claim, ConducaoAtual, EventoLedger, MotivoGate, Thread } from './types'
 import { exec, ResultadoExec } from './util';
 import { comandosDoManifesto } from './verify';
 import { branchDaWorktree } from './worktree';
+import { rodadaValeParaHead } from './ci-bundle-derivacao';
 import { localeAtivo, Mensagens, msg, remontar, textoDoCatalogo } from './locale';
 import { preflightDoProjeto, type ResultadoPreflightEmpresa } from './rede-empresa-preflight';
 import { textoDoPreflightEmpresa } from './locale-network-empresa';
@@ -111,9 +113,9 @@ interface FatosDaThread {
   bundle: EtapaDaPista;
 }
 
-/** Os caminhos mudados so cabem no bundle (`.ork-ci/`)? Lista vazia tambem nao e produto. */
-function soOBundle(caminhos: string): boolean {
-  return caminhos.split('\n').map((l) => l.trim()).filter(Boolean).every((l) => l.startsWith('.ork-ci/'));
+/** A mesma decisão do preparo, inclusive modos de blob e caminhos crus. */
+function soOBundle(raiz: string, commit: string, head: string): boolean {
+  return rodadaValeParaHead(raiz, commit, head);
 }
 
 /**
@@ -126,8 +128,7 @@ function ultimoCommitDeProduto(raiz: string, baseRef: string | null, head: strin
   for (const linha of r.stdout.split('\n')) {
     const [sha, ct] = linha.split('\t');
     if (!sha || !SHA.test(sha)) continue;
-    const mudou = git(raiz, ['diff-tree', '--no-commit-id', '--name-only', '-r', '--root', sha]);
-    if (mudou.ok && soOBundle(mudou.stdout)) continue;
+    if (soOBundle(raiz, `${sha}^`, sha)) continue;
     const em = Number(ct) * 1000;
     if (Number.isFinite(em)) return { sha, em };
   }
@@ -176,9 +177,7 @@ function conferirVerify(raiz: string, eventos: readonly EventoLedger[], head: st
   }
   if (!commit || !head) return etapa('verify', 'pendente', textoDoCatalogo((m) => m.ship.publicar.verifyAntigo(curto(commit))));
   if (commit === head) return etapa('verify', 'feita', textoDoCatalogo((m) => m.ship.publicar.verifyNoHead(curto(head))));
-  const ancestral = git(raiz, ['merge-base', '--is-ancestor', commit, head]).ok;
-  const diff = ancestral ? git(raiz, ['diff', '--name-only', '--no-renames', commit, head]) : null;
-  const soBundle = !!diff?.ok && soOBundle(diff.stdout);
+  const soBundle = soOBundle(raiz, commit, head);
   return soBundle ? etapa('verify', 'feita', textoDoCatalogo((m) => m.ship.publicar.verifySoBundle(curto(commit))))
     : etapa('verify', 'pendente', textoDoCatalogo((m) => m.ship.publicar.verifyAntigo(curto(commit))));
 }
@@ -221,26 +220,6 @@ export function conferirBundle(raiz: string, t: Thread, branch: string, head: st
     return etapa('bundle', 'pendente', textoDoCatalogo((m) => m.ship.publicar.bundleManifestoMudou));
   }
   return etapa('bundle', 'feita', textoDoCatalogo((m) => m.ship.publicar.bundleFeito(ativas.length)));
-}
-
-/**
- * O manifesto que vale para o verify e o bundle de uma branch: o do HEAD dela (A15 da revisao, rodada 3). O `ork verify`
- * e o `ork ci prepare` rodam na worktree, com o `orkastery.yaml` da branch, e o runner do CI roda o codigo dela; quem
- * chama o publicar (a Pista, o condutor) pode estar noutro checkout, com outro manifesto. Sem manifesto versionado no
- * HEAD, ou ilegivel, vale o de quem chama.
- */
-export function manifestoDaBranch(carregado: ManifestoCarregado, head: string | null): ManifestoCarregado {
-  if (!head) return carregado;
-  for (const nome of [NOME_MANIFESTO, NOME_MANIFESTO_LEGADO]) {
-    const r = git(carregado.raiz, ['show', `${head}:./${nome}`]);
-    if (!r.ok) continue;
-    const doHead = comandosDoTextoDoManifesto(r.stdout);
-    if (!doHead) return carregado;
-    return { ...carregado, manifesto: { ...carregado.manifesto,
-      verify: { ...carregado.manifesto.verify, typecheck: doHead.typecheck, build: doHead.build, test: doHead.test, security_scan: doHead.securityScan },
-      ci: { ...carregado.manifesto.ci, command: doHead.ciCommand } } };
-  }
-  return carregado;
 }
 
 function fatosDaThread(carregado: ManifestoCarregado, t: Thread, refs: Map<string, string>, baseRef: string | null,

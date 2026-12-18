@@ -48,10 +48,16 @@ bundle, `derivacao` é o recibo da rodada vigente e `eventId` identifica o
 A derivação existe somente quando a última rodada de verify:
 
 1. é verde e integral;
-2. pertence ao `expectedHead` atual da worktree;
+2. vale para o `expectedHead`, que continua sendo o HEAD atual da worktree;
 3. tem recibo de prova;
 4. cobre todos os ids das claims ativas;
 5. cobre os comandos atuais dessas claims, pela mesma impressão usada no verify.
+
+`derivacao.head` sempre identifica o HEAD atual. `verifyRun` identifica a rodada que
+originou o bundle e pode apontar para um ancestral do HEAD quando o diff posterior
+contém somente caminhos sob `.ork-ci/`, todos como blobs regulares. A mesma regra
+é usada pelo preparo, pela pista e pelo `ork_git_commit`. Commit não ancestral,
+caminho externo, link simbólico ou gitlink conserva a recusa de HEAD divergente.
 
 Portanto, retirar claim, cadastrar claim ou mudar comando depois da rodada torna
 a rodada imprópria. Essa regra de ids e comandos das claims ativas é a mesma no
