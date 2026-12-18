@@ -69,7 +69,7 @@ Os comandos de verify e de CI vêm do manifesto versionado no HEAD da branch. Se
 
 ## Estado com evidências
 
-O código e a documentação estão na branch da thread. Esta página não afirma merge, deploy, publicação nem resultado do CHECK.
+O código e a documentação estão na branch da thread. O estado `Mesclado` é o que o `ork docs sincronizar` grava antes do merge e só vale quando o PR desta thread entrar na `main` com commit de merge. Esta página não afirma deploy, publicação nem resultado do CHECK.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
