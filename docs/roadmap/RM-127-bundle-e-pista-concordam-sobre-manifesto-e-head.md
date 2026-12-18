@@ -6,11 +6,11 @@ categoria: melhoria
 pai: null
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-14T07:39:48-03:00
+atualizado_em: 2026-12-18T12:52:08-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
-  codigo: PR aberto
+  codigo: Mesclado
   testes: Em execução
   deploy: Não implantado
   exposicao: Flag desligada
@@ -77,13 +77,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-14 | Manutenção do núcleo |
-| Documentação | Em revisão | sem registro | 2026-12-14 | Manutenção do núcleo |
-| Código | Mesclado | commit `9f912e1` | 2026-12-14 | Manutenção do núcleo |
-| Testes | Em execução | sem registro | 2026-12-14 | Manutenção do núcleo |
-| Deploy | Não implantado | sem registro | 2026-12-14 | Manutenção do núcleo |
-| Exposição | Flag desligada | sem registro | 2026-12-14 | Manutenção do núcleo |
-| Habilitação | Pendente | sem registro | 2026-12-14 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Código | Mesclado | commit `9f912e1` | 2026-12-18 | Manutenção do núcleo |
+| Testes | Em execução | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Deploy | Não implantado | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
