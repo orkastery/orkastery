@@ -4,28 +4,28 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-18T15:00:03.849Z",
+  "publicadoEm": "2026-12-18T15:34:59.104Z",
   "threads": [
     {
       "id": "ork-bundlemanif",
       "nome": "issue367bun",
       "modo": "#Auto",
-      "fase": "GO",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-bundlemanif-full",
-      "atualizadaEm": "2026-12-18T14:29:48.004Z",
+      "atualizadaEm": "2026-12-18T15:34:58.309Z",
       "entregue": null,
-      "esperaVoce": true,
-      "pergunta": "autorizacao da retomada",
-      "paradaDesde": "2026-12-17T11:58:33.494Z",
-      "runtime": "claude-bg",
-      "modelo": "opus",
-      "esforco": "high",
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": "codex",
+      "modelo": "gpt-5.6-sol",
+      "esforco": "xhigh",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-17T11:59:30.324Z",
-        "motivo": "sessão 9ba01bd2 encerrada (done)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
