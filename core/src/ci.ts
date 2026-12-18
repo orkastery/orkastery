@@ -8,7 +8,7 @@ import { lerMetadados, recusaAbaixoDoPiso } from './forja/versao';
 import { resolverForja, SONDAS_PADRAO, SondasDaForja } from './forja/resolver';
 import { dirDoCacheDaForja } from './forja/cache';
 import { exigirRemoto } from './branch-de-estado';
-import { comandosDoTextoDoManifesto, ManifestoCarregado, NOME_MANIFESTO, NOME_MANIFESTO_LEGADO } from './manifest';
+import { comandosDoTextoDoManifesto, manifestoDaBranch, ManifestoCarregado, NOME_MANIFESTO, NOME_MANIFESTO_LEGADO } from './manifest';
 import { exec } from './util';
 import { rodarCli } from './forja/executor';
 import { estadoDoCheck } from './forja/estado';
@@ -688,16 +688,15 @@ export interface ResultadoDoPreparoDoBundle {
   eventId?: string;
 }
 
-export function rodadaVigenteDaThread(raiz: string, threadId: string, head: string,
+export function rodadaVigenteDaThread(raiz: string, threadId: string, repositorio: string, head: string,
   claims = lerClaims(raiz, threadId)): ResultadoDaRodadaVigente {
   return rodadaVigente({ thread: threadId, eventos: lerLedger(dirThread(raiz, threadId)),
-    claims, head });
+    claims, repositorio, head });
 }
 
 /** Domicilio unico do preparo usado pelo CLI e pelo worker MCP. */
 export function prepararBundleDaThread(carregado: ManifestoCarregado, threadId: string,
   opcoes: OpcoesDoPreparoDoBundle = {}): ResultadoDoPreparoDoBundle {
-  const commands = comandosDoBundle(carregado);
   const nomeDoArquivo = arquivoDoBundle(threadId);
   const threadPersistida = lerThread(carregado.raiz, threadId);
   const abbrev = carregado.manifesto.project.abbrev;
@@ -717,7 +716,9 @@ export function prepararBundleDaThread(carregado: ManifestoCarregado, threadId: 
   if (opcoes.mcp && (!registrada || destino !== registrada)) throw Error('ci.bundle.worktree-ausente');
   const head = commitReal(destino);
   if (opcoes.mcp && head !== opcoes.mcp.expectedHead) throw Error('ci.bundle.head-divergente');
-  const rodada = rodadaVigenteDaThread(carregado.raiz, threadId, head, claims);
+  const daBranch = manifestoDaBranch(carregado, head);
+  const commands = comandosDoBundle(daBranch);
+  const rodada = rodadaVigenteDaThread(carregado.raiz, threadId, destino, head, claims);
   if (opcoes.mcp && !rodada.ok) throw Error(`ci.rodada.${rodada.causa}`);
   conferirCaminhoDoBundle(destino, nomeDoArquivo);
   const lint = lintDoBundle(activeClaims, carregado.manifesto.worktree.base_branch);
@@ -749,8 +750,8 @@ export function prepararBundleDaThread(carregado: ManifestoCarregado, threadId: 
       .map((item) => ({ id: item.claim.id, reason: item.reason! })),
     commands,
     ...(rodada.ok ? { derivacao: rodada.derivacao } : {}),
-    ...(carregado.manifesto.ci.politica_recibo
-      ? projecaoDoUltimoVerify(carregado, threadId, activeClaims, commands)
+    ...(daBranch.manifesto.ci.politica_recibo
+      ? projecaoDoUltimoVerify(daBranch, threadId, activeClaims, commands)
       : reciboDoUltimoVerify(carregado.raiz, threadId)),
   };
   const texto = JSON.stringify(bundle, null, 2) + '\n';
