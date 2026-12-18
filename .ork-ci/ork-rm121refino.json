@@ -1,0 +1,318 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm121refino",
+  "branch": "ork/ork-rm121refino-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-rm121refino",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md",
+      "alegacao": "O frontmatter da RM-121 está em Refinamento e mantém as outras dimensões: documentação Rascunho, código Não iniciado, testes Não iniciados, deploy Não implantado, exposição Flag desligada, habilitação Pendente; commit, pr, sdlc.thread e sdlc.modo seguem null, e atualizado_em é de 18 ou 19/12/2026.",
+      "negativa": false,
+      "verificar": [
+        "F=docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md; for l in 'id: RM-121' '  ciclo: Refinamento' '  documentacao: Rascunho' '  codigo: Não iniciado' '  testes: Não iniciados' '  deploy: Não implantado' '  exposicao: Flag desligada' '  habilitacao: Pendente' '    commit: null' '    pr: null' '  thread: null' '  modo: null'; do grep -qxF -- \"$l\" \"$F\" || exit 1; done; test \"$(grep -c '^  ciclo: ' \"$F\")\" -eq 1 && grep -qE '^atualizado_em: 2026-12-(18|19)T' \"$F\""
+      ],
+      "criadoEm": "2026-12-18T19:05:38.448Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-rm121refino",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md",
+      "alegacao": "A seção \"Decisões do dono\" da RM-121 tem 11 itens numerados, na ordem do pedido: perfis Leitor, Builder, Mantenedor, Arquiteto e Liderança, com Arquiteto e Liderança aprovando e gravando direto; importâncias baixo, médio, importante e obrigatório, sem crítico; contexto e tags de três camadas com contexto próprio, apontando para o catálogo; lote homologado individualmente.",
+      "negativa": false,
+      "verificar": [
+        "F=docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md; S=$(awk '/^### Decisões do dono$/{f=1;next} /^##/{f=0} f' \"$F\"); test \"$(printf '%s\\n' \"$S\" | grep -cE '^[0-9]+[.] ')\" -eq 11 && test \"$(printf '%s\\n' \"$S\" | grep -E '^[0-9]+[.] ' | cut -d. -f1 | tr '\\n' ' ')\" = '1 2 3 4 5 6 7 8 9 10 11 ' && L=$(printf '%s\\n' \"$S\" | grep -E '^1[.] ') && printf '%s\\n' \"$L\" | grep -F Leitor | grep -F Builder | grep -F Mantenedor | grep -F Arquiteto | grep -F Liderança | grep -F aprovam | grep -qF 'gravam direto' && L=$(printf '%s\\n' \"$S\" | grep -E '^2[.] ') && printf '%s\\n' \"$L\" | grep -F baixo | grep -F médio | grep -F importante | grep -F obrigatório | grep -qF 'Não existe \"crítico\"' && L=$(printf '%s\\n' \"$S\" | grep -E '^3[.] ') && printf '%s\\n' \"$L\" | grep -F Arquitetura | grep -F Engenharia | grep -F Fábrica | grep -F 'contexto próprio' | grep -F 'catálogo do OrkMind' | grep -F Sistema/Produto | grep -F Plataforma | grep -F Componente | grep -F Ambiente | grep -qF Time && printf '%s\\n' \"$S\" | grep -E '^4[.] ' | grep -F lote | grep -qF individualmente"
+      ],
+      "criadoEm": "2026-12-18T19:05:44.969Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-rm121refino",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md",
+      "alegacao": "Os itens 5 a 11 das \"Decisões do dono\" da RM-121 registram: instâncias Builder (local), Time (dados reais) e Organização (só índice), com o conteúdo aberto só a membros; nenhuma memória da organização; identidade pela conta GitHub ou GitLab e pela chave da máquina, com perfis na instância do Time; fila local e aviso no ork doctor; marcação manual ou candidatas com prévia; fila de revisão e PR do obrigatório com o merge como aprovação; uso nas fases com #Fast de fora e citação da doc.",
+      "negativa": true,
+      "verificar": [
+        "F=docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md; S=$(awk '/^### Decisões do dono$/{f=1;next} /^##/{f=0} f' \"$F\"); l() { printf '%s\\n' \"$S\" | grep -E \"^$1[.] \"; }; l 5 | grep -F Builder | grep -F Time | grep -F Organização | grep -F 'só o índice' | grep -F título | grep -F importância | grep -qF 'só para membros do time' && l 6 | grep -F 'Não existe memória da organização' | grep -qF 'inclui todos da organização' && l 7 | grep -F GitHub | grep -F GitLab | grep -F 'repositório da rede' | grep -F 'própria chave' | grep -qF 'instância do Time' && l 8 | grep -F 'fila local' | grep -qF 'ork doctor' && l 9 | grep -F MCP | grep -F candidatas | grep -F 'fim da fase' | grep -qF prévia && l 10 | grep -F 'fila de revisão do Time' | grep -F PR | grep -F 'repositório da rede' | grep -qF 'merge' && l 11 | grep -F GOAL | grep -F '#Fast' | grep -F busca | grep -F consulta | grep -qF 'cita a documentação'"
+      ],
+      "criadoEm": "2026-12-18T19:05:50.674Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-rm121refino",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md",
+      "alegacao": "As perguntas 1 a 10 da seção \"Perguntas do estudo\" da RM-121 continuam com o mesmo texto do merge-base com origin/main.",
+      "negativa": false,
+      "verificar": [
+        "F=docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md; b=$(git merge-base origin/main HEAD) && test -n \"$b\" && sec() { awk '/^### Perguntas do estudo$/{f=1;next} /^##/{f=0} f' | grep -E '^[0-9]+[.] '; } && A=$(git show \"$b:$F\" | sec) && test \"$(printf '%s\\n' \"$A\" | wc -l)\" -eq 10 && test \"$A\" = \"$(sec < \"$F\")\""
+      ],
+      "criadoEm": "2026-12-18T19:06:00.239Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-rm121refino",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md",
+      "alegacao": "A seção \"Relação com outros itens\" da RM-121 tem uma única linha, com link para página existente, para cada item RM-025, RM-026, RM-089, RM-047, RM-091, RM-018, RM-073, RM-038, RM-006, RM-008, RM-090 e RM-044, e a linha da RM-089 diz que a página da RM-089 não muda.",
+      "negativa": false,
+      "verificar": [
+        "F=docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md; S=$(awk '/^### Relação com outros itens$/{f=1;next} /^##/{f=0} f' \"$F\"); for n in 025 026 089 047 091 018 073 038 006 008 090 044; do p=$(cd docs/roadmap && ls RM-$n-*.md) && test \"$(printf '%s\\n' \"$p\" | wc -l)\" -eq 1 && test \"$(printf '%s\\n' \"$S\" | grep -cF -- \"- [RM-$n]($p): \")\" -eq 1 && test \"$(printf '%s\\n' \"$S\" | grep -c \"^- \\[RM-$n\\]\")\" -eq 1 || exit 1; done; printf '%s\\n' \"$S\" | grep -F -- '- [RM-089](' | grep -qF 'a página da RM-089 não muda'"
+      ],
+      "criadoEm": "2026-12-18T19:06:12.010Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-rm121refino",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O estado gerado bate com o frontmatter: a relance e a tabela de estado da RM-121 dizem Refinamento, o índice do roadmap tem uma única linha da RM-121 em Refinamento com a data do atualizado_em, e o docs sincronizar da RM-121 não tem mudança pendente.",
+      "negativa": false,
+      "verificar": [
+        "P=RM-121-memoria-do-orkmind-compartilhada-por-time.md; F=docs/roadmap/$P; D=$(sed -n 's/^atualizado_em: \\(....-..-..\\)T.*/\\1/p' \"$F\") && test -n \"$D\" && grep -qxF '| Refinamento | Não iniciado | Não iniciados | Não implantado | Flag desligada |' \"$F\" && grep -qF '| Ciclo do item | Refinamento |' \"$F\" && test \"$(grep -cF '| [RM-121](' docs/roadmap/README.md)\" -eq 1 && grep -qxF \"| [RM-121]($P) | Memória do OrkMind compartilhada por time | Refinamento | Não iniciado | Não iniciados | Não implantado | $D |\" docs/roadmap/README.md && node core/dist/index.js docs sincronizar --so RM-121 | grep -qF 'Sincronizado: a documentação já bate'"
+      ],
+      "criadoEm": "2026-12-18T19:06:16.311Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-rm121refino",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md",
+      "alegacao": "O docs verificar lê as páginas e não aponta erro nem aviso na RM-121, nem erro na paridade do índice; o markdownlint do CI sai 0.",
+      "negativa": false,
+      "verificar": [
+        "J=$(mktemp) && { node core/dist/index.js docs verificar --json > \"$J\"; node -e 'const j=JSON.parse(require(\"fs\").readFileSync(process.argv[1],\"utf8\"));const r=j.achados.filter(a=>a.id===\"RM-121\"||/RM-121/.test(String(a.arquivo))||(a.gravidade===\"erro\"&&/docs[.]paridade[.]indice/.test(String(a.regra))));process.exit(j.paginas>0&&r.length===0?0:1)' \"$J\"; s=$?; rm -f \"$J\"; exit $s; }",
+        "core/node_modules/.bin/markdownlint-cli2 > /dev/null 2>&1"
+      ],
+      "criadoEm": "2026-12-18T19:06:19.415Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-rm121refino",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md",
+      "alegacao": "A página da RM-121 não tem travessão, a frase de abertura não diz mais que o primeiro passo é um estudo, e o histórico mantém as linhas de 2026-12-10 e 2026-12-15 e tem uma única linha de 2026-12-18, que cita o Refinamento, o dono como decisor e a thread ork-rm121refino.",
+      "negativa": false,
+      "verificar": [
+        "F=docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md; ! grep -qF -e '—' -e '–' \"$F\" && ! grep -qF 'o primeiro passo é um estudo' \"$F\" && grep -qF '| 2026-12-10 | Item criado em Discovery' \"$F\" && grep -qF '| 2026-12-15 | Perguntas 7 a 10' \"$F\" && L=$(grep -E '^[|] 2026-12-18 [|]' \"$F\") && test \"$(printf '%s\\n' \"$L\" | wc -l)\" -eq 1 && printf '%s\\n' \"$L\" | grep -F Refinamento | grep -F 'Julio decidiu' | grep -qF ork-rm121refino"
+      ],
+      "criadoEm": "2026-12-18T19:06:23.186Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-rm121refino",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md",
+      "alegacao": "A thread só muda documentação: desde o merge-base com origin/main, os únicos caminhos alterados são a página RM-121, o índice do roadmap e o bundle da thread; a página da RM-089, o CHANGELOG, código, testes e workflows não mudam.",
+      "negativa": false,
+      "verificar": [
+        "b=$(git merge-base origin/main HEAD) && test -n \"$b\" && L=$(git diff --name-only \"$b\" HEAD) && printf '%s\\n' \"$L\" | grep -qxF docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md && ! printf '%s\\n' \"$L\" | grep -v '^$' | grep -vxE 'docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time[.]md|docs/roadmap/README[.]md|[.]ork-ci/ork-rm121refino[.]json'"
+      ],
+      "criadoEm": "2026-12-18T19:06:26.054Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-rm121refino",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md",
+      "alegacao": "A RM-121 tem a seção \"Desenho\", com as instâncias Builder, do Time e da Organização, a fila local, a prévia e a fila de revisão, e a seção \"Fatias propostas\" com exatamente F1 a F6: F1 modelo (perfis, importância, tags, contexto, catálogo); F2 instâncias e índice; F3 identidade e fila local; F4 marcação e candidatas com prévia; F5 fila de revisão e PR do obrigatório; F6 uso no GOAL, na busca e por consulta.",
+      "negativa": false,
+      "verificar": [
+        "F=docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md; D=$(awk '/^### Desenho$/{f=1;next} /^##/{f=0} f' \"$F\"); for t in 'Instância Builder' 'Instância do Time' 'Instância da Organização' 'fila local' 'prévia' 'fila de revisão'; do printf '%s\\n' \"$D\" | grep -qF -- \"$t\" || exit 1; done; S=$(awk '/^### Fatias propostas$/{f=1;next} /^##/{f=0} f' \"$F\"); test \"$(printf '%s\\n' \"$S\" | grep -cE '^- [*][*]F[0-9]+ ')\" -eq 6 && test \"$(printf '%s\\n' \"$S\" | grep -oE '^- [*][*]F[0-9]+ ' | tr -d ' *-' | tr '\\n' ' ')\" = 'F1 F2 F3 F4 F5 F6 ' && f() { printf '%s\\n' \"$S\" | grep -E \"^- [*][*]F$1 \"; } && f 1 | grep -F perfis | grep -F importância | grep -F tags | grep -F contexto | grep -qF catálogo && f 2 | grep -F Builder | grep -F Time | grep -F Organização | grep -qF índice && f 3 | grep -F GitHub | grep -F GitLab | grep -F chave | grep -F 'fila local' | grep -qF 'ork doctor' && f 4 | grep -F marcação | grep -F candidatas | grep -qF prévia && f 5 | grep -F 'fila de revisão' | grep -F PR | grep -F obrigatória | grep -qF merge && f 6 | grep -F GOAL | grep -F busca | grep -qF consulta"
+      ],
+      "criadoEm": "2026-12-18T19:56:09.482Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-rm121refino",
+      "fase": "CHECK",
+      "arquivo": "docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md",
+      "alegacao": "As fatias F1 a F6 da RM-121 incluem um critério de saída explícito e observável no próprio item.",
+      "negativa": false,
+      "verificar": [
+        "F=docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md; S=$(awk '/^### Fatias propostas$/{f=1;next} /^##/{f=0} f' \"$F\"); test \"$(printf '%s\\n' \"$S\" | grep -cE '^- [*][*]F[1-6] ')\" -eq 6 && for n in 1 2 3 4 5 6; do printf '%s\\n' \"$S\" | grep -E \"^- [*][*]F$n \" | grep -qF 'Critério de saída:' || exit 1; done"
+      ],
+      "criadoEm": "2026-12-18T20:53:17.676Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-rm121refino",
+    "head": "7393f927453ea47f5d6b978c01e0e8dd9b1f5abc",
+    "verifyRun": "b29aa2a8-3f94-4fdd-947b-27052130ac0d",
+    "claimsSha256": "049924dd293dc551b2f7089f5c2c54210309a7ae8f4d829da34680dfb3eb4f30"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "7393f927453ea47f5d6b978c01e0e8dd9b1f5abc",
+    "sha256": "9a24cdb856164701920718ec73d3c46f408927ea8dfb39eddd1feb8fec3674ed"
+  }
+}
