@@ -6,9 +6,9 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-12-15T22:55:00-03:00
+atualizado_em: 2026-12-18T17:57:00-03:00
 estado:
-  ciclo: Discovery
+  ciclo: Refinamento
   documentacao: Rascunho
   codigo: Não iniciado
   testes: Não iniciados
@@ -26,31 +26,31 @@ sdlc:
 
 # RM-121: Memória do OrkMind compartilhada por time
 
-> **Em uma frase:** builders do mesmo time ou da mesma empresa consultam e gravam memória do OrkMind numa instância central, com a memória privada de cada um protegida e a memória local como reserva; o primeiro passo é um estudo.
+> **Em uma frase:** builders do mesmo time gravam e consultam memória do OrkMind numa instância do Time, com perfis, importância e revisão, e a organização vê só o índice; o item está em refinamento das seis fatias.
 
 <!-- ork-docs:relance:inicio -->
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Discovery | Não iniciado | Não iniciados | Não implantado | Flag desligada |
+| Refinamento | Não iniciado | Não iniciados | Não implantado | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
 ## Problema e resultado
 
 - **Público e problema/oportunidade:** builders de um mesmo time trabalham em máquinas separadas, e o OrkMind de cada um grava memória só naquela máquina. Uma decisão, uma lição ou um contexto registrado por uma pessoa não fica disponível para as outras, que refazem a descoberta.
-- **Evidências e fonte:** decisão do dono em 10/12/2026 de abrir este item começando por um estudo. Nenhum item cobre hoje a memória compartilhada: a [RM-089](RM-089-orkastery-network-coletiva-da-empresa.md) trata da sincronização de roadmaps e do trabalho em andamento e põe a memória do OrkMind fora de escopo de forma explícita, e a [RM-090](RM-090-telemetria-opentelemetry-para-sdlc-analytics.md) trata da telemetria.
-- **Objetivo/OKR:** decidir, com as respostas do estudo, se e como instâncias centralizadas do OrkMind passam a compartilhar memória entre builders do mesmo time ou empresa.
-- **Hipótese:** se uma instância central do OrkMind guardar a memória marcada para o time ou para a empresa, então builders do mesmo time recuperam decisões e lições uns dos outros, porque a memória deixa de depender da máquina onde foi gravada. Quem conduzir o estudo testa essa hipótese antes de qualquer fatia.
-- **Métrica principal / linha de base / meta / janela / fonte:** A definir no estudo; responsável: Julio. O item ainda não tem linha de base.
-- **Métricas de proteção:** memória privada não sai da máquina sem marcação do builder; a falta da instância central não impede o uso da memória local.
+- **Evidências e fonte:** decisão do dono em 10/12/2026 de abrir este item começando por um estudo, e decisões do dono sobre as 10 perguntas do estudo, registradas em 18/12/2026 na seção "Decisões do dono". Nenhum item cobre hoje a memória compartilhada: a [RM-089](RM-089-orkastery-network-coletiva-da-empresa.md) trata da sincronização de roadmaps e do trabalho em andamento e põe a memória do OrkMind fora de escopo de forma explícita, e a [RM-090](RM-090-telemetria-opentelemetry-para-sdlc-analytics.md) trata da telemetria.
+- **Objetivo/OKR:** refinar as seis fatias propostas até cada uma ter PLAN próprio, a partir das decisões do dono sobre perfis, importância, instâncias, identidade, entrega e uso nas fases.
+- **Hipótese:** se a instância do Time guardar a memória marcada pelos builders, com revisão antes de valer, então builders do mesmo time recuperam decisões e lições uns dos outros nas fases, porque a memória deixa de depender da máquina onde foi gravada.
+- **Métrica principal / linha de base / meta / janela / fonte:** A definir no PLAN da F1; responsável: Julio. O item ainda não tem linha de base.
+- **Métricas de proteção:** memória privada não sai da máquina sem marcação confirmada pelo builder depois da prévia; a falta da instância do Time não impede o uso da memória local; quem não é do time não lê o conteúdo de uma memória do time.
 
 ## Escopo e validação
 
-- **Incluído:** o estudo descrito em "Perguntas do estudo" e o registro das respostas nesta página.
-- **Fora de escopo:** fatia de código, teste ou workflow; mudança na RM-089; telemetria, que segue na RM-090; transferência de credenciais.
-- **Entregáveis e critérios de aceite:** resposta a cada pergunta do estudo, com fonte, e a decisão do dono entre seguir para fatias ou encerrar o item.
-- **Piloto, medição e critérios de expansão/interrupção:** Não aplicável neste estágio: o dono decide, com as respostas do estudo, se haverá piloto.
+- **Incluído:** as decisões do dono sobre as perguntas do estudo, o desenho que decorre delas, as fatias propostas e os pontos em aberto, nesta página.
+- **Fora de escopo:** código, teste ou workflow nesta etapa; mudança na página da RM-089; telemetria, que segue na RM-090; transferência de credenciais; memória da organização, que não existe pela decisão 6.
+- **Entregáveis e critérios de aceite:** cada fatia chega ao desenvolvimento com PLAN próprio, tarefas com verify e as decisões abaixo como premissa; os pontos em aberto têm resposta antes do PLAN da fatia que depende deles.
+- **Piloto, medição e critérios de expansão/interrupção:** A definir no PLAN da F1, com a métrica principal.
 
 ### Perguntas do estudo
 
@@ -65,27 +65,79 @@ sdlc:
 9. Por qual caminho o conhecimento marcado sai da máquina do builder (sincronização da memória, PR no repositório da rede do time ou os dois) e quem o revisa antes de ele valer para o time.
 10. Como um conhecimento do time chega às fases GOAL e PLAN de outro builder, como a RM-008 faz com as lições locais, sem repetir o que já está na documentação.
 
+### Decisões do dono
+
+O dono respondeu às perguntas do estudo com as decisões abaixo, registradas em 18/12/2026. A pergunta 6 tem resposta nas fatias propostas.
+
+1. **Perfis por time (pergunta 1):** cada time tem os perfis Leitor, Builder, Mantenedor, Arquiteto e Liderança. Arquiteto e Liderança aprovam as memórias submetidas ao time e gravam direto.
+2. **Importância (perguntas 1 e 9):** toda memória tem uma de quatro importâncias: baixo, médio, importante ou obrigatório. Não existe "crítico"; obrigatório abriga o crítico.
+3. **Contexto e tags (pergunta 7):** toda memória tem contexto e ao menos uma tag de 3 camadas (Arquitetura, Engenharia, Fábrica), cada tag com contexto próprio. O contexto aponta para um item do catálogo do OrkMind: Sistema/Produto, Plataforma, Componente, Ambiente ou Time.
+4. **Inserção em lote (pergunta 9):** a inserção em lote homologa cada memória individualmente.
+5. **Tipos de instância (perguntas 4 e 5):** o OrkMind tem três tipos de instância: Builder (local), Time (dados reais) e Organização (só o índice). O índice mostra título, contexto, tags, importância e time; o conteúdo abre só para membros do time.
+6. **Sem memória da organização (pergunta 1):** Não existe memória da organização; conhecimento global vai para um time que inclui todos da organização.
+7. **Identidade (pergunta 3):** a pessoa se identifica pela conta GitHub ou GitLab com acesso ao repositório da rede; a máquina, pela própria chave; os perfis ficam gravados na instância do Time.
+8. **Time fora do ar (pergunta 5):** o envio entra numa fila local na máquina do builder, e o `ork doctor` avisa da fila pendente.
+9. **Marcação (perguntas 2 e 8):** o builder marca a memória à mão, pelo `ork` ou pelo MCP, ou recebe candidatas propostas no fim da fase; nos dois casos vê a prévia antes de confirmar.
+10. **Entrega e revisão (pergunta 9):** memória baixo, médio ou importante vai para a fila de revisão do Time; a obrigatória também abre PR no repositório da rede, e o merge vale como aprovação.
+11. **Uso nas fases (perguntas 7 e 10):** memória obrigatória entra no GOAL de itens do roadmap em todo modo de condução exceto #Fast; importante entra pela busca; baixo e médio só por consulta. A memória cita a documentação em vez de copiar.
+
+### Desenho
+
+- **Registro de memória:** título, conteúdo, importância, contexto (item do catálogo), uma ou mais tags de camada com contexto próprio, time de destino e autor, identificado pela pessoa e pela máquina.
+- **Instância Builder:** é o OrkMind local de cada máquina. Guarda a memória privada e a fila local de envio; nada sai dela sem marcação confirmada depois da prévia.
+- **Instância do Time:** guarda as memórias com conteúdo, os perfis dos membros e a fila de revisão. Recebe envio só de pessoa e máquina identificadas.
+- **Instância da Organização:** guarda só o índice das memórias dos times. Quem não é membro do time vê a entrada do índice, sem o conteúdo.
+- **Caminho de entrada:** marcação manual ou candidata do fim da fase, prévia, confirmação, fila local e instância do Time. Na instância do Time, baixo, médio e importante esperam na fila de revisão; obrigatório também abre PR no repositório da rede. Arquiteto e Liderança aprovam a fila e gravam direto; o merge aprova o obrigatório.
+- **Caminho de uso:** o GOAL de item do roadmap recebe as memórias obrigatórias do time, exceto em #Fast; a busca traz as importantes; a consulta pelo `ork` ou pelo MCP alcança baixo e médio. Cada memória aponta para a documentação que cita.
+- **Degradação:** sem a instância do Time, a memória local segue em uso, o envio espera na fila local e o `ork doctor` mostra a fila.
+
+### Fatias propostas
+
+As fatias abaixo são a proposta de refinamento; o PLAN de cada uma pode ajustá-las se a arquitetura pedir. Cada fatia termina num critério de saída observável, provado por teste automatizado no verify da thread da fatia.
+
+- **F1 Modelo de memória e catálogo:** perfis, importância, contexto e tags de 3 camadas no registro de memória, com o contexto ligado ao catálogo do OrkMind. Depende de RM-025 e RM-018. Critério de saída: um teste mostra que o registro sem importância, sem contexto do catálogo ou sem tag de camada é recusado, e que a importância "crítico" também é recusada.
+- **F2 Instâncias e índice:** instâncias Builder, Time e Organização, publicação do índice na Organização e conteúdo aberto só aos membros do time. Depende da F1 e da RM-006. Critério de saída: um teste com as três instâncias mostra que a Organização devolve título, contexto, tags, importância e time sem o conteúdo, e que só membro do time abre o conteúdo na instância do Time.
+- **F3 Identidade e fila offline:** pessoa pela conta GitHub ou GitLab, máquina pela chave e perfis na instância do Time; fila local de envio e aviso no `ork doctor`. Depende da F2, da RM-089 e da RM-047. Critério de saída: um teste mostra que a instância do Time recusa envio de pessoa ou máquina não identificada, e outro mostra que, com a instância do Time fora do ar, o envio fica na fila local e o `ork doctor` lista a fila pendente.
+- **F4 Marcação e candidatas:** marcação pelo `ork` e pelo MCP, candidatas no fim da fase, prévia antes de confirmar e homologação individual do lote. Depende da F1 e da F3; a RM-073 pode propor candidatas. Critério de saída: um teste mostra que nada sai da máquina sem confirmação depois da prévia, na marcação pelo `ork`, pelo MCP e nas candidatas, e que o lote só sai com cada memória homologada.
+- **F5 Entrega e revisão:** fila de revisão do Time para baixo, médio e importante; PR no repositório da rede para a memória obrigatória, com o merge como aprovação; gravação direta por Arquiteto e Liderança. Depende da F2, da F3 e da RM-089. Critério de saída: um teste mostra que memória baixo, médio ou importante só vale depois da aprovação de Arquiteto ou Liderança, e que a obrigatória abre PR no repositório da rede e só vale depois do merge.
+- **F6 Uso nas fases:** obrigatória no GOAL de itens do roadmap em todo modo exceto #Fast, importante pela busca, baixo e médio por consulta, e citação da documentação. Depende da F2, da RM-008, da RM-038 e da RM-026. Critério de saída: um teste mostra que o GOAL recebe a memória obrigatória em #Classic, #Maestro e #Auto e não a recebe em #Fast, que a busca traz a importante, que baixo e médio só vêm por consulta e que cada memória traz o link da documentação citada.
+
+### Pontos em aberto para o PLAN
+
+- Quem opera a instância do Time e a da Organização, e onde cada uma roda (pergunta 4); responde no PLAN da F2.
+- O que Leitor, Builder e Mantenedor podem fazer além do nome do perfil, e quem muda o perfil de uma pessoa (pergunta 1); responde no PLAN da F1.
+- Métrica principal, linha de base e meta; responde no PLAN da F1.
+
 ### Relação com outros itens
 
-- [RM-089](RM-089-orkastery-network-coletiva-da-empresa.md): define o repositório privado da rede coletiva, chamado de repositório da rede do time nas perguntas 7 e 9; sincroniza roadmaps, reservas e o trabalho em andamento, continua sem sincronizar memória e põe a memória do OrkMind fora de escopo; essa exclusão é o motivo deste item, e a página da RM-089 não muda.
+- [RM-025](RM-025-company-brain-fundacao.md): dá a ontologia da empresa no OrkMind, base do catálogo para onde aponta o contexto de cada memória na F1.
+- [RM-026](RM-026-workspace-empresarial.md): dá o contexto citável, os dossiês e as coleções pelos quais a memória do time chega a agentes, CLI e MCP na F6, e recebe a memória do time como fonte.
+- [RM-089](RM-089-orkastery-network-coletiva-da-empresa.md): dá o repositório da rede, onde a memória obrigatória abre PR, e o acesso pela conta GitHub ou GitLab; continua sem sincronizar memória, e a página da RM-089 não muda.
+- [RM-047](RM-047-fabrica-em-varias-maquinas.md): dá a fábrica em várias máquinas do mesmo builder, e cada máquina entra na instância do Time com a própria chave na F3.
+- [RM-091](RM-091-ork-mesh-no-site-para-empresas-e-times.md): recebe o desenho das instâncias e dos perfis para explicar a empresas e times o que a memória do time compartilha e o que fica local.
+- [RM-018](RM-018-ontologia-de-portfolio.md): dá o catálogo de produto, projeto e iniciativa, que vira o item Sistema/Produto do contexto na F1.
+- [RM-073](RM-073-modelos-de-decisao-no-ork-e-no-orkmind.md): pode dar o sinal rápido que propõe candidatas no fim da fase na F4, sem trocar a prévia nem a confirmação do builder.
+- [RM-038](RM-038-busca-semantica-na-memoria.md): dá a busca por significado, pela qual a memória importante chega às fases na F6.
+- [RM-006](RM-006-orkmind-na-fabrica.md): dá o OrkMind ligado na fábrica, que grava decisões e handoffs de cada thread e vira a instância Builder na F2.
+- [RM-008](RM-008-loop-de-aprendizado.md): dá o caminho das lições até o GOAL e o PLAN, e recebe a memória obrigatória do time no GOAL na F6.
 - [RM-090](RM-090-telemetria-opentelemetry-para-sdlc-analytics.md): trata da telemetria; a memória compartilhada não passa pelo coletor.
-- [RM-006](RM-006-orkmind-na-fabrica.md): integra o OrkMind à fábrica; a fábrica grava as decisões e os handoffs de cada thread no OrkMind do tenant do projeto, e esses registros são a memória que a RM-121 propõe compartilhar entre builders.
-- [RM-025](RM-025-company-brain-fundacao.md): define a ontologia da empresa gravada no OrkMind; o estudo inclui conferir se a memória do time segue o mesmo controle de acesso.
-- [RM-038](RM-038-busca-semantica-na-memoria.md): define a busca por significado na memória; o estudo inclui conferir como essa busca combina resultados da memória local e da central.
-- [RM-044](RM-044-documentacao-como-codigo.md): mantém a documentação de produto e o roadmap no repositório de cada produto; a pergunta 7 trata do conhecimento que fica como documentação no repositório da rede do time.
-- [RM-008](RM-008-loop-de-aprendizado.md): inclui no GOAL e no PLAN as lições das threads fechadas do mesmo produto; a pergunta 10 trata de incluir nessas fases o conhecimento de outros builders do time.
+- [RM-044](RM-044-documentacao-como-codigo.md): mantém a documentação no repositório de cada produto; a memória cita essa documentação em vez de copiar, pela decisão 11.
 
 ## Plano e decisões
 
-- **Prioridade / método / pontuação / justificativa / data:** fora da tabela de prioridade aprovada em 23/11/2026; o dono decide a posição depois do estudo.
-- **Horizonte / alvo / previsão / confiança / marcos:** estudo primeiro; sem previsão de fatia.
-- **Dependências e bloqueios (ID, owner, próxima revisão):** RM-089 para a identidade de máquina e pessoa; RM-006, RM-025 e RM-038 para a memória e a busca. Owner: Julio; revisão ao fim do estudo.
-- **Premissas / riscos / mitigação:** a memória privada pode vazar para o time, e a pergunta 2 trata da marcação feita pelo builder; a instância central pode faltar, e a pergunta 5 trata da reserva local; o acesso pode ficar amplo demais, e a pergunta 1 trata do acesso por pessoa, time e empresa.
-- **Decisões, alternativas e ADRs (ID, decisor, data, link):** o dono abriu o item em 10/12/2026, começando por um estudo, e não promete fatia de código nesta página.
+- **Prioridade / método / pontuação / justificativa / data:** fora da tabela de prioridade aprovada em 23/11/2026; o dono decide a posição no refinamento.
+- **Horizonte / alvo / previsão / confiança / marcos:** refinamento das fatias F1 a F6, começando pela F1; sem previsão de entrega.
+- **Dependências e bloqueios (ID, owner, próxima revisão):** RM-025 e RM-018 para a F1; RM-006 para a F2; RM-089 e RM-047 para a F3 e a F5; RM-073 para a F4, sem bloquear; RM-008, RM-038 e RM-026 para a F6. Owner: Julio; revisão no PLAN de cada fatia.
+- **Premissas / riscos / mitigação:**
+  - A memória privada pode vazar para o time; a marcação com prévia e confirmação da decisão 9 mitiga.
+  - A instância do Time pode faltar; a fila local e o aviso no `ork doctor` da decisão 8 mitigam.
+  - O índice da Organização pode expor demais; ele leva só título, contexto, tags, importância e time, pela decisão 5.
+  - A memória pode repetir a documentação; ela cita a doc em vez de copiar, pela decisão 11.
+- **Decisões, alternativas e ADRs (ID, decisor, data, link):** o dono abriu o item em 10/12/2026 e tomou as 11 decisões da seção "Decisões do dono", registradas em 18/12/2026; as fatias são proposta e podem mudar no PLAN de cada uma.
 
 ## Estado com evidências
 
-O item está em Discovery; nenhum código, teste ou workflow foi criado para este item.
+O item está em Refinamento; nenhum código, teste ou workflow foi criado para este item.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -93,23 +145,24 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Discovery | sem registro | 2026-12-15 | Julio |
-| Documentação | Rascunho | sem registro | 2026-12-15 | Julio |
-| Código | Não iniciado | sem registro | 2026-12-15 | Julio |
-| Testes | Não iniciados | sem registro | 2026-12-15 | Julio |
-| Deploy | Não implantado | sem registro | 2026-12-15 | Julio |
-| Exposição | Flag desligada | sem registro | 2026-12-15 | Julio |
-| Habilitação | Pendente | sem registro | 2026-12-15 | Julio |
+| Ciclo do item | Refinamento | sem registro | 2026-12-18 | Julio |
+| Documentação | Rascunho | sem registro | 2026-12-18 | Julio |
+| Código | Não iniciado | sem registro | 2026-12-18 | Julio |
+| Testes | Não iniciados | sem registro | 2026-12-18 | Julio |
+| Deploy | Não implantado | sem registro | 2026-12-18 | Julio |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Julio |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
 ## Responsabilidades e histórico
 
-- **RACI (R / A / C / I):** R: futura thread do estudo; A: Julio; C: responsáveis pelo OrkMind e pela rede da RM-089; I: builders dos times afetados.
-- **Agentes envolvidos, atuação, autonomia e revisor humano:** o agente da thread ork-orkmindtime, no modo #Auto, redigiu a página dentro do pedido do dono e não criou código nem fatia.
-- **Próxima ação, responsável e prazo:** conduzir o estudo; responsável: Julio; sem prazo declarado.
+- **RACI (R / A / C / I):** R: futuras threads de cada fatia; A: Julio; C: responsáveis pelo OrkMind e pela rede da RM-089; I: builders dos times afetados.
+- **Agentes envolvidos, atuação, autonomia e revisor humano:** o agente da thread ork-orkmindtime, no modo #Auto, redigiu a página; o agente da thread ork-rm121pergunt acrescentou as perguntas 7 a 10; o agente da thread ork-rm121refino, no modo #Auto, registrou as decisões do dono, o desenho e as fatias, sem criar código.
+- **Próxima ação, responsável e prazo:** conduzir o PLAN da F1; responsável: Julio; sem prazo declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-12-10 | Item criado em Discovery, começando por um estudo | Decisão do dono em 10/12/2026 | Julio decidiu; o agente da thread ork-orkmindtime redigiu a página |
 | 2026-12-15 | Perguntas 7 a 10 acrescentadas ao estudo; relação com a RM-089 atualizada; RM-044 e RM-008 acrescentadas à relação com outros itens; o item continua em Discovery | Decisão do dono em 15/12/2026: parte do conhecimento do time fica como documentação no repositório da rede do time e parte fica no OrkMind central | Julio decidiu; o agente da thread ork-rm121pergunt redigiu a mudança |
+| 2026-12-18 | Item passa de Discovery a Refinamento; decisões do dono, desenho, fatias F1 a F6 com critério de saída, pontos em aberto e relação com RM-025, RM-026, RM-047, RM-091, RM-018 e RM-073 acrescentados | Decisões do dono em 18/12/2026 sobre as 10 perguntas do estudo | Julio decidiu; o agente da thread ork-rm121refino redigiu a mudança |
