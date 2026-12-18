@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-18T19:00:07.875Z",
+  "publicadoEm": "2026-12-18T19:01:05.986Z",
   "threads": [
     {
       "id": "ork-claimlintsui",
@@ -48,6 +48,28 @@
         "viva": false,
         "desdeEm": "2026-12-14T07:38:25.139Z",
         "motivo": "sessão 01a27376 encerrada (completed)"
+      }
+    },
+    {
+      "id": "ork-rm121refino",
+      "nome": "rm121refino",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-rm121refino-full",
+      "atualizadaEm": "2026-12-18T19:00:53.587Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-18T19:01:05.129Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
       }
     },
     {
