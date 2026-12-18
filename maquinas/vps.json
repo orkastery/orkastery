@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-18T12:15:03.944Z",
+  "publicadoEm": "2026-12-18T12:46:53.933Z",
   "threads": [
     {
       "id": "ork-bundlemanif",
@@ -70,6 +70,28 @@
         "viva": false,
         "desdeEm": "2026-12-14T07:38:25.139Z",
         "motivo": "sessão 01a27376 encerrada (completed)"
+      }
+    },
+    {
+      "id": "ork-roadmapesta2",
+      "nome": "roadmapestado",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-roadmapesta2-full",
+      "atualizadaEm": "2026-12-18T12:46:48.535Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-18T12:46:53.373Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
       }
     }
   ]
