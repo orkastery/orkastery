@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-12-18T17:57:00-03:00
+atualizado_em: 2026-12-18T19:57:00-03:00
 estado:
   ciclo: Refinamento
   documentacao: Rascunho
@@ -42,7 +42,7 @@ sdlc:
 - **Evidências e fonte:** decisão do dono em 10/12/2026 de abrir este item começando por um estudo, e decisões do dono sobre as 10 perguntas do estudo, registradas em 18/12/2026 na seção "Decisões do dono". Nenhum item cobre hoje a memória compartilhada: a [RM-089](RM-089-orkastery-network-coletiva-da-empresa.md) trata da sincronização de roadmaps e do trabalho em andamento e põe a memória do OrkMind fora de escopo de forma explícita, e a [RM-090](RM-090-telemetria-opentelemetry-para-sdlc-analytics.md) trata da telemetria.
 - **Objetivo/OKR:** refinar as seis fatias propostas até cada uma ter PLAN próprio, a partir das decisões do dono sobre perfis, importância, instâncias, identidade, entrega e uso nas fases.
 - **Hipótese:** se a instância do Time guardar a memória marcada pelos builders, com revisão antes de valer, então builders do mesmo time recuperam decisões e lições uns dos outros nas fases, porque a memória deixa de depender da máquina onde foi gravada.
-- **Métrica principal / linha de base / meta / janela / fonte:** A definir no PLAN da F1; responsável: Julio. O item ainda não tem linha de base.
+- **Métrica principal / linha de base / meta / janela / fonte:** memórias do time usadas no GOAL ou no PLAN de um builder diferente do autor, por semana; linha de base 0, porque a memória do time ainda não existe; meta de 1 por builder ativo por semana no piloto da F6; janela de 4 semanas depois da F6; fonte: ledger das fases que recebem a memória. Proposta do PLAN da F1, revisável pelo dono; responsável: Julio.
 - **Métricas de proteção:** memória privada não sai da máquina sem marcação confirmada pelo builder depois da prévia; a falta da instância do Time não impede o uso da memória local; quem não é do time não lê o conteúdo de uma memória do time.
 
 ## Escopo e validação
@@ -50,7 +50,7 @@ sdlc:
 - **Incluído:** as decisões do dono sobre as perguntas do estudo, o desenho que decorre delas, as fatias propostas e os pontos em aberto, nesta página.
 - **Fora de escopo:** código, teste ou workflow nesta etapa; mudança na página da RM-089; telemetria, que segue na RM-090; transferência de credenciais; memória da organização, que não existe pela decisão 6.
 - **Entregáveis e critérios de aceite:** cada fatia chega ao desenvolvimento com PLAN próprio, tarefas com verify e as decisões abaixo como premissa; os pontos em aberto têm resposta antes do PLAN da fatia que depende deles.
-- **Piloto, medição e critérios de expansão/interrupção:** A definir no PLAN da F1, com a métrica principal.
+- **Piloto, medição e critérios de expansão/interrupção:** o piloto começa com a F6, num time; a medição segue a métrica principal; a expansão espera a meta e nenhuma quebra das métricas de proteção.
 
 ### Perguntas do estudo
 
@@ -105,8 +105,21 @@ As fatias abaixo são a proposta de refinamento; o PLAN de cada uma pode ajustá
 ### Pontos em aberto para o PLAN
 
 - Quem opera a instância do Time e a da Organização, e onde cada uma roda (pergunta 4); responde no PLAN da F2.
-- O que Leitor, Builder e Mantenedor podem fazer além do nome do perfil, e quem muda o perfil de uma pessoa (pergunta 1); responde no PLAN da F1.
-- Métrica principal, linha de base e meta; responde no PLAN da F1.
+- O que Leitor, Builder e Mantenedor podem fazer e quem muda o perfil: respondido no PLAN da F1, na seção "F1 no núcleo".
+- Métrica principal, linha de base e meta: respondido no PLAN da F1, em "Problema e resultado".
+
+### F1 no núcleo
+
+A thread ork-rm121f1, no modo #Auto, entregou a F1 do lado do `ork` numa branch, sem PR. O OrkMind é dono da memória e da ontologia; o `ork` valida antes de enviar, como no Company Brain da [RM-025](RM-025-company-brain-fundacao.md).
+
+- **Contrato:** `orkmind.team-memory/v1`, em `core/schemas/team-memory.schema.json`, com o registro e o item do catálogo; corpus comum de casos em `core/test/fixtures/team-memory-v1.json`.
+- **Validação:** `core/src/team-memory-contract.ts` recusa com motivo `memory.record.*` o registro sem importância, com importância fora das quatro, sem contexto, com contexto fora do catálogo, sem tag de camada, com tag sem contexto próprio, de autor com perfil Leitor e de time fora do catálogo.
+- **Teste do critério de saída:** `core/test/rm121-f1-team-memory-contract.test.ts`, no `npm --prefix core test`; recusa também `critical` e "crítico".
+- **Valores do contrato:** importância `low`, `medium`, `important` e `mandatory` (baixo, médio, importante e obrigatório); camadas `architecture`, `engineering` e `factory`; catálogo `system`, `platform`, `component`, `environment` e `team`; perfis `reader`, `builder`, `maintainer`, `architect` e `leadership`.
+- **Catálogo:** Sistema/Produto é o `prod` do Brain, com o mesmo id ([RM-018](RM-018-ontologia-de-portfolio.md)); Plataforma, Componente, Ambiente e Time são tipos novos do catálogo do OrkMind.
+- **Perfis (proposta revisável pelo dono):** Leitor lê e consulta, sem gravar nem submeter; Builder lê e submete à fila de revisão; Mantenedor faz o que o Builder faz, mantém os itens do catálogo do time e retira memória desatualizada, sem aprovar; Arquiteto e Liderança aprovam e gravam direto, pela decisão 1; a Liderança do time muda o perfil de uma pessoa.
+- **Referência:** campos, valores, ordem das recusas, catálogo, perfis e adoção pelo OrkMind estão na [referência do contrato](../referencia/contratos/memoria-do-time-rm121.md).
+- **Thread no OrkMind:** gerar o schema pelo Pydantic em `src/orkmind/contracts/team-memory.v1.json`, criar os tipos Plataforma, Componente, Ambiente e Time no catálogo, adotar o corpus em `tests/fixtures/team-memory-v1.json` e as mesmas recusas; o teste do `ork` compara schema e corpus byte a byte quando a worktree do OrkMind traz o contrato.
 
 ### Relação com outros itens
 
@@ -137,7 +150,7 @@ As fatias abaixo são a proposta de refinamento; o PLAN de cada uma pode ajustá
 
 ## Estado com evidências
 
-O item está em Refinamento; nenhum código, teste ou workflow foi criado para este item.
+O item está em Refinamento. A F1 tem contrato, validação e teste na branch `ork/ork-rm121f1-full`, sem PR; o estado do frontmatter muda quando a entrega for autorizada.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -158,11 +171,12 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 ## Responsabilidades e histórico
 
 - **RACI (R / A / C / I):** R: futuras threads de cada fatia; A: Julio; C: responsáveis pelo OrkMind e pela rede da RM-089; I: builders dos times afetados.
-- **Agentes envolvidos, atuação, autonomia e revisor humano:** o agente da thread ork-orkmindtime, no modo #Auto, redigiu a página; o agente da thread ork-rm121pergunt acrescentou as perguntas 7 a 10; o agente da thread ork-rm121refino, no modo #Auto, registrou as decisões do dono, o desenho e as fatias, sem criar código.
-- **Próxima ação, responsável e prazo:** conduzir o PLAN da F1; responsável: Julio; sem prazo declarado.
+- **Agentes envolvidos, atuação, autonomia e revisor humano:** o agente da thread ork-orkmindtime, no modo #Auto, redigiu a página; o agente da thread ork-rm121pergunt acrescentou as perguntas 7 a 10; o agente da thread ork-rm121refino, no modo #Auto, registrou as decisões do dono, o desenho e as fatias, sem criar código; o agente da thread ork-rm121f1, no modo #Auto, fez a F1 no `ork` e propôs os perfis e a métrica.
+- **Próxima ação, responsável e prazo:** o dono revisa os perfis e a métrica propostos, autoriza a entrega da F1 e abre a thread do OrkMind que adota o contrato; depois, o PLAN da F2; responsável: Julio; sem prazo declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-12-10 | Item criado em Discovery, começando por um estudo | Decisão do dono em 10/12/2026 | Julio decidiu; o agente da thread ork-orkmindtime redigiu a página |
 | 2026-12-15 | Perguntas 7 a 10 acrescentadas ao estudo; relação com a RM-089 atualizada; RM-044 e RM-008 acrescentadas à relação com outros itens; o item continua em Discovery | Decisão do dono em 15/12/2026: parte do conhecimento do time fica como documentação no repositório da rede do time e parte fica no OrkMind central | Julio decidiu; o agente da thread ork-rm121pergunt redigiu a mudança |
 | 2026-12-18 | Item passa de Discovery a Refinamento; decisões do dono, desenho, fatias F1 a F6 com critério de saída, pontos em aberto e relação com RM-025, RM-026, RM-047, RM-091, RM-018 e RM-073 acrescentados | Decisões do dono em 18/12/2026 sobre as 10 perguntas do estudo | Julio decidiu; o agente da thread ork-rm121refino redigiu a mudança |
+| 2026-12-18 | F1 no `ork`: contrato `orkmind.team-memory/v1`, validação e teste do critério de saída numa branch, sem PR; perfis e métrica propostos; thread do OrkMind listada | Thread ork-rm121f1, decisões no ledger dela | O agente da thread ork-rm121f1 (#Auto) decidiu e redigiu; o dono revisa |

@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Adicionado
+
+- **Contrato do registro de memória do time (RM-121 F1):** o núcleo traz o contrato `orkmind.team-memory/v1`, com schema em `core/schemas/team-memory.schema.json` e corpus comum de casos, e recusa com motivo `memory.record.*` o registro sem importância, com importância fora de `low`, `medium`, `important` e `mandatory` (inclusive `critical`), sem contexto que aponte para item do catálogo do OrkMind (Sistema/Produto, Plataforma, Componente, Ambiente ou Time), sem tag de camada (Arquitetura, Engenharia ou Fábrica) com contexto próprio, ou de autor com perfil Leitor. Ainda sem comando, ferramenta MCP nem envio; o OrkMind adota o mesmo contrato em thread própria.
+
 ### Corrigido
 
 - **Bundle e pista no mesmo manifesto e HEAD (RM-127):** o preparo do bundle lê o manifesto versionado no HEAD da branch. Uma rodada verde em ancestral só continua válida quando as mudanças posteriores são blobs regulares sob `.ork-ci/`, usando a mesma decisão no preparo, na pista e no commit guardado.
