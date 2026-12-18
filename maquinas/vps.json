@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-18T21:44:55.274Z",
+  "publicadoEm": "2026-12-18T22:15:04.979Z",
   "threads": [
     {
       "id": "ork-claimlintsui",
@@ -58,7 +58,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-rm121refino-full",
-      "atualizadaEm": "2026-12-18T21:44:54.730Z",
+      "atualizadaEm": "2026-12-18T22:04:10.826Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -67,9 +67,9 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-18T22:07:51.524Z",
+        "motivo": "sessão 01a28b1d encerrada (completed)"
       }
     }
   ]
