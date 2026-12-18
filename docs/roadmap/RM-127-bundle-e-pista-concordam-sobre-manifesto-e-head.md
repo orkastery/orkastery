@@ -10,7 +10,7 @@ atualizado_em: 2026-12-14T07:39:48-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
-  codigo: Mesclado
+  codigo: PR aberto
   testes: Em execução
   deploy: Não implantado
   exposicao: Flag desligada
