@@ -430,6 +430,85 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-bundlemanif",
+      "fase": "GO",
+      "arquivo": "core/src/ci-bundle-derivacao.ts",
+      "alegacao": "O diff que decide se a rodada vale para o HEAD fixa --ignore-submodules=none e --no-relative, sem depender da configuração do repositório.",
+      "negativa": false,
+      "verificar": [
+        "node -e \"const s=require('node:fs').readFileSync('core/src/ci-bundle-derivacao.ts','utf8');if(!/'diff', '--raw', '-z', '--no-renames', '--ignore-submodules=none', '--no-relative'/.test(s))process.exit(1)\""
+      ],
+      "criadoEm": "2026-12-17T11:57:55.246Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-bundlemanif",
+      "fase": "GO",
+      "arquivo": "core/test/rm127-bundle-manifesto-head.test.ts",
+      "alegacao": "A suíte RM-127 recusa, com Git real, gitlink de produto com ignore = all, arquivo fora da subpasta com diff.relative=true e commits de linhas diferentes que só diferem em .ork-ci/.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test",
+        "node --test core/dist-test/test/rm127-bundle-manifesto-head.test.js"
+      ],
+      "criadoEm": "2026-12-17T11:57:56.087Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-bundlemanif",
+      "fase": "GO",
+      "arquivo": "docs/guias/pista-de-entrega.md",
+      "alegacao": "O guia da pista diz que apagar um arquivo em .ork-ci/ invalida a rodada.",
+      "negativa": false,
+      "verificar": [
+        "node -e \"const s=require('node:fs').readFileSync('docs/guias/pista-de-entrega.md','utf8');if(!/Apagar um arquivo em .\\.ork-ci\\/. também invalida a rodada/.test(s))process.exit(1)\""
+      ],
+      "criadoEm": "2026-12-17T11:57:56.992Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [],
@@ -446,13 +525,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-bundlemanif",
-    "head": "e876eb0bf4aa34804f55d3bfd81d0f897df1822b",
-    "verifyRun": "7941dcfe-b6e5-4215-9a6f-4da9c140f2e3",
-    "claimsSha256": "b3bb450b3595ba96dc19d0e04e58cfa615a60201fc00df6d68f78eb5c27d18a3"
+    "head": "b38b619a73fc1a67818f3935feaf2deae6c8b3ba",
+    "verifyRun": "66c77cf6-9882-4488-bbfb-533cb9ca7abf",
+    "claimsSha256": "a2e9fef7aae7d0978f7c9e2204718a92653a736dadda4e17a084c003d6d5a5aa"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "e876eb0bf4aa34804f55d3bfd81d0f897df1822b",
-    "sha256": "97cf4c24cb31f56b1b354286b753c726cdb2260fbfd64d271627df2a3644df70"
+    "head": "b38b619a73fc1a67818f3935feaf2deae6c8b3ba",
+    "sha256": "7efe5a92cda94f6864b2dd28b274dbad474a791e87ab4a419bf82c54097a98b3"
   }
 }
