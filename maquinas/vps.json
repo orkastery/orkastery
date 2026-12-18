@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-18T16:00:05.199Z",
+  "publicadoEm": "2026-12-18T16:12:00.159Z",
   "threads": [
     {
       "id": "ork-bundlemanif",
@@ -76,22 +76,22 @@
       "id": "ork-roadmapesta2",
       "nome": "roadmapestado",
       "modo": "#Auto",
-      "fase": "GO",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-roadmapesta2-full",
-      "atualizadaEm": "2026-12-18T14:56:23.021Z",
+      "atualizadaEm": "2026-12-18T16:11:59.081Z",
       "entregue": null,
-      "esperaVoce": true,
-      "pergunta": "autorizacao da retomada",
-      "paradaDesde": "2026-12-18T14:25:32.351Z",
-      "runtime": "claude-bg",
-      "modelo": "opus",
-      "esforco": "high",
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": "codex",
+      "modelo": "gpt-5.6-sol",
+      "esforco": "xhigh",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-18T14:26:27.372Z",
-        "motivo": "sessão 45f26e49 encerrada (done)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     }
   ]
