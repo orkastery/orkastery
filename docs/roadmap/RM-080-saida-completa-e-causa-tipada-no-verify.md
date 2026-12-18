@@ -6,13 +6,13 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-12-09T06:05:19-03:00
+atualizado_em: 2026-12-18T10:00:00-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
@@ -35,7 +35,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -122,7 +122,9 @@ A saída humana descreve cada causa pelo catálogo em pt-BR e em inglês; ledger
 
 ## Estado com evidências
 
-O item entrou em desenvolvimento pela F0 da thread `ork-macosportave`. A F1 veio pela thread `ork-rm080f1exec`, entrou na main pelo PR #352 e saiu na 0.6.24. A F2 veio pela thread `ork-rm080f2causa`, entrou na main pelo PR #354 e sai na 0.6.25. As demais fatias continuam planejadas; o que a RM-037 já publicou permanece registrado nela.
+**Implantação, revisão de 18/12/2026:** a F0 (PR #306, commit `854f9ca`) saiu na 0.6.11, a F1 (PR #352) na 0.6.24 e a F2 (PR #354) na 0.6.25. F3 a F6 seguem pendentes, e por isso o ciclo continua em desenvolvimento. O deploy passa a Produção; exposição e habilitação seguem como estão.
+
+O item entrou em desenvolvimento pela F0 da thread `ork-macosportave`. A F1 veio pela thread `ork-rm080f1exec`, entrou na main pelo PR #352 e saiu na 0.6.24. A F2 veio pela thread `ork-rm080f2causa`, entrou na main pelo PR #354 e saiu na 0.6.25. As demais fatias continuam planejadas; o que a RM-037 já publicou permanece registrado nela.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -130,13 +132,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-09 | Julio |
-| Documentação | Em revisão | sem registro | 2026-12-09 | Julio |
-| Código | Mesclado | commit `064c250` · PR #354 · anteriores: 5ac7cad (thread ork-rm080f1exec, PR #352); 854f9ca (thread ork-macosportave, PR #306) | 2026-12-09 | Julio |
-| Testes | Em execução | sem registro | 2026-12-09 | Julio |
-| Deploy | Não implantado | sem registro | 2026-12-09 | Julio |
-| Exposição | Flag desligada | sem registro | 2026-12-09 | Julio |
-| Habilitação | Pendente | sem registro | 2026-12-09 | Julio |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Julio |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Julio |
+| Código | Mesclado | commit `064c250` · PR #354 · anteriores: 5ac7cad (thread ork-rm080f1exec, PR #352); 854f9ca (thread ork-macosportave, PR #306) | 2026-12-18 | Julio |
+| Testes | Em execução | sem registro | 2026-12-18 | Julio |
+| Deploy | Produção | sem registro | 2026-12-18 | Julio |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Julio |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -152,3 +154,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-11-23 | RM-080 absorveu verify da RM-085 e pendências da RM-037; CHECK independente foi para RM-077 | Realinhamento aprovado | Julio |
 | 2026-11-25 | F0 recebeu resolução determinística do shell, recibo e causa ambiental | Issue #304 e thread `ork-macosportave` | Sessão #Auto, por delegação do dono |
 | 2026-12-09 | F2 deu causa tipada a cada comando do verify, sem mudar veredito | Thread `ork-rm080f2causa` | Sessão #Auto, por delegação do dono |
+| 2026-12-18 | Deploy em Produção: o código saiu na 0.6.11, 0.6.24 e 0.6.25 | `git tag --contains` do commit citado e seção do CHANGELOG da versão | condução #Auto da thread `ork-roadmapesta2` |

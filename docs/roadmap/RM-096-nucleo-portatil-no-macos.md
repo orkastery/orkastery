@@ -6,13 +6,13 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-11-26T05:06:19-03:00
+atualizado_em: 2026-12-18T10:00:00-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
@@ -34,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -81,7 +81,9 @@ A [RM-116](RM-116-aprovacao-local-do-claude-code-no-macos.md) fecha a portabilid
 
 ## Estado com evidências
 
-A implementação local, os testes focados e os jobs de portabilidade existem na thread `ork-macosportave`; a proteção atual da `main` não os exige. O item permanece não implantado e não habilitado; o suporte público depende do CHECK, do job `macos-latest` verde e do merge, e a publicação no npm exige essa prova.
+**Implantação, revisão de 18/12/2026:** a implementação entrou na `main` pelo PR #306 (commit `854f9ca`) e saiu na 0.6.11, que a seção 0.6.11 do CHANGELOG descreve como núcleo portátil no macOS com prova no CI (#303 e #304). O deploy passa a Produção; exposição e habilitação seguem como estão.
+
+A implementação, os testes focados e os jobs de portabilidade vieram da thread `ork-macosportave`. O item segue não habilitado.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -89,13 +91,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-11-26 | Julio |
-| Documentação | Em revisão | — | 2026-11-26 | Julio |
-| Código | Mesclado | commit `854f9ca` | 2026-11-26 | Julio |
-| Testes | Em execução | — | 2026-11-26 | Julio |
-| Deploy | Não implantado | — | 2026-11-26 | Julio |
-| Exposição | Flag desligada | — | 2026-11-26 | Julio |
-| Habilitação | Pendente | — | 2026-11-26 | Julio |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Julio |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Julio |
+| Código | Mesclado | commit `854f9ca` | 2026-12-18 | Julio |
+| Testes | Em execução | sem registro | 2026-12-18 | Julio |
+| Deploy | Produção | sem registro | 2026-12-18 | Julio |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Julio |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -109,3 +111,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- |
 | 2026-11-24 | Item reservado como prioridade de issues de usuários | Ordem do dono e fontes #303/#304 | Julio |
 | 2026-11-25 | GO implementou a fatia, ainda sem CHECK, CI remoto ou deploy | Thread `ork-macosportave` e claims prospectivas | Sessão #Auto, por delegação do dono |
+| 2026-12-18 | Deploy em Produção: o código saiu na 0.6.11 | `git tag --contains` do commit citado e seção do CHANGELOG da versão | condução #Auto da thread `ork-roadmapesta2` |

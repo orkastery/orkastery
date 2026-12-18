@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-11-23T11:32:12-03:00
+atualizado_em: 2026-12-18T10:00:00-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -63,7 +63,7 @@ sdlc:
 - **Benchmark:** formato e veredito prontos; protocolo fixado (`not-run`), parte determinística medida e harness da rodada paga pronto e testado com agente simulado; a rodada paga não rodou e não há número de economia.
 - **KG5, fatia 2, na thread `ork-rm031kg5fati`:** pacote determinístico `ork grafo contexto <thread>` / `ork_grafo_contexto`, com fontes diff/GOAL/PLAN/claims, um salto, proveniência, teto em bytes e medida offline dos mesmos arquivos. Dica no pedido da fase somente com a flag ligada; desligada, igualdade byte a byte. [Contrato da fatia 2](../referencia/contratos/consumo-grafo-kg5.md#fatia-2-pacote-de-contexto-da-thread). Mesclada (merge `4a36782d`) e publicada na 0.5.3.
 - **KG5, fatia 3, thread `ork-rm031kg5fat2`:** contrato de pacote v2 com referências locais, fan-in agregado, prioridade entre arquivos e proximidade ao diff, sementes ausentes limitadas e diff ignorado sem worktree. Fixture sintética após o GO-FIX: 3.119 bytes contra 22.973 no v0 (7,4 vezes menor). Medida histórica v3 em dois casos reais, na tabela do [contrato](../referencia/contratos/consumo-grafo-kg5.md#dica-e-medidas): pacote mais preciso que a descoberta por grep, com cobertura parcial; sem conclusão sobre tokens. Mesclada (merge `a9f2be7a`) e publicada na 0.5.3.
-- **KG5, fatia 4, thread `ork-rm031kg5fat3`:** arestas `cites` de citação literal e segundo salto no pacote com a sobra do orçamento. Mesclada (merge `601302b2`), ainda em "Não publicado".
+- **KG5, fatia 4, thread `ork-rm031kg5fat3`:** arestas `cites` de citação literal e segundo salto no pacote com a sobra do orçamento. Mesclada (merge `601302b2`) e publicada na 0.5.6.
 - **KG5, fatia 5, thread `ork-rm031grafo3`:** a [proveniência conferida contra a árvore](../referencia/contratos/consumo-grafo-kg5.md#fatia-5-proveniência-conferida-contra-a-árvore): as consultas por nó trazem `fontes` (sha256, blob do Git e a situação de cada arquivo citado na árvore) e cada aresta traz `arvore`, `modificada` quando a origem, o alvo ou uma evidência mudou depois do HEAD; no pacote v2, só o grupo de fonte mudada ganha a marca, e a árvore limpa deixa os bytes de antes. A árvore só é lida quando o `git status` diz que mudou, pelos bytes, sem seguir link; a chave dos índices guardados não muda.
 - **Fora até aqui:** a rodada paga do A/B, identidade estável entre revisões (o contrato v1 deriva os IDs do snapshot), a habilitação da flag `grafo.mcp` (dono), responder por um índice de revisão ancestral marcando as arestas que mudaram (dono: troca a garantia de nunca responder por outro índice), federação (KG6) e paridade entre hosts (KG7).
 
@@ -97,13 +97,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-11-23 | Julio |
-| Documentação | Em revisão | — | 2026-11-23 | Julio |
-| Código | Mesclado | commit `f720fad` · PR #40 · anteriores: 8589330 (PR #20, KG1), d2b180e (PR #32, KG2), c507a3a (PR #35, KG3) | 2026-11-23 | Julio |
-| Testes | Aprovados | ci: verde no push dos merges (runs 36563021189, 36721687751, 36773338449 e 36961667790) e no da v0.5.0 (run 36815186450) | 2026-11-23 | Julio |
-| Deploy | Produção | release: v0.5.0, @orkastery/cli 0.5.0 no npm | 2026-11-23 | Julio |
-| Exposição | Flag desligada | — | 2026-11-23 | Julio |
-| Habilitação | Pendente | — | 2026-11-23 | Julio |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Julio |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Julio |
+| Código | Mesclado | commit `f720fad` · PR #40 · anteriores: 8589330 (PR #20, KG1), d2b180e (PR #32, KG2), c507a3a (PR #35, KG3) | 2026-12-18 | Julio |
+| Testes | Aprovados | ci: verde no push dos merges (runs 36563021189, 36721687751, 36773338449 e 36961667790) e no da v0.5.0 (run 36815186450) | 2026-12-18 | Julio |
+| Deploy | Produção | release: v0.5.0, @orkastery/cli 0.5.0 no npm | 2026-12-18 | Julio |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Julio |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -133,3 +133,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-10-03 | KG5 fatia 4, GO-FIX 2, thread `ork-rm031kg5fat3` | variantes de diretório preservadas no incremental, código inline em rótulo resolvido sem duplicação e nomes de pacote sem sondas; regressões com mutantes em `core/test/rm031-kg5-citacoes.test.ts`; nova medida histórica e verify pela condutora | agente em #Auto |
 | 2026-10-10 | KG5 fatia 5 em GO, thread `ork-rm031grafo3` | GOAL e PLAN das sessões codex de 05/10 sem artefato (EROFS no estado) refeitos pela sessão de GO; proveniência conferida contra a árvore nas consultas por nó e no pacote v2; custo medido no mesmo índice: de 15% a 29% a mais de bytes, 34 em vez de 41 arestas na P5 cortada; decisões D1 a D10 no ledger | agente em #Auto |
 | 2026-10-10 | KG5 fatia 5, CHECK rodada 1 e GO-FIX, thread `ork-rm031grafo3` | revisor independente: nenhum bloqueador; avisos A1 (pasta do caminho trocada por link para dentro da raiz era seguida), A2 (marca não testada em vizinhos, importadores e caminho) e A3 (cenário de link passando por acaso), e seis sugestões, corrigidos no GO-FIX 1 a 4; decisão D11 no ledger | agente em #Auto |
+| 2026-12-18 | Texto de publicação atualizado: saiu na 0.5.6 | `git tag --contains` do commit citado e seção do CHANGELOG da versão | condução #Auto da thread `ork-roadmapesta2` |

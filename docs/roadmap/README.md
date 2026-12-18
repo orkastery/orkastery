@@ -61,15 +61,15 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-019](RM-019-catalogo-multi-repositorio.md) | Catálogo multi-repositório | Concluído | Mesclado | Aprovados | Produção | 2026-09-24 |
 | [RM-025](RM-025-company-brain-fundacao.md) | Company Brain: fundação | Em desenvolvimento | Mesclado | Aprovados | Produção | 2026-11-23 |
 | [RM-026](RM-026-workspace-empresarial.md) | Workspace empresarial e Maestro | Em desenvolvimento | Mesclado | Aprovados | Produção | 2026-10-27 |
-| [RM-031](RM-031-grafo-de-codigo.md) | Grafo determinístico de código e artefatos | Em desenvolvimento | Mesclado | Aprovados | Produção | 2026-11-23 |
+| [RM-031](RM-031-grafo-de-codigo.md) | Grafo determinístico de código e artefatos | Em desenvolvimento | Mesclado | Aprovados | Produção | 2026-12-18 |
 | [RM-032](RM-032-bootstrap-maestro.md) | Bootstrap universal Maestro | Disponível | Mesclado | Aprovados | Produção | 2026-10-01 |
 | [RM-033](RM-033-rotacao-de-contas.md) | Rotação de contas e perfis dos runtimes | Concluído | Mesclado | Aprovados | Produção | 2026-09-24 |
 | [RM-034](RM-034-conclusao-claude-bg.md) | Conclusão nativa das sessões claude-bg | Concluído | Mesclado | Aprovados | Produção | 2026-09-24 |
 | [RM-035](RM-035-horario-do-dono.md) | Horário do dono em toda superfície humana | Concluído | Mesclado | Aprovados | Produção | 2026-09-28 |
-| [RM-036](RM-036-maestro-multicanal.md) | Condução multicanal do Maestro no núcleo | Piloto | Mesclado | Aprovados | Produção | 2026-10-03 |
+| [RM-036](RM-036-maestro-multicanal.md) | Condução multicanal do Maestro no núcleo | Piloto | Mesclado | Aprovados | Produção | 2026-12-18 |
 | [RM-037](RM-037-verify-rapido-e-confiavel.md) | Verify rápido e confiável | Piloto | Mesclado | Aprovados | Produção | 2026-12-02 |
 | [RM-038](RM-038-busca-semantica-na-memoria.md) | Busca semântica na memória | Em validação | Mesclado | Aprovados | Produção | 2026-11-23 |
-| [RM-039](RM-039-cadencia-do-pulse-por-tag.md) | Cadência do pulse por tag em qualquer canal | Piloto | Mesclado | Aprovados | Produção | 2026-10-03 |
+| [RM-039](RM-039-cadencia-do-pulse-por-tag.md) | Cadência do pulse por tag em qualquer canal | Piloto | Mesclado | Aprovados | Produção | 2026-12-18 |
 | [RM-040](RM-040-estado-de-conta-compartilhado.md) | Estado de conta compartilhado entre projetos | Piloto | Mesclado | Aprovados | Produção | 2026-11-26 |
 | [RM-041](RM-041-hitl-invertido.md) | HITL invertido: decisão tomada, lote e pergunta rara | Concluído | Mesclado | Aprovados | Produção | 2026-09-28 |
 | [RM-042](RM-042-modo-fast.md) | Modo #Fast: uma fase, sem cerimônia | Concluído | Mesclado | Aprovados | Produção | 2026-09-28 |
@@ -83,22 +83,22 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-050](RM-050-guia-de-contribuicao.md) | Guia de contribuição nos repositórios e nos sites | Piloto | Mesclado | Aprovados | Produção | 2026-10-10 |
 | [RM-051](RM-051-pacote-de-experiencia.md) | Pacote de experiência de orquestração | Disponível | Mesclado | Aprovados | Produção | 2026-10-01 |
 | [RM-052](RM-052-projeto-alvo-explicito.md) | Projeto-alvo explícito e resposta honesta nos hosts | Em validação | Mesclado | Aprovados | Produção | 2026-11-23 |
-| [RM-053](RM-053-orkastery-network.md) | Orkastery Network, as máquinas de uma pessoa em rede | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-10-03 |
-| [RM-054](RM-054-roadmaps-e-threads-da-rede.md) | Roadmaps e threads da rede visíveis a todo agente e runtime | Em desenvolvimento | Mesclado | Aprovados | Não implantado | 2026-11-23 |
-| [RM-055](RM-055-impedimento-do-dono-vira-hitl.md) | Impedimento que só o dono resolve vira pedido a ele | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-11-23 |
-| [RM-056](RM-056-perfil-por-thread-e-carga.md) | Perfil por thread, rodízio por carga e sessões dos perfis | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-10-02 |
-| [RM-057](RM-057-hitl-por-alternativas.md) | HITL de condução por alternativas: de 3 a 5 opções, uma recomendada, nunca texto colado | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-11-23 |
-| [RM-058](RM-058-modo-noctum.md) | Modo #Noctum: arcos autônomos de muitas threads e máquinas | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-11-26 |
+| [RM-053](RM-053-orkastery-network.md) | Orkastery Network, as máquinas de uma pessoa em rede | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
+| [RM-054](RM-054-roadmaps-e-threads-da-rede.md) | Roadmaps e threads da rede visíveis a todo agente e runtime | Em desenvolvimento | Mesclado | Aprovados | Produção | 2026-12-18 |
+| [RM-055](RM-055-impedimento-do-dono-vira-hitl.md) | Impedimento que só o dono resolve vira pedido a ele | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
+| [RM-056](RM-056-perfil-por-thread-e-carga.md) | Perfil por thread, rodízio por carga e sessões dos perfis | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
+| [RM-057](RM-057-hitl-por-alternativas.md) | HITL de condução por alternativas: de 3 a 5 opções, uma recomendada, nunca texto colado | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
+| [RM-058](RM-058-modo-noctum.md) | Modo #Noctum: arcos autônomos de muitas threads e máquinas | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
 | [RM-059](RM-059-conducao-dentro-do-claude-code.md) | Condução dentro do Claude Code: dez mods para ver, decidir, destravar, entregar e pontuar sem sair do terminal | Em desenvolvimento | Mesclado | Não iniciados | Produção | 2026-10-27 |
 | [RM-060](RM-060-site-como-produto.md) | Site como produto: os dois sites públicos com o mesmo rigor do núcleo | Em desenvolvimento | Mesclado | Não iniciados | Não implantado | 2026-10-12 |
 | [RM-061](RM-061-cli-em-ingles-e-pt-br.md) | CLI em inglês e pt-BR | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-10-29 |
 | [RM-062](RM-062-repositorio-publico-sem-dado-privado.md) | Repositório público sem dado privado | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-11-23 |
 | [RM-063](RM-063-fabrica-que-nao-para.md) | Fábrica que não para | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-11 |
-| [RM-064](RM-064-conta-esgotada-nao-para-a-fase.md) | Conta esgotada não para a fase | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-11-23 |
+| [RM-064](RM-064-conta-esgotada-nao-para-a-fase.md) | Conta esgotada não para a fase | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
 | [RM-065](RM-065-gitlab-com-paridade-ao-github.md) | GitLab com paridade ao GitHub | Disponível | Mesclado | Aprovados | Produção | 2026-10-27 |
 | [RM-066](RM-066-google-antigravity-homologado.md) | Google Antigravity homologado ao lado de Codex e Claude Code | Backlog | Não iniciado | Não iniciados | Não implantado | 2026-11-23 |
-| [RM-067](RM-067-grok-build-homologado.md) | Grok Build homologado ao lado de Codex e Claude Code | Em desenvolvimento | Mesclado | Aprovados | Não implantado | 2026-12-11 |
-| [RM-068](RM-068-security-scan-no-check.md) | Security scan no CHECK | Disponível | Mesclado | Aprovados | Produção | 2026-11-26 |
+| [RM-067](RM-067-grok-build-homologado.md) | Grok Build homologado ao lado de Codex e Claude Code | Em desenvolvimento | Mesclado | Aprovados | Produção | 2026-12-18 |
+| [RM-068](RM-068-security-scan-no-check.md) | Security scan no CHECK | Disponível | Mesclado | Aprovados | Produção | 2026-12-18 |
 | [RM-069](RM-069-dsn-fora-do-ambiente-dos-agentes.md) | DSN com senha fora do ambiente dos agentes | Disponível | Mesclado | Aprovados | Produção | 2026-10-27 |
 | [RM-070](RM-070-grok-bot-como-camada-de-conducao.md) | Grok Bot como camada de condução do Orkastery | Backlog | Não iniciado | Não iniciados | Não implantado | 2026-11-23 |
 | [RM-071](RM-071-relatorio-da-esteira-do-sdlc.md) | Fluxo da fábrica por item | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-11-29 |
@@ -108,13 +108,13 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-075](RM-075-fim-de-fase-lido-pelo-resultado.md) | Fim de fase lido pelo resultado: sessão que termina sem pergunta não vira espera humana | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-11-26 |
 | [RM-076](RM-076-fila-pesada-com-prioridade.md) | Fila pesada com prioridade e reserva de vaga | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-23 |
 | [RM-077](RM-077-revisao-independente-pelo-construtor-do-head.md) | Revisão independente medida pelo construtor do HEAD | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-27 |
-| [RM-078](RM-078-recibo-valido-enquanto-nada-muda.md) | Recibo de verify e de revisão válido enquanto HEAD, claims e plano não mudam | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-11-23 |
+| [RM-078](RM-078-recibo-valido-enquanto-nada-muda.md) | Recibo de verify e de revisão válido enquanto HEAD, claims e plano não mudam | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
 | [RM-079](RM-079-claims-que-a-correcao-passa.md) | Claims de revisão que a correção passa e retirada tipada com substituta | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-02 |
-| [RM-080](RM-080-saida-completa-e-causa-tipada-no-verify.md) | Verify diz a causa e guarda a saída inteira | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-09 |
+| [RM-080](RM-080-saida-completa-e-causa-tipada-no-verify.md) | Verify diz a causa e guarda a saída inteira | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
 | [RM-081](RM-081-check-por-qualquer-runner.md) | CHECK que entende qualquer runner de teste e só roda de novo o necessário | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-11-23 |
 | [RM-082](RM-082-credenciais-redigidas-em-toda-superficie.md) | Credenciais redigidas em toda superfície de comando, motivo e detalhe | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-07 |
 | [RM-083](RM-083-estado-do-roadmap-acompanha-a-entrega.md) | Estado do roadmap acompanha a entrega | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-02 |
-| [RM-084](RM-084-sessao-continua-com-muitos-objetos-soltos-do-git.md) | Sessão continua com muitos objetos soltos do Git | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-26 |
+| [RM-084](RM-084-sessao-continua-com-muitos-objetos-soltos-do-git.md) | Sessão continua com muitos objetos soltos do Git | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-12-18 |
 | [RM-085](RM-085-verify-com-escopo-causal-mensagem-de-assercao-e-check-fast.md) | Verify com escopo causal, mensagem de asserção e CHECK independente no #Fast | Descontinuado | Não iniciado | Não iniciados | Não implantado | 2026-11-23 |
 | [RM-086](RM-086-kimi-code-homologado.md) | Kimi Code homologado ao lado de Codex e Claude Code | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-23 |
 | [RM-087](RM-087-opencode-homologado.md) | OpenCode homologado ao lado de Codex e Claude Code | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-23 |
@@ -126,7 +126,7 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-093](RM-093-acao-do-dono-executada-pela-fabrica.md) | Ação do dono executada pela fábrica | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-23 |
 | [RM-094](RM-094-caixa-de-intencoes.md) | Caixa de intenções | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-23 |
 | [RM-095](RM-095-resultado-de-producao-vira-proposta.md) | Resultado de produção vira proposta | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-23 |
-| [RM-096](RM-096-nucleo-portatil-no-macos.md) | Núcleo portátil no macOS | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-11-26 |
+| [RM-096](RM-096-nucleo-portatil-no-macos.md) | Núcleo portátil no macOS | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
 | [RM-097](RM-097-resolucao-de-tipos-no-security-scan.md) | Resolução de tipos no worktree do security scan | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-11-25 |
 | [RM-100](RM-100-fundacao-do-nucleo.md) | Fundação do núcleo: blocos B0 a B6 | Concluído | Mesclado | Aprovados | Produção | 2026-09-24 |
 | [RM-101](RM-101-commit-do-bundle-de-ci-pelo-mcp.md) | Commit do bundle de CI pelo MCP | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-02 |
@@ -138,20 +138,20 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-107](RM-107-ids-de-thread-e-diagnostico-do-adaptador.md) | IDs de thread e diagnóstico do adaptador | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-02 |
 | [RM-108](RM-108-resposta-otlp-de-sucesso-nao-bloqueia-envios.md) | Resposta OTLP de sucesso não bloqueia envios | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-02 |
 | [RM-109](RM-109-envio-dos-indicadores-de-maturidade.md) | Envio dos indicadores de maturidade | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-05 |
-| [RM-110](RM-110-conducao-auto-ate-o-pr.md) | Condução Auto até o pull request | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-06 |
+| [RM-110](RM-110-conducao-auto-ate-o-pr.md) | Condução Auto até o pull request | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
 | [RM-111](RM-111-conclusao-com-evidencia-e-recuperacao-com-perfil-pronto.md) | Conclusão com evidência e recuperação com perfil pronto | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-05 |
 | [RM-112](RM-112-parada-de-sessoes-codex.md) | Parada de sessões Codex pelo Ork | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-06 |
-| [RM-113](RM-113-retomada-automatica-de-fase-sem-sessao-viva.md) | Retomada automática de fase sem sessão viva | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-06 |
-| [RM-114](RM-114-visibilidade-das-contas-por-perfil.md) | Visibilidade das contas por perfil | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-06 |
-| [RM-115](RM-115-consentimento-do-codex-sem-sessao-interativa.md) | Consentimento do Codex sem sessão interativa | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-06 |
-| [RM-116](RM-116-aprovacao-local-do-claude-code-no-macos.md) | Aprovação local do Claude Code no macOS | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-08 |
-| [RM-117](RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md) | Limite de sessões por perfil e prioridade entre threads | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-08 |
-| [RM-118](RM-118-testes-instaveis-com-causa-provada.md) | Testes instáveis com causa provada | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-09 |
-| [RM-119](RM-119-adaptadores-e-git-mcp-compativeis-com-configuracoes-do-projeto.md) | Adaptadores e Git do MCP compatíveis com configurações do projeto | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-11 |
-| [RM-120](RM-120-pausa-humana-no-despacho-e-nova-janela-de-retry.md) | Pausa humana no despacho e nova janela de retry | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-11 |
+| [RM-113](RM-113-retomada-automatica-de-fase-sem-sessao-viva.md) | Retomada automática de fase sem sessão viva | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
+| [RM-114](RM-114-visibilidade-das-contas-por-perfil.md) | Visibilidade das contas por perfil | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
+| [RM-115](RM-115-consentimento-do-codex-sem-sessao-interativa.md) | Consentimento do Codex sem sessão interativa | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
+| [RM-116](RM-116-aprovacao-local-do-claude-code-no-macos.md) | Aprovação local do Claude Code no macOS | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
+| [RM-117](RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md) | Limite de sessões por perfil e prioridade entre threads | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
+| [RM-118](RM-118-testes-instaveis-com-causa-provada.md) | Testes instáveis com causa provada | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
+| [RM-119](RM-119-adaptadores-e-git-mcp-compativeis-com-configuracoes-do-projeto.md) | Adaptadores e Git do MCP compatíveis com configurações do projeto | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
+| [RM-120](RM-120-pausa-humana-no-despacho-e-nova-janela-de-retry.md) | Pausa humana no despacho e nova janela de retry | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
 | [RM-121](RM-121-memoria-do-orkmind-compartilhada-por-time.md) | Memória do OrkMind compartilhada por time | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-12-15 |
-| [RM-124](RM-124-git-da-apple-no-mcp.md) | Git da Apple no MCP sem configuração de sistema | Em desenvolvimento | Mesclado | Aprovados | Não implantado | 2026-12-13 |
-| [RM-126](RM-126-nomes-estaveis-no-fallback-do-verify.md) | Nomes estáveis no fallback do verify | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-14 |
+| [RM-124](RM-124-git-da-apple-no-mcp.md) | Git da Apple no MCP sem configuração de sistema | Em desenvolvimento | Mesclado | Aprovados | Não implantado | 2026-12-18 |
+| [RM-126](RM-126-nomes-estaveis-no-fallback-do-verify.md) | Nomes estáveis no fallback do verify | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-18 |
 | [RM-127](RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md) | Bundle e pista concordam sobre manifesto e HEAD | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-18 |
 
 <!-- ork-docs:indice:fim -->

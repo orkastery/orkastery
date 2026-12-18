@@ -6,13 +6,13 @@ categoria: melhoria
 pai: null
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-08T14:45:18-03:00
+atualizado_em: 2026-12-18T10:00:00-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 sdlc:
@@ -34,7 +34,7 @@ evidencias:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -61,14 +61,14 @@ O limite é um só por conta entre os projetos desta máquina: a gravação vai 
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** candidata da issue #326, item 5, executada em tarefas atômicas pelo PLAN aprovado da thread.
-- **Horizonte / alvo / previsão / confiança / marcos:** alvo 0.6.24. Marcos: limite e leitura, prioridade, CLI e ajuda, admissão, despacho, retry, HITL e pulse, retratos, referências, guias e roadmap.
+- **Horizonte / alvo / previsão / confiança / marcos:** saiu na 0.6.23. Marcos: limite e leitura, prioridade, CLI e ajuda, admissão, despacho, retry, HITL e pulse, retratos, referências, guias e roadmap.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** a RM-056 dá o rodízio por carga que a admissão preserva; a RM-076 dá a fila pesada, que segue separada; a RM-114 dá o inventário de sessões que a ocupação reutiliza.
 - **Premissas / riscos / mitigação:** fonte parcial pode parecer perfil vazio; a admissão trata leitura inconclusiva como sem vaga para perfil limitado. Reserva abandonada sai pelo dono morto, pelo fechamento da thread ou por `concurrency.stale_after_min`; a reserva vinculada cuja sessão some de uma leitura completa sai na hora.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** as decisões D1 a D28 ficam no GOAL, no PLAN e no ledger da thread.
 
 ## Estado com evidências
 
-O item entrou na main pelo PR #348 e sai na 0.6.23. Este estado não afirma publicação ou implantação.
+O item entrou na main pelo PR #348 e saiu na 0.6.23, com implantação em Produção: a tag `v0.6.23` contém o commit `d79b71c` e a seção 0.6.23 do CHANGELOG cita a RM-117.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -76,13 +76,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-08 | Manutenção do núcleo |
-| Documentação | Em revisão | sem registro | 2026-12-08 | Manutenção do núcleo |
-| Código | Mesclado | commit `d79b71c` · PR #348 | 2026-12-08 | Manutenção do núcleo |
-| Testes | Em execução | sem registro | 2026-12-08 | Manutenção do núcleo |
-| Deploy | Não implantado | sem registro | 2026-12-08 | Manutenção do núcleo |
-| Exposição | Flag desligada | sem registro | 2026-12-08 | Manutenção do núcleo |
-| Habilitação | Pendente | sem registro | 2026-12-08 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Código | Mesclado | commit `d79b71c` · PR #348 | 2026-12-18 | Manutenção do núcleo |
+| Testes | Em execução | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Deploy | Produção | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
@@ -90,8 +90,9 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que conduzem perfis de runtime.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa o PLAN; o CHECK revisa o HEAD e o núcleo aplica os gates.
-- **Próxima ação, responsável e prazo:** verify oficial e CHECK da candidata; responsável: condução da thread.
+- **Próxima ação, responsável e prazo:** exposição e habilitação seguem pendentes; responsável: Manutenção do núcleo.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-12-08 | Item criado com estado da candidata na branch | GOAL, PLAN e commits T1 a T11 da thread | condução #Auto da thread |
+| 2026-12-18 | Deploy em Produção: o código saiu na 0.6.23 | `git tag --contains` do commit citado e seção do CHANGELOG da versão | condução #Auto da thread `ork-roadmapesta2` |

@@ -6,13 +6,13 @@ categoria: iniciativa
 pai: null
 features: [FEAT-032]
 owner: Julio
-atualizado_em: 2026-11-23T11:02:31-03:00
+atualizado_em: 2026-12-18T10:00:00-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
   codigo: Mesclado
   testes: Aprovados
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
@@ -34,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Aprovados | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Aprovados | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -114,7 +114,7 @@ sdlc:
 
 ### Habilitação para a caixa de intenções
 
-A [RM-094 F3](RM-094-caixa-de-intencoes.md) depende de a RM-054 estar habilitada. A projeção coletiva leva somente id, estado, item relacionado e origem; o texto livre da captura não entra na rede. O estado continua `Não implantado`, `Flag desligada` e `Pendente` até existir prova de ativação.
+A [RM-094 F3](RM-094-caixa-de-intencoes.md) depende de a RM-054 estar habilitada. A projeção coletiva leva somente id, estado, item relacionado e origem; o texto livre da captura não entra na rede. O código saiu na 0.5.0 e na 0.5.3, e por isso o deploy é Produção; a exposição continua `Flag desligada` e a habilitação `Pendente` até existir prova de ativação.
 
 - **Prioridade:** 3 de 3 no pedido de 29/09/2026 (RM-052, RM-053, RM-054); consome as outras duas.
 - **Horizonte:** fatia 1 mesclada em 30/09; fatia 2 em 01/10; fatia 3 (as lacunas acima) em 03/10, depois da RM-053 na `main` (PR 31).
@@ -153,6 +153,8 @@ A [RM-094 F3](RM-094-caixa-de-intencoes.md) depende de a RM-054 estar habilitada
 
 ## Estado com evidências
 
+**Implantação, revisão de 18/12/2026:** a fatia 1 (commit `b64d2f2`) e a fatia 2 (commit `6ea7acb`) saíram na 0.5.0, e a fatia 3 (PR #72, commit `91dd987`) saiu na 0.5.3; as tags `v0.5.0` e `v0.5.3` contêm esses commits. O deploy passa a Produção; exposição e habilitação seguem como estão.
+
 - 29/09/2026: fatia 1 na thread `ork-rm054roadmap` (#Auto). A revisão independente do CHECK achou quatro defeitos maiores e cinco menores (thread corrompida derrubava o comando, pasta de mesmo nome tomava o `--projeto`, página não-ASCII sumia, `fabrica.remoto` virava opção do git); os três GO-FIX os corrigem, cada um com teste que falhava antes.
 - A rodada 2 da revisão resolveu seis achados e achou a mesma injeção pela `worktree.base_branch`, que o GO-FIX 4 fecha junto com os três achados parciais; a rodada 3 confirmou tudo e achou dois menores (a ref do `git log` e a espera do dono igual nas duas seções), fechados no GO-FIX 5.
 - Testes focados verdes: `network-roadmap.test.js` 17 de 17, `forja.test.js` 5 de 5, e o RM-048 sem regressão.
@@ -165,13 +167,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-11-23 | Julio |
-| Documentação | Em revisão | — | 2026-11-23 | Julio |
-| Código | Mesclado | commit `91dd987` · PR #72 | 2026-11-23 | Julio |
-| Testes | Aprovados | — | 2026-11-23 | Julio |
-| Deploy | Não implantado | — | 2026-11-23 | Julio |
-| Exposição | Flag desligada | — | 2026-11-23 | Julio |
-| Habilitação | Pendente | — | 2026-11-23 | Julio |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Julio |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Julio |
+| Código | Mesclado | commit `91dd987` · PR #72 | 2026-12-18 | Julio |
+| Testes | Aprovados | sem registro | 2026-12-18 | Julio |
+| Deploy | Produção | sem registro | 2026-12-18 | Julio |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Julio |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -190,3 +192,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-10-03 | fatia 3 aberta e entregue por PR: a rede por pessoa no panorama e `ork_network_status` nos hosts; o `glab` real segue lacuna | a RM-053 entrou na `main` (PR 31); decisões no ledger da `ork-rm054fatia3s` | Claude (agente, #Auto), revisão de Julio pendente |
 | 2026-10-03 | fatia 3 mesclada pelo PR 72 (`91dd987`), com o CI independente verde no SHA exato; MASTER por omissão | `ork ship registrar-pr` e `ork master --aceitar-omissao` no ledger da `ork-rm054fatia3s` | Claude (agente, #Auto), autorizado por Julio |
 | 2026-11-23 | Habilitação passa a preceder a projeção coletiva da RM-094 F3 | Realinhamento aprovado; somente id, estado, item relacionado e origem atravessam a rede | Julio |
+| 2026-12-18 | Deploy em Produção: o código saiu na 0.5.0 e 0.5.3 | `git tag --contains` do commit citado e seção do CHANGELOG da versão | condução #Auto da thread `ork-roadmapesta2` |

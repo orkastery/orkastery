@@ -394,7 +394,11 @@ test('RM080-F2-DOCS 1: guia, changelog e indice documentam a causa tipada da F2'
   assert.match(versao0625, /Causa tipada no verify \(RM-080 F2, alvo 0\.6\.25\)/);
   const linha = indice.split('\n').find((l) => l.startsWith('| [RM-080](RM-080-saida-completa-e-causa-tipada-no-verify.md) |'));
   assert.ok(linha, 'linha da RM-080 no indice');
-  assert.match(linha!, /\| 2026-12-09 \|$/);
+  const atualizadoEm = /^atualizado_em: (\d{4}-\d{2}-\d{2})T/m.exec(pagina);
+  assert.ok(atualizadoEm, 'atualizado_em da pagina');
+  const data = atualizadoEm![1];
+  assert.ok(data >= '2026-12-09', `atualizado_em ${data} a partir de 2026-12-09`);
+  assert.ok(linha!.endsWith(`| ${data} |`), `a linha do indice termina com a data ${data}`);
 });
 
 test('RM080-F2-FIX 1: falha do supervisor leva a causa pública infraestrutura', () => {

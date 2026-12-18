@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: [FEAT-020]
 owner: Julio
-atualizado_em: 2026-11-23T11:02:31-03:00
+atualizado_em: 2026-12-18T11:18:14-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -20,7 +20,7 @@ evidencias:
     commit: fe590b66
     pr: 178
   deploy:
-    release: v0.6.0 (fatias 1, 2 e 3), @orkastery/cli no npm
+    release: v0.6.0 (fatias 1, 2 e 3) e v0.6.2 (fila pesada entre host e sandbox), @orkastery/cli no npm
 sdlc:
   thread: null
   modo: null
@@ -203,7 +203,7 @@ ampliar o sandbox: a sessão registra um comando `ork` exato, o watcher não o r
 
 Provas focadas cobrem lease vivo visto de outro espaço de PIDs, lease realmente órfão, estado
 desconhecido, parada intencional, correlação do pedido, retry em espera e o relatório. A mudança
-está em “Não publicado”; as fatias 1 a 3 seguem sendo as únicas marcadas como produção abaixo.
+saiu na 0.6.2, conforme a seção 0.6.2 do CHANGELOG.
 
 ### CHECK continua dentro da sessão — thread `ork-verifyassinc`
 
@@ -243,13 +243,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-11-23 | Julio |
-| Documentação | Em revisão | — | 2026-11-23 | Julio |
-| Código | Mesclado | commit `fe590b66` · PR #178 | 2026-11-23 | Julio |
-| Testes | Em execução | — | 2026-11-23 | Julio |
-| Deploy | Produção | release: v0.6.0 (fatias 1, 2 e 3), @orkastery/cli no npm | 2026-11-23 | Julio |
-| Exposição | Parcial | — | 2026-11-23 | Julio |
-| Habilitação | Em andamento | — | 2026-11-23 | Julio |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Julio |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Julio |
+| Código | Mesclado | commit `fe590b66` · PR #178 | 2026-12-18 | Julio |
+| Testes | Em execução | sem registro | 2026-12-18 | Julio |
+| Deploy | Produção | release: v0.6.0 (fatias 1, 2 e 3) e v0.6.2 (fila pesada entre host e sandbox), @orkastery/cli no npm | 2026-12-18 | Julio |
+| Exposição | Parcial | sem registro | 2026-12-18 | Julio |
+| Habilitação | Em andamento | sem registro | 2026-12-18 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -264,6 +264,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-10-13 | Item criado com as frentes T1 a T7 | Incidente de 13/10/2026 (I1 a I8): a conta A esgotou às 02h03 com a conta B e o Codex disponíveis, e a fábrica ficou parada até 15h00 | Julio |
 | 2026-10-19 | Estado do código corrigido de `Branch criada` para `Mesclado`, com a evidência do último merge | As fatias 1, 2 e 3 estão na `main`: `9975486e` (#173, 14/10), `8d37c75f` (#176, 19/10) e `fe590b66` (#178, 19/10). Testes seguem em execução e o ciclo não muda: a T6 e a implantação continuam abertas | Julio |
 | 2026-10-27 | Fatias 1, 2 e 3 em produção na 0.6.0; exposição Parcial e habilitação Em andamento, porque a T6 segue | Tag `v0.6.0`, com os merges `9975486e` (#173), `8d37c75f` (#176) e `fe590b66` (#178) na tag; seção 0.6.0 do CHANGELOG, de 26/10/2026 | thread `ork-docsda060emp` (#Fast), pelo pedido do dono |
-| 2026-10-29 | Continuação para a fila pesada observada de outro espaço de PIDs e para pedidos tipados à condução | Incidente da thread `ork-rm061f3erota` e testes focados da thread `ork-asessaonosan`; mudança ainda em “Não publicado” | Agente condutor em #Auto |
+| 2026-10-29 | Continuação para a fila pesada observada de outro espaço de PIDs e para pedidos tipados à condução | Incidente da thread `ork-rm061f3erota` e testes focados da thread `ork-asessaonosan`; mudança em “Não publicado” naquela data; saiu na 0.6.2 | Agente condutor em #Auto |
 | 2026-10-31 | Fatia 4 proposta: trava de rodízio entre runtimes, histórico de rodízios e contadores | Achados de condução em rede, conferidos contra a 0.6.2 | Julio (pedido de 31/10/2026) |
 | 2026-11-23 | Fatia 4/T6 sobe na frente C para devolver a thread entre runtimes e máquinas | Realinhamento aprovado; ordem final segue o gargalo da RM-071 | Julio |
+| 2026-12-18 | Texto de publicação atualizado: saiu na 0.6.2 | `git tag --contains` do commit citado e seção do CHANGELOG da versão | condução #Auto da thread `ork-roadmapesta2` |

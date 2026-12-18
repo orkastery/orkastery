@@ -6,13 +6,13 @@ categoria: iniciativa
 pai: null
 features: [FEAT-037]
 owner: Julio
-atualizado_em: 2026-10-02T16:39:10+00:00
+atualizado_em: 2026-12-18T10:00:00-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
@@ -34,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -80,19 +80,21 @@ sdlc:
 
 ## Estado com evidências
 
+**Implantação, revisão de 18/12/2026:** o perfil por despacho (commit `0a914b0`) e o fechamento que solta as sessões da thread (commit `5b75aa6`) saíram na 0.5.3; a tag `v0.5.3` contém os dois commits. O deploy passa a Produção; exposição e habilitação seguem como estão.
+
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
 <!-- ork-docs:estado:inicio -->
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-10-02 | Julio |
-| Documentação | Em revisão | — | 2026-10-02 | Julio |
-| Código | Mesclado | commit `0a914b0` · PR #37 | 2026-10-02 | Julio |
-| Testes | Em execução | — | 2026-10-02 | Julio |
-| Deploy | Não implantado | — | 2026-10-02 | Julio |
-| Exposição | Flag desligada | — | 2026-10-02 | Julio |
-| Habilitação | Pendente | — | 2026-10-02 | Julio |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Julio |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Julio |
+| Código | Mesclado | commit `0a914b0` · PR #37 | 2026-12-18 | Julio |
+| Testes | Em execução | sem registro | 2026-12-18 | Julio |
+| Deploy | Produção | sem registro | 2026-12-18 | Julio |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Julio |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -106,3 +108,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- |
 | 2026-10-01 | Item criado e implementado na thread `ork-rm056perfil` | Pedido do dono de 29/09 e evidências de 01/10 | Julio |
 | 2026-10-03 | Fatia na thread `ork-rm056fechara`: o fechamento (MASTER e `ork thread close`) solta o vínculo das sessões fantasma da própria thread com `sessao_morta`, só quando o ledger tem sessão sem fim; sessão viva fica | `ork sessions list` de 03/10 com 624f65db e d38ae1d4 presas a threads fechadas; teste `rm056-fantasma-ao-fechar` | Condutor #Auto, por delegação do dono |
+| 2026-12-18 | Deploy em Produção: o código saiu na 0.5.3 | `git tag --contains` do commit citado e seção do CHANGELOG da versão | condução #Auto da thread `ork-roadmapesta2` |

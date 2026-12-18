@@ -1040,8 +1040,13 @@ test('RM117-P07 caso 3: a pagina RM-117 liga RM-056 e RM-076, e o indice tem uma
   assert.match(pagina, /^titulo: Limite de sessões por perfil e prioridade entre threads$/m);
   assert.match(pagina, /^  thread: ork-issue326ite5$/m);
   assert.match(pagina, /a RM-056 dá o rodízio por carga que a admissão preserva; a RM-076 dá a fila pesada, que segue separada/);
-  assert.match(pagina, /Este estado não afirma publicação ou implantação\./);
-  assert.match(pagina, /^  deploy: Não implantado$/m);
+  if (/^  deploy: Não implantado$/m.test(pagina)) {
+    assert.match(pagina, /Este estado não afirma publicação ou implantação\./);
+  } else {
+    assert.match(pagina, /^  deploy: Produção$/m);
+    assert.match(pagina, /saiu na 0\.6\.23/);
+    assert.doesNotMatch(pagina, /Este estado não afirma publicação ou implantação\./);
+  }
   const indice = lerDoRepo('docs/roadmap/README.md');
   const linhas = indice.split('\n').filter(l => l.includes('[RM-117]'));
   assert.equal(linhas.length, 1, 'uma unica entrada no indice');
