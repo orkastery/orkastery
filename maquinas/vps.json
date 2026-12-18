@@ -4,26 +4,8 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-18T18:59:38.950Z",
+  "publicadoEm": "2026-12-18T19:00:07.875Z",
   "threads": [
-    {
-      "id": "ork-bundlemanif",
-      "nome": "issue367bun",
-      "modo": "#Auto",
-      "fase": "SHIP",
-      "status": "aberta",
-      "roadmap": null,
-      "branch": "ork/ork-bundlemanif-full",
-      "atualizadaEm": "2026-12-18T18:59:38.418Z",
-      "entregue": "c28a848",
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "xhigh",
-      "sessao": null
-    },
     {
       "id": "ork-claimlintsui",
       "nome": "issue374lint",
