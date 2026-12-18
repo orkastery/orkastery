@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-18T20:15:06.765Z",
+  "publicadoEm": "2026-12-18T20:19:11.787Z",
   "threads": [
     {
       "id": "ork-claimlintsui",
@@ -54,11 +54,11 @@
       "id": "ork-rm121refino",
       "nome": "rm121refino",
       "modo": "#Auto",
-      "fase": "GOAL",
+      "fase": "PLAN",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-rm121refino-full",
-      "atualizadaEm": "2026-12-18T19:56:09.488Z",
+      "atualizadaEm": "2026-12-18T20:19:11.276Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
