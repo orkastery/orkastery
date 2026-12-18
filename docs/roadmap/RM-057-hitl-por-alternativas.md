@@ -6,13 +6,13 @@ categoria: melhoria
 pai: RM-048
 features: []
 owner: Julio
-atualizado_em: 2026-11-23T11:11:38-03:00
+atualizado_em: 2026-12-18T10:00:00-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
@@ -34,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -90,19 +90,21 @@ Evidência: `core/test/hitl-curto.test.ts` e `hitl-texto-livre.test.ts` (os test
 
 ## Estado com evidências
 
+**Implantação, revisão de 18/12/2026:** as fatias 1 a 3 (commits `7266df6`, `66b7ee3` e `f621f54`) saíram na 0.5.3, e a resposta curta (PR #193, commit `b16c5be`) saiu na 0.6.0; as tags `v0.5.3` e `v0.6.0` contêm esses commits. O deploy passa a Produção; exposição e habilitação seguem como estão.
+
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
 <!-- ork-docs:estado:inicio -->
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-11-23 | Julio |
-| Documentação | Em revisão | — | 2026-11-23 | Julio |
-| Código | Mesclado | commit `b16c5be` · PR #49 | 2026-11-23 | Julio |
-| Testes | Em execução | — | 2026-11-23 | Julio |
-| Deploy | Não implantado | — | 2026-11-23 | Julio |
-| Exposição | Flag desligada | — | 2026-11-23 | Julio |
-| Habilitação | Pendente | — | 2026-11-23 | Julio |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Julio |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Julio |
+| Código | Mesclado | commit `b16c5be` · PR #49 | 2026-12-18 | Julio |
+| Testes | Em execução | sem registro | 2026-12-18 | Julio |
+| Deploy | Produção | sem registro | 2026-12-18 | Julio |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Julio |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -127,3 +129,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-10-21 | GO-FIX 1 da fatia 5, depois do CHECK independente: o terminal só grava o prompt que o dono digitou (`source` igual a `user`), logo depois da pergunta mostrada, só para dizer "a", e com a cadeia de processos nascida do hook; o reply do Telegram só vale para a mensagem em que a pergunta foi entregue, e só para ela; uma mensagem responde a uma pergunta só; o reply a um gate deixa de valer; os limites dos dois canais locais ficam ditos como são | CHECK da thread (achados 1 a 10), testes NP18 a NP23, RC15 a RC25, TM18 a TM27, HK8 e GW10 a GW11, e os mutantes da correção mortos | Claude (agente, #Auto), revisão de Julio pendente |
 | 2026-10-21 | GO-FIX 2 da fatia 5, depois da segunda rodada do CHECK: a palavra solta em reply a uma mensagem que não é a pergunta (a confirmação de um gate, a mensagem de outra pessoa) vai ao núcleo marcada (`resposta:outra`) e é recusada com o porquê; o ingresso do terminal fica desligado até o Claude Code mandar a origem humana do evento, e o hook só diz ao dono por onde responder; as guardas que os mutantes da rodada 2 mostraram sem teste ganham teste | CHECK da thread, rodada 2 (achados R1 a R5), decisões D22 e D23, testes RC26 a RC28, GW12 e GW13, TM28 a TM30, NP24 a NP26, HK9 e HK10, e os mutantes da correção mortos | Claude (agente, #Auto), revisão de Julio pendente |
 | 2026-11-23 | Confirmada como filha da RM-048 e alinhada ao padrão único: decisão humana, execução operacional pela fábrica e nenhuma recomendação com comando | Requisito 005 e realinhamento aprovado | Julio |
+| 2026-12-18 | Deploy em Produção: o código saiu na 0.5.3 e 0.6.0 | `git tag --contains` do commit citado e seção do CHANGELOG da versão | condução #Auto da thread `ork-roadmapesta2` |

@@ -6,13 +6,13 @@ categoria: melhoria
 pai: null
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-11T12:13:05-03:00
+atualizado_em: 2026-12-18T11:20:02-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 sdlc:
@@ -34,7 +34,7 @@ evidencias:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -72,7 +72,11 @@ Monitor, pulse, board, `ork retry plan`, as escalações do retry e do fix e o d
 
 ### Nova janela de retry
 
-O pedido de `retry.max_tentativas` oferece "Autorizar nova rodada" (ação `aprovar`, recomendada), "Solicitar revisão" e "Continuar esperando". A resposta autenticada que escolhe autorizar grava `human_gate` aprovado com `sobre` `escalacao:retry.max_tentativas`. As tentativas da fase e do motivo da escalação passam a contar depois dessa autorização, com o mesmo limite do manifesto, e voltam a escalar quando ele é alcançado. Autorização de outra fase, de outro motivo, sem recibo, revisão ou espera não abre janela. A escalação autorizada deixa de ser a ativa: outro motivo da mesma fase no limite volta a recomendar `ork retry run <thread>`, e uma espera `human.pending` nova fora da pausa prevista recomenda redespachar a fase.
+- O pedido de `retry.max_tentativas` oferece "Autorizar nova rodada" (ação `aprovar`, recomendada), "Solicitar revisão" e "Continuar esperando".
+- A resposta autenticada que escolhe autorizar grava `human_gate` aprovado com `sobre` `escalacao:retry.max_tentativas`.
+- As tentativas da fase e do motivo da escalação passam a contar depois dessa autorização, com o mesmo limite do manifesto, e voltam a escalar quando ele é alcançado.
+- Autorização de outra fase, de outro motivo, sem recibo, revisão ou espera não abre janela.
+- A escalação autorizada deixa de ser a ativa: outro motivo da mesma fase no limite volta a recomendar `ork retry run <thread>`, e uma espera `human.pending` nova fora da pausa prevista recomenda redespachar a fase.
 
 ### Relação com outros itens
 
@@ -89,7 +93,7 @@ O pedido de `retry.max_tentativas` oferece "Autorizar nova rodada" (ação `apro
 
 ## Estado com evidências
 
-O estado de código abaixo é a projeção que o sincronizador calcula para a candidata. Esta página não afirma publicação ou implantação.
+A entrega saiu na 0.6.26, com implantação em Produção: a tag `v0.6.26` contém o commit `2cc8847` (PR #371) e a seção 0.6.26 do CHANGELOG cita a RM-120.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -97,13 +101,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-11 | Manutenção do núcleo |
-| Documentação | Em revisão | sem registro | 2026-12-11 | Manutenção do núcleo |
-| Código | Mesclado | commit `2cc8847` · PR #371 | 2026-12-11 | Manutenção do núcleo |
-| Testes | Em execução | sem registro | 2026-12-11 | Manutenção do núcleo |
-| Deploy | Não implantado | sem registro | 2026-12-11 | Manutenção do núcleo |
-| Exposição | Flag desligada | sem registro | 2026-12-11 | Manutenção do núcleo |
-| Habilitação | Pendente | sem registro | 2026-12-11 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Código | Mesclado | commit `2cc8847` · PR #371 | 2026-12-18 | Manutenção do núcleo |
+| Testes | Em execução | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Deploy | Produção | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
@@ -111,9 +115,10 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que mantêm o núcleo.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa o PLAN. O CHECK independente revisa o HEAD. Nenhum resultado humano é presumido.
-- **Próxima ação, responsável e prazo:** concluir mutantes e submeter o HEAD ao verify oficial; responsável: sessão GO.
+- **Próxima ação, responsável e prazo:** exposição e habilitação seguem pendentes; responsável: Manutenção do núcleo.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-12-11 | Item criado com os contratos da candidata | GOAL, PLAN e CHECK da thread | condução #Auto da thread |
 | 2026-12-11 | Entrega entrou na main pelo PR #371 e saiu na 0.6.26 | PR #371 e seção 0.6.26 do CHANGELOG | versão 0.6.26 |
+| 2026-12-18 | Deploy em Produção: o código saiu na 0.6.26 | `git tag --contains` do commit citado e seção do CHANGELOG da versão | condução #Auto da thread `ork-roadmapesta2` |

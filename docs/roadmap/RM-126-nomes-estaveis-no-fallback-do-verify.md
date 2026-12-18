@@ -6,7 +6,7 @@ categoria: melhoria
 pai: null
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-14T04:23:56-03:00
+atualizado_em: 2026-12-18T10:06:55-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -22,8 +22,8 @@ evidencias:
 sdlc:
   thread: ork-verifyvitest
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 ---
 
 # RM-126: Nomes estáveis no fallback do verify
@@ -64,6 +64,8 @@ sdlc:
 
 ## Estado com evidências
 
+**Situação da versão, revisão de 18/12/2026:** a correção entrou na `main` pelo PR #379 (merge `87534dc`) depois da 0.6.26 e ainda não saiu em versão publicada. O deploy segue Não implantado.
+
 O código está na branch candidata. Os testes focados passaram; o verify oficial, o CHECK, o merge,
 o deploy e a publicação ainda não estão declarados.
 
@@ -73,13 +75,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-14 | Manutenção do núcleo |
-| Documentação | Em revisão | sem registro | 2026-12-14 | Manutenção do núcleo |
-| Código | Mesclado | commit `0bbbd77` | 2026-12-14 | Manutenção do núcleo |
-| Testes | Em execução | sem registro | 2026-12-14 | Manutenção do núcleo |
-| Deploy | Não implantado | sem registro | 2026-12-14 | Manutenção do núcleo |
-| Exposição | Flag desligada | sem registro | 2026-12-14 | Manutenção do núcleo |
-| Habilitação | Pendente | sem registro | 2026-12-14 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Código | Mesclado | commit `0bbbd77` | 2026-12-18 | Manutenção do núcleo |
+| Testes | Em execução | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Deploy | Não implantado | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
@@ -87,8 +89,9 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que usam o verify.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa no modo `#Auto`, registra decisões autônomas no ledger e entrega a candidata ao CHECK independente.
-- **Próxima ação, responsável e prazo:** executar o verify oficial e o CHECK pelos gates da thread; condução da thread; sem prazo público declarado.
+- **Próxima ação, responsável e prazo:** acompanhar a saída na próxima versão publicada; condução da versão; sem prazo público declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-12-14 | Item criado com normalização do glifo, precedência de `FAIL` e JUnit inalterado | reprodução e teste RM-126 | sessão GO no modo `#Auto` |
+| 2026-12-18 | Registro de que a entrega está só na main, sem versão publicada | `git tag --contains` sem tag v0.6; `git log v0.6.26..origin/main` | condução #Auto da thread `ork-roadmapesta2` |

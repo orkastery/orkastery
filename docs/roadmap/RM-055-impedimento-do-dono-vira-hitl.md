@@ -6,13 +6,13 @@ categoria: melhoria
 pai: RM-048
 features: []
 owner: Julio
-atualizado_em: 2026-11-23T11:11:38-03:00
+atualizado_em: 2026-12-18T10:00:00-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
@@ -34,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -82,6 +82,8 @@ sdlc:
 
 ## Estado com evidências
 
+**Implantação, revisão de 18/12/2026:** a primeira fatia (commit `7ab4932`) saiu na 0.5.3, a segunda (commit `1bc1e29`) na 0.5.6, e a continuação do pedido à condução saiu na 0.6.2, conforme a seção 0.6.2 do CHANGELOG. O deploy passa a Produção; exposição e habilitação seguem como estão.
+
 ### Continuação: pedido à condução
 
 Pedido ao dono e pedido à condução são contratos diferentes. `runtime.workspace-untrusted` e
@@ -91,7 +93,7 @@ próprio despacho, o watcher o carrega ao `phase_result` e `ork retry` não rede
 gate estiver aberto. Os testes focados cobrem correlação e idempotência da ferramenta, parada
 intencional sem `runtime.unavailable`, retry sem tentativa e presença no relatório da condução.
 
-Esta continuação está em “Não publicado”; não altera a evidência de deploy da fatia anterior.
+Esta continuação saiu na 0.6.2, conforme a seção 0.6.2 do CHANGELOG.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -99,13 +101,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-11-23 | Julio |
-| Documentação | Em revisão | — | 2026-11-23 | Julio |
-| Código | Mesclado | commit `1bc1e29` | 2026-11-23 | Julio |
-| Testes | Em execução | — | 2026-11-23 | Julio |
-| Deploy | Não implantado | — | 2026-11-23 | Julio |
-| Exposição | Flag desligada | — | 2026-11-23 | Julio |
-| Habilitação | Pendente | — | 2026-11-23 | Julio |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Julio |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Julio |
+| Código | Mesclado | commit `1bc1e29` | 2026-12-18 | Julio |
+| Testes | Em execução | sem registro | 2026-12-18 | Julio |
+| Deploy | Produção | sem registro | 2026-12-18 | Julio |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Julio |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -122,3 +124,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-10-10 | Continuação (thread `ork-rm055impedi2`, rm055impedim3): frases reais do claude 2.1.296, prova da confiança pela regra observada, recusa repetida sem gastar tentativa e impedimento no resumo entregue | Experimentos E1 a E4 com o `claude --bg` 2.1.296 em ambiente isolado e reprodução dos quatro defeitos na base 8248d98d | Agente condutor |
 | 2026-10-29 | Contrato sessão → condução, separado do HITL do dono | Testes focados de `ork_request_conduction`, watcher, retry e pulse na thread `ork-asessaonosan` | Agente condutor em #Auto |
 | 2026-11-23 | Confirmado como filho da RM-048; pedido deixa decisão com o dono e execução operacional com a fábrica | Requisito 005 e padrão único do HITL | Julio |
+| 2026-12-18 | Deploy em Produção: o código saiu na 0.5.3, 0.5.6 e 0.6.2 | `git tag --contains` do commit citado e seção do CHANGELOG da versão | condução #Auto da thread `ork-roadmapesta2` |

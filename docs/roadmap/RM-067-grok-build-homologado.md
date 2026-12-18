@@ -6,13 +6,13 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-12-11T12:12:03-03:00
+atualizado_em: 2026-12-18T10:00:00-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
   codigo: Mesclado
   testes: Aprovados
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
@@ -34,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Aprovados | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Aprovados | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -142,19 +142,21 @@ As colunas "o que o runtime oferece" citam a fonte entre parênteses (lista em "
 
 ## Estado com evidências
 
+**Implantação, revisão de 18/12/2026:** F1 e F2 (PR #205), F3 (PR #210), F4 (PR #211), F4b (PR #213) e F4c (PR #216) saíram na 0.6.1; F5a (commit `169abf8`) saiu na 0.6.5; sessões e login do Grok Build (PR #362) saíram na 0.6.26. A F5b, homologação com ensaio real, segue pendente, e por isso o ciclo continua em desenvolvimento. O deploy passa a Produção; exposição e habilitação seguem como estão.
+
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
 <!-- ork-docs:estado:inicio -->
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-11 | Julio |
-| Documentação | Em revisão | sem registro | 2026-12-11 | Julio |
-| Código | Mesclado | commit `d101f3e` · PR ##205 | 2026-12-11 | Julio |
-| Testes | Aprovados | sem registro | 2026-12-11 | Julio |
-| Deploy | Não implantado | sem registro | 2026-12-11 | Julio |
-| Exposição | Flag desligada | sem registro | 2026-12-11 | Julio |
-| Habilitação | Pendente | sem registro | 2026-12-11 | Julio |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Julio |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Julio |
+| Código | Mesclado | commit `d101f3e` · PR ##205 | 2026-12-18 | Julio |
+| Testes | Aprovados | sem registro | 2026-12-18 | Julio |
+| Deploy | Produção | sem registro | 2026-12-18 | Julio |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Julio |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -285,3 +287,4 @@ Pontos que a página não confirma:
 | 2026-10-31 | D3 decidida: alternativa a, lista fechada de comandos com `dontAsk`, sem `--always-approve` e sem ampliar o sandbox | Resposta "4A" do dono no terminal; guia `22-permissions-and-safety`; `grok --help` | Julio |
 | 2026-11-01 | F5a implementada na thread `ork-rm067f5agrok`: regras para os comandos do ciclo, negação que permite continuar e bloqueio tipado quando a negação encerra a sessão | Testes do `grok` simulado, watcher e mutantes da F5a | sessão executora GO (Codex) |
 | 2026-12-11 | Entrega de sessões e login do Grok Build entrou na main pelo PR #362 e saiu na 0.6.26 | PR #362 e seção 0.6.26 do CHANGELOG | versão 0.6.26 |
+| 2026-12-18 | Deploy em Produção: o código saiu na 0.6.1, 0.6.5 e 0.6.26 | `git tag --contains` do commit citado e seção do CHANGELOG da versão | condução #Auto da thread `ork-roadmapesta2` |

@@ -6,13 +6,13 @@ categoria: melhoria
 pai: RM-063
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-06T15:38:02-03:00
+atualizado_em: 2026-12-18T10:00:00-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 sdlc:
@@ -34,7 +34,7 @@ evidencias:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -78,14 +78,14 @@ A condução sinaliza o escopo no campo aditivo `escopoContratoPublico` e abre u
 ## Plano e decisões
 
 - **Prioridade / método / pontuação / justificativa / data:** alvo 0.6.22; sem pontuação declarada; implementação em tarefas atômicas com claims e comandos reproduzíveis.
-- **Horizonte / alvo / previsão / confiança / marcos:** sai na 0.6.22. Marcos: contrato, executor, barreira, leitores, catálogos, documentação, verify e bundle.
+- **Horizonte / alvo / previsão / confiança / marcos:** saiu na 0.6.22. Marcos: contrato, executor, barreira, leitores, catálogos, documentação, verify e bundle.
 - **Dependências e bloqueios (ID, owner, próxima revisão):** o gate de D15 e D16 bloqueia SHIP até a ratificação do dono. Verify e CHECK permanecem obrigatórios.
 - **Premissas / riscos / mitigação:** um pedido ou prova pode chegar depois do despacho; correlação por evento, ordem de ledger e leitura do HEAD atual impedem que uma prova antiga libere o passo.
 - **Decisões, alternativas e ADRs (ID, decisor, data, link):** D15, D16 e D26 a D29 estão no GOAL, no PLAN e no ledger da thread. O modo #Auto remove pausas previstas, não verificações nem gates.
 
 ## Estado com evidências
 
-A implementação entrou na `main` pelo PR #340 e sai na 0.6.22. Este estado não afirma publicação, tag ou deploy.
+A implementação entrou na `main` pelo PR #340 e saiu na 0.6.22, com implantação em Produção: a tag `v0.6.22` contém o commit `6d5b106` e a seção 0.6.22 do CHANGELOG cita a RM-110.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -93,13 +93,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-12-06 | Manutenção do núcleo |
-| Documentação | Em revisão | — | 2026-12-06 | Manutenção do núcleo |
-| Código | Mesclado | commit `6d5b106` · PR #340 | 2026-12-06 | Manutenção do núcleo |
-| Testes | Em execução | — | 2026-12-06 | Manutenção do núcleo |
-| Deploy | Não implantado | — | 2026-12-06 | Manutenção do núcleo |
-| Exposição | Flag desligada | — | 2026-12-06 | Manutenção do núcleo |
-| Habilitação | Pendente | — | 2026-12-06 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Código | Mesclado | commit `6d5b106` · PR #340 | 2026-12-18 | Manutenção do núcleo |
+| Testes | Em execução | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Deploy | Produção | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
@@ -107,8 +107,9 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO da thread; A: Manutenção do núcleo; C: CHECK independente e dono no gate de contrato; I: pessoas que conduzem blocos Auto.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa o plano e registra decisões autônomas. O CHECK usa outra sessão. Somente o dono responde à ratificação pública.
-- **Próxima ação, responsável e prazo:** acompanhar a saída na 0.6.22; responsável: condução da versão.
+- **Próxima ação, responsável e prazo:** preservar o registro de que a RM-110 saiu na 0.6.22; exposição e habilitação seguem pendentes; responsável: condução da versão.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-12-05 | Item criado com continuidade Auto até o pull request e ratificação pública preservada | GOAL, PLAN, casos e commits atômicos da thread | condução #Auto da thread |
+| 2026-12-18 | Deploy em Produção: o código saiu na 0.6.22 | `git tag --contains` do commit citado e seção do CHANGELOG da versão | condução #Auto da thread `ork-roadmapesta2` |

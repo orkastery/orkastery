@@ -6,13 +6,13 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-11-23T11:02:31-03:00
+atualizado_em: 2026-12-18T10:00:00-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
@@ -34,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -84,6 +84,8 @@ O código está mesclado, mas ainda não foi implantado e a exposição segue co
 
 ## Estado com evidências
 
+**Implantação, revisão de 18/12/2026:** o recibo válido enquanto HEAD, claims e plano não mudam (commit `bf89470`) saiu na 0.6.7; a tag `v0.6.7` contém o commit e a seção 0.6.7 do CHANGELOG cita a RM-078. O deploy passa a Produção; exposição e habilitação seguem como estão.
+
 A thread `ork-rm078recibod` implementa a chave canônica em `core/src/recibo-prova.ts`, grava o recibo no
 `verify_run` e o reavalia em `core/src/noctum-provas.ts`. Os casos focados estão em
 `core/test/rm078-recibo.test.ts`; os mutantes de HEAD, claims e plano estão em
@@ -108,13 +110,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-11-23 | Julio |
-| Documentação | Em revisão | — | 2026-11-23 | Julio |
-| Código | Mesclado | commit `bf89470` | 2026-11-23 | Julio |
-| Testes | Em execução | — | 2026-11-23 | Julio |
-| Deploy | Não implantado | — | 2026-11-23 | Julio |
-| Exposição | Flag desligada | — | 2026-11-23 | Julio |
-| Habilitação | Pendente | — | 2026-11-23 | Julio |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Julio |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Julio |
+| Código | Mesclado | commit `bf89470` | 2026-12-18 | Julio |
+| Testes | Em execução | sem registro | 2026-12-18 | Julio |
+| Deploy | Produção | sem registro | 2026-12-18 | Julio |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Julio |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -130,3 +132,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-11-06 | Implementação e testes focados em andamento | Thread `ork-rm078recibod`, commits atômicos até `f9685ef` | Codex, modo `#Auto` |
 | 2026-11-06 | GO-FIX corrige o F2b e, em separado, atualiza M15 para autoria por commit confirmado na cadeia | Tentativa insuficiente em `6c3ea33f`; correção do F2b em `f51f33a5`, com `--date=`, conferência das datas, teste focado e mutante, e em `dd570a0e`, com formato UTC e verify verde; correção do M15 em `b771cfa0` | Codex, modo `#Auto` |
 | 2026-11-23 | Implantação e habilitação priorizadas com medição antes e depois; estado permanece não implantado e flag desligada | Realinhamento aprovado; falta prova de deploy e exposição | Julio |
+| 2026-12-18 | Deploy em Produção: o código saiu na 0.6.7 | `git tag --contains` do commit citado e seção do CHANGELOG da versão | condução #Auto da thread `ork-roadmapesta2` |

@@ -1,0 +1,1191 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-roadmapesta2",
+  "branch": "ork/ork-roadmapesta2-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-110-conducao-auto-ate-o-pr.md",
+      "alegacao": "RM-110: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (saiu na 0.6.22)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-110-conducao-auto-ate-o-pr.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-110-conducao-auto-ate-o-pr.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-110-conducao-auto-ate-o-pr.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-110-conducao-auto-ate-o-pr.md && grep -q 'saiu na 0.6.22' docs/roadmap/RM-110-conducao-auto-ate-o-pr.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:24.112Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-113-retomada-automatica-de-fase-sem-sessao-viva.md",
+      "alegacao": "RM-113: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (saiu na 0.6.22)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-113-retomada-automatica-de-fase-sem-sessao-viva.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-113-retomada-automatica-de-fase-sem-sessao-viva.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-113-retomada-automatica-de-fase-sem-sessao-viva.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-113-retomada-automatica-de-fase-sem-sessao-viva.md && grep -q 'saiu na 0.6.22' docs/roadmap/RM-113-retomada-automatica-de-fase-sem-sessao-viva.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:24.881Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-115-consentimento-do-codex-sem-sessao-interativa.md",
+      "alegacao": "RM-115: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (saiu na 0.6.22)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-115-consentimento-do-codex-sem-sessao-interativa.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-115-consentimento-do-codex-sem-sessao-interativa.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-115-consentimento-do-codex-sem-sessao-interativa.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-115-consentimento-do-codex-sem-sessao-interativa.md && grep -q 'saiu na 0.6.22' docs/roadmap/RM-115-consentimento-do-codex-sem-sessao-interativa.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:25.864Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-114-visibilidade-das-contas-por-perfil.md",
+      "alegacao": "RM-114: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (saiu na 0.6.22)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-114-visibilidade-das-contas-por-perfil.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-114-visibilidade-das-contas-por-perfil.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-114-visibilidade-das-contas-por-perfil.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-114-visibilidade-das-contas-por-perfil.md && grep -q 'saiu na 0.6.22' docs/roadmap/RM-114-visibilidade-das-contas-por-perfil.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:26.676Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md",
+      "alegacao": "RM-117: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (saiu na 0.6.23)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md && grep -q 'saiu na 0.6.23' docs/roadmap/RM-117-limite-de-sessoes-por-perfil-e-prioridade-de-threads.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:27.458Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-116-aprovacao-local-do-claude-code-no-macos.md",
+      "alegacao": "RM-116: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (saiu na 0.6.23)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-116-aprovacao-local-do-claude-code-no-macos.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-116-aprovacao-local-do-claude-code-no-macos.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-116-aprovacao-local-do-claude-code-no-macos.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-116-aprovacao-local-do-claude-code-no-macos.md && grep -q 'saiu na 0.6.23' docs/roadmap/RM-116-aprovacao-local-do-claude-code-no-macos.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:28.334Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-119-adaptadores-e-git-mcp-compativeis-com-configuracoes-do-projeto.md",
+      "alegacao": "RM-119: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (saiu na 0.6.26)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-119-adaptadores-e-git-mcp-compativeis-com-configuracoes-do-projeto.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-119-adaptadores-e-git-mcp-compativeis-com-configuracoes-do-projeto.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-119-adaptadores-e-git-mcp-compativeis-com-configuracoes-do-projeto.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-119-adaptadores-e-git-mcp-compativeis-com-configuracoes-do-projeto.md && grep -q 'saiu na 0.6.26' docs/roadmap/RM-119-adaptadores-e-git-mcp-compativeis-com-configuracoes-do-projeto.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:29.161Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md",
+      "alegacao": "RM-118: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (saiu na 0.6.24)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md && grep -q 'saiu na 0.6.24' docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:30.106Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-096-nucleo-portatil-no-macos.md",
+      "alegacao": "RM-096: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (saiu na 0.6.11)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-096-nucleo-portatil-no-macos.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-096-nucleo-portatil-no-macos.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-096-nucleo-portatil-no-macos.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-096-nucleo-portatil-no-macos.md && grep -q 'saiu na 0.6.11' docs/roadmap/RM-096-nucleo-portatil-no-macos.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:30.885Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-078-recibo-valido-enquanto-nada-muda.md",
+      "alegacao": "RM-078: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (saiu na 0.6.7)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-078-recibo-valido-enquanto-nada-muda.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-078-recibo-valido-enquanto-nada-muda.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-078-recibo-valido-enquanto-nada-muda.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-078-recibo-valido-enquanto-nada-muda.md && grep -q 'saiu na 0.6.7' docs/roadmap/RM-078-recibo-valido-enquanto-nada-muda.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:31.815Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-080-saida-completa-e-causa-tipada-no-verify.md",
+      "alegacao": "RM-080: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (na 0.6.25)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-080-saida-completa-e-causa-tipada-no-verify.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-080-saida-completa-e-causa-tipada-no-verify.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-080-saida-completa-e-causa-tipada-no-verify.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-080-saida-completa-e-causa-tipada-no-verify.md && grep -q 'na 0.6.25' docs/roadmap/RM-080-saida-completa-e-causa-tipada-no-verify.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:32.663Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-058-modo-noctum.md",
+      "alegacao": "RM-058: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (saiu na 0.6.1)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-058-modo-noctum.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-058-modo-noctum.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-058-modo-noctum.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-058-modo-noctum.md && grep -q 'saiu na 0.6.1' docs/roadmap/RM-058-modo-noctum.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:33.495Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-053-orkastery-network.md",
+      "alegacao": "RM-053: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (saíram na 0.5.3)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-053-orkastery-network.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-053-orkastery-network.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-053-orkastery-network.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-053-orkastery-network.md && grep -q 'saíram na 0.5.3' docs/roadmap/RM-053-orkastery-network.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:34.306Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-054-roadmaps-e-threads-da-rede.md",
+      "alegacao": "RM-054: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (saiu na 0.5.3)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-054-roadmaps-e-threads-da-rede.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-054-roadmaps-e-threads-da-rede.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-054-roadmaps-e-threads-da-rede.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-054-roadmaps-e-threads-da-rede.md && grep -q 'saiu na 0.5.3' docs/roadmap/RM-054-roadmaps-e-threads-da-rede.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:35.046Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-055-impedimento-do-dono-vira-hitl.md",
+      "alegacao": "RM-055: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (na 0.6.2)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-055-impedimento-do-dono-vira-hitl.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-055-impedimento-do-dono-vira-hitl.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-055-impedimento-do-dono-vira-hitl.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-055-impedimento-do-dono-vira-hitl.md && grep -q 'na 0.6.2' docs/roadmap/RM-055-impedimento-do-dono-vira-hitl.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:35.825Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-056-perfil-por-thread-e-carga.md",
+      "alegacao": "RM-056: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (saíram na 0.5.3)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-056-perfil-por-thread-e-carga.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-056-perfil-por-thread-e-carga.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-056-perfil-por-thread-e-carga.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-056-perfil-por-thread-e-carga.md && grep -q 'saíram na 0.5.3' docs/roadmap/RM-056-perfil-por-thread-e-carga.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:36.680Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-057-hitl-por-alternativas.md",
+      "alegacao": "RM-057: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (saiu na 0.6.0)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-057-hitl-por-alternativas.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-057-hitl-por-alternativas.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-057-hitl-por-alternativas.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-057-hitl-por-alternativas.md && grep -q 'saiu na 0.6.0' docs/roadmap/RM-057-hitl-por-alternativas.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:37.362Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-067-grok-build-homologado.md",
+      "alegacao": "RM-067: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (saíram na 0.6.26)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-067-grok-build-homologado.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-067-grok-build-homologado.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-067-grok-build-homologado.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-067-grok-build-homologado.md && grep -q 'saíram na 0.6.26' docs/roadmap/RM-067-grok-build-homologado.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:38.211Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-120-pausa-humana-no-despacho-e-nova-janela-de-retry.md",
+      "alegacao": "RM-120: deploy Produção no frontmatter, na relance e na tabela de estado, sem Não implantado nem sai na 0.6, com a versão em que saiu (saiu na 0.6.26)",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^  deploy: Produção$' docs/roadmap/RM-120-pausa-humana-no-despacho-e-nova-janela-de-retry.md && test \"$(grep -c '| Produção |' docs/roadmap/RM-120-pausa-humana-no-despacho-e-nova-janela-de-retry.md)\" -ge 2 && ! grep -q 'Não implantado' docs/roadmap/RM-120-pausa-humana-no-despacho-e-nova-janela-de-retry.md && ! grep -q 'sai na 0\\.6\\.' docs/roadmap/RM-120-pausa-humana-no-despacho-e-nova-janela-de-retry.md && grep -q 'saiu na 0.6.26' docs/roadmap/RM-120-pausa-humana-no-despacho-e-nova-janela-de-retry.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:38.875Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-031-grafo-de-codigo.md",
+      "alegacao": "RM-031: KG5 fatia 4 publicada na 0.5.6, sem ainda em Não publicado",
+      "negativa": false,
+      "verificar": [
+        "grep -q 'publicada na 0.5.6' docs/roadmap/RM-031-grafo-de-codigo.md && ! grep -q 'ainda em \"Não publicado\"' docs/roadmap/RM-031-grafo-de-codigo.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:39.630Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-064-conta-esgotada-nao-para-a-fase.md",
+      "alegacao": "RM-064: continuação da fila pesada saiu na 0.6.2, sem Não publicado nessa continuação",
+      "negativa": false,
+      "verificar": [
+        "grep -q 'saiu na 0.6.2, conforme' docs/roadmap/RM-064-conta-esgotada-nao-para-a-fase.md && ! grep -q 'Não publicado”; as fatias 1 a 3' docs/roadmap/RM-064-conta-esgotada-nao-para-a-fase.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:40.369Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-084-sessao-continua-com-muitos-objetos-soltos-do-git.md",
+      "alegacao": "RM-084: fatia da issue #299 saiu na 0.6.11 e a iniciativa segue Discovery sem deploy",
+      "negativa": false,
+      "verificar": [
+        "grep -q 'a correção saiu na 0.6.11' docs/roadmap/RM-084-sessao-continua-com-muitos-objetos-soltos-do-git.md && grep -q '^  deploy: Não implantado$' docs/roadmap/RM-084-sessao-continua-com-muitos-objetos-soltos-do-git.md && grep -q '^  ciclo: Discovery$' docs/roadmap/RM-084-sessao-continua-com-muitos-objetos-soltos-do-git.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:41.345Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-124-git-da-apple-no-mcp.md",
+      "alegacao": "RM-124: na main pelo PR #377, ainda sem versão publicada e deploy Não implantado",
+      "negativa": false,
+      "verificar": [
+        "grep -q 'pelo PR #377' docs/roadmap/RM-124-git-da-apple-no-mcp.md && grep -q 'ainda não saiu em versão publicada' docs/roadmap/RM-124-git-da-apple-no-mcp.md && grep -q '^  deploy: Não implantado$' docs/roadmap/RM-124-git-da-apple-no-mcp.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:42.751Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md",
+      "alegacao": "RM-126: na main pelo PR #379, ainda sem versão publicada e deploy Não implantado",
+      "negativa": false,
+      "verificar": [
+        "grep -q 'pelo PR #379' docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md && grep -q 'ainda não saiu em versão publicada' docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md && grep -q '^  deploy: Não implantado$' docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md"
+      ],
+      "criadoEm": "2026-12-18T12:55:43.446Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-roadmapesta2",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-039-cadencia-do-pulse-por-tag.md",
+      "alegacao": "RM-039: aviso do doctor (d3ae643b, PR #56) publicado na 0.5.3, sem ainda em Não publicado",
+      "negativa": false,
+      "verificar": [
+        "grep -q 'aviso do doctor (d3ae643b, PR #56) publicado na 0.5.3' docs/roadmap/RM-039-cadencia-do-pulse-por-tag.md && ! grep -q 'aviso do doctor ainda em Não publicado' docs/roadmap/RM-039-cadencia-do-pulse-por-tag.md"
+      ],
+      "criadoEm": "2026-12-18T12:57:05.478Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "Paridade do índice: para cada página RM do roadmap, a linha do índice mostra o mesmo deploy do frontmatter da página",
+      "negativa": false,
+      "verificar": [
+        "for f in docs/roadmap/RM-[0-9][0-9][0-9]-*.md; do id=$(basename \"$f\" | cut -c1-6); d=$(sed -n \"s/^  deploy: //p\" \"$f\" | head -n 1); test -n \"$d\" || exit 1; grep -qE \"^\\| \\[$id\\]\\(.*\\| $d \\| [0-9-]+ \\|$\" docs/roadmap/README.md || exit 1; done; test \"$(ls docs/roadmap/RM-[0-9][0-9][0-9]-*.md | wc -l)\" -ge 100"
+      ],
+      "criadoEm": "2026-12-18T13:13:18.467Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-039-cadencia-do-pulse-por-tag.md",
+      "alegacao": "RM-039: release do deploy entre aspas no frontmatter e inteira na tabela de estado (publicado na 0.5.3), sem \"ainda está em Não publicado\" no texto",
+      "negativa": false,
+      "verificar": [
+        "f=docs/roadmap/RM-039-cadencia-do-pulse-por-tag.md; ! grep -q \"ainda está em \\\"Não publicado\\\"\" $f && grep -qE \"^\\| Deploy \\| Produção \\| release: .*publicado na 0\\.5\\.3 \\|\" $f && grep -qE \"^    release: \\\".*PR #56\\) publicado na 0\\.5\\.3\\\"$\" $f"
+      ],
+      "criadoEm": "2026-12-18T13:15:16.566Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-068-security-scan-no-check.md",
+      "alegacao": "RM-068: a fatia do PR #305 saiu na 0.6.11 (a tag v0.6.11 contém o merge 884b090a e a seção 0.6.11 do CHANGELOG cita a RM-068); a página não diz mais que a publicação aguarda a 0.6.11",
+      "negativa": false,
+      "verificar": [
+        "f=docs/roadmap/RM-068-security-scan-no-check.md; ! grep -q 'aguarda a 0.6.11' $f && grep -q 'a correção saiu na 0.6.11, e a tag .v0.6.11. contém o merge' $f && test \"$(git tag --contains 884b090a --sort=v:refname | head -n 1)\" = v0.6.11 && awk '/^## \\[0\\.6\\.11\\]/{f=1;next} /^## \\[/{f=0} f' CHANGELOG.md | grep -q 'RM-068'"
+      ],
+      "criadoEm": "2026-12-18T13:58:53.999Z",
+      "estado": "verificado",
+      "lint": [
+        {
+          "regra": "sha-intermediario",
+          "trecho": "884b090a",
+          "correcao": "ancore na base (`git diff \"$(git merge-base origin/main HEAD)\" HEAD`) ou prove ancestralidade com `git merge-base --is-ancestor <sha> HEAD`"
+        }
+      ],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-064-conta-esgotada-nao-para-a-fase.md",
+      "alegacao": "RM-064: a linha de 2026-10-29 deixa de dizer que a continuação está ainda em Não publicado e diz que ela saiu na 0.6.2; a seção 0.6.2 do CHANGELOG cita a RM-064",
+      "negativa": false,
+      "verificar": [
+        "f=docs/roadmap/RM-064-*.md; ! grep -q 'ainda em “Não publicado”' $f && grep -q 'mudança em “Não publicado” naquela data; saiu na 0.6.2' $f && grep -q 'saiu na 0.6.2, conforme' $f && awk '/^## \\[0\\.6\\.2\\]/{f=1;next} /^## \\[/{f=0} f' CHANGELOG.md | grep -q 'RM-064'"
+      ],
+      "criadoEm": "2026-12-18T14:00:57.220Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C31",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-039-cadencia-do-pulse-por-tag.md",
+      "alegacao": "RM-039: a linha de histórico do aviso do doctor diz que ele saiu na 0.5.3; o commit d3ae643b está na tag v0.5.3 e não na v0.5.1",
+      "negativa": false,
+      "verificar": [
+        "f=docs/roadmap/RM-039-*.md; ! grep -qE 'em Não publicado \\|' $f && grep -q 'em Não publicado naquela data; saiu na 0.5.3 |' $f && awk '/^## \\[0\\.5\\.3\\]/{f=1;next} /^## \\[/{f=0} f' CHANGELOG.md | grep -q 'RM-039'",
+        "git merge-base --is-ancestor d3ae643b v0.5.3 && ! git merge-base --is-ancestor d3ae643b v0.5.1"
+      ],
+      "criadoEm": "2026-12-18T14:01:01.908Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-036-maestro-multicanal.md",
+      "alegacao": "RM-036: a fatia dos leases (merge 4e1a6f0c) saiu na 0.5.3; a página não diz mais que ela continua em Não publicado",
+      "negativa": false,
+      "verificar": [
+        "f=docs/roadmap/RM-036-*.md; ! grep -q 'continua em \"Não publicado\"' $f && grep -q 'A fatia saiu na 0.5.3: a tag .v0.5.3. contém o merge .4e1a6f0c.' $f && awk '/^## \\[0\\.5\\.3\\]/{f=1;next} /^## \\[/{f=0} f' CHANGELOG.md | grep -q 'RM-036'",
+        "git merge-base --is-ancestor 4e1a6f0c v0.5.3 && ! git merge-base --is-ancestor 4e1a6f0c v0.5.1"
+      ],
+      "criadoEm": "2026-12-18T14:01:04.757Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-055-impedimento-do-dono-vira-hitl.md",
+      "alegacao": "RM-055: a primeira fatia (7ab4932) saiu na 0.5.3, a segunda (1bc1e29) na 0.5.6 e a continuação na 0.6.2, com prova por tag e pela seção 0.6.2 do CHANGELOG",
+      "negativa": false,
+      "verificar": [
+        "f=docs/roadmap/RM-055-*.md; grep -q 'a primeira fatia (commit .7ab4932.) saiu na 0.5.3, a segunda (commit .1bc1e29.) na 0.5.6, e a continuação do pedido à condução saiu na 0.6.2' $f && awk '/^## \\[0\\.6\\.2\\]/{f=1;next} /^## \\[/{f=0} f' CHANGELOG.md | grep -q 'RM-055'",
+        "git merge-base --is-ancestor 7ab4932 v0.5.3 && ! git merge-base --is-ancestor 7ab4932 v0.5.1 && git merge-base --is-ancestor 1bc1e29 v0.5.6 && ! git merge-base --is-ancestor 1bc1e29 v0.5.3"
+      ],
+      "criadoEm": "2026-12-18T14:01:08.018Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-067-grok-build-homologado.md",
+      "alegacao": "RM-067: F1 a F4c saíram na 0.6.1, F5a na 0.6.5 e sessões e login do Grok Build (PR #362) na 0.6.26, com prova por tag e pela seção 0.6.26 do CHANGELOG",
+      "negativa": false,
+      "verificar": [
+        "f=docs/roadmap/RM-067-*.md; grep -q 'F4c (PR #216) saíram na 0.6.1; F5a (commit .169abf8.) saiu na 0.6.5; sessões e login do Grok Build (PR #362) saíram na 0.6.26' $f && awk '/^## \\[0\\.6\\.26\\]/{f=1;next} /^## \\[/{f=0} f' CHANGELOG.md | grep -q 'RM-067'",
+        "git merge-base --is-ancestor c3801f4 v0.6.1 && ! git merge-base --is-ancestor c3801f4 v0.6.0 && git merge-base --is-ancestor b6b4e4ba v0.6.1 && ! git merge-base --is-ancestor b6b4e4ba v0.6.0 && git merge-base --is-ancestor cf78c30d v0.6.1 && ! git merge-base --is-ancestor cf78c30d v0.6.0 && git merge-base --is-ancestor 406188c6 v0.6.1 && ! git merge-base --is-ancestor 406188c6 v0.6.0 && git merge-base --is-ancestor d101f3e6 v0.6.1 && ! git merge-base --is-ancestor d101f3e6 v0.6.0 && git merge-base --is-ancestor 169abf8 v0.6.5 && ! git merge-base --is-ancestor 169abf8 v0.6.4 && git merge-base --is-ancestor 09175519 v0.6.26 && ! git merge-base --is-ancestor 09175519 v0.6.25"
+      ],
+      "criadoEm": "2026-12-18T14:01:15.407Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C35",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-080-saida-completa-e-causa-tipada-no-verify.md",
+      "alegacao": "RM-080: a F0 (PR #306) saiu na 0.6.11, a F1 (PR #352) na 0.6.24 e a F2 (PR #354) na 0.6.25, com prova por tag e pelas seções 0.6.24 e 0.6.25 do CHANGELOG",
+      "negativa": false,
+      "verificar": [
+        "f=docs/roadmap/RM-080-*.md; grep -q 'a F0 (PR #306, commit .854f9ca.) saiu na 0.6.11, a F1 (PR #352) na 0.6.24 e a F2 (PR #354) na 0.6.25' $f && awk '/^## \\[0\\.6\\.24\\]/{f=1;next} /^## \\[/{f=0} f' CHANGELOG.md | grep -q 'RM-080' && awk '/^## \\[0\\.6\\.25\\]/{f=1;next} /^## \\[/{f=0} f' CHANGELOG.md | grep -q 'RM-080'",
+        "git merge-base --is-ancestor 854f9ca v0.6.11 && ! git merge-base --is-ancestor 854f9ca v0.6.10 && git merge-base --is-ancestor 5ac7cadc v0.6.24 && ! git merge-base --is-ancestor 5ac7cadc v0.6.23 && git merge-base --is-ancestor 064c250e v0.6.25 && ! git merge-base --is-ancestor 064c250e v0.6.24"
+      ],
+      "criadoEm": "2026-12-18T14:01:19.575Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C36",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-118-testes-instaveis-com-causa-provada.md",
+      "alegacao": "RM-118: a fatia 1 (728b6db) saiu na 0.6.23 e a fatia 2 (PR #351, 8554b6a) na 0.6.24, com prova por tag e pela seção 0.6.24 do CHANGELOG",
+      "negativa": false,
+      "verificar": [
+        "f=docs/roadmap/RM-118-*.md; grep -q 'A fatia 1 (commit .728b6db.) saiu na 0.6.23. A fatia 2 entrou na main pelo PR #351 e saiu na 0.6.24' $f && awk '/^## \\[0\\.6\\.24\\]/{f=1;next} /^## \\[/{f=0} f' CHANGELOG.md | grep -q 'RM-118'",
+        "git merge-base --is-ancestor 728b6db v0.6.23 && ! git merge-base --is-ancestor 728b6db v0.6.22 && git merge-base --is-ancestor 8554b6a v0.6.24 && ! git merge-base --is-ancestor 8554b6a v0.6.23"
+      ],
+      "criadoEm": "2026-12-18T14:01:22.761Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C37",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-084-sessao-continua-com-muitos-objetos-soltos-do-git.md",
+      "alegacao": "RM-084: a fatia do PR #305 (merge 884b090a) saiu na 0.6.11, com prova por tag e pela seção 0.6.11 do CHANGELOG; a iniciativa segue sem deploy",
+      "negativa": false,
+      "verificar": [
+        "f=docs/roadmap/RM-084-*.md; grep -q 'a correção saiu na 0.6.11, e a tag .v0.6.11. contém o merge' $f && grep -q '^  deploy: Não implantado$' $f && awk '/^## \\[0\\.6\\.11\\]/{f=1;next} /^## \\[/{f=0} f' CHANGELOG.md | grep -q 'RM-084'",
+        "git merge-base --is-ancestor 884b090a v0.6.11 && ! git merge-base --is-ancestor 884b090a v0.6.10"
+      ],
+      "criadoEm": "2026-12-18T14:01:25.550Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C38",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-124-git-da-apple-no-mcp.md",
+      "alegacao": "RM-124: o merge f0a8318 do PR #377 está na origin/main e fora da v0.6.26, a última tag; a página diz que ainda não saiu em versão",
+      "negativa": false,
+      "verificar": [
+        "f=docs/roadmap/RM-124-*.md; grep -q 'pelo PR #377 (merge .f0a8318.) depois da 0.6.26 e ainda não saiu em versão publicada' $f && grep -q '^  deploy: Não implantado$' $f",
+        "git merge-base --is-ancestor f0a8318 origin/main && ! git merge-base --is-ancestor f0a8318 v0.6.26"
+      ],
+      "criadoEm": "2026-12-18T14:01:30.085Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C39",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md",
+      "alegacao": "RM-126: o merge 87534dc do PR #379 está na origin/main e fora da v0.6.26, a última tag; a página diz que ainda não saiu em versão",
+      "negativa": false,
+      "verificar": [
+        "f=docs/roadmap/RM-126-*.md; grep -q 'pelo PR #379 (merge .87534dc.) depois da 0.6.26 e ainda não saiu em versão publicada' $f && grep -q '^  deploy: Não implantado$' $f",
+        "git merge-base --is-ancestor 87534dc origin/main && ! git merge-base --is-ancestor 87534dc v0.6.26"
+      ],
+      "criadoEm": "2026-12-18T14:01:32.467Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C40",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "Mapa de versões: cada página que passa a Produção cita o commit do item e a versão em que ele saiu, e cada commit está na tag dessa versão e não na anterior",
+      "negativa": false,
+      "verificar": [
+        "grep -q 'f741fae' docs/roadmap/RM-053-*.md && grep -q 'saíram na 0.5.3' docs/roadmap/RM-053-*.md && grep -q '91dd987' docs/roadmap/RM-054-*.md && grep -q 'saiu na 0.5.3' docs/roadmap/RM-054-*.md && grep -q '0a914b0' docs/roadmap/RM-056-*.md && grep -q 'saíram na 0.5.3' docs/roadmap/RM-056-*.md && grep -q 'b16c5be' docs/roadmap/RM-057-*.md && grep -q 'saiu na 0.6.0' docs/roadmap/RM-057-*.md && grep -q '5a1f27c' docs/roadmap/RM-058-*.md && grep -q 'saiu na 0.6.1' docs/roadmap/RM-058-*.md && grep -q 'bf89470' docs/roadmap/RM-078-*.md && grep -q 'saiu na 0.6.7' docs/roadmap/RM-078-*.md && grep -q '854f9ca' docs/roadmap/RM-096-*.md && grep -q 'saiu na 0.6.11' docs/roadmap/RM-096-*.md && grep -q '6d5b106' docs/roadmap/RM-110-*.md && grep -q 'saiu na 0.6.22' docs/roadmap/RM-110-*.md && grep -q '018ffd2' docs/roadmap/RM-113-*.md && grep -q 'saiu na 0.6.22' docs/roadmap/RM-113-*.md && grep -q 'b66fe45' docs/roadmap/RM-114-*.md && grep -q 'saiu na 0.6.22' docs/roadmap/RM-114-*.md && grep -q '9a00867' docs/roadmap/RM-115-*.md && grep -q 'saiu na 0.6.22' docs/roadmap/RM-115-*.md && grep -q '6d69e8f' docs/roadmap/RM-116-*.md && grep -q 'saiu na 0.6.23' docs/roadmap/RM-116-*.md && grep -q 'd79b71c' docs/roadmap/RM-117-*.md && grep -q 'saiu na 0.6.23' docs/roadmap/RM-117-*.md && grep -q 'c963148' docs/roadmap/RM-119-*.md && grep -q 'saiu na 0.6.26' docs/roadmap/RM-119-*.md && grep -q '2cc8847' docs/roadmap/RM-120-*.md && grep -q 'saiu na 0.6.26' docs/roadmap/RM-120-*.md && grep -q '601302b2' docs/roadmap/RM-031-*.md && grep -q 'publicada na 0.5.6' docs/roadmap/RM-031-*.md",
+        "git merge-base --is-ancestor f741fae v0.5.3 && ! git merge-base --is-ancestor f741fae v0.5.1 && git merge-base --is-ancestor 2de5a4d v0.5.3 && ! git merge-base --is-ancestor 2de5a4d v0.5.1 && git merge-base --is-ancestor b64d2f2 v0.5.0 && ! git merge-base --is-ancestor b64d2f2 v0.4.3 && git merge-base --is-ancestor 6ea7acb v0.5.0 && ! git merge-base --is-ancestor 6ea7acb v0.4.3 && git merge-base --is-ancestor 91dd987 v0.5.3 && ! git merge-base --is-ancestor 91dd987 v0.5.1 && git merge-base --is-ancestor 0a914b0 v0.5.3 && ! git merge-base --is-ancestor 0a914b0 v0.5.1 && git merge-base --is-ancestor 5b75aa6 v0.5.3 && ! git merge-base --is-ancestor 5b75aa6 v0.5.1 && git merge-base --is-ancestor 7266df6 v0.5.3 && ! git merge-base --is-ancestor 7266df6 v0.5.1 && git merge-base --is-ancestor 66b7ee3 v0.5.3 && ! git merge-base --is-ancestor 66b7ee3 v0.5.1 && git merge-base --is-ancestor f621f54 v0.5.3 && ! git merge-base --is-ancestor f621f54 v0.5.1 && git merge-base --is-ancestor b16c5be v0.6.0 && ! git merge-base --is-ancestor b16c5be v0.5.6 && git merge-base --is-ancestor 5551300 v0.5.6 && ! git merge-base --is-ancestor 5551300 v0.5.3 && git merge-base --is-ancestor 1f3d73f v0.5.6 && ! git merge-base --is-ancestor 1f3d73f v0.5.3 && git merge-base --is-ancestor 79d3ebf v0.6.0 && ! git merge-base --is-ancestor 79d3ebf v0.5.6 && git merge-base --is-ancestor b26fbb8 v0.6.0 && ! git merge-base --is-ancestor b26fbb8 v0.5.6 && git merge-base --is-ancestor 5c15a1b v0.6.0 && ! git merge-base --is-ancestor 5c15a1b v0.5.6 && git merge-base --is-ancestor 569866a v0.6.0 && ! git merge-base --is-ancestor 569866a v0.5.6 && git merge-base --is-ancestor 5a1f27c v0.6.0 && ! git merge-base --is-ancestor 5a1f27c v0.5.6 && git merge-base --is-ancestor 25a9030 v0.6.1 && ! git merge-base --is-ancestor 25a9030 v0.6.0 && git merge-base --is-ancestor bf89470 v0.6.7 && ! git merge-base --is-ancestor bf89470 v0.6.6 && git merge-base --is-ancestor 854f9ca v0.6.11 && ! git merge-base --is-ancestor 854f9ca v0.6.10 && git merge-base --is-ancestor 6d5b106 v0.6.22 && ! git merge-base --is-ancestor 6d5b106 v0.6.21 && git merge-base --is-ancestor 018ffd2 v0.6.22 && ! git merge-base --is-ancestor 018ffd2 v0.6.21 && git merge-base --is-ancestor b66fe45 v0.6.22 && ! git merge-base --is-ancestor b66fe45 v0.6.21 && git merge-base --is-ancestor 9a00867 v0.6.22 && ! git merge-base --is-ancestor 9a00867 v0.6.21 && git merge-base --is-ancestor 6d69e8f v0.6.23 && ! git merge-base --is-ancestor 6d69e8f v0.6.22 && git merge-base --is-ancestor d79b71c v0.6.23 && ! git merge-base --is-ancestor d79b71c v0.6.22 && git merge-base --is-ancestor c963148 v0.6.26 && ! git merge-base --is-ancestor c963148 v0.6.25 && git merge-base --is-ancestor 2cc8847 v0.6.26 && ! git merge-base --is-ancestor 2cc8847 v0.6.25 && git merge-base --is-ancestor 601302b2 v0.5.6 && ! git merge-base --is-ancestor 601302b2 v0.5.3"
+      ],
+      "criadoEm": "2026-12-18T14:01:50.209Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C41",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "Inventário que fica: as 21 páginas decididas como sem mudança de deploy (RM-013, RM-060, RM-066, RM-070, RM-073, RM-076, RM-077, RM-082, RM-084, RM-085, RM-086, RM-087, RM-091 a RM-095, RM-097, RM-104, RM-124 e RM-126) seguem com deploy Não implantado; as 17 sem código seguem com código Não iniciado; RM-013 e RM-085 seguem Descontinuado",
+      "negativa": false,
+      "verificar": [
+        "for i in 013 060 066 070 073 076 077 082 084 085 086 087 091 092 093 094 095 097 104 124 126; do f=$(ls docs/roadmap/RM-$i-*.md) && grep -q '^  deploy: Não implantado$' $f || exit 1; done; for i in 066 070 073 076 077 082 084 085 086 087 091 092 093 094 095 097 104; do grep -q '^  codigo: Não iniciado$' docs/roadmap/RM-$i-*.md || exit 1; done; for i in 013 085; do grep -q '^  ciclo: Descontinuado$' docs/roadmap/RM-$i-*.md || exit 1; done"
+      ],
+      "criadoEm": "2026-12-18T14:01:53.889Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C42",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-120-pausa-humana-no-despacho-e-nova-janela-de-retry.md",
+      "alegacao": "RM-120: o docs verificar --json não traz nenhum achado da RM-120 (o parágrafo longo foi quebrado) e segue com zero erros em mais de 100 páginas",
+      "negativa": true,
+      "verificar": [
+        "o=$(mktemp) && node core/dist/index.js docs verificar --json > \"$o\"; node -e 'const j=JSON.parse(require(\"fs\").readFileSync(process.argv[1],\"utf8\")); process.exit(j.paginas>100 && j.erros===0 && !j.achados.some(a=>a.id===\"RM-120\") ? 0 : 1)' \"$o\""
+      ],
+      "criadoEm": "2026-12-18T14:01:58.673Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C43",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm117-limite-prioridade.test.ts",
+      "alegacao": "A suíte rm117-limite-prioridade passa inteira com a RM-117 em Produção: o caso RM117-P07 caso 3 aceita Não implantado com a frase de não publicação ou Produção com saiu na 0.6.23 e sem essa frase, e segue exigindo a ligação a RM-056 e RM-076 e uma única entrada no índice",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build >/dev/null 2>&1 && npm --prefix core run build:test >/dev/null 2>&1 && o=$(mktemp) && (cd core && node scripts/casa-temporaria.cjs node --test --test-reporter=tap dist-test/test/rm117-limite-prioridade.test.js > \"$o\" 2>&1); grep -q '^# fail 0$' \"$o\" && grep -qE '^# pass (3[8-9]|[4-9][0-9])$' \"$o\" && grep -qE '^ok [0-9]+ - RM117-P07 caso 3' \"$o\""
+      ],
+      "criadoEm": "2026-12-18T14:02:02.121Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C44",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm080-f2-causa-tipada.test.ts",
+      "alegacao": "A suíte rm080-f2-causa-tipada passa inteira: o caso RM080-F2-DOCS 1 exige que a linha da RM-080 no índice traga a data do atualizado_em da página, a partir de 2026-12-09, em vez da data fixa",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build >/dev/null 2>&1 && npm --prefix core run build:test >/dev/null 2>&1 && o=$(mktemp) && (cd core && node scripts/casa-temporaria.cjs node --test --test-reporter=tap dist-test/test/rm080-f2-causa-tipada.test.js > \"$o\" 2>&1); grep -q '^# fail 0$' \"$o\" && grep -qE '^# pass (3[6-9]|[4-9][0-9])$' \"$o\" && grep -qE '^ok [0-9]+ - RM080-F2-DOCS 1' \"$o\""
+      ],
+      "criadoEm": "2026-12-18T14:02:04.923Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C45",
+      "thread": "ork-roadmapesta2",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "Substituta da C25: o índice mostra Produção para os 19 itens publicados, o diff da thread contra a origin/main inclui o índice e só toca páginas RM, o índice, o bundle da thread e os dois testes rm117-limite-prioridade e rm080-f2-causa-tipada, sem RM-121 nem RM-127",
+      "negativa": false,
+      "verificar": [
+        "for i in 110 113 115 114 117 116 119 118 096 078 080 058 053 054 055 056 057 067 120; do grep -qE \"^\\| \\[RM-$i\\].*\\| Produção \\| [0-9-]+ \\|$\" docs/roadmap/README.md || exit 1; done; b=$(git merge-base HEAD origin/main) && test -n \"$(git diff --name-only $b HEAD -- docs/roadmap/README.md)\" && test -z \"$(git diff --name-only $b HEAD | grep -vE '^(docs/roadmap/RM-[0-9]{3}-[a-z0-9-]+\\.md|docs/roadmap/README\\.md|\\.ork-ci/ork-roadmapesta2\\.json|core/test/rm117-limite-prioridade\\.test\\.ts|core/test/rm080-f2-causa-tipada\\.test\\.ts)$')\" && ! git diff --name-only $b HEAD | grep -qE 'RM-12[17]-'"
+      ],
+      "criadoEm": "2026-12-18T14:02:08.869Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-roadmapesta2",
+    "head": "c9cb26f988a5cc4c6244b67324f7a47a45227dc7",
+    "verifyRun": "7f5965d3-acf5-4225-98ed-95e886a87c7f",
+    "claimsSha256": "fdbf211033f675717bc320a9700e4f478927f83163d0cd0f3a01793f1f9789de"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "c9cb26f988a5cc4c6244b67324f7a47a45227dc7",
+    "sha256": "d747fef4bf37754f9318ed85123ded2efb88c7abd82a11018ad80864d7af7aea"
+  }
+}
