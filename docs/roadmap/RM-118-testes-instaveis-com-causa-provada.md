@@ -6,13 +6,13 @@ categoria: melhoria
 pai: RM-037
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-09T05:00:47-03:00
+atualizado_em: 2026-12-18T10:00:00-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 sdlc:
@@ -35,7 +35,7 @@ evidencias:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -150,7 +150,7 @@ No GO, `build:test` compilou o HEAD e os comandos focados chegaram às asserçõ
 
 ## Estado com evidências
 
-A fatia 2 entrou na main pelo PR #351 e sai na 0.6.24. Não há publicação ou implantação afirmada nesta página.
+A fatia 1 (commit `728b6db`) saiu na 0.6.23. A fatia 2 entrou na main pelo PR #351 e saiu na 0.6.24, com implantação em Produção: a tag `v0.6.24` contém o commit `8554b6a` e a seção 0.6.24 do CHANGELOG cita a RM-118.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -158,13 +158,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-09 | Manutenção do núcleo |
-| Documentação | Em revisão | sem registro | 2026-12-09 | Manutenção do núcleo |
-| Código | Mesclado | commit `8554b6a` · PR #351 · anteriores: 728b6db (thread ork-testesinsta2, PR #347) | 2026-12-09 | Manutenção do núcleo |
-| Testes | Em execução | sem registro | 2026-12-09 | Manutenção do núcleo |
-| Deploy | Não implantado | sem registro | 2026-12-09 | Manutenção do núcleo |
-| Exposição | Flag desligada | sem registro | 2026-12-09 | Manutenção do núcleo |
-| Habilitação | Pendente | sem registro | 2026-12-09 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Código | Mesclado | commit `8554b6a` · PR #351 · anteriores: 728b6db (thread ork-testesinsta2, PR #347) | 2026-12-18 | Manutenção do núcleo |
+| Testes | Em execução | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Deploy | Produção | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
@@ -172,8 +172,9 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que mantêm o núcleo.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa o PLAN. O CHECK independente revisa o HEAD. Nenhum resultado humano é presumido.
-- **Próxima ação, responsável e prazo:** concluir as tarefas focadas e submeter o HEAD ao verify oficial; responsável: sessão GO.
+- **Próxima ação, responsável e prazo:** exposição e habilitação seguem pendentes; responsável: Manutenção do núcleo.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-12-08 | Item criado com correção restrita às causas reproduzidas | GOAL, PLAN e CHECK da thread | condução #Auto da thread |
+| 2026-12-18 | Deploy em Produção: o código saiu na 0.6.23 e 0.6.24 | `git tag --contains` do commit citado e seção do CHANGELOG da versão | condução #Auto da thread `ork-roadmapesta2` |

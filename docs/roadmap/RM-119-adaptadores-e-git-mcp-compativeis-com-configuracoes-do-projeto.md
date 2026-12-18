@@ -6,13 +6,13 @@ categoria: melhoria
 pai: null
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-11T12:13:04-03:00
+atualizado_em: 2026-12-18T10:00:00-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 sdlc:
@@ -34,7 +34,7 @@ evidencias:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -69,7 +69,7 @@ As duas chaves passivas seguem os mesmos limites de tamanho e controles de `remo
 ## Estado com evidências
 
 O estado de código abaixo é a projeção pós-merge que o sincronizador calcula para a candidata. Esta
-página não afirma publicação ou implantação.
+entrega saiu na 0.6.26, com implantação em Produção: a tag `v0.6.26` contém o commit `c963148` (PR #370) e a seção 0.6.26 do CHANGELOG cita a RM-119.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -77,13 +77,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-11 | Manutenção do núcleo |
-| Documentação | Em revisão | sem registro | 2026-12-11 | Manutenção do núcleo |
-| Código | Mesclado | commit `c963148` · PR #370 | 2026-12-11 | Manutenção do núcleo |
-| Testes | Em execução | sem registro | 2026-12-11 | Manutenção do núcleo |
-| Deploy | Não implantado | sem registro | 2026-12-11 | Manutenção do núcleo |
-| Exposição | Flag desligada | sem registro | 2026-12-11 | Manutenção do núcleo |
-| Habilitação | Pendente | sem registro | 2026-12-11 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Código | Mesclado | commit `c963148` · PR #370 | 2026-12-18 | Manutenção do núcleo |
+| Testes | Em execução | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Deploy | Produção | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Manutenção do núcleo |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
@@ -91,9 +91,10 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que mantêm o núcleo.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa o PLAN. O CHECK independente revisa o HEAD. Nenhum resultado humano é presumido.
-- **Próxima ação, responsável e prazo:** concluir mutantes e submeter o HEAD ao verify oficial; responsável: sessão GO.
+- **Próxima ação, responsável e prazo:** exposição e habilitação seguem pendentes; responsável: Manutenção do núcleo.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-12-10 | Item criado com os contratos da candidata | GOAL, PLAN e CHECK da thread | condução #Auto da thread |
 | 2026-12-11 | Entrega entrou na main pelo PR #370 e saiu na 0.6.26 | PR #370 e seção 0.6.26 do CHANGELOG | versão 0.6.26 |
+| 2026-12-18 | Deploy em Produção: o código saiu na 0.6.26 | `git tag --contains` do commit citado e seção do CHANGELOG da versão | condução #Auto da thread `ork-roadmapesta2` |

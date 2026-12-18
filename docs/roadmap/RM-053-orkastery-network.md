@@ -6,13 +6,13 @@ categoria: iniciativa
 pai: null
 features: [FEAT-031]
 owner: Julio
-atualizado_em: 2026-10-03T05:56:42+00:00
+atualizado_em: 2026-12-18T10:00:00-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
   codigo: Mesclado
   testes: Em execução
-  deploy: Não implantado
+  deploy: Produção
   exposicao: Flag desligada
   habilitacao: Pendente
 evidencias:
@@ -34,7 +34,7 @@ sdlc:
 
 | Ciclo do item | Código | Testes | Deploy | Exposição |
 | --- | --- | --- | --- | --- |
-| Em desenvolvimento | Mesclado | Em execução | Não implantado | Flag desligada |
+| Em desenvolvimento | Mesclado | Em execução | Produção | Flag desligada |
 
 <!-- ork-docs:relance:fim -->
 
@@ -117,6 +117,8 @@ sdlc:
 
 ## Estado com evidências
 
+**Implantação, revisão de 18/12/2026:** a fatia 1 (PR #31, commit `f741fae`) e a fatia 2 (commit `2de5a4d`) saíram na 0.5.3, publicada no npm: a tag `v0.5.3` contém os dois commits e a seção 0.5.3 do CHANGELOG cita a RM-053. O deploy passa a Produção; exposição e habilitação seguem como estão.
+
 - Fatia 1 na branch `ork/ork-rm053network-full` (29/09/2026): ADR, forja, fronteira com a RM-052, núcleo da rede, CLI e batida.
 - CHECK 1 (29/09): reprovado, com uma regressão do lint de horário e dezenove achados de uma revisão independente, dois altos (falso positivo de e-mail em remoto scp e `GIT_DIR` herdado regravando a config do projeto).
 - GO-FIX 1 (29/09): todos corrigidos com teste.
@@ -142,13 +144,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | — | 2026-10-03 | Julio |
-| Documentação | Em revisão | — | 2026-10-03 | Julio |
-| Código | Mesclado | commit `f741fae` · PR #31 | 2026-10-03 | Julio |
-| Testes | Em execução | — | 2026-10-03 | Julio |
-| Deploy | Não implantado | — | 2026-10-03 | Julio |
-| Exposição | Flag desligada | — | 2026-10-03 | Julio |
-| Habilitação | Pendente | — | 2026-10-03 | Julio |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | Julio |
+| Documentação | Em revisão | sem registro | 2026-12-18 | Julio |
+| Código | Mesclado | commit `f741fae` · PR #31 | 2026-12-18 | Julio |
+| Testes | Em execução | sem registro | 2026-12-18 | Julio |
+| Deploy | Produção | sem registro | 2026-12-18 | Julio |
+| Exposição | Flag desligada | sem registro | 2026-12-18 | Julio |
+| Habilitação | Pendente | sem registro | 2026-12-18 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -174,3 +176,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-10-03 | suspeitas da revisão de 03/10: marca da rede por `rename`, `sair` apaga a marca sob a trava, busca de novo na disputa da ref, falha da forja deixa de ser `forja.sem-login`, MCP fixado lê só o próprio projeto, `estaMaquina` com nome em uso | thread `ork-suspeitasdar`, tabela das 13 no PR dela | agente (#Auto) |
 | 2026-10-03 | Y4 resolvida: as 13 marcas visíveis de `Cf` passam no saneador e na rede; bidi, largura zero e tags seguem barrados | thread `ork-rm053marcasv`, decisões no ledger dela | agente (#Auto) |
 | 2026-10-03 | X6 resolvida: o id sem hard link e o da troca do arquivo ruim saem de uma reserva por `rename` de pasta, igual entre hosts que dividem a pasta | thread `ork-rm053iddains`, decisões no ledger dela | agente (#Auto) |
+| 2026-12-18 | Deploy em Produção: o código saiu na 0.5.3 | `git tag --contains` do commit citado e seção do CHANGELOG da versão | condução #Auto da thread `ork-roadmapesta2` |
