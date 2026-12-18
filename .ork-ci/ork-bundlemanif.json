@@ -509,6 +509,32 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-bundlemanif",
+      "fase": "CHECK",
+      "arquivo": "docs/roadmap/RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md",
+      "alegacao": "A página RM-127 traz o estado pós-merge que o contrato exige e a prosa diz que o Mesclado só vale com o merge na main, sem se contradizer.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist/index.js docs verificar --pr >/dev/null && grep -q \"só vale quando o PR desta thread entrar na \\`main\\` com commit de merge\" docs/roadmap/RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md && ! grep -q \"não afirma merge\" docs/roadmap/RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md"
+      ],
+      "criadoEm": "2026-12-18T16:43:30.527Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [],
@@ -525,13 +551,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-bundlemanif",
-    "head": "b38b619a73fc1a67818f3935feaf2deae6c8b3ba",
-    "verifyRun": "66c77cf6-9882-4488-bbfb-533cb9ca7abf",
-    "claimsSha256": "a2e9fef7aae7d0978f7c9e2204718a92653a736dadda4e17a084c003d6d5a5aa"
+    "head": "542d740e71f240e9bbc9755223097d058bc009c2",
+    "verifyRun": "18d14615-a855-46f4-a44c-51516e363a72",
+    "claimsSha256": "1150d2d19024d531ed762fd024b4a52f5bdcbc386e84a32eb0d56dd5df8f9594"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "b38b619a73fc1a67818f3935feaf2deae6c8b3ba",
-    "sha256": "7efe5a92cda94f6864b2dd28b274dbad474a791e87ab4a419bf82c54097a98b3"
+    "head": "542d740e71f240e9bbc9755223097d058bc009c2",
+    "sha256": "4bf16631bb588cedd28b0e6ce9531d553d4cada3e5b1d1e0af86cce12fb5fe00"
   }
 }
