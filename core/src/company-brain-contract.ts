@@ -38,12 +38,17 @@ export const digest = (v: unknown): string => createHash('sha256').update(canoni
 const fail = (): never => { throw Error('brain.contract.invalid'); };
 
 /** Closed vocabulary emitted by Pydantic. Unknown validation keywords fail closed. */
-function matches(v: any, rule: RecordValue, depth = 0): boolean {
+const matches = (v: any, rule: RecordValue, depth = 0): boolean => matchesSchema(schema, v, rule, depth);
+
+/** RM-121 F1: the same closed vocabulary over another OrkMind schema, resolving `$ref` in its own `$defs`. */
+export function matchesSchema(root: RecordValue, v: any, rule: RecordValue, depth = 0): boolean {
+  const matches = (value: any, next: RecordValue, d: number): boolean => matchesSchema(root, value, next, d);
   if (depth > 32) return false;
   const known = ['$ref', 'anyOf', 'type', 'const', 'enum', 'properties', 'required', 'additionalProperties', 'items',
     'minItems', 'maxItems', 'minLength', 'maxLength', 'pattern', 'minimum', 'maximum', 'title', 'description'];
   if (Object.keys(rule).some(k => !known.includes(k))) return false;
-  if (rule.$ref) return rule.$ref.startsWith('#/$defs/') && matches(v, schema.$defs[rule.$ref.slice(8)], depth + 1);
+  if (rule.$ref) return rule.$ref.startsWith('#/$defs/') && Object.hasOwn(root.$defs ?? {}, rule.$ref.slice(8)) &&
+    matches(v, root.$defs[rule.$ref.slice(8)], depth + 1);
   if (rule.anyOf) return rule.anyOf.some((r: RecordValue) => matches(v, r, depth + 1));
   if ('const' in rule && v !== rule.const || rule.enum && !rule.enum.includes(v)) return false;
   switch (rule.type) {

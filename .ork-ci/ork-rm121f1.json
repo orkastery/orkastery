@@ -1,0 +1,291 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm121f1",
+  "branch": "ork/ork-rm121f1-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-rm121f1",
+      "fase": "GOAL",
+      "arquivo": "core/test/rm121-f1-team-memory-contract.test.ts",
+      "alegacao": "C1: o teste do critério de saída da RM-121 F1 passa com 6 testes e nenhuma falha: registro sem importância, sem contexto do catálogo ou sem tag de camada é recusado, e \"crítico\" e \"critical\" também.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build > /dev/null && (cd core && ./node_modules/.bin/tsc --build tsconfig.test.json) && out=$(cd core && node --test dist-test/test/rm121-f1-team-memory-contract.test.js 2>&1); printf '%s\\n' \"$out\" | grep -qx '# pass 6' && printf '%s\\n' \"$out\" | grep -qx '# fail 0'"
+      ],
+      "criadoEm": "2026-12-18T22:59:31.774Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-rm121f1",
+      "fase": "GOAL",
+      "arquivo": "core/schemas/team-memory.schema.json",
+      "alegacao": "C2: o schema orkmind.team-memory/v1 tem enums fechados de importância (low, medium, important, mandatory), perfil, camada e tipo do catálogo, ao menos uma tag de camada e nenhum valor critical.",
+      "negativa": true,
+      "verificar": [
+        "node -e 'const s=require(\"./core/schemas/team-memory.schema.json\");const d=s.$defs;const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);process.exit(s.$id===\"orkmind.team-memory/v1\"&&eq(d.Record.properties.importance.enum,[\"low\",\"medium\",\"important\",\"mandatory\"])&&eq(d.Author.properties.profile.enum,[\"reader\",\"builder\",\"maintainer\",\"architect\",\"leadership\"])&&eq(d.LayerTag.properties.layer.enum,[\"architecture\",\"engineering\",\"factory\"])&&eq(d.CatalogRef.properties.kind.enum,[\"system\",\"platform\",\"component\",\"environment\",\"team\"])&&d.Record.properties.layer_tags.minItems===1&&!JSON.stringify(s).includes(\"critical\")?0:1)'"
+      ],
+      "criadoEm": "2026-12-18T22:59:35.523Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-rm121f1",
+      "fase": "GOAL",
+      "arquivo": "core/src/team-memory-contract.ts",
+      "alegacao": "C3: o validador compilado aceita o registro completo e recusa com motivo tipado critical, crítico, registro sem importância, sem contexto, com contexto fora do catálogo e sem tag de camada.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build > /dev/null && node -e 'const m=require(\"./core/dist/team-memory-contract.js\");const c=require(\"./core/test/fixtures/team-memory-v1.json\");const base=c.cases.find(x=>x.name===\"complete record\").value;const motivo=f=>{const r=structuredClone(base);f(r);try{m.validarRegistroDeMemoria(r,c.catalog);return \"aceito\"}catch(e){return e.message}};const ok=motivo(()=>{})===\"aceito\"&&motivo(r=>{r.importance=\"critical\"})===\"memory.record.importance-invalid\"&&motivo(r=>{r.importance=\"crítico\"})===\"memory.record.importance-invalid\"&&motivo(r=>{delete r.importance})===\"memory.record.importance-missing\"&&motivo(r=>{delete r.context})===\"memory.record.context-missing\"&&motivo(r=>{r.context={kind:\"system\",id:\"prod-ausente\"}})===\"memory.record.context-not-in-catalog\"&&motivo(r=>{r.layer_tags=[]})===\"memory.record.layer-tag-missing\";process.exit(ok?0:1)'"
+      ],
+      "criadoEm": "2026-12-18T22:59:39.544Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-rm121f1",
+      "fase": "GOAL",
+      "arquivo": "core/test/fixtures/team-memory-v1.json",
+      "alegacao": "C4: o corpus comum tem ao menos 30 casos, inclui critical recusado e os cinco motivos do critério de saída.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const c=require(\"./core/test/fixtures/team-memory-v1.json\");const r=new Set(c.cases.filter(x=>!x.valid).map(x=>x.reason));const crit=c.cases.some(x=>!x.valid&&x.value.importance===\"critical\"&&x.reason===\"memory.record.importance-invalid\");process.exit(c.cases.length>=30&&crit&&[\"memory.record.importance-missing\",\"memory.record.importance-invalid\",\"memory.record.context-missing\",\"memory.record.context-not-in-catalog\",\"memory.record.layer-tag-missing\"].every(x=>r.has(x))?0:1)'"
+      ],
+      "criadoEm": "2026-12-18T22:59:42.437Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-rm121f1",
+      "fase": "GOAL",
+      "arquivo": "core/src/company-brain-contract.ts",
+      "alegacao": "C5: com o verificador exportado como matchesSchema, o teste company-brain-contract continua com 29 testes e nenhuma falha.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build > /dev/null && (cd core && ./node_modules/.bin/tsc --build tsconfig.test.json) && out=$(cd core && node --test dist-test/test/company-brain-contract.test.js 2>&1); printf '%s\\n' \"$out\" | grep -qx '# pass 29' && printf '%s\\n' \"$out\" | grep -qx '# fail 0' && grep -q '^export function matchesSchema(root' core/src/company-brain-contract.ts"
+      ],
+      "criadoEm": "2026-12-18T22:59:44.801Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-rm121f1",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "C6: o CHANGELOG traz em \"Não publicado\" a linha do contrato do registro de memória do time (RM-121 F1).",
+      "negativa": false,
+      "verificar": [
+        "awk '/^## Não publicado/{f=1;next} /^## /{f=0} f' CHANGELOG.md | grep -qF '**Contrato do registro de memória do time (RM-121 F1):**'"
+      ],
+      "criadoEm": "2026-12-18T22:59:46.499Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-rm121f1",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md",
+      "alegacao": "C7: a página RM-121 tem a seção \"F1 no núcleo\" com os motivos memory.record.*, a métrica com linha de base 0, nenhum ponto da F1 em aberto, sdlc.thread null e nenhum travessão.",
+      "negativa": true,
+      "verificar": [
+        "p=docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md; grep -qxF '### F1 no núcleo' \"$p\" && grep -qF 'linha de base 0' \"$p\" && ! grep -qF 'responde no PLAN da F1' \"$p\" && grep -qxF '  thread: null' \"$p\" && grep -qF 'memory.record.*' \"$p\" && node -e 'const t=require(\"fs\").readFileSync(process.argv[1],\"utf8\");const d=String.fromCharCode(8211,8212);process.exit([...t].some(ch=>d.includes(ch))?1:0)' \"$p\""
+      ],
+      "criadoEm": "2026-12-18T22:59:49.624Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-rm121f1",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md",
+      "alegacao": "C8: o docs verificar sai 0 e o docs sincronizar da RM-121 diz que a documentação já bate.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist/index.js docs verificar > /dev/null && node core/dist/index.js docs sincronizar --so RM-121 | grep -qF 'Sincronizado: a documentação já bate'"
+      ],
+      "criadoEm": "2026-12-18T22:59:51.247Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-rm121f1",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md",
+      "alegacao": "C10: a página RM-121 aponta a referência do contrato e o docs verificar --json não traz achado de gravidade erro para a RM-121.",
+      "negativa": false,
+      "verificar": [
+        "p=docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md; grep -qF '(../referencia/contratos/memoria-do-time-rm121.md)' \"$p\" && node core/dist/index.js docs verificar --json | node -e 'let s=\"\";process.stdin.on(\"data\",c=>s+=c).on(\"end\",()=>{const j=JSON.parse(s);process.exit(j.paginas>0&&!j.achados.some(a=>a.id===\"RM-121\"&&a.gravidade===\"erro\")?0:1)})'"
+      ],
+      "criadoEm": "2026-12-18T23:15:47.003Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-rm121f1",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/contratos/memoria-do-time-rm121.md",
+      "alegacao": "C10: a página de referência do contrato orkmind.team-memory/v1 existe, com o título \"Memória do time (RM-121 F1)\", e cita cada um dos 15 motivos memory.record.* e memory.catalog.* declarados no validador, sem travessão.",
+      "negativa": false,
+      "verificar": [
+        "p=docs/referencia/contratos/memoria-do-time-rm121.md; test -f \"$p\" && grep -qxF '# Memória do time (RM-121 F1)' \"$p\" && grep -qF '`orkmind.team-memory/v1`' \"$p\" && node -e 'const fs=require(\"fs\");const [p,s]=process.argv.slice(1);const t=fs.readFileSync(p,\"utf8\");const m=[...new Set(fs.readFileSync(s,\"utf8\").match(/memory\\.(record|catalog)\\.[a-z-]+/g))];const d=String.fromCharCode(8211,8212);process.exit(m.length>=15&&m.every(x=>t.includes(\"`\"+x+\"`\"))&&![...t].some(c=>d.includes(c))?0:1)' \"$p\" core/src/team-memory-contract.ts"
+      ],
+      "criadoEm": "2026-12-18T23:16:02.681Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-rm121f1",
+    "head": "35b119d429b8f5b61e0229a5a8c9eb72423c934e",
+    "verifyRun": "fc18e18a-b24a-417c-8618-47cab41c674f",
+    "claimsSha256": "fcb12962556a90699a9a003694b67769428d712e0c5186143340d5f656648313"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "35b119d429b8f5b61e0229a5a8c9eb72423c934e",
+    "sha256": "7df3d540e85f9bb2f6cf14994255921ab634547528a59f1850e9e32b68facaac"
+  }
+}
