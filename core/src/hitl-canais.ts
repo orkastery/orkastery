@@ -194,7 +194,10 @@ export const CANAIS: Readonly<Record<Canal, DefinicaoDeCanal>> = {
 };
 
 /** A ordem de apresentacao e a dos hosts, com o `orkview` por ultimo: o humano ve sempre a mesma fila. */
-export const ORDEM_DOS_CANAIS: readonly Canal[] = [...ORDEM_DOS_HOSTS, 'orkview'];
+// Literal, nao `[...ORDEM_DOS_HOSTS, 'orkview']`: `hosts` -> ... -> `hitl-ingress-receipt` -> este modulo fecha um ciclo de
+// import, e ler `ORDEM_DOS_HOSTS` na carga quebra quando `hosts` e o primeiro a carregar. `conferirRegistro` confere
+// a paridade com `ORDEM_DOS_HOSTS` em tempo de uso, ja com o ciclo resolvido.
+export const ORDEM_DOS_CANAIS: readonly Canal[] = ['claude-code', 'codex', 'hermes', 'openclaw', 'orkview'];
 
 export function canaisHomologados(): readonly DefinicaoDeCanal[] {
   return ORDEM_DOS_CANAIS.map((c) => CANAIS[c]);
