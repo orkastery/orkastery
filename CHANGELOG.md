@@ -8,6 +8,7 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ### Adicionado
 
+- **`thread new --json` e `thread eventos --json`:** `ork thread new ... --json` imprime o contrato `ork.thread-nova/v1` (id, slug, modo, fases, blocos na forma do `thread status --json` e worktree; `"simulacao":true` com `--dry-run`), com o stdout só com o JSON e os avisos no stderr, inclusive a falha do preparo de `worktree.dependencias`. `ork thread eventos <thread> --json` devolve o ledger inteiro da thread, na ordem e sem corte, no contrato `ork.thread-eventos/v1`; sem `--json` sai 2.
 - **Contrato do registro de memória do time (RM-121 F1):** o núcleo traz o contrato `orkmind.team-memory/v1`, com schema em `core/schemas/team-memory.schema.json` e corpus comum de casos, e recusa com motivo `memory.record.*` o registro sem importância, com importância fora de `low`, `medium`, `important` e `mandatory` (inclusive `critical`), sem contexto que aponte para item do catálogo do OrkMind (Sistema/Produto, Plataforma, Componente, Ambiente ou Time), sem tag de camada (Arquitetura, Engenharia ou Fábrica) com contexto próprio, ou de autor com perfil Leitor. Ainda sem comando, ferramenta MCP nem envio; o OrkMind adota o mesmo contrato em thread própria.
 
 ### Corrigido

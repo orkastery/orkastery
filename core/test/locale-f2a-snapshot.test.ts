@@ -17,10 +17,16 @@ const AJUDA_TELEMETRIA =
   '  telemetria enviar [--dry-run] [--offset <byte>] [--json]  Envia logs OTLP/HTTP; dry-run começa no início ou no offset, sem ler cursor\n' +
   '  telemetria maturidade --desde ISO --ate ISO [--json]  Calcula indicadores locais; DORA exige fatos externos\n';
 
+// `thread new --json` e `thread eventos --json` entram na ajuda depois da base congelada da F2a.
+const AJUDA_THREAD_JSON =
+  '        [--json]                                 imprime ork.thread-nova/v1 (id, blocos, worktree) no stdout\n';
+const AJUDA_THREAD_EVENTOS =
+  '  thread eventos <thread-id> --json         Ledger inteiro da thread (ork.thread-eventos/v1)\n';
+
 function semAdicaoDaTelemetria(texto: string): string {
   const partes = texto.split(AJUDA_TELEMETRIA);
   assert.equal(partes.length, 2, 'ajuda da telemetria existe uma vez, com os bytes esperados');
-  return partes.join('');
+  return partes.join('').split(AJUDA_THREAD_JSON).join('').split(AJUDA_THREAD_EVENTOS).join('');
 }
 
 const BLOCO_NETWORK_EMPRESA =
