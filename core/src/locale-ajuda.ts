@@ -383,7 +383,7 @@ Uso: ork [--projeto <nome|caminho>] <comando> [argumentos]
                                              o padrao e o item dela; --todos volta a todo item (RM-037)
   docs init                                 Cria padroes, modelos, indices e o lint de Markdown no projeto
 
-  mcp serve --project RAIZ --host HOST       Servidor MCP stdio deste projeto (codex|claude-code; grok so na sessao filha, com --thread)
+  mcp serve --project RAIZ --host HOST       Servidor MCP stdio deste projeto (codex|claude-code|orkview; grok so na sessao filha, com --thread; orkview so serve, sem --thread)
   mcp install --project RAIZ --host HOST     Prepara MCP; no Codex, --perfil ID --atualizar grava a confianca; aceita --dry-run,
                                              --ship-transport, --child-permissions e --owner-permissions
 
@@ -819,7 +819,7 @@ Usage: ork [--projeto <name|path>] <command> [arguments]
                                              the default is its item; --todos goes back to every item (RM-037)
   docs init                                 Creates standards, templates, indexes and the Markdown lint in the project
 
-  mcp serve --project ROOT --host HOST       stdio MCP server of this project (codex|claude-code; grok only in the child session, with --thread)
+  mcp serve --project ROOT --host HOST       stdio MCP server of this project (codex|claude-code|orkview; grok only in the child session, with --thread; orkview only serve, no --thread)
   mcp install --project ROOT --host HOST     Prepares MCP; on Codex, --perfil ID --atualizar writes trust; accepts --dry-run,
                                              --ship-transport, --child-permissions and --owner-permissions
 

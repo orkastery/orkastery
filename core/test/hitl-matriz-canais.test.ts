@@ -159,7 +159,7 @@ test('FX7: os cinco canais respondem os DOIS alvos, e cada recibo revalida', asy
     }
     // Diagnostico de execucao: esta linha so existe se as dez celulas rodaram de verdade.
     // O verificador dedicado le a SAIDA, nao o codigo-fonte, para contar a matriz.
-    console.log('matriz-4x2 celulas: ' + celulas.map(c => `${c.canal}/${c.alvo}`).sort().join(' '));
+    console.log('matriz-5x2 celulas: ' + celulas.map(c => `${c.canal}/${c.alvo}`).sort().join(' '));
   } finally { restaurar(); p.limpar(); }
 });
 

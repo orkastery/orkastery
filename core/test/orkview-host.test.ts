@@ -20,6 +20,7 @@ test('criarServidorMcp aceita host orkview', async () => {
       assert.ok(nomes.includes(n),`falta ${n}`);
     assert.ok(!nomes.includes('ork_session_outbox'));
     assert.ok(!nomes.includes('ork_session_inbox'));
+    assert.ok(!nomes.some(n=>n.startsWith('ork_noctum_')));
   } finally {await client.close();await server.close();p.limpar();}
 });
 
@@ -43,5 +44,6 @@ test('CLI mcp install recusa orkview', () => {
   try {
     const r=spawnSync(process.execPath,[path.resolve(__dirname,'../../dist/index.js'),'mcp','install','--project',p.dir,'--host','orkview','--dry-run'],{encoding:'utf8'});
     assert.notEqual(r.status,0);
+    assert.match(r.stderr,/ork mcp serve\|install/);
   } finally {p.limpar();}
 });

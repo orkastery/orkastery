@@ -47,9 +47,9 @@ export const CENARIOS_HITL: readonly Cenario[] = [
         policyPreservada: depois.precisaDeHumanoAgora.some(i => i.thread === t.id && i.motivo === 'policy.violation') };
     } finally { s.limpar(); }
   } },
-  // O transporte de cada canal tem teste proprio; aqui o alvo e o RECIBO: os quatro
+  // O transporte de cada canal tem teste proprio; aqui o alvo e o RECIBO: os cinco
   // precisam responder e ficar distinguiveis depois, que e o que D12 exige.
-  { id: 'fx-omnicanal', sobre: 'SIMULADO: os quatro canais respondem e ficam distinguiveis no recibo', precisaDeGit: true, rodar: () => {
+  { id: 'fx-omnicanal', sobre: 'SIMULADO: os cinco canais respondem e ficam distinguiveis no recibo', precisaDeGit: true, rodar: () => {
     const s = sandboxGit('omnicanal');
     // FX1: cada canal de telegram tem a SUA chave; o cenario nunca compartilha segredo.
     const nomes = ['ORK_HITL_INGRESS_KEY_HERMES', 'ORK_HITL_INGRESS_KEY_OPENCLAW',

@@ -159,7 +159,7 @@ for (const host of ['codex', 'orkview'] as const) test(`a recomendada não vira 
   const esperado = alternativas![iEscolhida].acao === 'aprovar' ? 'aprovado' : 'recusado';
   const vazio = criarIngressoLocal(p.dir, origem, async () => ({ action: 'accept', content: {} as { opcao: string } }));
   try {
-    await assert.rejects(vazio.solicitar(thread.id, pedido.id));
+    await assert.rejects(vazio.solicitar(thread.id, pedido.id), /resposta-invalida/);
     assert.equal(lerLedger(dirThread(p.dir, thread.id)).filter(e => e.tipo === 'human_gate').length, 0, 'sem opcao nao ha padrao');
   } finally { vazio.fechar(); }
   const ingresso = criarIngressoLocal(p.dir, origem, async () => ({ action: 'accept', content: { opcao: String(iEscolhida + 1) } }));

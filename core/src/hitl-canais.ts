@@ -2,11 +2,12 @@
  * D12: domicilio unico dos canais HITL homologados.
  *
  * Um CANAL nao e um transporte. `telegram` e `mcp-local` sao dois transportes: o `telegram` serve
- * dois hosts, e o `mcp-local` serve claude-code, codex e o cliente local orkview; o canal e o par host + ingresso, porque e ele que o humano escolhe e e
- * ele que precisa aparecer no recibo. Antes deste registro, uma decisao que entrava pelo
- * Telegram gravava `origem: 'telegram'` e nada mais: depois, ninguem sabia se ela tinha
- * vindo do Hermes ou do OpenClaw. O `mcp-local` ja distinguia (`mcp-local:claude-code` e
- * `mcp-local:codex`); metade dos canais homologados era anonima no proprio recibo.
+ * dois hosts, e o `mcp-local` serve claude-code, codex e o cliente local orkview; o canal e o par
+ * host + ingresso, porque e ele que o humano escolhe e e ele que precisa aparecer no recibo.
+ * Antes deste registro, uma decisao que entrava pelo Telegram gravava `origem: 'telegram'` e
+ * nada mais: depois, ninguem sabia se ela tinha vindo do Hermes ou do OpenClaw. O `mcp-local`
+ * ja distinguia (`mcp-local:claude-code` e `mcp-local:codex`); metade dos canais homologados
+ * era anonima no proprio recibo.
  *
  * Tres regras estruturais moram aqui, e so aqui:
  *

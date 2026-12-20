@@ -337,7 +337,12 @@ não configuração.
 | `codex` | mcp-local | `elicitInput` (`core/src/mcp-server.ts`) | `mcp-local:codex` + `connectionId` |
 | `orkview` | mcp-local | `elicitInput` (`core/src/mcp-server.ts`) | `mcp-local:orkview` + `connectionId` |
 
-O `orkview` é um cliente MCP local do dono (`ork mcp serve --host orkview`). Ele não é um `Host` (não tem runtime nem adapter): o canal registra **onde o humano respondeu**, com as mesmas correlação e recibo do `codex`, e o modelo de cada fase continua no `phase_dispatch`. A tabela vale para o gate e para a nota do MASTER; o canal vem da conexão, nunca de argumento.
+O `orkview` é um cliente MCP local do dono (`ork mcp serve --host orkview`). Ele não é um `Host`
+(não tem runtime nem adapter): o canal registra **onde o humano respondeu**, com as mesmas
+correlação e recibo do `codex`, e o modelo de cada fase continua no `phase_dispatch`. A tabela
+vale para o gate e para a nota do MASTER. O `orkview` também responde as perguntas nativas de
+sessão do `codex`; a `claude-bg` é recusada antes do diálogo. O canal vem da conexão, nunca de
+argumento.
 
 Os canais Telegram so aparecem como disponiveis quando suas pre-condicoes reais estao
 completas. Ambos exigem `ORK_HITL_ROOT`, `ORK_HITL_TELEGRAM_BOT_ID`,
@@ -374,10 +379,10 @@ que impede o agente de responder por quem pediu: transcrito nativo entra por ada
 verificável, e `recusarIngressoNaoHomologado` recusa qualquer outra origem com
 `hitl.canal.transcrito-de-tool`.
 
-### Os dois alvos, nos quatro canais
+### Os dois alvos, nos cinco canais
 
 `responderSessaoLocal` faz a sessão funcionar pelo MCP local. O núcleo da entrega
-(`entregarNaSessao`) é o mesmo para os quatro canais: conferência do vínculo nativo, reserva
+(`entregarNaSessao`) é o mesmo para os cinco canais: conferência do vínculo nativo, reserva
 durável, envio único e confirmação correlacionada. O que muda entre Telegram e MCP local é
 só como a resposta foi autenticada.
 
