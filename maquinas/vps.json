@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-21T21:38:58.480Z",
+  "publicadoEm": "2026-12-21T21:45:03.587Z",
   "threads": [
     {
       "id": "ork-claimlintsui",
@@ -133,9 +133,9 @@
       "modelo": "opus",
       "esforco": "high",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-21T20:41:30.251Z",
+        "motivo": "sessão 0258d04b encerrada (done)"
       }
     }
   ]
