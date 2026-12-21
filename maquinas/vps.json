@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-21T20:32:48.794Z",
+  "publicadoEm": "2026-12-21T20:32:54.726Z",
   "threads": [
     {
       "id": "ork-claimlintsui",
@@ -58,7 +58,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue374fix-full",
-      "atualizadaEm": "2026-12-21T20:32:28.101Z",
+      "atualizadaEm": "2026-12-21T20:32:54.043Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
