@@ -408,6 +408,46 @@ alvo que indexou fica gravado; o motivo de cada um está no JSON:
 15 3 * * * cd /caminho/do/projeto && ork memory index --modelo todos --json >> .orkastery/memoria/index.log 2>&1
 ```
 
+### Memórias obrigatórias da instância do Time (RM-121 F6a)
+
+Com o bloco `memory.team`, o `ork` lê as memórias **obrigatórias** (`mandatory`) da instância do Time da
+[RM-121](../roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md) antes de montar o prompt do **GOAL** e do
+**PLAN**, em todo modo de condução exceto `#Fast`. Elas entram como regras obrigatórias, depois das regras locais, com a
+origem `orkmind-time://<time>/<id>`. A memória local (regime `files` ou `orkmind`) não muda.
+
+```yaml
+memory:
+  mode: files
+  team:
+    url: "https://<instância do time>/mcp"
+    token_env: "ORK_TIME_TOKEN"   # NOME de uma variável dedicada ORK_TIME_<NOME>, nunca o token
+    team_id: "<id do time no catálogo da instância>"
+    timeout_ms: 3000               # de 500 a 15000
+```
+
+O manifesto vem do repositório, então duas travas ficam no ambiente do dev, e não nele:
+
+- `token_env` só aceita variáveis `ORK_TIME_<NOME>`: o repositório não aponta para `GITHUB_TOKEN`, `AWS_*` nem
+  outro segredo da máquina;
+- o host de `url` precisa estar em `ORK_TIME_HOSTS` (lista separada por vírgula). Fora dela o token não sai e o motivo
+  é `time.host-nao-autorizado`.
+
+```bash
+export ORK_TIME_TOKEN=<seu token da forja da instância>
+export ORK_TIME_HOSTS=<host da instância do time>
+```
+
+A leitura roda num processo filho (o despacho da fase é síncrono) e termina em `timeout_ms`. Qualquer falha vira um
+motivo tipado e a fase segue com as regras locais: `time.sem-token`, `time.host-nao-autorizado`,
+`time.nao-autenticado` (401), `time.proibido` (403), `time.indisponivel`, `time.tempo-esgotado` e
+`time.resposta-invalida`. O prompt gravado traz uma linha de aviso com o motivo. Cada registro passa pelo contrato
+`orkmind.team-memory/v1` da F1 antes de entrar; o que não passa é descartado e contado. Entram no máximo 50
+obrigatórias, ou 40.000 caracteres de conteúdo, por fase; o excedente é contado na linha de aviso.
+
+`ork memory status --json` ganha o bloco `time` (`configurado`, `alcancavel`, `obrigatorias`, `descartados`,
+`motivo`) só quando `memory.team` existe, e `ork doctor` mostra o check `instancia do Time`, que nunca reprova:
+a falha é aviso. Sem o bloco, o prompt, o status e o doctor são os de antes.
+
 ### Tags da fábrica e recall
 
 | Tag | Valor |

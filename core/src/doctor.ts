@@ -5,6 +5,7 @@
  * Qualquer `fail` faz o comando sair com codigo diferente de zero: e um gate, nao um relatorio.
  */
 
+import { lerObrigatoriasDoTime } from './memoria-do-time';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -307,6 +308,21 @@ export function checarChaveDeEmbedding(carregado: ManifestoCarregado, env: NodeJ
     return { nome, nivel: 'ok', detalhe: msg().doctor.embeddingPresente(variavel, config.provider, config.model) };
   }
   return { nome, nivel: 'warn', detalhe: msg().doctor.embeddingAusente(variavel), correcao: msg().doctor.embeddingAusenteCorrecao(variavel) };
+}
+
+/**
+ * RM-121 F6a: a instancia do Time, so com `memory.team` declarado. A falha e aviso (a fase segue com as regras locais),
+ * e o detalhe traz o motivo tipado, nunca o token.
+ */
+export function checarTime(carregado: ManifestoCarregado, env: NodeJS.ProcessEnv = process.env,
+  ler: typeof lerObrigatoriasDoTime = lerObrigatoriasDoTime): Check | null {
+  const time = carregado.manifesto.memory.team;
+  if (!time) return null;
+  const r = ler(carregado.manifesto, env);
+  const nome = 'instancia do Time';
+  if (r.estado === 'ok') return { nome, nivel: 'ok', detalhe: msg().doctor.timeOk(time.team_id, r.registros.length, r.descartados) };
+  const motivo = r.motivo ?? 'time.falha';
+  return { nome, nivel: 'warn', detalhe: msg().doctor.timeFalhou(time.team_id, motivo), correcao: msg().doctor.timeCorrecao(motivo) };
 }
 
 /**
@@ -823,6 +839,8 @@ export function checar(dirInicial: string = process.cwd(), nomesHerdados = nomes
     if (dsnNoAmbiente) checks.push(dsnNoAmbiente);
 
     checks.push(checarChaveDeEmbedding(context.loaded));
+    const doTime = checarTime(context.loaded);
+    if (doTime) checks.push(doTime);
 
     // Bloco B3: a fila de rate limit e estado do mundo, nao detalhe interno. Uma fase
     // esperando janela e uma fase que NAO esta rodando, e quem olha o doctor precisa

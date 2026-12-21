@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { estadoDoTime } from './memoria-do-time';
 import { runBrain } from './company-brain-cli';
 import { ID_DE_DOCUMENTO, NOME_DE_COLECAO } from './conhecimento';
 import { CONSULTAS_DO_CONHECIMENTO, consultaRespondeu, consultarConhecimento, PedidoDoConhecimento, textoDoConhecimento } from './conhecimento-consulta';
@@ -4486,7 +4487,10 @@ function comandoMemory(args: Args): number {
         (p, o) => driver.embeddar(p, o), configDoManifesto(carregado.manifesto).timeoutMs);
     }
     if (args.opcoes.json === true) {
-      console.log(JSON.stringify({ ...memoria.estado, configSource: memoria.configSource, configDivergent: memoria.configDivergent }, null, 2));
+      // RM-121 F6a: o estado da instancia do Time so aparece com `memory.team` declarado (sem o bloco, o JSON e o de antes).
+      const time = estadoDoTime(carregado.manifesto, process.env);
+      console.log(JSON.stringify({ ...memoria.estado, configSource: memoria.configSource, configDivergent: memoria.configDivergent,
+        ...(time ? { time } : {}) }, null, 2));
       return 0;
     }
     console.log(textoDoEstado(memoria.estado));

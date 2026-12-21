@@ -102,3 +102,20 @@ export function leituraDoTimeParaFase(manifesto: Pick<Manifesto, 'memory'>, thre
   if (!manifesto.memory?.team || (fase !== 'GOAL' && fase !== 'PLAN') || thread.modo === 'fast') return undefined;
   return ler(manifesto, env);
 }
+
+/** RM-121 F6a: o estado do Time para `ork memory status --json` e o doctor, sem conteúdo nem token. */
+export interface EstadoDoTime {
+  configurado: true;
+  alcancavel: boolean;
+  obrigatorias: number;
+  descartados: number;
+  motivo: MotivoDoTime | null;
+}
+
+export function estadoDoTime(manifesto: Pick<Manifesto, 'memory'>, env: NodeJS.ProcessEnv,
+  ler: typeof lerObrigatoriasDoTime = lerObrigatoriasDoTime): EstadoDoTime | undefined {
+  if (!manifesto.memory?.team) return undefined;
+  const r = ler(manifesto, env);
+  return { configurado: true, alcancavel: r.estado === 'ok', obrigatorias: r.registros.length, descartados: r.descartados,
+    motivo: r.motivo };
+}
