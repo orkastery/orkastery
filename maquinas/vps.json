@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-21T21:55:48.783Z",
+  "publicadoEm": "2026-12-21T21:55:54.507Z",
   "threads": [
     {
       "id": "ork-claimlintsui",
@@ -54,11 +54,11 @@
       "id": "ork-issue374fix",
       "nome": "issue374fix",
       "modo": "#Auto",
-      "fase": "PLAN",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue374fix-full",
-      "atualizadaEm": "2026-12-21T21:49:21.082Z",
+      "atualizadaEm": "2026-12-21T21:55:54.019Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
