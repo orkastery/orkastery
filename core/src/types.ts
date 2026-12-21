@@ -180,6 +180,18 @@ export interface ConfiguracaoDaFabricaCi {
 }
 
 /** Manifesto do projeto (`orkastery.yaml`), na fatia v1 do bloco B0. */
+/** RM-121 F6a: onde e como o `ork` lê as memórias obrigatórias da instância do Time. */
+export interface ConfigDoTime {
+  /** URL do MCP da instância do Time (`https://`; `http://127.0.0.1` só em teste). */
+  url: string;
+  /** NOME da variável de ambiente com o token pessoal do dev na forja da instância. */
+  token_env: string;
+  /** O time cujas memórias o projeto recebe. */
+  team_id: string;
+  /** Tempo-limite da leitura, de 500 a 15000 ms (padrão 3000). */
+  timeout_ms: number;
+}
+
 export interface Manifesto {
   project: {
     name: string;
@@ -360,6 +372,11 @@ export interface Manifesto {
     universo_timeout_ms?: number;
     /** I-38 (D5): embeddings da busca por significado. Ausente vale `provider: none`. */
     embedding?: ConfigDeEmbedding;
+    /**
+     * RM-121 F6a: a instância do Time, lida por MCP antes do GOAL e do PLAN. O token entra pelo NOME da variável
+     * (`token_env`), nunca pelo valor. Ausente: nada muda no comportamento da memória.
+     */
+    team?: ConfigDoTime;
   };
   /** Governanca de custo dos auditores periodicos (bloco B5, visao secao 5.3). */
   audit: {
