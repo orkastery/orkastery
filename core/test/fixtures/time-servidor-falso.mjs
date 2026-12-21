@@ -15,6 +15,8 @@ function resposta(token) {
   if (token === 'tok-sujo') r.records.push({ ...registro, id: 'mem-b', importance: 'critical' }, { ...obrigatoria('mem-c'), extra: true });
   if (token === 'tok-outro-time') r.team_id = 'outro';
   if (token === 'tok-60') r.records = Array.from({ length: 60 }, (_, i) => obrigatoria(`mem-${String(i).padStart(2, '0')}`));
+  // resposta acima do buffer do pipe (~64 KB): a ponte tem de entregar a linha inteira antes de sair
+  if (token === 'tok-grande') r.records = Array.from({ length: 20 }, (_, i) => ({ ...obrigatoria(`mem-g${i}`), content: 'x'.repeat(10_000) }));
   return r;
 }
 
@@ -26,8 +28,12 @@ http.createServer((req, res) => {
   if (token === 'tok-503') { res.writeHead(503); res.end(); return; }
   if (token === 'tok-lento') return; // aceita a conexão e nunca responde
   const server = new McpServer({ name: 'time-falso', version: '1.0.0' });
-  server.registerTool('orkmind_team_memory_list', { inputSchema: { importance: z.array(z.string()).optional() } },
-    async () => ({ content: [{ type: 'text', text: JSON.stringify(resposta(token)) }] }));
+  // contrato público do orkmind: team_id é obrigatório e a instância recusa outro time
+  server.registerTool('orkmind_team_memory_list',
+    { inputSchema: { team_id: z.string(), importance: z.array(z.string()).optional() } },
+    async ({ team_id }) => team_id === 'team-example'
+      ? { content: [{ type: 'text', text: JSON.stringify(resposta(token)) }] }
+      : { isError: true, content: [{ type: 'text', text: 'memory.query.team-mismatch' }] });
   const transporte = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   res.on('close', () => { transporte.close(); server.close(); });
   let corpo = '';

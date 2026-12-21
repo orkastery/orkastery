@@ -99,6 +99,19 @@ test('RM121-F6a: membro lê as obrigatórias válidas do Time', () => {
   assert.equal(r.descartados, 0);
 });
 
+test('RM121-F6a: a ponte manda o team_id do manifesto, como pede o contrato público do orkmind', () => {
+  assert.equal(ler('tok-membro').estado, 'ok');
+  const outro = ler('tok-membro', { team_id: 'outro-time' });
+  assert.equal(outro.estado, 'falha');
+  assert.equal(outro.motivo, 'time.falha');
+});
+
+test('RM121-F6a: resposta maior que o buffer do pipe chega inteira', () => {
+  const r = ler('tok-grande');
+  assert.equal(r.estado, 'ok', String(r.motivo));
+  assert.equal(r.registros.length, 20);
+});
+
 test('RM121-F6a: 401, 403 e 503 viram motivos tipados', () => {
   assert.equal(ler('tok-fora').motivo, 'time.proibido');
   assert.equal(ler('tok-503').motivo, 'time.indisponivel');

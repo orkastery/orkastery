@@ -4,7 +4,13 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport, StreamableHTTPError } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
-const sair = (o) => { process.stdout.write(JSON.stringify(o) + '\n'); process.exit(0); };
+// a escrita em pipe é assíncrona no macOS: sai só depois do flush, senão a resposta grande chega cortada
+let saindo = false;
+const sair = (o) => {
+  if (saindo) return;
+  saindo = true;
+  process.stdout.write(JSON.stringify(o) + '\n', () => process.exit(0));
+};
 const MOTIVO_HTTP = { 401: 'time.nao-autenticado', 403: 'time.proibido', 503: 'time.indisponivel' };
 
 function motivoDoErro(e) {
@@ -19,7 +25,7 @@ let entrada = '';
 process.stdin.on('data', (c) => { entrada += c; });
 process.stdin.on('end', async () => {
   let pedido;
-  try { pedido = JSON.parse(entrada); } catch { sair({ ok: false, motivo: 'time.falha' }); }
+  try { pedido = JSON.parse(entrada); } catch { sair({ ok: false, motivo: 'time.falha' }); return; }
   const token = process.env.ORK_TIME_TOKEN || '';
   const transporte = new StreamableHTTPClientTransport(new URL(pedido.url), {
     requestInit: { headers: { Authorization: `Bearer ${token}` } },
@@ -27,11 +33,11 @@ process.stdin.on('end', async () => {
   const cliente = new Client({ name: 'ork-time', version: '1.0.0' });
   try {
     await cliente.connect(transporte);
-    const r = await cliente.callTool({ name: 'orkmind_team_memory_list', arguments: { importance: pedido.importance } });
-    if (r.isError) sair({ ok: false, motivo: 'time.falha' });
+    const r = await cliente.callTool({ name: 'orkmind_team_memory_list', arguments: { team_id: pedido.team_id, importance: pedido.importance } });
+    if (r.isError) { sair({ ok: false, motivo: 'time.falha' }); return; }
     const texto = (r.content || []).find((c) => c.type === 'text')?.text;
     let resposta;
-    try { resposta = JSON.parse(texto); } catch { sair({ ok: false, motivo: 'time.resposta-invalida' }); }
+    try { resposta = JSON.parse(texto); } catch { sair({ ok: false, motivo: 'time.resposta-invalida' }); return; }
     sair({ ok: true, resposta });
   } catch (e) {
     sair({ ok: false, motivo: motivoDoErro(e) });
