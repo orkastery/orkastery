@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-21T21:55:54.507Z",
+  "publicadoEm": "2026-12-21T22:07:27.457Z",
   "threads": [
     {
       "id": "ork-claimlintsui",
@@ -45,9 +45,9 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-21T22:06:37.644Z",
+        "motivo": "sessão 01a29a9a encerrada (completed)"
       }
     },
     {
@@ -67,9 +67,9 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-21T22:05:12.958Z",
+        "motivo": "sessão 01a29a9a encerrada (completed)"
       }
     },
     {
@@ -89,31 +89,9 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
-      }
-    },
-    {
-      "id": "ork-mensageiroin",
-      "nome": "issue365msg",
-      "modo": "#Auto",
-      "fase": "GOAL",
-      "status": "aberta",
-      "roadmap": null,
-      "branch": "ork/ork-mensageiroin-full",
-      "atualizadaEm": "2026-12-14T07:36:43.738Z",
-      "entregue": null,
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "high",
-      "sessao": {
         "viva": false,
-        "desdeEm": "2026-12-14T07:38:25.139Z",
-        "motivo": "sessão 01a27376 encerrada (completed)"
+        "desdeEm": "2026-12-21T22:03:00.451Z",
+        "motivo": "sessão 01a29a9a encerrada (completed)"
       }
     },
     {
@@ -133,9 +111,9 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-21T22:04:59.642Z",
+        "motivo": "sessão 01a29a9a encerrada (completed)"
       }
     }
   ]
