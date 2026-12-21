@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-21T23:54:35.667Z",
+  "publicadoEm": "2026-12-21T23:58:28.007Z",
   "threads": [
     {
       "id": "ork-issue365fix",
@@ -14,7 +14,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue365fix-full",
-      "atualizadaEm": "2026-12-21T23:51:40.012Z",
+      "atualizadaEm": "2026-12-21T23:58:27.039Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
