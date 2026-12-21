@@ -1004,18 +1004,25 @@ export function injecaoDaFase(
   // fora do #Fast (`leituraDoTimeParaFase`). Teto de 50; o excedente e a falha viram uma linha de aviso.
   const avisos: string[] = [];
   if (time?.estado === 'ok') {
+    let caracteres = 0;
+    let entraram = 0;
     for (const r of time.registros.slice(0, LIMITE_DO_TIME)) {
+      if (caracteres + r.content.length > LIMITE_DE_CARACTERES_DO_TIME) break;
+      caracteres += r.content.length;
+      entraram += 1;
       regras += 1;
       add({
         colecao: 'rule',
-        titulo: m.regraDoTime(r.title),
+        // O titulo vem de fora (a instancia do Time) e o contrato aceita quebra de linha: numa linha so, ele nao
+        // abre secao nem item falso no bloco de memoria. O id ja e restrito pelo contrato.
+        titulo: m.regraDoTime(r.title.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()),
         conteudo: r.content,
         origem: 'time',
         location: `orkmind-time://${r.team_id}/${r.id}`,
         mandatory: true,
       });
     }
-    if (time.registros.length > LIMITE_DO_TIME) avisos.push(m.timeExcedente(time.registros.length - LIMITE_DO_TIME));
+    if (time.registros.length > entraram) avisos.push(m.timeExcedente(time.registros.length - entraram));
   } else if (time?.estado === 'falha' && time.motivo) {
     avisos.push(m.timeFaltou(time.motivo));
   }
@@ -1035,6 +1042,8 @@ export function injecaoDaFase(
 
 /** RM-121 F6a: quantas obrigatorias do Time cabem no prompt de uma fase. */
 export const LIMITE_DO_TIME = 50;
+/** RM-121 F6a: teto do conteudo do Time no prompt de uma fase (50 registros de ate 20.000 caracteres dariam 1 MB). */
+export const LIMITE_DE_CARACTERES_DO_TIME = 40_000;
 
 /**
  * O texto exato que vai para `{{memoria_injetada}}` no template da fase.
