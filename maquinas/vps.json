@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-21T22:07:56.405Z",
+  "publicadoEm": "2026-12-21T22:15:02.404Z",
   "threads": [
     {
       "id": "ork-issue365fix",
@@ -14,7 +14,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue365fix-full",
-      "atualizadaEm": "2026-12-21T22:07:46.872Z",
+      "atualizadaEm": "2026-12-21T22:09:45.109Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -23,9 +23,9 @@
       "modelo": "opus",
       "esforco": "high",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-21T22:13:12.442Z",
+        "motivo": "sessão 09394e14 encerrada (done)"
       }
     },
     {
@@ -58,7 +58,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue375fix-full",
-      "atualizadaEm": "2026-12-21T22:07:51.353Z",
+      "atualizadaEm": "2026-12-21T22:14:18.511Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -80,7 +80,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-versao0627-full",
-      "atualizadaEm": "2026-12-21T22:07:42.789Z",
+      "atualizadaEm": "2026-12-21T22:13:43.307Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
