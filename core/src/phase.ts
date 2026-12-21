@@ -1,3 +1,4 @@
+import { leituraDoTimeParaFase, type LeituraDoTime } from './memoria-do-time';
 import { comLockHitl } from './hitl-gates';
 import { ContextoRuntime, contextoDoProjeto, IdentidadeDeDespacho, novaIdentidadeDeDespacho } from './runtime-context';
 /**
@@ -460,13 +461,14 @@ export function montarPromptComMemoria(
   thread: Thread,
   fase: Fase,
   pedido: string,
-  memoria: Memoria
+  memoria: Memoria,
+  time?: LeituraDoTime
 ): { prompt: string; injecao: InjecaoDeMemoria } {
   // RM-061 F3c: o prompt despachado e dado (arquivo com sha256 no ledger). Segue a lingua declarada do dono
   // (`owner.language`), nunca o locale de quem despacha: sem ela, pt-BR, com qualquer LANG (contrato da F2a). A
   // dica do grafo fala a lingua do template que conduz a fase, como os valores.
   const locale = idiomaDoTemplate(templateDaFase(fase, carregado.raiz, linguaDeclaradaDoDono(carregado.manifesto.owner?.language)));
-  const injecao = injecaoDaFase(carregado, memoria, thread, fase, locale);
+  const injecao = injecaoDaFase(carregado, memoria, thread, fase, locale, time);
   // Mesma raiz usada pelo MCP e runtime-context; o manifesto da WT nao habilita a dica.
   const ligado = grafoLigado(exigirManifesto(raizDoEstado(carregado.raiz)).manifesto);
   return {
@@ -1014,7 +1016,9 @@ function rodarFaseSobLock(
   // Bloco B6: a memoria entra ANTES do hash. O prompt que o ledger carimba e o mesmo que
   // o agente recebe, memoria injetada inclusa.
   const memoria = opcoes.memoria ?? abrirMemoria(carregado);
-  const { prompt, injecao } = montarPromptComMemoria(carregado, thread, fase, opcoes.prompt, memoria);
+  // RM-121 F6a: as obrigatorias da instancia do Time, lidas antes do hash (so GOAL e PLAN, fora do #Fast).
+  const time = leituraDoTimeParaFase(manifesto, thread, fase, process.env);
+  const { prompt, injecao } = montarPromptComMemoria(carregado, thread, fase, opcoes.prompt, memoria, time);
   const sha = hashDoPrompt(prompt);
   const promptPath = path.join(dir, 'prompts', `${slug}-${fase.toLowerCase()}-${sha.slice(0, 8)}.md`);
 

@@ -9,7 +9,7 @@
 import { spawnSync } from 'node:child_process';
 import * as path from 'node:path';
 import { RegistroDeMemoria, validarCatalogoDeMemoria, validarRegistroDeMemoria } from './team-memory-contract';
-import type { ConfigDoTime, Manifesto } from './types';
+import type { ConfigDoTime, Fase, Manifesto, Thread } from './types';
 
 export type MotivoDoTime =
   | 'time.sem-token' | 'time.nao-autenticado' | 'time.proibido' | 'time.indisponivel'
@@ -76,4 +76,14 @@ export function lerObrigatoriasDoTime(manifesto: Pick<Manifesto, 'memory'>, env:
     } catch { descartados += 1; }
   }
   return { estado: 'ok', motivo: null, tenantId: resposta.tenant_id, teamId: time.team_id, registros, descartados, latenciaMs };
+}
+
+/**
+ * Decide se a fase lê o Time: só GOAL e PLAN, fora do #Fast e com `memory.team` declarado. Fora disso não há
+ * leitura nenhuma (e o prompt fica idêntico ao de antes da F6a).
+ */
+export function leituraDoTimeParaFase(manifesto: Pick<Manifesto, 'memory'>, thread: Pick<Thread, 'modo'>, fase: Fase,
+  env: NodeJS.ProcessEnv, ler: typeof lerObrigatoriasDoTime = lerObrigatoriasDoTime): LeituraDoTime | undefined {
+  if (!manifesto.memory?.team || (fase !== 'GOAL' && fase !== 'PLAN') || thread.modo === 'fast') return undefined;
+  return ler(manifesto, env);
 }

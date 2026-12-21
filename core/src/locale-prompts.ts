@@ -24,6 +24,9 @@ export interface MensagensDePrompts {
     licaoDaThread: (thread: string) => string;
     licoesDoProduto: string;
     regraMandatoria: (titulo: string) => string;
+    regraDoTime: (titulo: string) => string;
+    timeFaltou: (motivo: string) => string;
+    timeExcedente: (n: number) => string;
     grupos: Readonly<Record<'decision' | 'learning' | 'rule' | 'handoff' | 'roadmap', string>>;
     mandatory: string;
     origem: (location: string) => string;
@@ -131,6 +134,9 @@ export const PROMPTS_PT_BR: MensagensDePrompts = {
     licaoDaThread: (thread) => `Licao da thread ${thread}`,
     licoesDoProduto: 'Licoes das threads fechadas deste produto (POSTMORTEM e MASTER)',
     regraMandatoria: (titulo) => `Regra mandatoria: ${titulo}`,
+    regraDoTime: (titulo) => `Regra obrigatoria do time: ${titulo}`,
+    timeFaltou: (motivo) => `Aviso: as memorias obrigatorias do time nao vieram (${motivo}); a fase segue com as regras locais.`,
+    timeExcedente: (n) => `+${n} memorias obrigatorias do time ficaram fora do prompt (limite de 50); consulte pela ferramenta orkmind_team_memory_list.`,
     grupos: { decision: 'Decisoes fechadas desta thread (entram em TODA fase)', learning: 'Licoes de threads anteriores deste produto',
       rule: 'Regras mandatorias do ecossistema', handoff: 'Handoffs anteriores', roadmap: 'Roadmap' },
     mandatory: ' [MANDATORY]',
@@ -228,6 +234,9 @@ export const PROMPTS_EN: MensagensDePrompts = {
     licaoDaThread: (thread) => `Lesson from thread ${thread}`,
     licoesDoProduto: 'Lessons from closed threads in this product (POSTMORTEM and MASTER)',
     regraMandatoria: (titulo) => `Mandatory rule: ${titulo}`,
+    regraDoTime: (titulo) => `Mandatory team rule: ${titulo}`,
+    timeFaltou: (motivo) => `Warning: the team's mandatory memories did not arrive (${motivo}); the phase goes on with the local rules.`,
+    timeExcedente: (n) => `+${n} mandatory team memories left out of the prompt (limit of 50); query them with the orkmind_team_memory_list tool.`,
     grupos: { decision: 'Closed decisions from this thread (included in EVERY phase)', learning: 'Lessons from previous product threads',
       rule: 'Mandatory ecosystem rules', handoff: 'Previous handoffs', roadmap: 'Roadmap' },
     mandatory: ' [MANDATORY]',

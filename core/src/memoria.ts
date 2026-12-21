@@ -1,3 +1,4 @@
+import type { LeituraDoTime } from './memoria-do-time';
 import { exigirAtivacao, PerfilPublicacao } from './write-activation';
 import { validarDiretorioDeThread } from './escopo-escrita';
 import { memoryState } from './project-state';
@@ -900,7 +901,8 @@ export function injecaoDaFase(
   memoria: Memoria,
   thread: Thread,
   fase: Fase,
-  locale: Locale = localeAtivo()
+  locale: Locale = localeAtivo(),
+  time?: LeituraDoTime
 ): InjecaoDeMemoria {
   carregado = memoryState(carregado).loaded;
   const { manifesto } = carregado;
@@ -998,6 +1000,27 @@ export function injecaoDaFase(
     }
   }
 
+  // 4. RM-121 F6a: as obrigatorias da instancia do Time, depois das regras locais. So chegam aqui no GOAL e no PLAN
+  // fora do #Fast (`leituraDoTimeParaFase`). Teto de 50; o excedente e a falha viram uma linha de aviso.
+  const avisos: string[] = [];
+  if (time?.estado === 'ok') {
+    for (const r of time.registros.slice(0, LIMITE_DO_TIME)) {
+      regras += 1;
+      add({
+        colecao: 'rule',
+        titulo: m.regraDoTime(r.title),
+        conteudo: r.content,
+        origem: 'time',
+        location: `orkmind-time://${r.team_id}/${r.id}`,
+        mandatory: true,
+      });
+    }
+    if (time.registros.length > LIMITE_DO_TIME) avisos.push(m.timeExcedente(time.registros.length - LIMITE_DO_TIME));
+  } else if (time?.estado === 'falha' && time.motivo) {
+    avisos.push(m.timeFaltou(time.motivo));
+  }
+  const texto = textoDaInjecao(itens, memoria.regime, locale);
+
   return {
     regime: memoria.regime,
     fase,
@@ -1006,9 +1029,12 @@ export function injecaoDaFase(
     decisoes,
     licoes,
     regras,
-    texto: textoDaInjecao(itens, memoria.regime, locale),
+    texto: avisos.length ? `${texto}\n\n${avisos.join('\n')}` : texto,
   };
 }
+
+/** RM-121 F6a: quantas obrigatorias do Time cabem no prompt de uma fase. */
+export const LIMITE_DO_TIME = 50;
 
 /**
  * O texto exato que vai para `{{memoria_injetada}}` no template da fase.

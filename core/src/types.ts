@@ -1857,7 +1857,7 @@ export interface ResultadoDeGravacao {
 
 /** De onde saiu um item que o `ork` injetou no prompt. Proveniencia obrigatoria. */
 /** I-55 (RM-008): `postmortem` e a licao tirada dos POSTMORTEMs em disco, em qualquer regime. */
-export type OrigemDaInjecao = 'thread.json' | 'orkmind' | 'postmortem';
+export type OrigemDaInjecao = 'thread.json' | 'orkmind' | 'postmortem' | 'time';
 
 /** Um item injetado deterministicamente no prompt de uma fase. */
 export interface ItemDeInjecao {
