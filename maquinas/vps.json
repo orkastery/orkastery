@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-21T20:45:03.507Z",
+  "publicadoEm": "2026-12-21T21:38:47.989Z",
   "threads": [
     {
       "id": "ork-claimlintsui",
@@ -32,11 +32,11 @@
       "id": "ork-issue365fix",
       "nome": "issue365fix",
       "modo": "#Auto",
-      "fase": "GOAL",
+      "fase": "PLAN",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue365fix-full",
-      "atualizadaEm": "2026-12-21T20:36:56.904Z",
+      "atualizadaEm": "2026-12-21T21:38:47.477Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -45,9 +45,9 @@
       "modelo": "opus",
       "esforco": "high",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-21T20:38:54.921Z",
-        "motivo": "sessão 21d74755 encerrada (done)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
@@ -67,9 +67,9 @@
       "modelo": "opus",
       "esforco": "high",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-21T20:40:10.635Z",
-        "motivo": "sessão dc92f5bc encerrada (done)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
