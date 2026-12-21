@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-21T20:32:54.726Z",
+  "publicadoEm": "2026-12-21T20:45:03.507Z",
   "threads": [
     {
       "id": "ork-claimlintsui",
@@ -36,7 +36,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue365fix-full",
-      "atualizadaEm": "2026-12-21T20:32:42.709Z",
+      "atualizadaEm": "2026-12-21T20:36:56.904Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -45,9 +45,9 @@
       "modelo": "opus",
       "esforco": "high",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-21T20:38:54.921Z",
+        "motivo": "sessão 21d74755 encerrada (done)"
       }
     },
     {
@@ -58,7 +58,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue374fix-full",
-      "atualizadaEm": "2026-12-21T20:32:54.043Z",
+      "atualizadaEm": "2026-12-21T20:38:27.226Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -67,9 +67,9 @@
       "modelo": "opus",
       "esforco": "high",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-21T20:40:10.635Z",
+        "motivo": "sessão dc92f5bc encerrada (done)"
       }
     },
     {
@@ -80,7 +80,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue375fix-full",
-      "atualizadaEm": "2026-12-21T20:32:48.263Z",
+      "atualizadaEm": "2026-12-21T20:35:53.860Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -89,9 +89,9 @@
       "modelo": "opus",
       "esforco": "high",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-21T20:37:41.760Z",
+        "motivo": "sessão 791080e7 encerrada (done)"
       }
     },
     {
@@ -124,7 +124,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-versao0627-full",
-      "atualizadaEm": "2026-12-21T20:31:33.042Z",
+      "atualizadaEm": "2026-12-21T20:38:53.980Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
