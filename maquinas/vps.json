@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-21T20:31:33.556Z",
+  "publicadoEm": "2026-12-21T20:32:19.075Z",
   "threads": [
     {
       "id": "ork-claimlintsui",
@@ -26,6 +26,28 @@
         "viva": false,
         "desdeEm": "2026-12-14T10:29:10.233Z",
         "motivo": "sessão 01a27410 encerrada (completed)"
+      }
+    },
+    {
+      "id": "ork-issue365fix",
+      "nome": "issue365fix",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-issue365fix-full",
+      "atualizadaEm": "2026-12-21T20:32:15.227Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-21T20:32:18.598Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
       }
     },
     {
