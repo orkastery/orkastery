@@ -28,10 +28,10 @@ before(async () => {
 after(() => { servidor.kill(); });
 
 const manifesto = (extra: Partial<NonNullable<Manifesto['memory']['team']>> = {}) => ({
-  memory: { team: { url, token_env: 'ORK_TESTE_TIME_TOKEN', team_id: 'team-example', timeout_ms: 3000, ...extra } },
+  memory: { team: { url, token_env: 'ORK_TIME_TESTE', team_id: 'team-example', timeout_ms: 3000, ...extra } },
 } as unknown as Pick<Manifesto, 'memory'>);
 const ler = (token: string | undefined, extra = {}) =>
-  lerObrigatoriasDoTime(manifesto(extra), token === undefined ? {} : { ORK_TESTE_TIME_TOKEN: token });
+  lerObrigatoriasDoTime(manifesto(extra), token === undefined ? { ORK_TIME_HOSTS: '127.0.0.1' } : { ORK_TIME_TESTE: token, ORK_TIME_HOSTS: '127.0.0.1' });
 
 const BASE = `project:\n  name: "exemplo"\n  abbrev: "exe"\nmemory:\n  mode: files\n`;
 function carregar(bloco: string) {
@@ -43,13 +43,13 @@ function carregar(bloco: string) {
     return c;
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
-const TEAM = `  team:\n    url: "https://time.example/mcp"\n    token_env: "EXEMPLO_TIME_TOKEN"\n    team_id: "time-exemplo"\n`;
+const TEAM = `  team:\n    url: "https://time.example/mcp"\n    token_env: "ORK_TIME_EXEMPLO"\n    team_id: "time-exemplo"\n`;
 
 test('RM121-F6a: manifesto aceita memory.team e põe timeout_ms padrão 3000', () => {
   const c = carregar(TEAM);
   assert.deepEqual(c.erros, []);
   assert.deepEqual(c.manifesto.memory.team,
-    { url: 'https://time.example/mcp', token_env: 'EXEMPLO_TIME_TOKEN', team_id: 'time-exemplo', timeout_ms: 3000 });
+    { url: 'https://time.example/mcp', token_env: 'ORK_TIME_EXEMPLO', team_id: 'time-exemplo', timeout_ms: 3000 });
 });
 
 test('RM121-F6a: sem o bloco, memory não ganha a chave team', () => {
@@ -61,7 +61,7 @@ test('RM121-F6a: sem o bloco, memory não ganha a chave team', () => {
 test('RM121-F6a: token_env só aceita NOME de variável, e o erro não repete o valor', () => {
   const valorFalso = ['glpat', 'x'.repeat(20)].join('-');
   for (const valor of ['https://user:senha@host', valorFalso, 'minusculo']) {
-    const c = carregar(TEAM.replace('"EXEMPLO_TIME_TOKEN"', JSON.stringify(valor)));
+    const c = carregar(TEAM.replace('"ORK_TIME_EXEMPLO"', JSON.stringify(valor)));
     assert.ok(c.erros.some(e => e.startsWith('memory.team.token_env')), `${valor.slice(0, 5)}... aceito`);
     assert.ok(!c.erros.join('\n').includes(valor));
   }
@@ -102,7 +102,7 @@ test('RM121-F6a: membro lê as obrigatórias válidas do Time', () => {
 test('RM121-F6a: 401, 403 e 503 viram motivos tipados', () => {
   assert.equal(ler('tok-fora').motivo, 'time.proibido');
   assert.equal(ler('tok-503').motivo, 'time.indisponivel');
-  const semToken = lerObrigatoriasDoTime(manifesto(), { ORK_TESTE_TIME_TOKEN: ' ' });
+  const semToken = lerObrigatoriasDoTime(manifesto(), { ORK_TIME_TESTE: ' ', ORK_TIME_HOSTS: '127.0.0.1' });
   assert.equal(semToken.motivo, 'time.sem-token');
 });
 
@@ -138,4 +138,24 @@ test('RM121-F6a: o token vai à ponte só pelo ambiente, nunca pelo argv, e não
   for (const t of [segredo, 'tok-fora', 'tok-lento']) {
     assert.ok(!JSON.stringify(ler(t, { timeout_ms: 800 })).includes(t));
   }
+});
+
+test('RM121-F6a: token_env só aceita o prefixo ORK_TIME_, para o manifesto não apontar outro segredo do dev', () => {
+  for (const nome of ['GITHUB_TOKEN', 'GITLAB_TOKEN', 'AWS_SECRET_ACCESS_KEY', 'OPENAI_API_KEY', 'ORK_TIME']) {
+    const c = carregar(TEAM.replace('"ORK_TIME_EXEMPLO"', JSON.stringify(nome)));
+    assert.ok(c.erros.some(e => e.startsWith('memory.team.token_env')), `${nome} aceito`);
+  }
+});
+
+test('RM121-F6a: host fora de ORK_TIME_HOSTS não recebe o token (nem processo filho)', () => {
+  for (const hosts of [undefined, '', 'outro.example', 'time.example']) {
+    const env: NodeJS.ProcessEnv = { ORK_TIME_TESTE: 'tok-membro' };
+    if (hosts !== undefined) env.ORK_TIME_HOSTS = hosts;
+    const r = lerObrigatoriasDoTime(manifesto(), env);
+    assert.equal(r.estado, 'falha', String(hosts));
+    assert.equal(r.motivo, 'time.host-nao-autorizado', String(hosts));
+    assert.equal(r.latenciaMs, 0, 'sem processo filho');
+  }
+  const r = lerObrigatoriasDoTime(manifesto(), { ORK_TIME_TESTE: 'tok-membro', ORK_TIME_HOSTS: 'outro.example, 127.0.0.1' });
+  assert.equal(r.estado, 'ok');
 });

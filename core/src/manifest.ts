@@ -706,8 +706,10 @@ function lerTime(bruto: ValorYaml, erros: string[]): ConfigDoTime | undefined {
     erros.push('memory.team.url invalida (valor omitido): esperado https://<host>/mcp, ou http://127.0.0.1 so em teste');
   }
   const tokenEnv = texto(t.token_env, '').trim();
-  if (!/^[A-Z][A-Z0-9_]*$/.test(tokenEnv)) {
-    erros.push('memory.team.token_env invalido (valor omitido): esperado o NOME da variavel de ambiente com o token, [A-Z][A-Z0-9_]*');
+  // O manifesto vem do repositorio: com qualquer nome, um repo poderia mandar GITHUB_TOKEN ou AWS_* do dev para a URL
+  // que declarasse. So variaveis dedicadas, ORK_TIME_<NOME>, que o dev cria para isso.
+  if (!/^ORK_TIME_[A-Z0-9][A-Z0-9_]*$/.test(tokenEnv)) {
+    erros.push('memory.team.token_env invalido (valor omitido): esperado o NOME de uma variavel dedicada, ORK_TIME_<NOME>');
   }
   const teamId = texto(t.team_id, '').trim();
   if (!ID_DO_TIME.test(teamId)) erros.push('memory.team.team_id e obrigatorio: o id do time no catalogo da instancia');
