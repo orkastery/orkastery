@@ -4,28 +4,28 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-21T23:30:04.229Z",
+  "publicadoEm": "2026-12-21T23:34:27.112Z",
   "threads": [
     {
       "id": "ork-issue365fix",
       "nome": "issue365fix",
       "modo": "#Auto",
-      "fase": "CHECK",
+      "fase": "GO",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue365fix-full",
-      "atualizadaEm": "2026-12-21T22:39:47.366Z",
+      "atualizadaEm": "2026-12-21T23:34:26.628Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "xhigh",
+      "runtime": "claude-bg",
+      "modelo": "opus",
+      "esforco": "high",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-21T22:48:40.619Z",
-        "motivo": "sessão 01a29ac2 encerrada (completed)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
