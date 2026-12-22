@@ -6,8 +6,8 @@ Antes de pegar um item do roadmap: `ork roadmap reservas`.
 | Máquina | Thread | Modo | Fase | Runtime | Item | Espera você | Publicado | Sessão |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | macmini | ork-abrirrm122em | #Fast | GO | sem despacho | — | — | 13/12 04:43 | parada desde 13/12 03:26: nenhuma sessão despachada na fase GO |
-| vps | ork-issue374fix | #Auto | CHECK | codex gpt-5.6-sol/xhigh | — | — | 21/12 23:09 | parada desde 23:01: sessão 01a29b6d caiu (runtime.unavailable) |
-| vps | ork-issue375fix | #Auto | GO | claude-bg opus/high | — | sim: autorizacao da retomada | 21/12 23:09 | viva |
-| vps | ork-versao0627 | #Auto | CHECK | codex gpt-5.6-sol/xhigh | — | — | 21/12 23:09 | viva |
+| vps | ork-issue374fix | #Auto | CHECK | codex gpt-5.6-sol/xhigh | — | — | 21/12 23:15 | parada desde 23:01: sessão 01a29b6d caiu (runtime.unavailable) |
+| vps | ork-issue375fix | #Auto | GO | claude-bg opus/high | — | sim: autorizacao da retomada | 21/12 23:15 | parada desde 22:16: sessão 3e736dd0 encerrada (done) |
+| vps | ork-versao0627 | #Auto | CHECK | codex gpt-5.6-sol/xhigh | — | — | 21/12 23:15 | parada desde 23:13: sessão 01a29b79 caiu (runtime.unavailable) |
 
 Horários de Brasília.
