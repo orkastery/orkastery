@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.27",
-  "publicadoEm": "2026-12-22T07:33:05.563Z",
+  "publicadoEm": "2026-12-22T07:45:02.190Z",
   "threads": [
     {
       "id": "ork-gitlimite",
@@ -27,24 +27,6 @@
         "desdeEm": "2026-12-22T07:30:44.608Z",
         "motivo": "sessão 01a29ca2 encerrada (completed)"
       }
-    },
-    {
-      "id": "ork-issue375fix",
-      "nome": "issue375fix",
-      "modo": "#Auto",
-      "fase": "SHIP",
-      "status": "aberta",
-      "roadmap": null,
-      "branch": "ork/ork-issue375fix-full",
-      "atualizadaEm": "2026-12-22T07:33:05.086Z",
-      "entregue": "088a179",
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
-      "runtime": "codex",
-      "modelo": "gpt-5.6-sol",
-      "esforco": "high",
-      "sessao": null
     }
   ]
 }
