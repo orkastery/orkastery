@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-12-18T19:57:00-03:00
+atualizado_em: 2026-12-21T21:01:39-03:00
 estado:
   ciclo: Refinamento
   documentacao: Rascunho
@@ -111,7 +111,7 @@ As fatias abaixo são a proposta de refinamento; o PLAN de cada uma pode ajustá
 
 ### F1 no núcleo
 
-A thread ork-rm121f1, no modo #Auto, entregou a F1 do lado do `ork` numa branch, sem PR. O OrkMind é dono da memória e da ontologia; o `ork` valida antes de enviar, como no Company Brain da [RM-025](RM-025-company-brain-fundacao.md).
+A thread ork-rm121f1, no modo #Auto, entregou a F1 do lado do `ork`, que entrou na `main` pelo PR #384 e saiu na 0.6.27. O OrkMind é dono da memória e da ontologia; o `ork` valida antes de enviar, como no Company Brain da [RM-025](RM-025-company-brain-fundacao.md).
 
 - **Contrato:** `orkmind.team-memory/v1`, em `core/schemas/team-memory.schema.json`, com o registro e o item do catálogo; corpus comum de casos em `core/test/fixtures/team-memory-v1.json`.
 - **Validação:** `core/src/team-memory-contract.ts` recusa com motivo `memory.record.*` o registro sem importância, com importância fora das quatro, sem contexto, com contexto fora do catálogo, sem tag de camada, com tag sem contexto próprio, de autor com perfil Leitor e de time fora do catálogo.
@@ -130,7 +130,7 @@ A F6a foi feita do lado do `ork` e do OrkMind em PRs próprios, por Paschoal Din
 - **Manifesto:** `memory.team` com `url`, `token_env` (só `ORK_TIME_<NOME>`), `team_id` e `timeout_ms` (500 a 15000, padrão 3000). O host da URL precisa estar em `ORK_TIME_HOSTS`, no ambiente do dev, para o token sair: o manifesto vem do repositório e não escolhe para onde vai o segredo.
 - **Leitura:** `core/src/memoria-do-time.ts`, por um processo filho (`core/assets/time-bridge.mjs`, SDK de MCP), porque o despacho da fase é síncrono. Cada registro passa por `validarRegistroDeMemoria`; o inválido é descartado e contado.
 - **Uso nas fases:** só o GOAL de thread ligada a item do roadmap (`--roadmap RM-NNN`), exceto #Fast, até 50 obrigatórias ou 40.000 caracteres, pela decisão 11; a falha vira linha de aviso com o motivo `time.*`. O PLAN entra quando esta página for atualizada.
-- **Dado externo até a F5:** sem a revisão por PR, quem grava na instância mandaria no GOAL de todos os builders. Por isso o conteúdo do Time entra num bloco próprio, marcado como dado externo e não como instrução, sem `[MANDATORY]` e fora das regras mandatórias; a marca obrigatória volta quando a F5 entrar.
+- **Dado externo até a F5:** sem a revisão por PR, quem grava na instância mandaria no GOAL de todos os builders. Por isso o conteúdo do Time entra num bloco próprio, marcado como dado externo e não como instrução, sem `[MANDATORY]` e fora das regras mandatórias, com cada linha do conteúdo citada (quebras `\r`, `\n`, U+2028 e U+2029 incluídas) e o marcador `[MANDATORY]` vindo do Time neutralizado, para que o dado não forje cabeçalho de seção nem item obrigatório; a marca obrigatória volta quando a F5 entrar.
 - **Rede:** a leitura roda uma vez por despacho, fora do lock da thread, e o processo da leitura recebe `HTTPS_PROXY`, `NO_PROXY` e `NODE_EXTRA_CA_CERTS` (com `NODE_USE_ENV_PROXY` ligado quando há proxy), para funcionar em rede corporativa.
 - **Proposta para a v2 do contrato:** um campo próprio para o link da documentação citada (decisão 11). Na v1 o link vai na última linha do `content` (`Documento: <url>`).
 
@@ -163,7 +163,7 @@ A F6a foi feita do lado do `ork` e do OrkMind em PRs próprios, por Paschoal Din
 
 ## Estado com evidências
 
-O item está em Refinamento. A F1 tem contrato, validação e teste na branch `ork/ork-rm121f1-full`, sem PR; o estado do frontmatter muda quando a entrega for autorizada.
+O item está em Refinamento. A F1, com contrato, validação e teste, entrou na `main` pelo PR #384 e saiu na 0.6.27; o estado do frontmatter descreve o item inteiro e muda com as próximas fatias.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -171,13 +171,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Refinamento | sem registro | 2026-12-18 | Julio |
-| Documentação | Rascunho | sem registro | 2026-12-18 | Julio |
-| Código | Não iniciado | sem registro | 2026-12-18 | Julio |
-| Testes | Não iniciados | sem registro | 2026-12-18 | Julio |
-| Deploy | Não implantado | sem registro | 2026-12-18 | Julio |
-| Exposição | Flag desligada | sem registro | 2026-12-18 | Julio |
-| Habilitação | Pendente | sem registro | 2026-12-18 | Julio |
+| Ciclo do item | Refinamento | sem registro | 2026-12-21 | Julio |
+| Documentação | Rascunho | sem registro | 2026-12-21 | Julio |
+| Código | Não iniciado | sem registro | 2026-12-21 | Julio |
+| Testes | Não iniciados | sem registro | 2026-12-21 | Julio |
+| Deploy | Não implantado | sem registro | 2026-12-21 | Julio |
+| Exposição | Flag desligada | sem registro | 2026-12-21 | Julio |
+| Habilitação | Pendente | sem registro | 2026-12-21 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -185,7 +185,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: futuras threads de cada fatia; A: Julio; C: responsáveis pelo OrkMind e pela rede da RM-089; I: builders dos times afetados.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** o agente da thread ork-orkmindtime, no modo #Auto, redigiu a página; o agente da thread ork-rm121pergunt acrescentou as perguntas 7 a 10; o agente da thread ork-rm121refino, no modo #Auto, registrou as decisões do dono, o desenho e as fatias, sem criar código; o agente da thread ork-rm121f1, no modo #Auto, fez a F1 no `ork` e propôs os perfis e a métrica.
-- **Próxima ação, responsável e prazo:** o dono revisa os perfis e a métrica propostos, autoriza a entrega da F1 e abre a thread do OrkMind que adota o contrato; depois, o PLAN da F2; responsável: Julio; sem prazo declarado.
+- **Próxima ação, responsável e prazo:** o dono revisa os perfis e a métrica propostos e abre a thread do OrkMind que adota o contrato; depois, o PLAN da F2; responsável: Julio; sem prazo declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
@@ -193,5 +193,6 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-12-15 | Perguntas 7 a 10 acrescentadas ao estudo; relação com a RM-089 atualizada; RM-044 e RM-008 acrescentadas à relação com outros itens; o item continua em Discovery | Decisão do dono em 15/12/2026: parte do conhecimento do time fica como documentação no repositório da rede do time e parte fica no OrkMind central | Julio decidiu; o agente da thread ork-rm121pergunt redigiu a mudança |
 | 2026-12-18 | Item passa de Discovery a Refinamento; decisões do dono, desenho, fatias F1 a F6 com critério de saída, pontos em aberto e relação com RM-025, RM-026, RM-047, RM-091, RM-018 e RM-073 acrescentados | Decisões do dono em 18/12/2026 sobre as 10 perguntas do estudo | Julio decidiu; o agente da thread ork-rm121refino redigiu a mudança |
 | 2026-12-18 | F1 no `ork`: contrato `orkmind.team-memory/v1`, validação e teste do critério de saída numa branch, sem PR; perfis e métrica propostos; thread do OrkMind listada | Thread ork-rm121f1, decisões no ledger dela | O agente da thread ork-rm121f1 (#Auto) decidiu e redigiu; o dono revisa |
+| 2026-12-21 | F1 do lado do `ork` entrou na main pelo PR #384 e saiu na 0.6.27 | PR #384 e seção 0.6.27 do CHANGELOG | versão 0.6.27 |
 | 2026-12-21 | Fatia F6a proposta e feita: obrigatórias da instância do Time no GOAL e no PLAN, exceto #Fast; OrkMind 0.5.0 com o contrato da F1 e a leitura do time; proposta de GOAL e PLAN (divergência da decisão 11) | PR da F6a no `ork` e PR do OrkMind 0.5.0 | Paschoal Diniz propõe; o dono decide sobre a fatia e o PLAN |
 | 2026-12-22 | F6a ajustada pela revisão do dono: só o GOAL de item do roadmap (decisão 11), conteúdo do Time como dado externo sem `[MANDATORY]` até a F5, leitura fora do lock da thread, proxy e CA da empresa no processo da leitura | Revisão do dono no PR #388 | Julio decidiu; Paschoal Diniz aplicou |

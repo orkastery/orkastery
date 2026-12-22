@@ -1,0 +1,311 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-issue365fix",
+  "branch": "ork/ork-issue365fix-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C2",
+      "thread": "ork-issue365fix",
+      "fase": "GOAL",
+      "arquivo": "core/test/rm128-ferramentas-dos-mods.test.ts",
+      "alegacao": "Um teste lê pela AST as chamadas MCP dos mods de papel fase e exige igualdade, nos dois sentidos, com a lista única do núcleo por mod e papel.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build",
+        "npm --prefix core run build:test",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm128-ferramentas-dos-mods.test.js RM128-LISTA 1"
+      ],
+      "criadoEm": "2026-12-21T20:36:43.111Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-issue365fix",
+      "fase": "GOAL",
+      "arquivo": "core/test/ork-mensageiro-despacho.test.ts",
+      "alegacao": "O caso M2 do despacho do Mensageiro exige ork_session_inbox no --allowedTools e recusa ork_session_outbox, e a suíte do despacho segue verde.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build",
+        "npm --prefix core run build:test",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/ork-mensageiro-despacho.test.js M 6",
+        "grep -q \"includes('mcp__orkastery__ork_session_inbox')\" core/test/ork-mensageiro-despacho.test.ts",
+        "! grep -q 'ficam fora do --allowedTools' core/test/ork-mensageiro-despacho.test.ts"
+      ],
+      "criadoEm": "2026-12-21T20:36:45.418Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-issue365fix",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A seção Não publicado do CHANGELOG traz a correção da RM-128 com a issue #365 como fonte.",
+      "negativa": false,
+      "verificar": [
+        "awk '/^## Não publicado/{f=1;next} /^## /{f=0} f' CHANGELOG.md | grep 'RM-128' | grep -q '#365'"
+      ],
+      "criadoEm": "2026-12-21T20:36:52.454Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-issue365fix",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-128-resposta-do-dono-chega-a-sessao-de-fase.md",
+      "alegacao": "A página RM-128 existe com a issue #365 como fonte, sem travessão, e o docs verificar não traz achado de erro para ela.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build",
+        "p=docs/roadmap/RM-128-resposta-do-dono-chega-a-sessao-de-fase.md; grep -qx 'id: RM-128' \"$p\" && grep -q '#365' \"$p\" && node -e 'const t=require(\"fs\").readFileSync(process.argv[1],\"utf8\");const d=String.fromCharCode(8211,8212);process.exit([...t].some(c=>d.includes(c))?1:0)' \"$p\"",
+        "node core/dist/index.js docs verificar --json | node -e 'let s=\"\";process.stdin.on(\"data\",c=>s+=c).on(\"end\",()=>{const j=JSON.parse(s);process.exit(j.paginas>0&&!j.achados.some(a=>a.id===\"RM-128\"&&a.gravidade===\"erro\")?0:1)})'"
+      ],
+      "criadoEm": "2026-12-21T20:36:55.712Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-issue365fix",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice do roadmap aponta a página RM-128.",
+      "negativa": false,
+      "verificar": [
+        "grep -qF '[RM-128](RM-128-resposta-do-dono-chega-a-sessao-de-fase.md)' docs/roadmap/README.md"
+      ],
+      "criadoEm": "2026-12-21T20:36:56.904Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-issue365fix",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/contratos/playbook-runtimes-i09.md",
+      "alegacao": "O contrato dos runtimes diz que o claude-bg com os mods também libera ork_maestro e ork_session_inbox, e que o --allow do grok fica fora as dos mods.",
+      "negativa": false,
+      "verificar": [
+        "grep '^| PLAN |' docs/referencia/contratos/playbook-runtimes-i09.md | grep 'mcp__orkastery__ork_maestro' | grep -q 'mcp__orkastery__ork_session_inbox'",
+        "grep '^| MCP do ' docs/referencia/contratos/playbook-runtimes-i09.md | grep -q 'fora as dos mods'",
+        "core/node_modules/.bin/markdownlint-cli2 docs/referencia/contratos/playbook-runtimes-i09.md"
+      ],
+      "criadoEm": "2026-12-21T21:48:09.130Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-issue365fix",
+      "fase": "PLAN",
+      "arquivo": "core/src/adapters/claude-bg.ts",
+      "alegacao": "Com os mods na sessão e ORK_DISPATCH_ID no despacho, o --allowedTools do claude-bg ganha exatamente ork_maestro e ork_session_inbox em cada uma das quatro combinações: perfil interactive ou worktree, com ou sem PLAN. Sem ambiente, sem o id, com o id em branco, com Claude Code abaixo da API de mods, com versão ilegível ou com o mod fora da sessão, nenhum grant do mod entra.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build",
+        "npm --prefix core run build:test",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm128-ferramentas-dos-mods.test.js RM128-DESPACHO 1 '^RM128-DESPACHO interactive sem PLAN:'",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm128-ferramentas-dos-mods.test.js RM128-DESPACHO 1 '^RM128-DESPACHO interactive com PLAN:'",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm128-ferramentas-dos-mods.test.js RM128-DESPACHO 1 '^RM128-DESPACHO worktree sem PLAN:'",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm128-ferramentas-dos-mods.test.js RM128-DESPACHO 1 '^RM128-DESPACHO worktree com PLAN:'",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm128-ferramentas-dos-mods.test.js RM128-NEGATIVO 6"
+      ],
+      "criadoEm": "2026-12-21T22:09:36.671Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-issue365fix",
+      "fase": "PLAN",
+      "arquivo": "core/src/mcp-server.ts",
+      "alegacao": "O comentário logo acima do registro de ork_session_outbox no servidor MCP cita a RM-128, diz que o despacho libera ork_session_inbox na sessão de fase e que ork_session_outbox segue fora, e já não traz a frase antiga sobre as duas ferramentas.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const l=require(\"fs\").readFileSync(\"core/src/mcp-server.ts\",\"utf8\").split(\"\\n\");const i=l.findIndex(x=>x.includes(\"registrarTool(\\u0027ork_session_outbox\\u0027\"));let c=[];for(let k=i-1;k>=0&&/^\\s*\\/\\//.test(l[k]);k--)c.unshift(l[k].replace(/^\\s*\\/\\/\\s?/,\"\"));const t=c.join(\" \").replace(/\\s+/g,\" \");process.exit(i>0&&t.includes(\"RM-128\")&&t.includes(\"o despacho libera ork_session_inbox no --allowedTools da sessão de fase\")&&t.includes(\"ork_session_outbox segue fora\")&&!t.includes(\"Nenhuma das duas\")?0:1)'"
+      ],
+      "criadoEm": "2026-12-21T22:09:40.170Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-issue365fix",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/mensageiro-de-sessoes.md",
+      "alegacao": "No guia do Mensageiro, o item da sessão de fase diz que o despacho permite ork_session_inbox no --allowedTools com o ORK_DISPATCH_ID, e o item da sessão do dono diz que, sem interação, ela precisa de ork_session_outbox no --allowedTools.",
+      "negativa": false,
+      "verificar": [
+        "grep '^- \\*\\*Na sessão de fase (papel `fase`):\\*\\*' docs/guias/mensageiro-de-sessoes.md | grep -F 'ORK_DISPATCH_ID' | grep -qF 'permite `mcp__orkastery__ork_session_inbox` no `--allowedTools`'",
+        "grep '^- \\*\\*Na sua sessão (papel `dono`):\\*\\*' docs/guias/mensageiro-de-sessoes.md | grep -qF 'sem interação, precisa de `mcp__orkastery__ork_session_outbox` no `--allowedTools`'",
+        "core/node_modules/.bin/markdownlint-cli2 docs/guias/mensageiro-de-sessoes.md"
+      ],
+      "criadoEm": "2026-12-21T22:09:43.226Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-issue365fix",
+      "fase": "PLAN",
+      "arquivo": "core/test/hitl-sessions-mod.test.ts",
+      "alegacao": "Preservação, já verdadeira no código da origin/main: com despacho válido e nenhuma entrega no ledger, conferir e confirmar por ork_session_inbox respondem entrega.desconhecida e não gravam reserva nem recibo. O caso novo só passa a nomear essa garantia.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build",
+        "npm --prefix core run build:test",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/hitl-sessions-mod.test.js RM128-FORJA 1"
+      ],
+      "criadoEm": "2026-12-21T22:09:45.109Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-issue365fix",
+    "head": "d023001057acc5fba58e50cb3e473e5b63648883",
+    "verifyRun": "2a0eaee4-b499-49e1-8a14-1497840cc32c",
+    "claimsSha256": "0f7e0eba186449b007c3650680b6fd336a33d0d1adc6b495a9d124acf582fc8f"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "d023001057acc5fba58e50cb3e473e5b63648883",
+    "sha256": "6c6ba6979a8f1e74f3fcd05659e1c1e3f4bad2b862598e804e8afb930c75c739"
+  }
+}

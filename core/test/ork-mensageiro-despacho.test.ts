@@ -56,7 +56,7 @@ function preparar(nome: string) {
   } catch (e) { p.limpar(); throw e; }
 }
 
-test('M1 o recibo do adaptador lista cada arquivo do Mensageiro, e ele entra nos mods de fase com a ponte como dependência', () => {
+test('M1: o recibo do adaptador lista cada arquivo do Mensageiro, e ele entra nos mods de fase com a ponte como dependência', () => {
   const f = preparar('mensageiro-recibo');
   try {
     const recibo = new Set(lerRecibo(f.instalado.destino)!.arquivos.map((a) => a.arquivo));
@@ -72,7 +72,7 @@ test('M1 o recibo do adaptador lista cada arquivo do Mensageiro, e ele entra nos
   } finally { f.p.limpar(); }
 });
 
-test('M2 o despacho da sessão de fase leva a ponte e, depois dela, o Mensageiro, e o --settings ganha crossSessionInbound accept', () => {
+test('M2: o despacho da sessão de fase leva a ponte e, depois dela, o Mensageiro, e o --settings ganha crossSessionInbound accept', () => {
   const f = preparar('mensageiro-despacho');
   try {
     const args = f.comando('2.1.296 (Claude Code)');
@@ -84,13 +84,15 @@ test('M2 o despacho da sessão de fase leva a ponte e, depois dela, o Mensageiro
     assert.ok(mensageiro > ponte, 'o Mensageiro vai depois da ponte');
     assert.deepEqual(settings(args), { env: DO_DESPACHO, crossSessionInbound: 'accept' });
     assert.ok(args.indexOf('--settings') < args.indexOf('--plugin-dir'), 'o --settings segue antes dos plugins, como antes');
-    // As ferramentas da entrega ficam fora do --allowedTools: só o mod as chama (D8).
+    // RM-128: a chamada do mod passa pela permissão comum do host, então o despacho libera a conferência da entrega.
+    // A caixa do dono segue fora: na sessão de fase, nenhum mod a chama.
     const permitidas = args[args.indexOf('--allowedTools') + 1].split(',');
-    assert.ok(!permitidas.some((t) => t.includes('ork_session_inbox') || t.includes('ork_session_outbox')), permitidas.join(','));
+    assert.ok(permitidas.includes('mcp__orkastery__ork_session_inbox'), permitidas.join(','));
+    assert.ok(!permitidas.includes('mcp__orkastery__ork_session_outbox'), permitidas.join(','));
   } finally { f.p.limpar(); }
 });
 
-test('M3 com um claude abaixo da API de mods ou ilegível, nem o Mensageiro nem o crossSessionInbound vão à sessão', () => {
+test('M3: com um claude abaixo da API de mods ou ilegível, nem o Mensageiro nem o crossSessionInbound vão à sessão', () => {
   const f = preparar('mensageiro-velho');
   try {
     for (const versao of ['2.1.286 (Claude Code)', null]) {
@@ -101,7 +103,7 @@ test('M3 com um claude abaixo da API de mods ou ilegível, nem o Mensageiro nem 
   } finally { f.p.limpar(); }
 });
 
-test('M4 fora da sessão despachada o campo não entra: sem env do despacho, sem ORK_DISPATCH_ID ou com ele vazio', () => {
+test('M4: fora da sessão despachada o campo não entra: sem env do despacho, sem ORK_DISPATCH_ID ou com ele vazio', () => {
   const f = preparar('mensageiro-sem-despacho');
   try {
     assert.equal(settings(f.comando('2.1.296 (Claude Code)', null)), null);
@@ -111,7 +113,7 @@ test('M4 fora da sessão despachada o campo não entra: sem env do despacho, sem
   } finally { f.p.limpar(); }
 });
 
-test('M5 a regra pura: só com o Mensageiro entre os mods e o ORK_DISPATCH_ID no env do despacho', () => {
+test('M5: a regra pura: só com o Mensageiro entre os mods e o ORK_DISPATCH_ID no env do despacho', () => {
   const ponte = { nome: 'ork-ponte', dir: '/x/ork-ponte', claudeCodeMinimo: '2.1.287', dependencias: [] };
   const mensageiro = { nome: MOD_DA_ENTREGA, dir: '/x/ork-mensageiro', claudeCodeMinimo: '2.1.287', dependencias: ['ork-ponte'] };
   const outro = { nome: 'ork-portao', dir: '/x/ork-portao', claudeCodeMinimo: '2.1.287', dependencias: ['ork-ponte'] };
@@ -124,7 +126,7 @@ test('M5 a regra pura: só com o Mensageiro entre os mods e o ORK_DISPATCH_ID no
   assert.equal(ENV_IDENTIDADE_DE_DESPACHO, 'ORK_DISPATCH_ID');
 });
 
-test('M6 o nome do mod da entrega é o mesmo no adaptador, no núcleo e no manifesto do Mensageiro', () => {
+test('M6: o nome do mod da entrega é o mesmo no adaptador, no núcleo e no manifesto do Mensageiro', () => {
   assert.equal(MOD_DA_ENTREGA, MOD_DO_NUCLEO);
   const manifesto = JSON.parse(fs.readFileSync(path.join(MENSAGEIRO, '.claude-plugin', 'plugin.json'), 'utf8'));
   assert.equal(manifesto.name, MOD_DA_ENTREGA);

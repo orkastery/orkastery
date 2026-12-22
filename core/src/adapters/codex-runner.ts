@@ -2,7 +2,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { lerProcessoPorPs } from '../trava-portatil';
 
 export interface IdentidadeProcesso { pid: number; inicio: string; boot: string }
 export interface ProcessoCodex {
@@ -13,8 +14,53 @@ export interface ReciboCodex extends ProcessoCodex {
   terminadoEm: string; exitCode: number | null; signal: string | null;
   duracaoMs: number; erro: string | null;
 }
+/** Só leitura com sucesso fica guardada, e só vale para este processo. Falha é lida de novo na próxima chamada. */
+let bootNoDarwin: string | null = null;
+let propriaNoDarwin: IdentidadeProcesso | null = null;
+
+/** Os segundos do `kern.boottime`; `null` quando a leitura não prova o boot. */
+function lerBootNoDarwin(): string | null {
+  if (bootNoDarwin !== null) return bootNoDarwin;
+  const r = spawnSync('/usr/sbin/sysctl', ['-n', 'kern.boottime'], {
+    encoding: 'utf8', timeout: 2000, stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, LC_ALL: 'C', LANG: 'C', TZ: 'UTC0' },
+  });
+  if (r.error || r.status !== 0) return null;
+  bootNoDarwin = /^\s*\{\s*sec\s*=\s*(\d+)\s*,/.exec(r.stdout)?.[1] ?? null;
+  return bootNoDarwin;
+}
+function identidadeNoDarwin(pid: number): IdentidadeProcesso | null {
+  if (pid === process.pid && propriaNoDarwin) return { ...propriaNoDarwin };
+  const boot = lerBootNoDarwin();
+  if (boot === null) return null;
+  const leitura = lerProcessoPorPs(pid);
+  if (leitura.situacao !== 'lido' || !leitura.inicio) return null;
+  const identidade = { pid, inicio: leitura.inicio, boot };
+  if (pid === process.pid) propriaNoDarwin = { ...identidade };
+  return identidade;
+}
+/**
+ * PID inexistente e zumbi provam a ausência sozinhos. O início só prova outra encarnação do PID com o mesmo boot:
+ * boot diferente, inclusive o de identidade gravada por outra plataforma, não prova nada com o PID vivo.
+ */
+function estadoNoDarwin(id: IdentidadeProcesso): 'vivo' | 'ausente' | 'desconhecido' {
+  const leitura = lerProcessoPorPs(id.pid);
+  if (leitura.situacao === 'sem-prova') return 'desconhecido';
+  if (leitura.situacao === 'ausente' || leitura.zumbi) return 'ausente';
+  if (lerBootNoDarwin() !== id.boot) return 'desconhecido';
+  return leitura.inicio === id.inicio ? 'vivo' : 'ausente';
+}
+/**
+ * As duas identidades são da mesma encarnação? No macOS cada processo lê o próprio boot, e um ajuste de relógio entre as
+ * leituras muda o valor: valem o PID e o início. No Linux, a identidade inteira.
+ */
+export function mesmaIdentidadeDeProcesso(a: IdentidadeProcesso | null, b: IdentidadeProcesso | null): boolean {
+  if (!a || !b || a.pid !== b.pid || a.inicio !== b.inicio) return false;
+  return process.platform === 'darwin' || a.boot === b.boot;
+}
 export function identidadeProcesso(pid: number): IdentidadeProcesso | null {
   if (!Number.isSafeInteger(pid) || pid <= 0) return null;
+  if (process.platform === 'darwin') return identidadeNoDarwin(pid);
   try {
     const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
     const campos = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
@@ -25,6 +71,7 @@ export function identidadeProcesso(pid: number): IdentidadeProcesso | null {
 }
 export function estadoProcesso(id: IdentidadeProcesso | null): 'vivo' | 'ausente' | 'desconhecido' {
   if (!id || !Number.isSafeInteger(id.pid) || id.pid <= 0 || !id.inicio || !id.boot) return 'desconhecido';
+  if (process.platform === 'darwin') return estadoNoDarwin(id);
   const atual = identidadeProcesso(id.pid);
   if (!atual) {
     try { process.kill(id.pid, 0); return 'desconhecido'; }

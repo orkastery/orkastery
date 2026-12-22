@@ -161,18 +161,37 @@ function identidadeLinux(pid: number): string | null | undefined {
   }
 }
 
-function identidadePorPs(pid: number): string | null | undefined {
-  if (!fs.existsSync('/bin/ps')) return undefined;
-  const existe = processoExiste(pid);
-  if (existe === false) return null;
-  const r = spawnSync('/bin/ps', ['-p', String(pid), '-o', 'lstart='], {
+/** O que uma consulta de `/bin/ps` prova sobre o PID. `sem-prova` nunca autoriza tratar o processo como ausente. */
+export type LeituraPorPs =
+  | { situacao: 'lido'; inicio: string; zumbi: boolean }
+  | { situacao: 'ausente' }
+  | { situacao: 'sem-prova' };
+
+/**
+ * A única leitura de `/bin/ps` da identidade de processo, comum à trava portátil e ao watcher de sessão. O início sai em
+ * UTC e no idioma C. Ele pode vir vazio só no zumbi.
+ */
+export function lerProcessoPorPs(pid: number): LeituraPorPs {
+  if (!fs.existsSync('/bin/ps')) return { situacao: 'sem-prova' };
+  if (processoExiste(pid) === false) return { situacao: 'ausente' };
+  // Dois `-o`: no BSD, o texto depois do primeiro `=` inteiro vira título de coluna.
+  const r = spawnSync('/bin/ps', ['-p', String(pid), '-o', 'stat=', '-o', 'lstart='], {
     encoding: 'utf8', timeout: 2000, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, LC_ALL: 'C', LANG: 'C', TZ: 'UTC0' },
   });
-  if (r.error || r.status !== 0) return processoExiste(pid) === false ? null : undefined;
-  const inicio = r.status === 0 ? r.stdout.trim().replace(/\s+/g, ' ') : '';
-  if (inicio) return `ps:${inicio}`;
-  return processoExiste(pid) === false ? null : undefined;
+  if (!r.error && r.status === 0) {
+    const [estado = '', ...resto] = r.stdout.trim().split(/\s+/);
+    const inicio = resto.join(' ');
+    const zumbi = estado.startsWith('Z');
+    if (inicio || zumbi) return { situacao: 'lido', inicio, zumbi };
+  }
+  return { situacao: processoExiste(pid) === false ? 'ausente' : 'sem-prova' };
+}
+
+function identidadePorPs(pid: number): string | null | undefined {
+  const leitura = lerProcessoPorPs(pid);
+  if (leitura.situacao === 'ausente') return null;
+  return leitura.situacao === 'lido' && leitura.inicio ? `ps:${leitura.inicio}` : undefined;
 }
 
 /** `false` prova ESRCH; falta de permissão prova que o PID existe. */

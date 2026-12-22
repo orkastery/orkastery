@@ -15,7 +15,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { esperarVaga, vagaDoDespacho, VagaRecusada } from './board';
 import { ConducaoDoVerify, gravarBaseline } from './verify';
-import { iniciarWatcher, prepararFonteWatcher } from './session-watcher';
+import { ErroWatcherIndisponivel, iniciarWatcher, prepararFonteWatcher } from './session-watcher';
 import { fonteClaudeDoDespacho } from './session-watcher-claude';
 import {headDaWorktree} from './phase-result-evidence';
 import { baseDoArtefato, fonteGrokDoDespacho } from './session-watcher-grok';
@@ -800,7 +800,9 @@ function registrarObservacao(ctx: ContextoDeDespacho, sessao: SessaoDaThread, di
     }
     // A primitiva verifica identidade/prontidao e ignora registros antigos sem prova.
     iniciarWatcher(ctx.raiz, sessao.sessionId);
-  } catch {
+  } catch (e) {
+    // O watcher já gravou o aviso deste despacho.
+    if (e instanceof ErroWatcherIndisponivel) return;
     registrar(dir, ctx.thread.id, 'session_watcher_error', { fase: ctx.fase, sessionId: sessao.sessionId,
       despachoEm: sessao.despachadaEm, motivo: 'runtime.unavailable', erro: 'fonte ou prontidao do watcher invalida',
       origem: 'phase.dispatch', ...(controlador ? { controlador } : {}) });

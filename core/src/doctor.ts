@@ -12,6 +12,7 @@ import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import * as adapter from './adapters/claude-bg';
 import * as codexAdapter from './adapters/codex';
+import { estadoProcesso, identidadeProcesso } from './adapters/codex-runner';
 import { conferirAuthNoCli as conferirAuthGrok } from './adapters/grok';
 import { carregarManifesto, configDeEmbedding, DIR_ESTADO, LIMITE_MANIFESTO_BYTES, NOME_MANIFESTO } from './manifest';
 import { MODOS } from './modos';
@@ -105,6 +106,16 @@ export function checarExecutorVerifyConfinado(plataforma: NodeJS.Platform = proc
     detalhe: msg().doctor.executorVerifyConfinadoIndisponivel(plataforma),
     correcao: msg().doctor.executorVerifyConfinadoCorrecao,
   };
+}
+
+/** No macOS, o watcher depende de `ps` e `sysctl` para identificar processos. Sem isso o despacho segue: é aviso, nunca falha. */
+export function checarWatcherDeSessao(plataforma: NodeJS.Platform = process.platform): Check | null {
+  if (plataforma !== 'darwin') return null;
+  const nome = 'watcher de sessão';
+  return estadoProcesso(identidadeProcesso(process.pid)) === 'vivo'
+    ? { nome, nivel: 'ok', detalhe: msg().doctor.watcherDeSessaoOk }
+    : { nome, nivel: 'warn', detalhe: msg().doctor.watcherDeSessaoIndisponivel,
+      correcao: msg().doctor.watcherDeSessaoCorrecao };
 }
 
 const LIMITE_TEMPORARIO_PADRAO_PCT = 20;
@@ -635,6 +646,8 @@ export function checar(dirInicial: string = process.cwd(), nomesHerdados = nomes
   checks.push(checarShellDoVerify());
   const executorConfinado = checarExecutorVerifyConfinado();
   if (executorConfinado) checks.push(executorConfinado);
+  const watcherDeSessao = checarWatcherDeSessao();
+  if (watcherDeSessao) checks.push(watcherDeSessao);
   checks.push(checarDiretorioTemporario());
 
   const git = noPath('git');

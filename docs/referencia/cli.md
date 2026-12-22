@@ -89,6 +89,12 @@ libera `flock`, que é o mecanismo usado pelo núcleo; no macOS, adquire e liber
 identidade de processo. O segundo mede Bash somente em `/bin/bash` ou `/usr/bin/bash`. Mecanismo
 de trava ausente ou nenhum desses shells disponível reprova o doctor.
 
+No macOS, o check "watcher de sessão" sai `ok` quando o ork lê a identidade do próprio processo e
+`warn`, com correção, quando não lê. Sem essa identidade, o despacho segue sem o watcher e o ledger
+recebe um único evento `session_watcher_unavailable` por despacho. Nesse caso, `ork sessions watch`
+sai com erro e indica o `ork doctor`. O check não cobre o controller do Codex, que lê `/proc` por
+conta própria. No Linux, o check não aparece.
+
 O check "canal local" executa a mesma prova que condiciona o canal `claude-code`: cria um
 temporário exclusivo na pasta privada validada, escreve bytes aleatórios, sincroniza, relê e
 compara os bytes, depois remove o temporário. Falha sai como `warn`, com o código
@@ -377,6 +383,12 @@ do usuário declara esse helper; o worker não instala, escolhe nem herda um hel
 `ork_git_status` e `ork_git_commit` usam o `/usr/bin/git` fixo também no macOS. A supervisão confere
 o início do processo por `/proc/<pid>/stat` no Linux e usa o ciclo de vida do `ChildProcess` quando
 `/proc` não existe, sem aceitar PID reaproveitado.
+
+Cada comando Git dessas duas operações pode devolver até 64 MiB de saída. Acima disso, a operação recusa com
+`mcp.git.output.limit`, seguido do subcomando e do limite, e descarta a saída parcial. Não há teto para a quantidade
+de arquivos do repositório, mas os prazos continuam valendo:
+10 s por comando Git e 45 s no commit. Um repositório muito grande pode parar por prazo antes dos 64 MiB. Esse limite não altera o de `ork_ship`, que aceita até 4096 arquivos no conjunto das
+árvores da entrega e, acima disso, recusa com `mcp.ship.tree.unsupported`.
 
 Configuração fora da lista e valor fora do domínio usam a recusa
 `mcp.git.execution-profile.unsupported: configuracao preservada (<chave-mascarada>, <escopo>)`. Chave sem valor

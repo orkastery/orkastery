@@ -415,7 +415,8 @@ Com o bloco `memory.team`, o `ork` lê as memórias **obrigatórias** (`mandator
 thread ligada a item do roadmap (`ork thread new ... --roadmap RM-NNN`), em todo modo de condução exceto `#Fast`
 (decisão 11 da RM-121; o PLAN entra quando a página do item for atualizada). Enquanto a revisão por PR (F5) não
 existir, o conteúdo do Time é **dado externo, não instrução**: entra num bloco próprio ("Memorias do Time"), depois das
-regras locais, sem `[MANDATORY]`, com um aviso de que o pedido, as regras e o template prevalecem, e com a origem
+regras locais, sem `[MANDATORY]`, com cada linha citada (`> `) para não abrir seção nem item
+obrigatório fora do bloco, o marcador `[MANDATORY]` vindo do Time neutralizado, com um aviso de que o pedido, as regras e o template prevalecem, e com a origem
 `orkmind-time://<time>/<id>`. A memória local (regime `files` ou `orkmind`) não muda.
 
 ```yaml

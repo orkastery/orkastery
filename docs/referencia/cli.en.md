@@ -88,6 +88,12 @@ releases `flock`, the mechanism used by the core; on macOS it acquires and relea
 process-identity lock. The second measures Bash only at `/bin/bash` or `/usr/bin/bash`. A missing
 platform lock mechanism or the absence of both controlled shells fails the doctor.
 
+On macOS, the "session watcher" check returns `ok` when ork reads the identity of its own process and
+`warn`, with a fix, when it does not. Without that identity, the dispatch continues without the
+watcher and the ledger receives a single `session_watcher_unavailable` event per dispatch. In that
+case, `ork sessions watch` exits with an error and points to `ork doctor`. The check does not cover
+the Codex controller, which reads `/proc` on its own. On Linux, the check does not appear.
+
 The "local channel" check runs the same proof that conditions the `claude-code` channel: it
 creates an exclusive temporary file in the validated private folder, writes random bytes, syncs,
 reads and compares the bytes, then removes the temporary file. Failure is a `warn` with the
@@ -378,6 +384,12 @@ from the client.
 `ork_git_status` and `ork_git_commit` also use the fixed `/usr/bin/git` on macOS. Supervision checks
 the process start time through `/proc/<pid>/stat` on Linux and uses the `ChildProcess` lifecycle when
 `/proc` does not exist, without accepting a reused PID.
+
+Each Git command run by these two operations can return up to 64 MiB of output. Above that, the operation refuses with
+`mcp.git.output.limit`, followed by the subcommand and the limit, and discards the partial output. There is no cap on
+the number of files in the repository, but the time limits still apply:
+10 s per Git command and 45 s for the commit. A very large repository can stop on time before 64 MiB. This limit does not change the one in `ork_ship`, which accepts up to 4096 files
+across the trees being delivered and, above that, refuses with `mcp.ship.tree.unsupported`.
 
 Configuration outside the list and an out-of-domain value use the refusal
 `mcp.git.execution-profile.unsupported: configuracao preservada (<masked-key>, <scope>)`. A key with no value follows
