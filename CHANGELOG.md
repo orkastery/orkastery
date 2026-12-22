@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Corrigido
+
+- **Lint da suíte inteira por comando (RM-125, [#374](https://github.com/orkastery/orkastery/issues/374)):** a regra `suite-inteira` acusa o comando que executa a suíte e deixa livre o texto que só a cita, como o padrão de um `grep`. Texto entregue a um shell, gravado em arquivo ou guardado em variável continua acusado, assim como o comando que a análise não entende por inteiro.
+
 ## [0.6.27] - 2026-12-21
 
 A 0.6.27 inclui o contrato da memória do time e correções no Git e nos limites do macOS, no fallback do verify, no bundle e na resposta do dono à sessão de fase (RM-121, RM-123, RM-124, RM-126, RM-127 e RM-128).
