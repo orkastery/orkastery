@@ -57,58 +57,6 @@
       ]
     },
     {
-      "id": "C3",
-      "thread": "ork-gitlimite",
-      "fase": "GOAL",
-      "arquivo": "core/src/mcp-git.ts",
-      "alegacao": "O inventário de atributos aceita repositório com mais de 4096 arquivos e continua recusando gitlink e filtro efetivo, inclusive no fim da lista.",
-      "negativa": false,
-      "verificar": [
-        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm130-git-sem-teto-de-saida.test.js RM130-NOMES 2 '^RM130-NOMES[ :]'"
-      ],
-      "criadoEm": "2026-12-22T06:50:14.378Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
-      "id": "C4",
-      "thread": "ork-gitlimite",
-      "fase": "GOAL",
-      "arquivo": "core/src/mcp-git.ts",
-      "alegacao": "Saída do Git acima do limite de memória declarado é recusada com mcp.git.output.limit, com o subcomando e o limite, sem ENOBUFS no texto e sem uso de saída parcial; prazo estourado continua em mcp.git.command.failed.",
-      "negativa": false,
-      "verificar": [
-        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm130-git-sem-teto-de-saida.test.js RM130-MEMORIA 2 '^RM130-MEMORIA[ :]'"
-      ],
-      "criadoEm": "2026-12-22T06:50:16.317Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
       "id": "C6",
       "thread": "ork-gitlimite",
       "fase": "GOAL",
@@ -146,32 +94,6 @@
         "grep -q '^| \\[RM-130\\](RM-130-git-do-mcp-sem-teto-fixo-de-saida.md)' docs/roadmap/README.md"
       ],
       "criadoEm": "2026-12-22T06:50:21.616Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
-      "id": "C8",
-      "thread": "ork-gitlimite",
-      "fase": "GOAL",
-      "arquivo": "CHANGELOG.md",
-      "alegacao": "A seção Não publicado do CHANGELOG tem a entrada do RM-130.",
-      "negativa": false,
-      "verificar": [
-        "sed -n '/^## Não publicado/,/^## \\[/p' CHANGELOG.md | grep -q 'RM-130'"
-      ],
-      "criadoEm": "2026-12-22T06:50:22.936Z",
       "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
@@ -250,32 +172,6 @@
         "for n in 1 2 3 4 5 6 7 8; do node core/scripts/mutante.cjs core/test/mutantes/rm130-git-sem-teto-de-saida.json \"M$n\" || exit 1; done"
       ],
       "criadoEm": "2026-12-22T07:01:58.029Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
-      "id": "C12",
-      "thread": "ork-gitlimite",
-      "fase": "PLAN",
-      "arquivo": "docs/roadmap/RM-130-git-do-mcp-sem-teto-fixo-de-saida.md",
-      "alegacao": "A página RM-130 tem a tabela de estado gerada pelo docs sincronizar e não usa travessão.",
-      "negativa": false,
-      "verificar": [
-        "grep -q '^| Código | ' docs/roadmap/RM-130-git-do-mcp-sem-teto-fixo-de-saida.md && ! grep -q '—' docs/roadmap/RM-130-git-do-mcp-sem-teto-fixo-de-saida.md"
-      ],
-      "criadoEm": "2026-12-22T07:01:59.871Z",
       "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
@@ -415,16 +311,9 @@
       "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
     }
   ],
-  "derivacao": {
-    "contrato": "ork.ci-bundle-derivacao/v1",
-    "thread": "ork-gitlimite",
-    "head": "1ef16b466acca5e9c4eb4b2960d341c899b96e2e",
-    "verifyRun": "bd0aabc8-a0d5-4782-9701-115399a1f579",
-    "claimsSha256": "6a0d2bc702093d72c6708cbbb6aa8e0dc3db6db5cd483dab64f964ca0f449d15"
-  },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "1ef16b466acca5e9c4eb4b2960d341c899b96e2e",
-    "sha256": "77f94a8a924e7cdbd8acbdd99e42de6c2b12386ed009060d13813a630cf31182"
+    "head": "6bf85244a829790426bcbd2d69284d326e9c9c08",
+    "sha256": "194744e1c52d0573743e425c77e249704e72e001722bc5262f27674dc5a06972"
   }
 }
