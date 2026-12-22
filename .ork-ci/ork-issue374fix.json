@@ -1,0 +1,255 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-issue374fix",
+  "branch": "ork/ork-issue374fix-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C4",
+      "thread": "ork-issue374fix",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice do roadmap aponta para a página RM-125.",
+      "negativa": false,
+      "verificar": [
+        "grep -qF '[RM-125](RM-125-claim-lint-suite-inteira-por-comando.md)' docs/roadmap/README.md"
+      ],
+      "criadoEm": "2026-12-21T20:38:14.351Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-issue374fix",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm125-suite-inteira.test.ts",
+      "alegacao": "Os três grupos de casos da RM-125 rodam sem caso pulado: texto que ninguém executa, chamadas reais da suíte e limites que não mudam.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build",
+        "npm --prefix core run build:test",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm125-suite-inteira.test.js RM125-TEXTO 4 \"^RM125-TEXTO:\"",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm125-suite-inteira.test.js RM125-REAL 5 \"^RM125-REAL:\"",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm125-suite-inteira.test.js RM125-LIMITE 1 \"^RM125-LIMITE:\""
+      ],
+      "criadoEm": "2026-12-21T21:49:21.081Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-issue374fix",
+      "fase": "PLAN",
+      "arquivo": "core/src/claim-lint.ts",
+      "alegacao": "Preservação, já verdadeira na origin/main: os seis arquivos de teste existentes que exercitam o lint de claim passam: claim-lint, rm079-f2-claim-lint, rm079-claims, ensaio-050, ensaio-050-fatia2 e locale-claims.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build",
+        "npm --prefix core run build:test",
+        "for t in claim-lint rm079-f2-claim-lint rm079-claims ensaio-050 ensaio-050-fatia2 locale-claims; do node --test \"core/dist-test/test/$t.test.js\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-21T22:17:20.070Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-issue374fix",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-125-claim-lint-suite-inteira-por-comando.md",
+      "alegacao": "Prospectiva: a página RM-125 existe, liga para a issue #374, não usa travessão e passa no docs verificar. Substitui a C3.",
+      "negativa": false,
+      "verificar": [
+        "grep -qx 'id: RM-125' docs/roadmap/RM-125-claim-lint-suite-inteira-por-comando.md",
+        "grep -qF 'https://github.com/orkastery/orkastery/issues/374' docs/roadmap/RM-125-claim-lint-suite-inteira-por-comando.md",
+        "node -e 'const t=require(\"node:fs\").readFileSync(process.argv[1],\"utf8\");process.exit([8211,8212].some(n=>t.includes(String.fromCharCode(n)))?1:0)' docs/roadmap/RM-125-claim-lint-suite-inteira-por-comando.md",
+        "npm --prefix core run build",
+        "node core/dist/index.js docs verificar"
+      ],
+      "criadoEm": "2026-12-21T22:17:22.903Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-issue374fix",
+      "fase": "PLAN",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "Prospectiva: a entrada da RM-125 com a issue #374 está em Não publicado, grupo Corrigido. Substitui a C5.",
+      "negativa": false,
+      "verificar": [
+        "awk '/^## /{s=0} /^## Não publicado$/{s=1} /^### /{c=0} s&&/^### Corrigido$/{c=1} s&&c' CHANGELOG.md | grep -F 'RM-125' | grep -qF '#374'"
+      ],
+      "criadoEm": "2026-12-21T22:17:24.625Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-issue374fix",
+      "fase": "PLAN",
+      "arquivo": "core/test/mutantes/rm125-suite-inteira.json",
+      "alegacao": "Prospectiva: a especificação de mutantes da RM-125 tem exatamente M1 a M18, e cada um é derrubado pelo teste novo com o controle sem a troca aprovado. Substitui a C7.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build",
+        "npm --prefix core run build:test",
+        "node -e 'const e=JSON.parse(require(\"node:fs\").readFileSync(process.argv[1],\"utf8\"));const quer=Array.from({length:18},(_,i)=>\"M\"+(i+1)).join();process.exit(e.mutantes.map(m=>m.id).join()===quer?0:1)' core/test/mutantes/rm125-suite-inteira.json",
+        "for n in $(seq 1 18); do node core/scripts/mutante.cjs core/test/mutantes/rm125-suite-inteira.json \"M$n\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-21T22:17:27.306Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-issue374fix",
+      "fase": "PLAN",
+      "arquivo": "core/src/claim-lint.ts",
+      "alegacao": "Prospectiva: suite-inteira deixa livre o texto citado que nenhum programa executa, inclusive o caso da issue #374, e continua acusando as chamadas reais da suíte; os seis arquivos de teste existentes do lint de claim passam e estão iguais aos da base comum com a origin/main. Substitui a C1 por inteiro.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build",
+        "npm --prefix core run build:test",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm125-suite-inteira.test.js RM125-TEXTO 4 \"^RM125-TEXTO:\"",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm125-suite-inteira.test.js RM125-IMPRESSO 2 \"^RM125-IMPRESSO:\"",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm125-suite-inteira.test.js RM125-REAL 5 \"^RM125-REAL:\"",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm125-suite-inteira.test.js RM125-LIMITE 3 \"^RM125-LIMITE:\"",
+        "for t in claim-lint rm079-f2-claim-lint rm079-claims ensaio-050 ensaio-050-fatia2 locale-claims; do node --test \"core/dist-test/test/$t.test.js\" || exit 1; done",
+        "b=$(git merge-base HEAD origin/main) && test -n \"$b\" && git diff --exit-code \"$b\" -- core/test/claim-lint.test.ts core/test/rm079-f2-claim-lint.test.ts core/test/rm079-claims.test.ts core/test/ensaio-050.test.ts core/test/ensaio-050-fatia2.test.ts core/test/locale-claims.test.ts"
+      ],
+      "criadoEm": "2026-12-21T22:40:08.405Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-issue374fix",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm125-suite-inteira.test.ts",
+      "alegacao": "Prospectiva: o teste da RM-125 tem um caso próprio de primeiro nível, com o nome literal, que passa sem pulo, para o comando da issue, para cada uma das quatro chamadas reais do pedido e para o texto entregue a bash -lc; a regra compilada libera o primeiro e acusa os outros cinco. Substitui a C2, a C6 e a C15.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build",
+        "npm --prefix core run build:test",
+        "tap=$(env -u NODE_TEST_CONTEXT node --test-reporter=tap core/dist-test/test/rm125-suite-inteira.test.js) || exit 1; for n in \"REAL: pedido npm[ ]test\" \"REAL: pedido npm run[ ]test\" \"REAL: pedido npm --prefix x[ ]test\" \"REAL: pedido cd x && npm[ ]test\" \"REAL: pedido bash -lc 'cd x && npm[ ]test'\" \"TEXTO: pedido grep -q \\\"cd pkg && npm[ ]test\\\" pkg/README[.]md\"; do printf '%s\\n' \"$tap\" | grep -qE \"^ok [0-9]+ - RM125-$n\\$\" || exit 1; done",
+        "node -e 'const {analisarComando}=require(\"./core/dist/claim-lint.js\");const s=\"te\"+\"st\";const q=String.fromCharCode(39);const acusa=(c)=>analisarComando(c).some((a)=>a.regra===\"suite-inteira\");const real=[\"npm \"+s,\"npm run \"+s,\"npm --prefix x \"+s,\"cd x && npm \"+s,\"bash -lc \"+q+\"cd x && npm \"+s+q];const texto=\"grep -q \\\"cd pkg && npm \"+s+\"\\\" pkg/README.md\";process.exit(real.every(acusa)&&analisarComando(texto).length===0?0:1)'"
+      ],
+      "criadoEm": "2026-12-21T23:05:26.327Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "c4173f758e2dc061c25554818652c24c35b9d416",
+    "sha256": "9e29ef9f06d71d248ab0b8539746c49ae94e239e469287817f88b3972fe9e558"
+  }
+}
