@@ -12,6 +12,7 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ### Corrigido
 
+- **Lint da suíte inteira por comando (RM-125, [#374](https://github.com/orkastery/orkastery/issues/374)):** a regra `suite-inteira` acusa o comando que executa a suíte e deixa livre o texto que só a cita, como o padrão de um `grep`. Texto entregue a um shell, gravado em arquivo ou guardado em variável continua acusado, assim como o comando que a análise não entende por inteiro.
 - **Bundle e pista no mesmo manifesto e HEAD (RM-127):** o preparo do bundle lê o manifesto versionado no HEAD da branch. Uma rodada verde em ancestral só continua válida quando as mudanças posteriores são blobs regulares sob `.ork-ci/`, usando a mesma decisão no preparo, na pista e no commit guardado.
 - **Nomes estáveis no fallback do verify (RM-126):** o extrator textual de Jest e Vitest remove a duração final dos nomes com glifo e consolida a mesma falha com o nome completo da linha `FAIL`. A comparação posterior continua exata, o teto de nomes não impede essa consolidação e relatórios JUnit continuam substituindo o fallback quando declarados.
 - **Git da Apple no MCP (RM-124):** no macOS, `ork_git_status` e `ork_git_commit` funcionam com o Git fixo do sistema. O ambiente mínimo deixa de ler a camada de configuração de sistema e a supervisão identifica o worker sem depender de `/proc`. O escopo `unknown` continua recusado, variáveis `GIT_*` do cliente continuam fora do worker e operações autenticadas dependem de helper declarado na configuração global do usuário.
