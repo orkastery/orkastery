@@ -1,0 +1,78 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "descricao": "RM-130: limite de memória da saída do Git no MCP, contagem de nomes e recusas preservadas.",
+  "mutantes": [
+    {
+      "id": "M1",
+      "descricao": "a saída de cada comando volta ao teto de 256 KiB",
+      "modulo": "mcp-git",
+      "de": "maxBuffer: exports.LIMITE_DE_SAIDA_DO_GIT",
+      "para": "maxBuffer: LIMITE",
+      "teste": "rm130-git-sem-teto-de-saida",
+      "nome": "^RM130-(STATUS|COMMIT):"
+    },
+    {
+      "id": "M2",
+      "descricao": "a contagem de 4096 nomes volta a recusar",
+      "modulo": "mcp-git",
+      "de": "if (nomes.some(f => !f || f.includes('\\0')))",
+      "para": "if (nomes.length > 4096 || nomes.some(f => !f || f.includes('\\0')))",
+      "teste": "rm130-git-sem-teto-de-saida",
+      "nome": "^RM130-NOMES aceita:"
+    },
+    {
+      "id": "M3",
+      "descricao": "a saída acima do limite volta ao erro genérico",
+      "modulo": "mcp-git",
+      "de": "if (r.error?.code === 'ENOBUFS')",
+      "para": "if (false)",
+      "teste": "rm130-git-sem-teto-de-saida",
+      "nome": "^RM130-MEMORIA "
+    },
+    {
+      "id": "M4",
+      "descricao": "ENOBUFS sem sinal deixa de contar como limite",
+      "modulo": "mcp-git",
+      "de": "if (r.error?.code === 'ENOBUFS')",
+      "para": "if (r.error?.code === 'ENOBUFS' && r.signal)",
+      "teste": "rm130-git-sem-teto-de-saida",
+      "nome": "^RM130-MEMORIA prazo:"
+    },
+    {
+      "id": "M5",
+      "descricao": "todo erro com código, inclusive prazo estourado, vira output.limit",
+      "modulo": "mcp-git",
+      "de": "if (r.error?.code === 'ENOBUFS')",
+      "para": "if (r.error?.code)",
+      "teste": "rm130-git-sem-teto-de-saida",
+      "nome": "^RM130-MEMORIA prazo:"
+    },
+    {
+      "id": "M6",
+      "descricao": "a saída cortada pelo limite é aceita",
+      "modulo": "mcp-git",
+      "de": "if (r.status !== 0 || r.signal || r.error)",
+      "para": "if (r.error?.code !== 'ENOBUFS' && (r.status !== 0 || r.signal || r.error))",
+      "teste": "rm130-git-sem-teto-de-saida",
+      "nome": "^RM130-MEMORIA (limite|status):"
+    },
+    {
+      "id": "M7",
+      "descricao": "o gitlink no índice deixa de ser recusado",
+      "modulo": "mcp-git",
+      "de": "if (index.some(entry => entry.startsWith('160000 ')))",
+      "para": "if (false)",
+      "teste": "rm130-git-sem-teto-de-saida",
+      "nome": "^RM130-NOMES gitlink:"
+    },
+    {
+      "id": "M8",
+      "descricao": "a conferência de filtro para nos primeiros 4096 nomes",
+      "modulo": "mcp-git",
+      "de": "for (let i = 0; i < nomes.length; i++)",
+      "para": "for (let i = 0; i < Math.min(nomes.length, 4096); i++)",
+      "teste": "rm130-git-sem-teto-de-saida",
+      "nome": "^RM130-NOMES filtro:"
+    }
+  ]
+}

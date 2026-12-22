@@ -6,7 +6,7 @@ categoria: melhoria
 pai: null
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-21T22:11:07-03:00
+atualizado_em: 2026-12-22T13:23:48-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,12 +18,12 @@ estado:
 sdlc:
   thread: ork-issue375fix
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 evidencias:
   codigo:
     commit: 37a51d6
-    pr: null
+    pr: 392
 ---
 
 # RM-129: Identidade de processo do watcher de sessão no macOS
@@ -58,7 +58,7 @@ evidencias:
 
 Os testes da suíte `rm129-watcher-macos` rodam com a plataforma `darwin` simulada, e isso não prova o comportamento num Mac: a prova real é o caso `RM-129 macOS real do watcher`, que só roda no job `portabilidade-macos`.
 
-Esta página não afirma o resultado desse job. A proteção da `main` não o exige, por isso ele precisa ser conferido antes do merge.
+Esta página não afirma o resultado desse job. A proteção da `main` não o exige.
 
 ## Como funciona
 
@@ -84,7 +84,7 @@ Esta página não afirma o resultado desse job. A proteção da `main` não o ex
 
 ## Estado com evidências
 
-O estado `Mesclado`, quando gravado pelo `ork docs sincronizar` antes do merge, só vale depois que o PR desta thread entrar na `main`. Esta página não afirma deploy nem publicação.
+A entrega entrou na `main` pelo PR #392 e saiu na 0.6.28. Esta página não afirma deploy nem resultado do CHECK.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -92,13 +92,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-21 | Manutenção do núcleo |
-| Documentação | Em revisão | sem registro | 2026-12-21 | Manutenção do núcleo |
-| Código | Mesclado | commit `37a51d6` | 2026-12-21 | Manutenção do núcleo |
-| Testes | Em execução | sem registro | 2026-12-21 | Manutenção do núcleo |
-| Deploy | Não implantado | sem registro | 2026-12-21 | Manutenção do núcleo |
-| Exposição | Flag desligada | sem registro | 2026-12-21 | Manutenção do núcleo |
-| Habilitação | Pendente | sem registro | 2026-12-21 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-22 | Manutenção do núcleo |
+| Documentação | Em revisão | sem registro | 2026-12-22 | Manutenção do núcleo |
+| Código | Mesclado | commit `37a51d6` · PR #392 | 2026-12-22 | Manutenção do núcleo |
+| Testes | Em execução | sem registro | 2026-12-22 | Manutenção do núcleo |
+| Deploy | Não implantado | sem registro | 2026-12-22 | Manutenção do núcleo |
+| Exposição | Flag desligada | sem registro | 2026-12-22 | Manutenção do núcleo |
+| Habilitação | Pendente | sem registro | 2026-12-22 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
@@ -106,8 +106,9 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que usam o ork no macOS.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa o PLAN no modo `#Auto`; o CHECK independente revisa o resultado.
-- **Próxima ação, responsável e prazo:** rodar o verify oficial; responsável: condução da thread; sem prazo declarado.
+- **Próxima ação, responsável e prazo:** registrar a evidência do job `portabilidade-macos`; responsável: Manutenção do núcleo; sem prazo público declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-12-21 | Item criado com a identidade de processo no macOS e o aviso único | [issue #375](https://github.com/orkastery/orkastery/issues/375), GOAL e PLAN | condução #Auto da thread |
+| 2026-12-22 | Entrega entrou na main pelo PR #392 e saiu na 0.6.28 | PR #392 e seção 0.6.28 do CHANGELOG | versão 0.6.28 |

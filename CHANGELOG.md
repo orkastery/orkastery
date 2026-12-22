@@ -10,10 +10,17 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 - **`thread new --json` e `thread eventos --json`:** `ork thread new ... --json` imprime o contrato `ork.thread-nova/v1` (id, slug, modo, fases, blocos na forma do `thread status --json` e worktree; `"simulacao":true` com `--dry-run`), com o stdout só com o JSON e os avisos no stderr, inclusive o do assunto encurtado e a falha do preparo de `worktree.dependencias`. Com `--roadmap`, o JSON traz a reserva do item em `reserva` (`ork.roadmap-reserva/v1`) e, com a máquina inscrita na rede coletiva, a cobertura em `coberturaColetiva`. `ork thread eventos <thread> --json` devolve o ledger inteiro da thread, na ordem e sem corte, no contrato `ork.thread-eventos/v1`; sem `--json` sai 2.
 
+## [0.6.28] - 2026-12-22
+
+A 0.6.28 inclui correções no lint de claims, no watcher de sessão do macOS e no Git do MCP em repositórios grandes (RM-125, RM-129 e RM-130).
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
 ### Corrigido
 
 - **Lint da suíte inteira por comando (RM-125, [#374](https://github.com/orkastery/orkastery/issues/374)):** a regra `suite-inteira` acusa o comando que executa a suíte e deixa livre o texto que só a cita, como o padrão de um `grep`. Texto entregue a um shell, gravado em arquivo ou guardado em variável continua acusado, assim como o comando que a análise não entende por inteiro.
 - **Watcher de sessão no macOS (RM-129):** o ork identifica processos no macOS sem depender de `/proc`, e o despacho deixa de gravar `session_watcher_error` por falta dessa leitura. Quando a identidade não pode ser lida, o despacho segue sem o watcher, o ledger recebe um único `session_watcher_unavailable` por despacho e o doctor mostra o check "watcher de sessão" em `warn`, com correção. O controller do Codex continua dependendo de `/proc` ([issue #375](https://github.com/orkastery/orkastery/issues/375)).
+- **Git do MCP em repositórios grandes (RM-130):** `ork_git_status` e `ork_git_commit` deixam de recusar repositórios em que a lista de arquivos do Git passa de 256 KiB ou de 4096 nomes. Cada comando Git passa a aceitar até 64 MiB de saída. Acima disso, a recusa é `mcp.git.output.limit`, com o subcomando e o limite, e nenhuma saída parcial é usada.
 
 ## [0.6.27] - 2026-12-21
 
