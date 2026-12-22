@@ -334,6 +334,11 @@ const PT_BR = {
       `executor confinado indisponivel em ${plataforma}: ork_ship e ork claims conferir nao rodam nesta plataforma`,
     executorVerifyConfinadoCorrecao:
       'use ork ship <thread> --para <base> e ork verify <thread> pelo CLI; em #Auto, use ork_request_conduction com os comandos exatos ork ship publicar <thread> e ork verify <thread>; as operacoes confinadas continuam sem fallback nao confinado',
+    watcherDeSessaoOk: 'identidade do proprio processo lida; o check nao cobre o controller do Codex',
+    watcherDeSessaoIndisponivel:
+      'identidade do proprio processo nao comprovada; sem ela, o despacho segue sem o watcher e o ledger recebe session_watcher_unavailable; o check nao cobre o controller do Codex',
+    watcherDeSessaoCorrecao:
+      'confira se /bin/ps e /usr/sbin/sysctl -n kern.boottime respondem neste terminal e rode ork doctor de novo',
     temporarioEstado: (causas: string[]) => causas.length
       ? `${causas.join(', ')}: a capacidade do diretorio temporario efetivo exige atencao`
       : 'temporario.ok: inodes e espaco do diretorio temporario efetivo acima dos limites',
@@ -918,6 +923,7 @@ const EN: Mensagens = {
       'trava portátil': 'portable lock',
       'shell do verify': 'verify shell',
       'executor confinado': 'confined executor',
+      'watcher de sessão': 'session watcher',
       'temporario efetivo': 'effective temporary directory',
       'permissoes do estado': 'state permissions',
       'pasta privada': 'private folder',
@@ -952,6 +958,11 @@ const EN: Mensagens = {
       `confined executor unavailable on ${plataforma}: ork_ship and ork claims conferir do not run on this platform`,
     executorVerifyConfinadoCorrecao:
       'use ork ship <thread> --para <base> and ork verify <thread> through the CLI; in #Auto, use ork_request_conduction with the exact commands ork ship publicar <thread> and ork verify <thread>; confined operations still have no unconfined fallback',
+    watcherDeSessaoOk: 'identity of its own process read; the check does not cover the Codex controller',
+    watcherDeSessaoIndisponivel:
+      'identity of its own process not proven; without it, the dispatch continues without the watcher and the ledger receives session_watcher_unavailable; the check does not cover the Codex controller',
+    watcherDeSessaoCorrecao:
+      'check that /bin/ps and /usr/sbin/sysctl -n kern.boottime respond in this terminal and run ork doctor again',
     temporarioEstado: (causas) => causas.length
       ? `${causas.join(', ')}: the effective temporary directory capacity needs attention`
       : 'temporario.ok: inodes and space in the effective temporary directory are above their limits',

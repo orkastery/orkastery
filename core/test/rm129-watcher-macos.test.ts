@@ -585,3 +585,70 @@ test('RM129-CUSTO: no darwin, dez voltas do laço com grok consultam cada proces
   for (const pid of [filho.pid, supervisor.pid]) assert.ok(de(pid) >= 1 && de(pid) <= 10, de(pid) + ' consultas do grok');
   assert.equal(de(process.pid), 1);
 `));
+
+/** O `ork doctor` de um projeto novo, sem consultar o login nem o crontab da máquina. */
+const APOIO_DO_DOCTOR = `
+  const NOME = 'watcher de sessão', doctor = src('doctor');
+  const checks = (c) => doctor.checar(c.p.dir, [], () => ({ ok: false, motivo: 'crontab SIMULADO' }),
+    () => ({ ok: true, detalhe: 'login SIMULADO' }));
+  const doWatcher = (c) => {
+    const achados = checks(c).filter((k) => k.nome === NOME);
+    assert.equal(achados.length, 1, achados.length + ' checks do watcher');
+    return achados[0];
+  };
+`;
+
+test('RM129-DOCTOR: no darwin com a identidade do próprio processo, o check do watcher sai ok', () => comWatcher(`${APOIO_DO_DOCTOR}
+  const check = doWatcher(projeto());
+  assert.equal(check.nivel, 'ok');
+  assert.equal(check.correcao, undefined);
+  assert.ok(check.detalhe);
+`));
+
+test('RM129-DOCTOR: no darwin sem prova da identidade, o check do watcher sai warn com correção, nunca fail', () => comWatcher(`${APOIO_DO_DOCTOR}
+  const c = projeto();
+  const conferirAviso = () => {
+    const check = doWatcher(c);
+    assert.equal(check.nivel, 'warn');
+    assert.match(check.detalhe, /session_watcher_unavailable/);
+    assert.match(check.correcao, /ork doctor/);
+  };
+  sim.boot = null;
+  conferirAviso();
+  // A identidade existe, mas a leitura do estado não prova que o processo está vivo.
+  sim.boot = 1766000000;
+  assert.equal(doWatcher(c).nivel, 'ok');
+  sim.ps = () => ({ status: 1, stdout: '', stderr: 'recusado' });
+  conferirAviso();
+`));
+
+test('RM129-IDIOMA: o check do watcher tem nome, detalhe e correção nos dois idiomas, sem prometer o controller do Codex', () => comWatcher(`${APOIO_DO_DOCTOR}
+  const { comLocale, nomeDoCheck } = src('locale');
+  const c = projeto();
+  const ler = (idioma) => comLocale(idioma, () => {
+    const check = doWatcher(c);
+    return { nome: nomeDoCheck(check.nome), detalhe: check.detalhe, correcao: check.correcao, texto: doctor.relatorio([check]) };
+  });
+  const ok = { pt: ler('pt-BR'), en: ler('en') };
+  sim.ps = () => ({ status: 1, stdout: '', stderr: 'recusado' });
+  const aviso = { pt: ler('pt-BR'), en: ler('en') };
+  for (const { pt, en } of [ok, aviso]) {
+    assert.equal(pt.nome, 'watcher de sessão');
+    assert.equal(en.nome, 'session watcher');
+    assert.notEqual(pt.detalhe, en.detalhe);
+    assert.match(pt.detalhe, /nao cobre o controller do Codex/);
+    assert.match(en.detalhe, /does not cover the Codex controller/);
+    for (const lido of [pt, en]) assert.ok(lido.texto.includes(lido.nome) && lido.texto.includes(lido.detalhe));
+  }
+  assert.match(aviso.pt.detalhe, /o despacho segue sem o watcher/);
+  assert.match(aviso.en.detalhe, /dispatch continues without the watcher/);
+  assert.notEqual(aviso.pt.correcao, aviso.en.correcao);
+  for (const lido of [aviso.pt, aviso.en]) assert.ok(lido.texto.includes(lido.correcao));
+`));
+
+test('RM129-PRESERVA: no Linux, o doctor não mostra o check do watcher', () => comWatcher(`${APOIO_DO_DOCTOR}
+  plataforma('linux');
+  const nomes = checks(projeto()).map((k) => k.nome);
+  assert.ok(nomes.includes('trava portátil'));
+  assert.equal(nomes.includes(NOME), false);
+`));
