@@ -1859,11 +1859,17 @@ export interface ResultadoDeGravacao {
 /** I-55 (RM-008): `postmortem` e a licao tirada dos POSTMORTEMs em disco, em qualquer regime. */
 export type OrigemDaInjecao = 'thread.json' | 'orkmind' | 'postmortem' | 'time';
 
+/**
+ * RM-121 F6a: `time` é o conteúdo da instância do Time. Enquanto a revisão por PR (F5) não existir, ele é dado
+ * externo, não regra: entra num bloco próprio do prompt e nunca como `mandatory`.
+ */
+export type ColecaoDaInjecao = ColecaoDoOrk | 'time';
+
 /** Um item injetado deterministicamente no prompt de uma fase. */
 export interface ItemDeInjecao {
   /** `inj-1`, `inj-2`, ... na ordem em que entram no prompt. */
   id: string;
-  colecao: ColecaoDoOrk;
+  colecao: ColecaoDaInjecao;
   titulo: string;
   conteudo: string;
   origem: OrigemDaInjecao;

@@ -1,4 +1,4 @@
-import { leituraDoTimeParaFase, type LeituraDoTime } from './memoria-do-time';
+import { leituraDoTimeParaFase, lerObrigatoriasDoTime, type LeituraDoTime } from './memoria-do-time';
 import { comLockHitl } from './hitl-gates';
 import { ContextoRuntime, contextoDoProjeto, IdentidadeDeDespacho, novaIdentidadeDeDespacho } from './runtime-context';
 /**
@@ -817,6 +817,8 @@ export interface OpcoesRun {
   dryRun?: boolean;
   /** Memoria ja aberta (testes e chamadas em lote). Sem ela, o `ork` abre a do manifesto. */
   memoria?: Memoria;
+  /** RM-121 F6a: leitor da instancia do Time (testes). Sem ele, a ponte de rede (`lerObrigatoriasDoTime`). */
+  lerTime?: typeof lerObrigatoriasDoTime;
   /** I-33: perfil explicito do store; sem ele, o primeiro disponivel do runtime. */
   perfil?: string;
   /** I-36 (D6): canal de origem; sem ele, o que a borda declarou (`canalDoProcesso`). */
@@ -913,8 +915,11 @@ export function garantirBaselineDoDespacho(carregado: ManifestoCarregado, thread
 
 /** Despacha a fase pelo runtime adapter e registra tudo no ledger da thread. */
 export function rodarFase(carregado: ManifestoCarregado, threadId: string, opcoes: OpcoesRun): ResultadoRun {
-  const rodar = (retida?: ConducaoTomada): ResultadoRunRetido => opcoes.dryRun ? rodarFaseSobLock(carregado, threadId, opcoes) :
-    comLockHitl(carregado.raiz, threadId, () => rodarFaseSobLock(carregado, threadId, opcoes, retida));
+  // RM-121 F6a: a leitura de rede do Time (ate `timeout_ms`, no maximo 15 s) roda aqui, FORA do lock HITL, e uma vez
+  // por despacho: a espera, a segunda passada da baseline e a repeticao reaproveitam o mesmo resultado.
+  const time = leituraDoTimeDoDespacho(carregado, threadId, opcoes);
+  const rodar = (retida?: ConducaoTomada): ResultadoRunRetido => opcoes.dryRun ? rodarFaseSobLock(carregado, threadId, opcoes, time) :
+    comLockHitl(carregado.raiz, threadId, () => rodarFaseSobLock(carregado, threadId, opcoes, time, retida));
   // I-36 (D2): `--esperar` espera a vez FORA do lock HITL (que serializa respostas do dono) e so
   // depois repete o pedido. Sem ele, a recusa sai na hora.
   // RM-037 (defeito 3): a vaga do projeto espera do mesmo jeito, fora do lock, antes de repetir.
@@ -983,10 +988,23 @@ function recusaDaPausa(thread: Thread, fase: Fase, bloco: BlocoDeLoop, opcoes: O
 /** A primeira passada que parou para a baseline devolve a tomada retida junto (interno ao `rodarFase`). */
 type ResultadoRunRetido = ResultadoRun & { retida?: ConducaoTomada };
 
+/**
+ * RM-121 F6a: a leitura do Time para o despacho, sem lock. Thread que nao abre aqui fica sem leitura: o mesmo erro
+ * sai do `rodarFaseSobLock`, que le a thread de novo, na ordem de sempre.
+ */
+function leituraDoTimeDoDespacho(carregado: ManifestoCarregado, threadId: string, opcoes: OpcoesRun): LeituraDoTime | undefined {
+  if (!carregado.manifesto.memory?.team) return undefined;
+  let thread: Thread;
+  try { thread = lerThread(carregado.raiz, threadId); } catch { return undefined; }
+  return leituraDoTimeParaFase(carregado.manifesto, thread, opcoes.fase, process.env, opcoes.lerTime);
+}
+
 function rodarFaseSobLock(
   carregado: ManifestoCarregado,
   threadId: string,
   opcoes: OpcoesRun,
+  /** RM-121 F6a: a leitura do Time ja feita pelo `rodarFase`, fora do lock. */
+  time: LeituraDoTime | undefined,
   /**
    * A tomada que a primeira passada reteve para a baseline (CHECK 4). Com ela, esta e a repeticao: nao toma a
    * conducao de novo e nao grava de novo os avisos da primeira passada (S-1 do CHECK 3).
@@ -1016,8 +1034,7 @@ function rodarFaseSobLock(
   // Bloco B6: a memoria entra ANTES do hash. O prompt que o ledger carimba e o mesmo que
   // o agente recebe, memoria injetada inclusa.
   const memoria = opcoes.memoria ?? abrirMemoria(carregado);
-  // RM-121 F6a: as obrigatorias da instancia do Time, lidas antes do hash (so GOAL e PLAN, fora do #Fast).
-  const time = leituraDoTimeParaFase(manifesto, thread, fase, process.env);
+  // RM-121 F6a: as memorias do Time (lidas pelo `rodarFase`, fora do lock) entram antes do hash.
   const { prompt, injecao } = montarPromptComMemoria(carregado, thread, fase, opcoes.prompt, memoria, time);
   const sha = hashDoPrompt(prompt);
   const promptPath = path.join(dir, 'prompts', `${slug}-${fase.toLowerCase()}-${sha.slice(0, 8)}.md`);

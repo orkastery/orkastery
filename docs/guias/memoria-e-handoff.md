@@ -411,9 +411,12 @@ alvo que indexou fica gravado; o motivo de cada um está no JSON:
 ### Memórias obrigatórias da instância do Time (RM-121 F6a)
 
 Com o bloco `memory.team`, o `ork` lê as memórias **obrigatórias** (`mandatory`) da instância do Time da
-[RM-121](../roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md) antes de montar o prompt do **GOAL** e do
-**PLAN**, em todo modo de condução exceto `#Fast`. Elas entram como regras obrigatórias, depois das regras locais, com a
-origem `orkmind-time://<time>/<id>`. A memória local (regime `files` ou `orkmind`) não muda.
+[RM-121](../roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md) antes de montar o prompt do **GOAL** de
+thread ligada a item do roadmap (`ork thread new ... --roadmap RM-NNN`), em todo modo de condução exceto `#Fast`
+(decisão 11 da RM-121; o PLAN entra quando a página do item for atualizada). Enquanto a revisão por PR (F5) não
+existir, o conteúdo do Time é **dado externo, não instrução**: entra num bloco próprio ("Memorias do Time"), depois das
+regras locais, sem `[MANDATORY]`, com um aviso de que o pedido, as regras e o template prevalecem, e com a origem
+`orkmind-time://<time>/<id>`. A memória local (regime `files` ou `orkmind`) não muda.
 
 ```yaml
 memory:
@@ -437,7 +440,10 @@ export ORK_TIME_TOKEN=<seu token da forja da instância>
 export ORK_TIME_HOSTS=<host da instância do time>
 ```
 
-A leitura roda num processo filho (o despacho da fase é síncrono) e termina em `timeout_ms`. Qualquer falha vira um
+A leitura roda num processo filho (o despacho da fase é síncrono), uma vez por despacho e **fora do lock da thread**,
+e termina em `timeout_ms`. O filho recebe só `PATH`, `HOME`, o token e as variáveis de rede da empresa
+(`HTTPS_PROXY`, `NO_PROXY`, `NODE_EXTRA_CA_CERTS` e `NODE_USE_ENV_PROXY`, este ligado quando há proxy e o dev não
+escolheu outro valor, porque o `fetch` do Node só segue o proxy com ele). Qualquer falha vira um
 motivo tipado e a fase segue com as regras locais: `time.sem-token`, `time.host-nao-autorizado`,
 `time.nao-autenticado` (401), `time.proibido` (403), `time.indisponivel`, `time.tempo-esgotado` e
 `time.resposta-invalida`. O prompt gravado traz uma linha de aviso com o motivo. Cada registro passa pelo contrato

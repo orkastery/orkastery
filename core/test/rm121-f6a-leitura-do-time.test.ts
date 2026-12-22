@@ -144,13 +144,30 @@ test('RM121-F6a: resposta de outro time é recusada', () => {
 
 test('RM121-F6a: o token vai à ponte só pelo ambiente, nunca pelo argv, e não aparece no resultado', () => {
   const segredo = 'tok-membro';
-  const c = comandoDaPonte(manifesto().memory.team!, segredo);
+  const c = comandoDaPonte(manifesto().memory.team!, segredo, { PATH: '/bin', HOME: '/h', OUTRO_SEGREDO: 'x' });
   assert.ok(!c.args.join(' ').includes(segredo));
   assert.ok(!c.input.includes(segredo));
   assert.deepEqual(Object.keys(c.env).sort(), ['HOME', 'ORK_TIME_TOKEN', 'PATH']);
   for (const t of [segredo, 'tok-fora', 'tok-lento']) {
     assert.ok(!JSON.stringify(ler(t, { timeout_ms: 800 })).includes(t));
   }
+});
+
+test('RM121-F6a: proxy e CA da empresa chegam à ponte; nada mais do ambiente do dev', () => {
+  const env = { PATH: '/bin', HOME: '/h', HTTPS_PROXY: 'http://proxy.example:3128', https_proxy: 'http://proxy.example:3128',
+    NO_PROXY: 'localhost,.example', no_proxy: 'localhost,.example', NODE_EXTRA_CA_CERTS: '/etc/ssl/empresa.pem',
+    OUTRO_SEGREDO: 'nao-vai', GITLAB_TOKEN: 'nao-vai' };
+  const c = comandoDaPonte(manifesto().memory.team!, 'tok', env);
+  assert.deepEqual(Object.keys(c.env).sort(), ['HOME', 'HTTPS_PROXY', 'NODE_EXTRA_CA_CERTS', 'NODE_USE_ENV_PROXY', 'NO_PROXY',
+    'ORK_TIME_TOKEN', 'PATH', 'https_proxy', 'no_proxy']);
+  assert.equal(c.env.HTTPS_PROXY, env.HTTPS_PROXY);
+  assert.equal(c.env.NODE_EXTRA_CA_CERTS, env.NODE_EXTRA_CA_CERTS);
+  // O fetch nativo do Node só segue HTTPS_PROXY com NODE_USE_ENV_PROXY=1 (Node 22.21+ e 24.5+).
+  assert.equal(c.env.NODE_USE_ENV_PROXY, '1');
+  const semProxy = comandoDaPonte(manifesto().memory.team!, 'tok', { PATH: '/bin', HOME: '/h', NODE_EXTRA_CA_CERTS: '/ca.pem' });
+  assert.deepEqual(Object.keys(semProxy.env).sort(), ['HOME', 'NODE_EXTRA_CA_CERTS', 'ORK_TIME_TOKEN', 'PATH']);
+  const desligado = comandoDaPonte(manifesto().memory.team!, 'tok', { HTTPS_PROXY: 'http://p:1', NODE_USE_ENV_PROXY: '0' });
+  assert.equal(desligado.env.NODE_USE_ENV_PROXY, '0', 'a escolha explícita do dev vale');
 });
 
 test('RM121-F6a: token_env só aceita o prefixo ORK_TIME_, para o manifesto não apontar outro segredo do dev', () => {

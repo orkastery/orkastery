@@ -1000,8 +1000,10 @@ export function injecaoDaFase(
     }
   }
 
-  // 4. RM-121 F6a: as obrigatorias da instancia do Time, depois das regras locais. So chegam aqui no GOAL e no PLAN
-  // fora do #Fast (`leituraDoTimeParaFase`). Teto de 50; o excedente e a falha viram uma linha de aviso.
+  // 4. RM-121 F6a: as obrigatorias da instancia do Time, depois das regras locais. So chegam aqui no GOAL de thread
+  // ligada a item do roadmap, fora do #Fast (`leituraDoTimeParaFase`). Ate a revisao por PR (F5), o conteudo e dado
+  // externo e nao regra: colecao `time`, sem `mandatory`, num bloco proprio do texto, e nao conta em `regras`.
+  // Teto de 50; o excedente e a falha viram uma linha de aviso.
   const avisos: string[] = [];
   if (time?.estado === 'ok') {
     let caracteres = 0;
@@ -1010,16 +1012,15 @@ export function injecaoDaFase(
       if (caracteres + r.content.length > LIMITE_DE_CARACTERES_DO_TIME) break;
       caracteres += r.content.length;
       entraram += 1;
-      regras += 1;
       add({
-        colecao: 'rule',
+        colecao: 'time',
         // O titulo vem de fora (a instancia do Time) e o contrato aceita quebra de linha: numa linha so, ele nao
         // abre secao nem item falso no bloco de memoria. O id ja e restrito pelo contrato.
         titulo: m.regraDoTime(r.title.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()),
         conteudo: r.content,
         origem: 'time',
         location: `orkmind-time://${r.team_id}/${r.id}`,
-        mandatory: true,
+        mandatory: false,
       });
     }
     if (time.registros.length > entraram) avisos.push(m.timeExcedente(time.registros.length - entraram));
@@ -1060,11 +1061,12 @@ export function textoDaInjecao(itens: ItemDeInjecao[], regime: RegimeDeMemoria, 
   linhas.push(m.explicacao);
   const porColecao: Record<string, ItemDeInjecao[]> = {};
   for (const i of itens) (porColecao[i.colecao] ??= []).push(i);
-  for (const colecao of ['decision', 'learning', 'rule', 'handoff', 'roadmap']) {
+  for (const colecao of ['decision', 'learning', 'rule', 'handoff', 'roadmap', 'time']) {
     const doGrupo = porColecao[colecao];
     if (!doGrupo || doGrupo.length === 0) continue;
     linhas.push('');
     linhas.push(`### ${m.grupos[colecao as keyof typeof m.grupos] ?? colecao} (${doGrupo.length})`);
+    if (colecao === 'time') linhas.push(m.avisoDoTime);
     for (const i of doGrupo) {
       linhas.push(`- ${i.titulo}${i.mandatory ? m.mandatory : ''}`);
       for (const l of i.conteudo.split('\n')) {
