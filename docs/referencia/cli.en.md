@@ -387,7 +387,8 @@ the process start time through `/proc/<pid>/stat` on Linux and uses the `ChildPr
 
 Each Git command run by these two operations can return up to 64 MiB of output. Above that, the operation refuses with
 `mcp.git.output.limit`, followed by the subcommand and the limit, and discards the partial output. There is no cap on
-the number of files in the repository. This limit does not change the one in `ork_ship`, which accepts up to 4096 files
+the number of files in the repository, but the time limits still apply:
+10 s per Git command and 45 s for the commit. A very large repository can stop on time before 64 MiB. This limit does not change the one in `ork_ship`, which accepts up to 4096 files
 across the trees being delivered and, above that, refuses with `mcp.ship.tree.unsupported`.
 
 Configuration outside the list and an out-of-domain value use the refusal

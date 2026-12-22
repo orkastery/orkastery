@@ -386,7 +386,8 @@ o início do processo por `/proc/<pid>/stat` no Linux e usa o ciclo de vida do `
 
 Cada comando Git dessas duas operações pode devolver até 64 MiB de saída. Acima disso, a operação recusa com
 `mcp.git.output.limit`, seguido do subcomando e do limite, e descarta a saída parcial. Não há teto para a quantidade
-de arquivos do repositório. Esse limite não altera o de `ork_ship`, que aceita até 4096 arquivos no conjunto das
+de arquivos do repositório, mas os prazos continuam valendo:
+10 s por comando Git e 45 s no commit. Um repositório muito grande pode parar por prazo antes dos 64 MiB. Esse limite não altera o de `ork_ship`, que aceita até 4096 arquivos no conjunto das
 árvores da entrega e, acima disso, recusa com `mcp.ship.tree.unsupported`.
 
 Configuração fora da lista e valor fora do domínio usam a recusa
