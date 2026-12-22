@@ -6,6 +6,12 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+## [0.6.27] - 2026-12-21
+
+A 0.6.27 inclui o contrato da memória do time e correções no Git e nos limites do macOS, no fallback do verify e no bundle (RM-121, RM-123, RM-124, RM-126 e RM-127).
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
 ### Adicionado
 
 - **Contrato do registro de memória do time (RM-121 F1):** o núcleo traz o contrato `orkmind.team-memory/v1`, com schema em `core/schemas/team-memory.schema.json` e corpus comum de casos, e recusa com motivo `memory.record.*` o registro sem importância, com importância fora de `low`, `medium`, `important` e `mandatory` (inclusive `critical`), sem contexto que aponte para item do catálogo do OrkMind (Sistema/Produto, Plataforma, Componente, Ambiente ou Time), sem tag de camada (Arquitetura, Engenharia ou Fábrica) com contexto próprio, ou de autor com perfil Leitor. Ainda sem comando, ferramenta MCP nem envio; o OrkMind adota o mesmo contrato em thread própria.
