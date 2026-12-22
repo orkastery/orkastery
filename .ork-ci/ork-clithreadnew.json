@@ -1,0 +1,161 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-clithreadnew",
+  "branch": "ork/ork-clithreadnew-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-clithreadnew",
+      "fase": "GOAL",
+      "arquivo": "core/test/thread-eventos.test.ts",
+      "alegacao": "C1: thread new --json imprime ork.thread-nova/v1 com os blocos do thread status --json (e simulacao com --dry-run, sem gravar), mantém o JSON válido no stdout com a falha do preparo de dependências no stderr, e thread eventos --json devolve o ledger inteiro em ork.thread-eventos/v1, saindo 2 sem --json: 5 testes, nenhuma falha.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build > /dev/null && (cd core && ./node_modules/.bin/tsc --build tsconfig.test.json) && out=$(cd core && node --test dist-test/test/thread-eventos.test.js 2>&1); printf '%s\\n' \"$out\" | grep -qx '# pass 5' && printf '%s\\n' \"$out\" | grep -qx '# fail 0'"
+      ],
+      "criadoEm": "2026-12-20T15:34:18.892Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-clithreadnew",
+      "fase": "GOAL",
+      "arquivo": "docs/referencia/cli.en.md",
+      "alegacao": "C2: cli.en.md anda junto com cli.md seção por seção depois das duas linhas novas (thread eventos --json e thread new --json): 6 testes, nenhuma falha.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build > /dev/null && (cd core && ./node_modules/.bin/tsc --build tsconfig.test.json) && out=$(cd core && node --test dist-test/test/locale-f3a-referencia.test.js 2>&1); printf '%s\\n' \"$out\" | grep -qx '# pass 6' && printf '%s\\n' \"$out\" | grep -qx '# fail 0'"
+      ],
+      "criadoEm": "2026-12-20T15:34:20.153Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-clithreadnew",
+      "fase": "GOAL",
+      "arquivo": "core/test/locale-f2a-snapshot.test.ts",
+      "alegacao": "C3: o texto pt-BR congelado da F2a continua igual byte a byte, com só as duas linhas novas da ajuda (--json do thread new e thread eventos) acrescentadas: 2 testes, nenhuma falha.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build > /dev/null && (cd core && ./node_modules/.bin/tsc --build tsconfig.test.json) && out=$(cd core && node --test dist-test/test/locale-f2a-snapshot.test.js 2>&1); printf '%s\\n' \"$out\" | grep -qx '# pass 2' && printf '%s\\n' \"$out\" | grep -qx '# fail 0'"
+      ],
+      "criadoEm": "2026-12-20T15:34:21.351Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-clithreadnew",
+      "fase": "GOAL",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "C4: todo comando da ajuda, inclusive thread eventos, está na referência cli.md: 4 testes, nenhuma falha.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build > /dev/null && (cd core && ./node_modules/.bin/tsc --build tsconfig.test.json) && out=$(cd core && node --test dist-test/test/rm044-paridade-cli-md.test.js 2>&1); printf '%s\\n' \"$out\" | grep -qx '# pass 4' && printf '%s\\n' \"$out\" | grep -qx '# fail 0'"
+      ],
+      "criadoEm": "2026-12-20T15:34:22.690Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-clithreadnew",
+      "fase": "GOAL",
+      "arquivo": "core/test/thread-nova-json-roadmap.test.ts",
+      "alegacao": "C5: thread new --json com --roadmap traz a reserva gravada (ork.roadmap-reserva/v1, já com o id da thread) e, com a máquina inscrita na rede coletiva, a coberturaColetiva; sem --roadmap e no --dry-run as chaves não existem; o assunto encurtado avisa no stderr com o stdout só em JSON: 4 testes, nenhuma falha.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build > /dev/null && (cd core && ./node_modules/.bin/tsc --build tsconfig.test.json) && out=$(cd core && node --test dist-test/test/thread-nova-json-roadmap.test.js 2>&1); printf '%s\\n' \"$out\" | grep -qx '# pass 4' && printf '%s\\n' \"$out\" | grep -qx '# fail 0'"
+      ],
+      "criadoEm": "2026-12-22T12:12:00.064Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-clithreadnew",
+    "head": "4484cd0d34ef9c75eca8e3058e70e7bb80d83828",
+    "verifyRun": "0c3317bb-3355-4513-8f7c-b0f9bc1a8a37",
+    "claimsSha256": "0639aa3873c64efd3a1979d1f3ddfd22252d39a1e722126d490624342f424060"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "4484cd0d34ef9c75eca8e3058e70e7bb80d83828",
+    "sha256": "f92a7a13a98fd3cd4bc6003495576bebe4ef9991723459d9e6c59ca077295e02"
+  }
+}

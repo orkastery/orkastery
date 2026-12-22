@@ -72,6 +72,7 @@ Uso: ork [--projeto <nome|caminho>] <comando> [argumentos]
                                                  push_direto_na_base: block, o padrão do ork init); com
                                                  worktree.por_thread: true, a worktree nasce sem flag
         [--roadmap RM-NNN]                       com rede coletiva, reserva nela primeiro; sempre reserva localmente antes de criar
+        [--json]                                 imprime ork.thread-nova/v1 (id, blocos, worktree) no stdout
         [--pedido "<texto>"]                     guarda o pedido do builder (pedido.md, com sha256): o
                                                  prompt render usa quando falta --pedido (RM-059)
         [--prioridade alta|normal|baixa]         vez na fila de vaga do perfil (RM-117); ausente vale normal
@@ -81,6 +82,7 @@ Uso: ork [--projeto <nome|caminho>] <comando> [argumentos]
   thread close <id> --motivo orfa|engano|superada --por Q --justificativa J
   thread entrega <id> --arquivo A --sha256 H --por Q
   thread status <thread-id> [--json]        Estado da thread, cruzado com o runtime
+  thread eventos <thread-id> --json         Ledger inteiro da thread (ork.thread-eventos/v1)
 
   portfolio inspect <id> --json              Entidade, origem e ciclos com lacunas explícitas
   creation start --input-file F --json       Criação durável com identidade do processo local
@@ -508,6 +510,7 @@ Usage: ork [--projeto <name|path>] <command> [arguments]
                                                  push_direto_na_base: block, the ork init default); with
                                                  worktree.por_thread: true, the worktree is created without a flag
         [--roadmap RM-NNN]                       with a collective network, reserves there first; always reserves locally before creating
+        [--json]                                 prints ork.thread-nova/v1 (id, blocks, worktree) to stdout
         [--pedido "<text>"]                      saves the builder request (pedido.md, with sha256):
                                                  prompt render uses it when --pedido is missing (RM-059)
         [--prioridade alta|normal|baixa]         turn in the profile slot queue (RM-117); missing means normal
@@ -517,6 +520,7 @@ Usage: ork [--projeto <name|path>] <command> [arguments]
   thread close <id> --motivo orfa|engano|superada --por Q --justificativa J
   thread entrega <id> --arquivo A --sha256 H --por Q
   thread status <thread-id> [--json]        Thread state, crossed with the runtime
+  thread eventos <thread-id> --json         Whole thread ledger (ork.thread-eventos/v1)
 
   portfolio inspect <id> --json              Entity, origin and cycles with explicit gaps
   creation start --input-file F --json       Durable creation with the identity of the local process

@@ -687,6 +687,29 @@ function comandoThread(args: Args): number {
     // RM-052 (D7): quem abre thread aqui conhece este projeto; o aviso nunca derruba a criacao.
     const avisoDoRegistro = gravada ? comLocale('pt-BR', () => registrarProjetoEmSilencio(carregado.raiz, 'thread new')) : null;
     if (avisoDoRegistro) console.error(avisoDoRegistro);
+    // `--json` entrega o id e os blocos (a mesma forma do `thread status --json`) e deixa o stdout so com o JSON.
+    if (args.opcoes.json === true) {
+      if (gravada) {
+        const publicada = comLocale('pt-BR', () => publicar(carregado, thread.id));
+        if (publicada.publicacao?.estado === 'pendente') console.error(mt.publicacaoPendente(`${publicada.publicacao.motivo}`));
+      }
+      if (criada.dependencias && !criada.dependencias.ok) relatarDependencias(criada.dependencias, thread.worktree ?? '');
+      for (const aviso of avisosDaCriacao(criada, pedido.origem, carregado.manifesto, gravada)) console.error(aviso);
+      console.log(JSON.stringify({
+        contrato: 'ork.thread-nova/v1',
+        id: thread.id,
+        slug: thread.slug,
+        modo: thread.modo,
+        fases: thread.fases,
+        blocos: thread.blocos,
+        worktree: thread.worktree ?? null,
+        // As duas chaves so existem com `--roadmap`; a cobertura, so com a maquina inscrita na rede coletiva.
+        ...(reservaDoItem ? { reserva: reservaDoItem.reserva } : {}),
+        ...(coberturaColetiva ? { coberturaColetiva } : {}),
+        ...(gravada ? {} : { simulacao: true }),
+      }));
+      return 0;
+    }
     console.log(gravada ? mt.criada : mt.simulacao);
     if (reservaDoItem) console.log(mt.roadmapReservado(reservaDoItem.item, reservaDoItem.reserva?.maquina));
     if (coberturaColetiva) console.log(textoDaCoberturaEmpresa(coberturaColetiva, localeAtivo()));
@@ -697,8 +720,7 @@ function comandoThread(args: Args): number {
     const linhaDaWorktreeNova = linhaDaWorktree(criada.worktreePor, gravada, variante);
     if (linhaDaWorktreeNova) console.log(linhaDaWorktreeNova);
     relatarDependencias(criada.dependencias, thread.worktree ?? '');
-    const avisoDaWorktreeNova = criada.worktreeFalharia ? avisoDeWorktreeQueFalharia(criada.worktreeFalharia)
-      : avisoDaWorktree(pedido.origem, criada, carregado.manifesto);
+    const avisoDaWorktreeNova = avisoDaWorktreeDaCriacao(criada, pedido.origem, carregado.manifesto);
     const avisoSemBase = avisoDeThreadSemBase(thread, gravada);
     if (thread.pedido) {
       console.log(mt.pedidoGuardado(gravada, `.orkastery/threads/${thread.id}/${thread.pedido.arquivo}`, shaCurto(thread.pedido.sha256),
@@ -756,6 +778,22 @@ function comandoThread(args: Args): number {
     if (args.opcoes.json === true) {
       console.log(JSON.stringify({ thread: id, prioridade: r.para, explicita: true, anterior: r.de, alterada: r.alterada }, null, 2));
     } else console.log(r.alterada ? mt.prioridadeAlterada(id, r.de, r.para) : mt.prioridadeMantida(id, r.para));
+    return 0;
+  }
+  if (sub === 'eventos') {
+    const carregado = exigirManifesto();
+    const id = args.posicionais[2];
+    const mt = msg().thread;
+    if (!id || args.opcoes.json !== true) {
+      console.error(mt.usoEventos);
+      return 2;
+    }
+    lerThread(carregado.raiz, id);
+    console.log(JSON.stringify({
+      contrato: 'ork.thread-eventos/v1',
+      thread: id,
+      eventos: lerLedger(dirThread(carregado.raiz, id)),
+    }));
     return 0;
   }
   if (sub === 'status') {
@@ -3207,6 +3245,21 @@ function comandoOrquestracao(args: Args): number {
     return monitor.resumo.aguardandoHumano + monitor.resumo.comImpedimento > 0 ? 1 : 0;
   }
   return 0;
+}
+
+/** Aviso de worktree da criacao: o da que falharia, ou o da regra de worktree do projeto. */
+function avisoDaWorktreeDaCriacao(criada: ReturnType<typeof novaThread>, origem: PedidoDeWorktree['origem'],
+  manifesto: ManifestoCarregado['manifesto']): string | null {
+  return criada.worktreeFalharia ? avisoDeWorktreeQueFalharia(criada.worktreeFalharia) : avisoDaWorktree(origem, criada, manifesto);
+}
+
+/** Os avisos do `thread new` que vao para o stderr, em ordem; o `--json` usa a mesma regra do texto. */
+function avisosDaCriacao(criada: ReturnType<typeof novaThread>, origem: PedidoDeWorktree['origem'],
+  manifesto: ManifestoCarregado['manifesto'], gravada: boolean): string[] {
+  return [avisoDaWorktreeDaCriacao(criada, origem, manifesto),
+    gravada && criada.assuntoEncurtado ? msg().thread.assuntoEncurtado(criada.thread.assunto) : null,
+    avisoDeThreadSemBase(criada.thread, gravada)]
+    .filter((a): a is string => !!a);
 }
 
 /**

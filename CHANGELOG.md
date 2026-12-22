@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Adicionado
+
+- **`thread new --json` e `thread eventos --json`:** `ork thread new ... --json` imprime o contrato `ork.thread-nova/v1` (id, slug, modo, fases, blocos na forma do `thread status --json` e worktree; `"simulacao":true` com `--dry-run`), com o stdout só com o JSON e os avisos no stderr, inclusive o do assunto encurtado e a falha do preparo de `worktree.dependencias`. Com `--roadmap`, o JSON traz a reserva do item em `reserva` (`ork.roadmap-reserva/v1`) e, com a máquina inscrita na rede coletiva, a cobertura em `coberturaColetiva`. `ork thread eventos <thread> --json` devolve o ledger inteiro da thread, na ordem e sem corte, no contrato `ork.thread-eventos/v1`; sem `--json` sai 2.
+
 ## [0.6.28] - 2026-12-22
 
 A 0.6.28 inclui correções no lint de claims, no watcher de sessão do macOS e no Git do MCP em repositórios grandes (RM-125, RM-129 e RM-130).
