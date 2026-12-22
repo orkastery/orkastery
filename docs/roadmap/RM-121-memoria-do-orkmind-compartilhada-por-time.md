@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-12-18T19:57:00-03:00
+atualizado_em: 2026-12-21T21:01:39-03:00
 estado:
   ciclo: Refinamento
   documentacao: Rascunho
@@ -110,7 +110,7 @@ As fatias abaixo são a proposta de refinamento; o PLAN de cada uma pode ajustá
 
 ### F1 no núcleo
 
-A thread ork-rm121f1, no modo #Auto, entregou a F1 do lado do `ork` numa branch, sem PR. O OrkMind é dono da memória e da ontologia; o `ork` valida antes de enviar, como no Company Brain da [RM-025](RM-025-company-brain-fundacao.md).
+A thread ork-rm121f1, no modo #Auto, entregou a F1 do lado do `ork`, que entrou na `main` pelo PR #384 e saiu na 0.6.27. O OrkMind é dono da memória e da ontologia; o `ork` valida antes de enviar, como no Company Brain da [RM-025](RM-025-company-brain-fundacao.md).
 
 - **Contrato:** `orkmind.team-memory/v1`, em `core/schemas/team-memory.schema.json`, com o registro e o item do catálogo; corpus comum de casos em `core/test/fixtures/team-memory-v1.json`.
 - **Validação:** `core/src/team-memory-contract.ts` recusa com motivo `memory.record.*` o registro sem importância, com importância fora das quatro, sem contexto, com contexto fora do catálogo, sem tag de camada, com tag sem contexto próprio, de autor com perfil Leitor e de time fora do catálogo.
@@ -150,7 +150,7 @@ A thread ork-rm121f1, no modo #Auto, entregou a F1 do lado do `ork` numa branch,
 
 ## Estado com evidências
 
-O item está em Refinamento. A F1 tem contrato, validação e teste na branch `ork/ork-rm121f1-full`, sem PR; o estado do frontmatter muda quando a entrega for autorizada.
+O item está em Refinamento. A F1, com contrato, validação e teste, entrou na `main` pelo PR #384 e saiu na 0.6.27; o estado do frontmatter descreve o item inteiro e muda com as próximas fatias.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -158,13 +158,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Refinamento | sem registro | 2026-12-18 | Julio |
-| Documentação | Rascunho | sem registro | 2026-12-18 | Julio |
-| Código | Não iniciado | sem registro | 2026-12-18 | Julio |
-| Testes | Não iniciados | sem registro | 2026-12-18 | Julio |
-| Deploy | Não implantado | sem registro | 2026-12-18 | Julio |
-| Exposição | Flag desligada | sem registro | 2026-12-18 | Julio |
-| Habilitação | Pendente | sem registro | 2026-12-18 | Julio |
+| Ciclo do item | Refinamento | sem registro | 2026-12-21 | Julio |
+| Documentação | Rascunho | sem registro | 2026-12-21 | Julio |
+| Código | Não iniciado | sem registro | 2026-12-21 | Julio |
+| Testes | Não iniciados | sem registro | 2026-12-21 | Julio |
+| Deploy | Não implantado | sem registro | 2026-12-21 | Julio |
+| Exposição | Flag desligada | sem registro | 2026-12-21 | Julio |
+| Habilitação | Pendente | sem registro | 2026-12-21 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -172,7 +172,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: futuras threads de cada fatia; A: Julio; C: responsáveis pelo OrkMind e pela rede da RM-089; I: builders dos times afetados.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** o agente da thread ork-orkmindtime, no modo #Auto, redigiu a página; o agente da thread ork-rm121pergunt acrescentou as perguntas 7 a 10; o agente da thread ork-rm121refino, no modo #Auto, registrou as decisões do dono, o desenho e as fatias, sem criar código; o agente da thread ork-rm121f1, no modo #Auto, fez a F1 no `ork` e propôs os perfis e a métrica.
-- **Próxima ação, responsável e prazo:** o dono revisa os perfis e a métrica propostos, autoriza a entrega da F1 e abre a thread do OrkMind que adota o contrato; depois, o PLAN da F2; responsável: Julio; sem prazo declarado.
+- **Próxima ação, responsável e prazo:** o dono revisa os perfis e a métrica propostos e abre a thread do OrkMind que adota o contrato; depois, o PLAN da F2; responsável: Julio; sem prazo declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
@@ -180,3 +180,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-12-15 | Perguntas 7 a 10 acrescentadas ao estudo; relação com a RM-089 atualizada; RM-044 e RM-008 acrescentadas à relação com outros itens; o item continua em Discovery | Decisão do dono em 15/12/2026: parte do conhecimento do time fica como documentação no repositório da rede do time e parte fica no OrkMind central | Julio decidiu; o agente da thread ork-rm121pergunt redigiu a mudança |
 | 2026-12-18 | Item passa de Discovery a Refinamento; decisões do dono, desenho, fatias F1 a F6 com critério de saída, pontos em aberto e relação com RM-025, RM-026, RM-047, RM-091, RM-018 e RM-073 acrescentados | Decisões do dono em 18/12/2026 sobre as 10 perguntas do estudo | Julio decidiu; o agente da thread ork-rm121refino redigiu a mudança |
 | 2026-12-18 | F1 no `ork`: contrato `orkmind.team-memory/v1`, validação e teste do critério de saída numa branch, sem PR; perfis e métrica propostos; thread do OrkMind listada | Thread ork-rm121f1, decisões no ledger dela | O agente da thread ork-rm121f1 (#Auto) decidiu e redigiu; o dono revisa |
+| 2026-12-21 | F1 do lado do `ork` entrou na main pelo PR #384 e saiu na 0.6.27 | PR #384 e seção 0.6.27 do CHANGELOG | versão 0.6.27 |
