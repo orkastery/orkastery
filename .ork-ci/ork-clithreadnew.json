@@ -107,6 +107,32 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-clithreadnew",
+      "fase": "GOAL",
+      "arquivo": "core/test/thread-nova-json-roadmap.test.ts",
+      "alegacao": "C5: thread new --json com --roadmap traz a reserva gravada (ork.roadmap-reserva/v1, já com o id da thread) e, com a máquina inscrita na rede coletiva, a coberturaColetiva; sem --roadmap e no --dry-run as chaves não existem; o assunto encurtado avisa no stderr com o stdout só em JSON: 4 testes, nenhuma falha.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build > /dev/null && (cd core && ./node_modules/.bin/tsc --build tsconfig.test.json) && out=$(cd core && node --test dist-test/test/thread-nova-json-roadmap.test.js 2>&1); printf '%s\\n' \"$out\" | grep -qx '# pass 4' && printf '%s\\n' \"$out\" | grep -qx '# fail 0'"
+      ],
+      "criadoEm": "2026-12-22T12:12:00.064Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [],
@@ -123,13 +149,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-clithreadnew",
-    "head": "a95206a2c4c26d4e5b97b1632d5e2db35111daf4",
-    "verifyRun": "0adf8382-5e6c-4040-aa96-c3394b642dfa",
-    "claimsSha256": "09223502787d4c21356ee03c7b7a021e191068eae002f27dd1983e6dc94ec67b"
+    "head": "233422a0542f5714752d652bf064c4ec7fd56710",
+    "verifyRun": "30e19990-e6bd-41d0-9f12-f14e07b10630",
+    "claimsSha256": "0639aa3873c64efd3a1979d1f3ddfd22252d39a1e722126d490624342f424060"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "a95206a2c4c26d4e5b97b1632d5e2db35111daf4",
-    "sha256": "3864235dbd789107b7853737f6dd2bec2f0df7ebeb4b22e08a262011bd972f53"
+    "head": "233422a0542f5714752d652bf064c4ec7fd56710",
+    "sha256": "8b3d78d9ad05bacf2c15fbba413ccd9a6721698cf4734ac63701665fb5a4e56f"
   }
 }
