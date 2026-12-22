@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-22T00:08:54.500Z",
+  "publicadoEm": "2026-12-22T00:12:56.667Z",
   "threads": [
     {
       "id": "ork-issue365fix",
@@ -24,7 +24,7 @@
       "esforco": "high",
       "sessao": {
         "viva": false,
-        "desdeEm": "2026-12-22T00:08:45.246Z",
+        "desdeEm": "2026-12-22T00:09:42.764Z",
         "motivo": "sessão 1deb1990 encerrada (done)"
       }
     },
@@ -38,9 +38,9 @@
       "branch": "ork/ork-issue374fix-full",
       "atualizadaEm": "2026-12-22T00:04:15.320Z",
       "entregue": null,
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
+      "esperaVoce": true,
+      "pergunta": "autorizacao da retomada",
+      "paradaDesde": "2026-12-22T00:10:41.798Z",
       "runtime": "claude-bg",
       "modelo": "opus",
       "esforco": "high",
@@ -58,7 +58,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue375fix-full",
-      "atualizadaEm": "2026-12-22T00:08:53.943Z",
+      "atualizadaEm": "2026-12-22T00:12:55.948Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
