@@ -17,6 +17,7 @@ test('issue 366: os README declaram o limite macOS e o caminho CLI sem prometer 
   const en = fs.readFileSync(path.join(raiz, 'README.md'), 'utf8');
   const pt = fs.readFileSync(path.join(raiz, 'README.pt-BR.md'), 'utf8');
   const changelog = fs.readFileSync(path.join(raiz, 'CHANGELOG.md'), 'utf8');
+  const versao = changelog.slice(changelog.indexOf('## [0.6.27] - 2026-12-21'), changelog.indexOf('## [0.6.26]'));
   for (const [idioma, texto] of [['en', en], ['pt-BR', pt]] as const) {
     assert.match(texto, /#Noctum[^\n]+macOS/, idioma);
     assert.doesNotMatch(texto, /executor confinado[^\n]+`ork_verify`|confined executor[^\n]+`ork_verify`/, idioma);
@@ -29,7 +30,7 @@ test('issue 366: os README declaram o limite macOS e o caminho CLI sem prometer 
   }
   assert.match(en, /Confined operations do not fall back to unconfined execution/);
   assert.match(pt, /Operações confinadas não recorrem a execução sem confinamento/);
-  assert.match(changelog, /## Não publicado[\s\S]+Limites no macOS visíveis \(RM-123\)/);
+  assert.match(versao, /Limites no macOS visíveis \(RM-123\)/);
 });
 
 test('issue 366: ork_verify conclui com darwin simulado no servidor MCP e no worker', async () => {
