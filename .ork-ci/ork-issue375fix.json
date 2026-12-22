@@ -1,0 +1,635 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-issue375fix",
+  "branch": "ork/ork-issue375fix-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C12",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": ".github/workflows/ci.yml",
+      "alegacao": "O job portabilidade-macos roda, sem continue-on-error, o caso real do watcher no macOS, e o nome filtrado no workflow existe na suíte. Substitui C5.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/ci-macos.test.js RM129-CI 1 '^RM129-CI'"
+      ],
+      "criadoEm": "2026-12-21T21:46:33.643Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-129-identidade-de-processo-do-watcher-no-macos.md",
+      "alegacao": "A página RM-129 existe, com a issue #375 como fonte e sem travessão. Substitui C6 junto com a claim do índice.",
+      "negativa": false,
+      "verificar": [
+        "grep -qx 'id: RM-129' docs/roadmap/RM-129-identidade-de-processo-do-watcher-no-macos.md",
+        "grep -q 'github.com/orkastery/orkastery/issues/375' docs/roadmap/RM-129-identidade-de-processo-do-watcher-no-macos.md",
+        "! grep -q '—' docs/roadmap/RM-129-identidade-de-processo-do-watcher-no-macos.md"
+      ],
+      "criadoEm": "2026-12-21T21:46:35.900Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice do roadmap aponta a página RM-129 uma única vez.",
+      "negativa": false,
+      "verificar": [
+        "test \"$(grep -cF '[RM-129](RM-129-identidade-de-processo-do-watcher-no-macos.md)' docs/roadmap/README.md)\" = 1"
+      ],
+      "criadoEm": "2026-12-21T21:46:38.823Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "core/src/adapters/grok-mcp.ts",
+      "alegacao": "No macOS, o servidor MCP do ork para o grok é recusado com runtime.unavailable e motivo próprio, sem lançar processo.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm129-watcher-macos.test.js RM129-GROK 1 '^RM129-GROK'"
+      ],
+      "criadoEm": "2026-12-21T21:46:42.111Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale.ts",
+      "alegacao": "O check do watcher de sessão tem nome, detalhe e correção em pt-BR e inglês, sem prometer a observação do controller do Codex.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm129-watcher-macos.test.js RM129-IDIOMA 1 '^RM129-IDIOMA'"
+      ],
+      "criadoEm": "2026-12-21T21:46:45.591Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm129-watcher-macos-real.test.ts",
+      "alegacao": "O caso real do watcher fica em arquivo próprio e só é pulado fora do darwin.",
+      "negativa": false,
+      "verificar": [
+        "grep -qF \"test('RM-129 macOS real do watcher', { skip: process.platform !== 'darwin' }\" core/test/rm129-watcher-macos-real.test.ts"
+      ],
+      "criadoEm": "2026-12-21T21:46:48.588Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "core/test/ci-macos.test.ts",
+      "alegacao": "O teste do workflow confere que o passo da RM-129 está dentro do job portabilidade-macos, sem continue-on-error, e que o arquivo e o caso filtrados existem.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/ci-macos.test.js RM129-CI 1 '^RM129-CI'"
+      ],
+      "criadoEm": "2026-12-21T21:46:50.384Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "core/scripts/provar-macos-instalado.cjs",
+      "alegacao": "No darwin, a prova do pacote instalado exige o check do watcher de sessão em ok; fora do darwin, não o exige.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/ci-macos.test.js RM129-PROVA 1 '^RM129-PROVA'"
+      ],
+      "criadoEm": "2026-12-21T21:46:52.085Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "core/src/trava-portatil.ts",
+      "alegacao": "Prospectiva, falha na origin/main. Com darwin simulado, a trava portátil e a identidade do watcher usam a mesma leitura de ps: para o mesmo PID, as duas chamam /bin/ps com os mesmos argumentos, fuso e idioma, e o início da identidade do watcher é o mesmo texto que a trava grava depois do prefixo ps:. Substitui C16 na parte da leitura comum.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm129-watcher-macos.test.js RM129-TRAVA-LEITURA 1 '^RM129-TRAVA-LEITURA'"
+      ],
+      "criadoEm": "2026-12-21T22:11:29.645Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "core/src/trava-portatil.ts",
+      "alegacao": "Preservação, passa também na origin/main. A identidade gravada pela trava portátil no darwin mantém o formato ps: seguido do início do processo em UTC. Substitui C16 na parte do formato.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm129-watcher-macos.test.js RM129-TRAVA-FORMATO 1 '^RM129-TRAVA-FORMATO'"
+      ],
+      "criadoEm": "2026-12-21T22:11:31.508Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "core/src/adapters/codex-runner.ts",
+      "alegacao": "Prospectiva, falha na origin/main. Com darwin simulado e sem /proc, identidadeProcesso devolve pid, início e boot; estadoProcesso devolve vivo para o processo em execução, ausente para PID inexistente, reutilizado ou zumbi, e desconhecido para leitura recusada, boot diferente ou identidade de outra plataforma com o PID vivo; o boot e a identidade do próprio processo são lidos uma vez por processo. Substitui C8 na parte do macOS.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm129-watcher-macos.test.js RM129-IDENT 8 '^RM129-IDENT'"
+      ],
+      "criadoEm": "2026-12-21T22:11:34.009Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "core/src/session-watcher.ts",
+      "alegacao": "Prospectiva, falha na origin/main. Com darwin simulado e identidade disponível, o despacho claude-bg grava session_watcher_started e nenhum session_watcher_error; sem identidade, grava um só session_watcher_unavailable por despacho, nenhum session_watcher_error, e não lança o processo filho; um novo despacho grava um novo aviso. Substitui C9 na parte do aviso.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm129-watcher-macos.test.js RM129-DEGRADA 3 '^RM129-DEGRADA'"
+      ],
+      "criadoEm": "2026-12-21T22:11:36.211Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "core/src/session-watcher.ts",
+      "alegacao": "Prospectiva, falha na origin/main. O watch.lock adquirido sem identidade de processo grava o PID do dono, e esse lock é liberado quando o PID gravado não existe. Substitui C9 na parte da trava.",
+      "negativa": true,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm129-watcher-macos.test.js RM129-LOCK 2 '^RM129-LOCK'"
+      ],
+      "criadoEm": "2026-12-21T22:11:38.026Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "core/src/doctor.ts",
+      "alegacao": "Prospectiva, falha na origin/main. No macOS, o ork doctor traz o check do watcher de sessão: ok com a identidade do próprio processo disponível e warn com correção sem ela. Substitui C10 na parte do macOS.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm129-watcher-macos.test.js RM129-DOCTOR 2 '^RM129-DOCTOR'"
+      ],
+      "criadoEm": "2026-12-21T22:11:42.465Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "core/src/temporarios.ts",
+      "alegacao": "Prospectiva, falha na origin/main. Com darwin simulado e identidade de processo disponível, os temporários do núcleo ficam em modo local e não iniciam o reaper. Substitui C11 na parte do macOS.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm129-watcher-macos.test.js RM129-TEMP 1 '^RM129-TEMP'"
+      ],
+      "criadoEm": "2026-12-21T22:11:44.233Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "core/src/phase.ts",
+      "alegacao": "Prospectiva, falha na origin/main. Quando o watcher declara a identidade indisponível, o despacho segue e não acrescenta session_watcher_error de origem phase.dispatch. Substitui C18 na parte do aviso.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm129-watcher-macos.test.js RM129-DESPACHO 1 '^RM129-DESPACHO'"
+      ],
+      "criadoEm": "2026-12-21T22:11:46.061Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C35",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm129-watcher-macos.test.ts",
+      "alegacao": "Preservação, passa também na origin/main. No Linux, identidade e estado do processo mantêm formato e respostas, os temporários continuam supervisionados, o doctor não mostra o check do watcher e o aperto de mão continua consultando o estado a cada pausa; em qualquer plataforma, outra falha do despacho continua como session_watcher_error, watch.lock de PID vivo é mantido e watch.lock antigo sem identidade e sem PID é mantido. Substitui a parte de preservação de C8, C9, C10, C11 e C18.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm129-watcher-macos.test.js RM129-PRESERVA 7 '^RM129-PRESERVA'"
+      ],
+      "criadoEm": "2026-12-21T22:11:48.635Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C36",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm129-watcher-macos.test.ts",
+      "alegacao": "Prospectiva, falha na origin/main. A suíte simulada da RM-129 existe e não declara caso pulado nem pendente. Substitui C20, cujo filtro também acusava a palavra todo em comentário.",
+      "negativa": false,
+      "verificar": [
+        "test -f core/test/rm129-watcher-macos.test.ts",
+        "! grep -nE '[.](skip|todo)[(]|(skip|todo) *:' core/test/rm129-watcher-macos.test.ts"
+      ],
+      "criadoEm": "2026-12-21T22:11:50.457Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C40",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "core/src/session-watcher.ts",
+      "alegacao": "Prospectiva, falha na origin/main. Com darwin simulado e relógio injetado, cada uma das duas esperas do aperto de mão faz no máximo 240 consultas de estado em 60000 ms, com 250 ms ou mais entre elas, e percebe a saída do outro processo em até 250 ms. Em dez voltas do laço, cada processo observado é consultado ao menos uma vez e no máximo uma vez por volta no codex e no grok; no claude-bg o teto é onze, porque a primeira volta também lê a identidade que fixa. A identidade do próprio watcher é lida uma só vez nos três. Substitui C31.",
+      "negativa": false,
+      "verificar": [
+        "npm --prefix core run build:test && node core/scripts/conferir-casos.cjs core/dist-test/test/rm129-watcher-macos.test.js RM129-CUSTO 5 '^RM129-CUSTO'"
+      ],
+      "criadoEm": "2026-12-21T22:14:18.511Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C41",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/RM-129-identidade-de-processo-do-watcher-no-macos.md",
+      "alegacao": "Prospectiva, falha na origin/main. A página RM-129 existe e, sem distinguir maiúsculas de minúsculas, não traz: caminho sob /home, /Users, /root, /tmp ou /var; pasta .claude-contas ou .codex-contas; caminho com .orkastery/; UUID; endereço de e-mail; as palavras perfil, perfis, profile ou prompt, inclusive como parte de nome de campo; nem os campos sessionId, configDir ou codexHome. A claim cobre só esse conjunto. Substitui C39.",
+      "negativa": false,
+      "verificar": [
+        "test -f docs/roadmap/RM-129-identidade-de-processo-do-watcher-no-macos.md",
+        "! grep -niE '/(home|Users|root|tmp|var)/|[.](claude|codex)-contas|[.]orkastery/|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}|perfil|perfis|profile|prompt|sessionId|configDir|codexHome' docs/roadmap/RM-129-identidade-de-processo-do-watcher-no-macos.md"
+      ],
+      "criadoEm": "2026-12-21T22:37:21.985Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C42",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "Prospectiva, falha na origin/main. A referência do CLI em pt-BR tem um só parágrafo que é exatamente a sequência das cinco frases definidas na T6 do PLAN, sem texto a mais nem a menos, e a âncora o check \"watcher de sessão\" aparece uma única vez no arquivo. Quebra de linha entre palavras é aceita. Substitui C37.",
+      "negativa": false,
+      "verificar": [
+        "awk 'BEGIN{RS=\"\"} {gsub(/[ \\t\\n]+/,\" \"); print}' docs/referencia/cli.md | grep -oF 'o check \"watcher de sessão\"' | grep -c . | grep -qx 1",
+        "awk 'BEGIN{RS=\"\"} {gsub(/[ \\t\\n]+/,\" \"); print}' docs/referencia/cli.md | grep -cFx 'No macOS, o check \"watcher de sessão\" sai `ok` quando o ork lê a identidade do próprio processo e `warn`, com correção, quando não lê. Sem essa identidade, o despacho segue sem o watcher e o ledger recebe um único evento `session_watcher_unavailable` por despacho. Nesse caso, `ork sessions watch` sai com erro e indica o `ork doctor`. O check não cobre o controller do Codex, que lê `/proc` por conta própria. No Linux, o check não aparece.' | grep -qx 1"
+      ],
+      "criadoEm": "2026-12-21T23:26:52.864Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C43",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/cli.en.md",
+      "alegacao": "Prospectiva, falha na origin/main. A referência do CLI em inglês tem um só parágrafo que é exatamente a sequência das cinco frases definidas na T6 do PLAN, sem texto a mais nem a menos, e a âncora the \"session watcher\" check aparece uma única vez no arquivo. Quebra de linha entre palavras é aceita. Substitui C38.",
+      "negativa": false,
+      "verificar": [
+        "awk 'BEGIN{RS=\"\"} {gsub(/[ \\t\\n]+/,\" \"); print}' docs/referencia/cli.en.md | grep -oF 'the \"session watcher\" check' | grep -c . | grep -qx 1",
+        "awk 'BEGIN{RS=\"\"} {gsub(/[ \\t\\n]+/,\" \"); print}' docs/referencia/cli.en.md | grep -cFx 'On macOS, the \"session watcher\" check returns `ok` when ork reads the identity of its own process and `warn`, with a fix, when it does not. Without that identity, the dispatch continues without the watcher and the ledger receives a single `session_watcher_unavailable` event per dispatch. In that case, `ork sessions watch` exits with an error and points to `ork doctor`. The check does not cover the Codex controller, which reads `/proc` on its own. On Linux, the check does not appear.' | grep -qx 1"
+      ],
+      "criadoEm": "2026-12-21T23:26:56.447Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C44",
+      "thread": "ork-issue375fix",
+      "fase": "PLAN",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "Prospectiva, falha na origin/main. Na seção Não publicado do CHANGELOG, a RM-129 aparece em uma única linha, e essa linha é um item da subseção Corrigido que cita o endereço da issue #375. Substitui C14.",
+      "negativa": false,
+      "verificar": [
+        "awk '/^## /{s=($0==\"## Não publicado\"); c=0} /^### /{c=($0==\"### Corrigido\")} s && /RM-129/{t++; if(c && /^- / && /github[.]com[/]orkastery[/]orkastery[/]issues[/]375([^0-9]|$)/) n++} END{exit !(t==1 && n==1)}' CHANGELOG.md"
+      ],
+      "criadoEm": "2026-12-21T23:26:58.692Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-issue375fix",
+    "head": "93fdbd2487518928cc06233572c7915c04a16418",
+    "verifyRun": "89dbf3e2-b6ab-409c-8467-6a1f3b7216f6",
+    "claimsSha256": "e9269d30e4eb8dfa8d5921565514b0138e0931d34894652086f3ab33e8a7b494"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "93fdbd2487518928cc06233572c7915c04a16418",
+    "sha256": "12ae38a5e5b791c3ebf8d1b301ea3b77e4e897789a5e7d319eba24d79a4dac52"
+  }
+}
