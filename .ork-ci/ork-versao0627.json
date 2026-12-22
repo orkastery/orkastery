@@ -317,84 +317,6 @@
       ]
     },
     {
-      "id": "C14",
-      "thread": "ork-versao0627",
-      "fase": "GOAL",
-      "arquivo": "CHANGELOG.md",
-      "alegacao": "A seção 0.6.27 tem só os grupos Adicionado e Corrigido, cinco itens, um para cada RM-121 F1, RM-123, RM-124, RM-126 e RM-127, e nenhum marcador de alvo na próxima versão.",
-      "negativa": true,
-      "verificar": [
-        "node -e 'const fs=require(\"fs\"),N=String.fromCharCode(10),s=fs.readFileSync(\"CHANGELOG.md\",\"utf8\"),sec=(t,h)=>{const i=t.indexOf(h),j=t.indexOf(N+\"## \",i+h.length);return i<0||j<0?\"\":t.slice(i+h.length,j)},x=sec(s,\"## [0.6.27] - 2026-12-21\"),ls=x.split(/\\r?\\n/),heads=ls.filter(l=>l.startsWith(\"### \")),bs=ls.filter(l=>l.startsWith(\"- \")),count=id=>bs.filter(l=>l.includes(id)).length;if(JSON.stringify(heads)!==JSON.stringify([\"### Adicionado\",\"### Corrigido\"])||bs.length!==5||count(\"RM-121 F1\")!==1||[\"RM-123\",\"RM-124\",\"RM-126\",\"RM-127\"].some(id=>count(\"(\"+id+\")\")!==1)||x.includes(\"alvo próxima versão\"))process.exit(1)'"
-      ],
-      "criadoEm": "2026-12-21T20:38:46.083Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
-      "id": "C15",
-      "thread": "ork-versao0627",
-      "fase": "GOAL",
-      "arquivo": "CHANGELOG.md",
-      "alegacao": "Normalizados somente marcadores de alvo, os grupos e os cinco itens da 0.6.27 são idênticos aos de Não publicado na base integrada.",
-      "negativa": false,
-      "verificar": [
-        "base_ref=$(git merge-base origin/main HEAD) && git show \"$base_ref:CHANGELOG.md\" | node -e 'const fs=require(\"fs\"),N=String.fromCharCode(10),base=fs.readFileSync(0,\"utf8\"),cur=fs.readFileSync(\"CHANGELOG.md\",\"utf8\"),sec=(s,h)=>{const i=s.indexOf(h),j=s.indexOf(N+\"## \",i+h.length);return i<0||j<0?\"\":s.slice(i+h.length,j)},rec=x=>{const ls=x.split(/\\r?\\n/),out=[];for(let i=0;i<ls.length;i++){if(ls[i].startsWith(\"### \"))out.push(ls[i]);else if(ls[i].startsWith(\"- \")){let z=[ls[i]];while(i+1<ls.length&&!ls[i+1].startsWith(\"- \")&&!ls[i+1].startsWith(\"### \")){i++;if(ls[i].trim())z.push(ls[i])}out.push(z.join(N).trim())}}return out},a=rec(sec(cur,\"## [0.6.27] - 2026-12-21\")).map(v=>v.replace(/alvo 0[.]6[.]27/g,\"alvo próxima versão\")),b=rec(sec(base,\"## Não publicado\"));if(a.filter(v=>v.startsWith(\"- \")).length!==5||JSON.stringify(a)!==JSON.stringify(b))process.exit(1)'"
-      ],
-      "criadoEm": "2026-12-21T20:38:46.565Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
-      "id": "C16",
-      "thread": "ork-versao0627",
-      "fase": "GOAL",
-      "arquivo": "CHANGELOG.md",
-      "alegacao": "A abertura da 0.6.27 é curta, termina em ponto, cita somente RM-121, RM-123, RM-124, RM-126 e RM-127, e a seção traz uma única linha do Noctum.",
-      "negativa": false,
-      "verificar": [
-        "node -e 'const fs=require(\"fs\"),N=String.fromCharCode(10),s=fs.readFileSync(\"CHANGELOG.md\",\"utf8\"),sec=(t,h)=>{const i=t.indexOf(h),j=t.indexOf(N+\"## \",i+h.length);return i<0||j<0?\"\":t.slice(i+h.length,j)},x=sec(s,\"## [0.6.27] - 2026-12-21\"),k=x.indexOf(\"O #Noctum\"),p=(k<0?\"\":x.slice(0,k)).trim().split(/\\s+/).join(\" \"),ids=y=>[...new Set((y.match(/RM-[0-9]+/g)||[]))].sort(),ls=x.split(/\\r?\\n/).filter(l=>l.includes(\"#Noctum\"));if(p.length<20||p.length>240||!p.endsWith(\".\")||p.includes(\"###\")||JSON.stringify(ids(p))!==JSON.stringify([\"RM-121\",\"RM-123\",\"RM-124\",\"RM-126\",\"RM-127\"])||ls.length!==1||ls[0]!==\"O #Noctum segue **em desenvolvimento, não anunciado**.\")process.exit(1)'"
-      ],
-      "criadoEm": "2026-12-21T20:38:47.032Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
       "id": "C17",
       "thread": "ork-versao0627",
       "fase": "GOAL",
@@ -510,32 +432,6 @@
         "TZ=UTC node core/dist/index.js docs verificar"
       ],
       "criadoEm": "2026-12-21T20:38:51.300Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
-      "id": "C26",
-      "thread": "ork-versao0627",
-      "fase": "GOAL",
-      "arquivo": "docs/roadmap/README.md",
-      "alegacao": "Contra a base integrada, o roadmap muda somente o índice e as páginas RM-121, RM-124, RM-126 e RM-127.",
-      "negativa": false,
-      "verificar": [
-        "base_ref=$(git merge-base origin/main HEAD) && git diff --name-only \"$base_ref\" HEAD -- docs/roadmap | node -e 'const fs=require(\"fs\"),allowed=new Set([\"docs/roadmap/README.md\",\"docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md\",\"docs/roadmap/RM-124-git-da-apple-no-mcp.md\",\"docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md\",\"docs/roadmap/RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md\"]),diff=fs.readFileSync(0,\"utf8\").trim().split(/\\r?\\n/).filter(Boolean);if(diff.some(f=>!allowed.has(f)))process.exit(1)'"
-      ],
-      "criadoEm": "2026-12-21T20:38:51.731Z",
       "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
@@ -744,32 +640,6 @@
       ]
     },
     {
-      "id": "C40",
-      "thread": "ork-versao0627",
-      "fase": "PLAN",
-      "arquivo": "CHANGELOG.md",
-      "alegacao": "Fora do diretório de bundles do CI, o diff contra a base integrada tem exatamente os dezessete caminhos decididos no GOAL.",
-      "negativa": false,
-      "verificar": [
-        "base_ref=$(git merge-base origin/main HEAD) && git diff --name-only \"$base_ref\" HEAD -- . \":(exclude).ork-ci\" | node -e 'const a=[\"CHANGELOG.md\",\"adapters/openclaw/openclaw.plugin.json\",\"adapters/openclaw/package.json\",\"core/package-lock.json\",\"core/package.json\",\"core/test/fixtures/locale-f3b-pt-BR.json\",\"core/test/issue366-macos-limit.test.ts\",\"core/test/rm124-git-apple.test.ts\",\"docs/roadmap/README.md\",\"docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md\",\"docs/roadmap/RM-124-git-da-apple-no-mcp.md\",\"docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md\",\"docs/roadmap/RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md\",\"marketplaces/claude-code/orkastery/.claude-plugin/plugin.json\",\"marketplaces/codex/orkastery/.codex-plugin/plugin.json\",\"templates/gitlab/ork-verify.yml\",\"templates/ork-verify/template.yml\"],d=require(\"fs\").readFileSync(0,\"utf8\").split(String.fromCharCode(10)).filter(Boolean).sort();if(JSON.stringify(a)!==JSON.stringify(d))process.exit(1)'"
-      ],
-      "criadoEm": "2026-12-21T22:13:42.811Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
       "id": "C41",
       "thread": "ork-versao0627",
       "fase": "PLAN",
@@ -846,6 +716,136 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C47",
+      "thread": "ork-versao0627",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "Normalizados somente marcadores de alvo, os grupos e os seis itens da 0.6.27 são idênticos aos de Não publicado na base integrada, que já traz a RM-128. Substitui C15.",
+      "negativa": false,
+      "verificar": [
+        "base_ref=$(git merge-base origin/main HEAD) && git show \"$base_ref:CHANGELOG.md\" | node -e 'const fs=require(\"fs\"),N=String.fromCharCode(10),base=fs.readFileSync(0,\"utf8\"),cur=fs.readFileSync(\"CHANGELOG.md\",\"utf8\"),sec=(s,h)=>{const i=s.indexOf(h),j=s.indexOf(N+\"## \",i+h.length);return i<0||j<0?\"\":s.slice(i+h.length,j)},rec=x=>{const ls=x.split(/\\r?\\n/),out=[];for(let i=0;i<ls.length;i++){if(ls[i].startsWith(\"### \"))out.push(ls[i]);else if(ls[i].startsWith(\"- \")){let z=[ls[i]];while(i+1<ls.length&&!ls[i+1].startsWith(\"- \")&&!ls[i+1].startsWith(\"### \")){i++;if(ls[i].trim())z.push(ls[i])}out.push(z.join(N).trim())}}return out},a=rec(sec(cur,\"## [0.6.27] - 2026-12-21\")).map(v=>v.replace(/alvo 0[.]6[.]27/g,\"alvo próxima versão\")),b=rec(sec(base,\"## Não publicado\"));if(a.filter(v=>v.startsWith(\"- \")).length!==6||JSON.stringify(a)!==JSON.stringify(b))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-22T04:05:33.546Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C48",
+      "thread": "ork-versao0627",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A abertura da 0.6.27 é curta, termina em ponto, cita somente RM-121, RM-123, RM-124, RM-126, RM-127 e RM-128, e a seção traz uma única linha do Noctum. Substitui C16.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),N=String.fromCharCode(10),s=fs.readFileSync(\"CHANGELOG.md\",\"utf8\"),sec=(t,h)=>{const i=t.indexOf(h),j=t.indexOf(N+\"## \",i+h.length);return i<0||j<0?\"\":t.slice(i+h.length,j)},x=sec(s,\"## [0.6.27] - 2026-12-21\"),k=x.indexOf(\"O #Noctum\"),p=(k<0?\"\":x.slice(0,k)).trim().split(/\\s+/).join(\" \"),ids=y=>[...new Set((y.match(/RM-[0-9]+/g)||[]))].sort(),ls=x.split(/\\r?\\n/).filter(l=>l.includes(\"#Noctum\"));if(p.length<20||p.length>240||!p.endsWith(\".\")||p.includes(\"###\")||JSON.stringify(ids(p))!==JSON.stringify([\"RM-121\",\"RM-123\",\"RM-124\",\"RM-126\",\"RM-127\",\"RM-128\"])||ls.length!==1||ls[0]!==\"O #Noctum segue **em desenvolvimento, não anunciado**.\")process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-22T04:05:34.097Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C49",
+      "thread": "ork-versao0627",
+      "fase": "GO",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "Contra a base integrada, o roadmap muda somente o índice e as páginas RM-121, RM-124, RM-126, RM-127 e RM-128. Substitui C26.",
+      "negativa": false,
+      "verificar": [
+        "base_ref=$(git merge-base origin/main HEAD) && git diff --name-only \"$base_ref\" HEAD -- docs/roadmap | node -e 'const fs=require(\"fs\"),allowed=new Set([\"docs/roadmap/README.md\",\"docs/roadmap/RM-128-resposta-do-dono-chega-a-sessao-de-fase.md\",\"docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md\",\"docs/roadmap/RM-124-git-da-apple-no-mcp.md\",\"docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md\",\"docs/roadmap/RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md\"]),diff=fs.readFileSync(0,\"utf8\").trim().split(/\\r?\\n/).filter(Boolean);if(diff.some(f=>!allowed.has(f)))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-22T04:05:34.607Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C51",
+      "thread": "ork-versao0627",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A seção 0.6.27 tem só os grupos Adicionado e Corrigido, seis itens, um para cada RM-121 F1, RM-123, RM-124, RM-126, RM-127 e RM-128, e nenhum marcador de alvo na próxima versão. Substitui C14 e C46 depois da integração do PR #389.",
+      "negativa": true,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),N=String.fromCharCode(10),s=fs.readFileSync(\"CHANGELOG.md\",\"utf8\"),sec=(t,h)=>{const i=t.indexOf(h),j=t.indexOf(N+\"## \",i+h.length);return i<0||j<0?\"\":t.slice(i+h.length,j)},x=sec(s,\"## [0.6.27] - 2026-12-21\"),ls=x.split(/\\r?\\n/),heads=ls.filter(l=>l.startsWith(\"### \")),bs=ls.filter(l=>l.startsWith(\"- \")),count=id=>bs.filter(l=>l.includes(id)).length;if(JSON.stringify(heads)!==JSON.stringify([\"### Adicionado\",\"### Corrigido\"])||bs.length!==6||count(\"RM-121 F1\")!==1||[\"RM-123\",\"RM-124\",\"RM-126\",\"RM-127\"].some(id=>count(\"(\"+id+\")\")!==1)||count(\"(RM-128, [#365]\")!==1||x.includes(\"alvo próxima versão\"))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-22T04:06:01.838Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C52",
+      "thread": "ork-versao0627",
+      "fase": "GO",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "Fora do diretório de bundles do CI, o diff contra a base integrada tem exatamente os dezessete caminhos decididos no GOAL mais a página RM-128 da integração do PR #389. Substitui C40 e C50.",
+      "negativa": false,
+      "verificar": [
+        "base_ref=$(git merge-base origin/main HEAD) && git diff --name-only \"$base_ref\" HEAD -- . \":(exclude).ork-ci\" | node -e 'const a=[\"CHANGELOG.md\",\"adapters/openclaw/openclaw.plugin.json\",\"adapters/openclaw/package.json\",\"core/package-lock.json\",\"core/package.json\",\"core/test/fixtures/locale-f3b-pt-BR.json\",\"core/test/issue366-macos-limit.test.ts\",\"core/test/rm124-git-apple.test.ts\",\"docs/roadmap/README.md\",\"docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md\",\"docs/roadmap/RM-124-git-da-apple-no-mcp.md\",\"docs/roadmap/RM-126-nomes-estaveis-no-fallback-do-verify.md\",\"docs/roadmap/RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md\",\"docs/roadmap/RM-128-resposta-do-dono-chega-a-sessao-de-fase.md\",\"marketplaces/claude-code/orkastery/.claude-plugin/plugin.json\",\"marketplaces/codex/orkastery/.codex-plugin/plugin.json\",\"templates/gitlab/ork-verify.yml\",\"templates/ork-verify/template.yml\"],d=require(\"fs\").readFileSync(0,\"utf8\").split(String.fromCharCode(10)).filter(Boolean).sort();if(JSON.stringify(a)!==JSON.stringify(d))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-22T04:06:02.592Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [],
@@ -862,13 +862,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-versao0627",
-    "head": "3c43b1453da90234ee9c2f0632d7a66c581b5891",
-    "verifyRun": "0eaf5e3b-a197-4df9-9156-9f9cd7d9e323",
-    "claimsSha256": "c7d89873fb40287d9cfe98769b1054c678f33d9edfa3ec31ff490324f2cc801e"
+    "head": "734ddaf893d9d68c510e740a5b015779449fb7e5",
+    "verifyRun": "fba8fa80-89aa-464d-9c9e-969c83fe0b82",
+    "claimsSha256": "545d4863e2826f205d67c003d17b2d28cad58a56425634e35b3175e26f62aca3"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "3c43b1453da90234ee9c2f0632d7a66c581b5891",
-    "sha256": "9d59da76d7614d693cfa496bb9e77d3eb687dcb94c2562e9432062a2c27fee91"
+    "head": "734ddaf893d9d68c510e740a5b015779449fb7e5",
+    "sha256": "4d6b7b2712f89780a8e5143db6dddca27a1bbd71fcb00e030da3aa4d7f63ded0"
   }
 }
