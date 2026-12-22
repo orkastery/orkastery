@@ -591,8 +591,10 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
     inputSchema:daThread,annotations:{readOnlyHint:false,destructiveHint:false}},async ({threadId},extra) => {
       thread(threadId); return resposta(await ingressoDaNota.solicitar(threadId,extra.signal));
     });
-  // RM-059 (F9, T9.1): o Mensageiro de Sessoes nas duas pontas. Nenhuma das duas entra no --allowedTools do modelo (D8):
-  // quem chama e o mod ork-mensageiro, e nenhuma responde, aprova ou abre pedido.
+  // RM-059 (F9, T9.1): o Mensageiro de Sessoes nas duas pontas. Quem chama e o mod ork-mensageiro, e a chamada passa
+  // pela permissao de ferramenta da sessao. RM-128: o despacho libera ork_session_inbox no --allowedTools da sessão de
+  // fase, e a chamada direta do modelo sem entrega no ledger recusa; ork_session_outbox segue fora. As duas ferramentas
+  // nao respondem, nao aprovam nem abrem pedido.
   if(caixa) registrarTool('ork_session_outbox',{description:'Caixa de saida do Mensageiro de Sessoes nesta sessao do dono: lista as respostas do dono que esperam ir a uma sessao de fase claude-bg (listar marca o Mensageiro vivo) e anota o resultado do envio. Nao responde, nao aprova nem abre pedido.',
     inputSchema:z.object({operacao:z.enum(['listar','enviada']),threadId:identidade.optional(),envioId:z.string().uuid().optional(),
       entregue:z.boolean().optional(),motivo:z.string().max(1000).optional()}).strict(),
