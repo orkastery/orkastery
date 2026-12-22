@@ -296,9 +296,16 @@
       "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
     }
   ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-issue365fix",
+    "head": "d023001057acc5fba58e50cb3e473e5b63648883",
+    "verifyRun": "2a0eaee4-b499-49e1-8a14-1497840cc32c",
+    "claimsSha256": "0f7e0eba186449b007c3650680b6fd336a33d0d1adc6b495a9d124acf582fc8f"
+  },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "85e343a983ae04a11292f7d030a05cb1df252bd6",
-    "sha256": "0e4b0ff297b7e02b2703e916368eab4036764a5713a8b9b4a393aceec26f4e58"
+    "head": "d023001057acc5fba58e50cb3e473e5b63648883",
+    "sha256": "6c6ba6979a8f1e74f3fcd05659e1c1e3f4bad2b862598e804e8afb930c75c739"
   }
 }
