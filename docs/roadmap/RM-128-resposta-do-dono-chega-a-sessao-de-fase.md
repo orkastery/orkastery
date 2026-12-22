@@ -18,11 +18,12 @@ estado:
 sdlc:
   thread: ork-issue365fix
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 evidencias:
   codigo:
     commit: e482c54
+    pr: 389
 ---
 
 # RM-128: Resposta do dono chega à sessão de fase
@@ -70,7 +71,7 @@ evidencias:
 
 ## Estado com evidências
 
-O código está na branch da thread. O estado `Mesclado` é o que o `ork docs sincronizar` grava antes do merge e só vale quando o PR desta thread entrar na `main` com commit de merge. Esta página não afirma deploy, publicação nem resultado do CHECK.
+A entrega entrou na `main` pelo PR #389 e saiu na 0.6.27. Esta página não afirma deploy nem resultado do CHECK.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -80,7 +81,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Em desenvolvimento | sem registro | 2026-12-21 | Manutenção do núcleo |
 | Documentação | Em revisão | sem registro | 2026-12-21 | Manutenção do núcleo |
-| Código | Mesclado | commit `e482c54` | 2026-12-21 | Manutenção do núcleo |
+| Código | Mesclado | commit `e482c54` · PR #389 | 2026-12-21 | Manutenção do núcleo |
 | Testes | Em execução | sem registro | 2026-12-21 | Manutenção do núcleo |
 | Deploy | Não implantado | sem registro | 2026-12-21 | Manutenção do núcleo |
 | Exposição | Flag desligada | sem registro | 2026-12-21 | Manutenção do núcleo |
@@ -92,8 +93,9 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que conduzem fases pelo Claude Code.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** as sessões do GO implementam o PLAN no modo `#Auto`; o CHECK independente revisa o HEAD. Nenhuma aprovação humana é afirmada aqui.
-- **Próxima ação, responsável e prazo:** concluir o verify oficial e o CHECK; responsável: condução da thread; sem prazo público declarado.
+- **Próxima ação, responsável e prazo:** acompanhar relatos sobre a resposta do dono nas sessões de fase; responsável: Manutenção do núcleo; sem prazo público declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-12-21 | Item criado com o grant das ferramentas dos mods na sessão de fase | [issue #365](https://github.com/orkastery/orkastery/issues/365), GOAL e PLAN da thread | condução `#Auto` da thread |
+| 2026-12-21 | Entrega entrou na main pelo PR #389 e saiu na 0.6.27 | PR #389 e seção 0.6.27 do CHANGELOG | versão 0.6.27 |
