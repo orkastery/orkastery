@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.27",
-  "publicadoEm": "2026-12-22T07:45:02.190Z",
+  "publicadoEm": "2026-12-22T08:00:04.448Z",
   "threads": [
     {
       "id": "ork-gitlimite",
@@ -24,8 +24,8 @@
       "esforco": "xhigh",
       "sessao": {
         "viva": false,
-        "desdeEm": "2026-12-22T07:30:44.608Z",
-        "motivo": "sessão 01a29ca2 encerrada (completed)"
+        "desdeEm": "2026-12-22T07:45:40.839Z",
+        "motivo": "sessão 01a29ca2 caiu (runtime.unavailable)"
       }
     }
   ]
