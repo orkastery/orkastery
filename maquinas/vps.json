@@ -4,25 +4,29 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.27",
-  "publicadoEm": "2026-12-22T13:44:02.938Z",
+  "publicadoEm": "2026-12-22T13:44:58.264Z",
   "threads": [
     {
-      "id": "ork-gitlimite",
-      "nome": "gitlimite",
+      "id": "ork-versao0628",
+      "nome": "versao 0.6.28",
       "modo": "#Auto",
-      "fase": "SHIP",
+      "fase": "GOAL",
       "status": "aberta",
       "roadmap": null,
-      "branch": "ork/ork-gitlimite-full",
-      "atualizadaEm": "2026-12-22T13:44:02.251Z",
-      "entregue": "a785e7e",
+      "branch": "ork/ork-versao0628-full",
+      "atualizadaEm": "2026-12-22T13:44:55.161Z",
+      "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
-      "runtime": "claude-bg",
-      "modelo": "opus",
-      "esforco": "max",
-      "sessao": null
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-22T13:44:57.760Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
+      }
     }
   ]
 }
