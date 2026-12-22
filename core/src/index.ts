@@ -703,6 +703,9 @@ function comandoThread(args: Args): number {
         fases: thread.fases,
         blocos: thread.blocos,
         worktree: thread.worktree ?? null,
+        // As duas chaves so existem com `--roadmap`; a cobertura, so com a maquina inscrita na rede coletiva.
+        ...(reservaDoItem ? { reserva: reservaDoItem.reserva } : {}),
+        ...(coberturaColetiva ? { coberturaColetiva } : {}),
         ...(gravada ? {} : { simulacao: true }),
       }));
       return 0;
@@ -3253,7 +3256,9 @@ function avisoDaWorktreeDaCriacao(criada: ReturnType<typeof novaThread>, origem:
 /** Os avisos do `thread new` que vao para o stderr, em ordem; o `--json` usa a mesma regra do texto. */
 function avisosDaCriacao(criada: ReturnType<typeof novaThread>, origem: PedidoDeWorktree['origem'],
   manifesto: ManifestoCarregado['manifesto'], gravada: boolean): string[] {
-  return [avisoDaWorktreeDaCriacao(criada, origem, manifesto), avisoDeThreadSemBase(criada.thread, gravada)]
+  return [avisoDaWorktreeDaCriacao(criada, origem, manifesto),
+    gravada && criada.assuntoEncurtado ? msg().thread.assuntoEncurtado(criada.thread.assunto) : null,
+    avisoDeThreadSemBase(criada.thread, gravada)]
     .filter((a): a is string => !!a);
 }
 
