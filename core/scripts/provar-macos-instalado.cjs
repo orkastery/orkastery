@@ -116,6 +116,18 @@ function provarRecusaClaimsConferir(executarComSaida, threadId, worktree) {
   return 'recusa-tipada';
 }
 
+/** No macOS, o watcher de sessão precisa sair `ok`: o `warn` dele diz que o despacho fica sem watcher. */
+function conferirChecksDoDoctor(checks, plataforma = process.platform) {
+  for (const nomeDoCheck of ['trava portátil', 'shell do verify']) {
+    const check = checks.find((item) => item.nome === nomeDoCheck);
+    if (!check || check.nivel === 'fail') throw Error(`doctor reprovou ${nomeDoCheck}`);
+  }
+  if (plataforma !== 'darwin') return;
+  const watcher = checks.find((item) => item.nome === 'watcher de sessão');
+  if (watcher?.nivel !== 'ok')
+    throw Error(`doctor não aprovou watcher de sessão: ${watcher ? `${watcher.nivel}, ${watcher.detalhe}` : 'check ausente'}`);
+}
+
 async function principal() {
   const temporario = fs.mkdtempSync(path.join(os.tmpdir(), 'ork-pacote-portatil-'));
   const pacotes = path.join(temporario, 'pacotes');
@@ -174,10 +186,7 @@ async function principal() {
     try { relatorio = JSON.parse(doctor.stdout); }
     catch { throw Error(`doctor não devolveu JSON válido (código ${doctor.codigo})`); }
     const checks = Array.isArray(relatorio.checks) ? relatorio.checks : [];
-    for (const nomeDoCheck of ['trava portátil', 'shell do verify']) {
-      const check = checks.find((item) => item.nome === nomeDoCheck);
-      if (!check || check.nivel === 'fail') throw Error(`doctor reprovou ${nomeDoCheck}`);
-    }
+    conferirChecksDoDoctor(checks);
 
     const criada = executar('ork', ['thread', 'new', 'primeira thread portátil', '--modo', 'fast'], projeto, { capturar: true });
     const threadId = /^\s*id\s+(\S+)\s*$/m.exec(criada)?.[1];
@@ -211,7 +220,7 @@ async function principal() {
   }
 }
 
-module.exports = { classificarSecurityScan, dadosDaFerramenta, provarRecusaClaimsConferir, provarVerifyMcp, resolverNoPath };
+module.exports = { classificarSecurityScan, conferirChecksDoDoctor, dadosDaFerramenta, provarRecusaClaimsConferir, provarVerifyMcp, resolverNoPath };
 if (require.main === module) principal().catch((e) => {
   process.stderr.write(`${e.message}\n`);
   process.exitCode = 1;
