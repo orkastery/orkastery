@@ -1041,6 +1041,11 @@ export function injecaoDaFase(
   };
 }
 
+/** RM-121 F6a: toda quebra de linha que um leitor de markdown ou um modelo pode tratar como nova linha. */
+const QUEBRA_DE_LINHA = /\r\n|[\n\r\u2028\u2029]/;
+/** RM-121 F6a: o texto do Time nao carrega o marcador de item mandatorio do `ork`. */
+const neutralizarDoTime = (texto: string): string => texto.replace(/\[\s*MANDATORY\s*\]/gi, '(mandatory, do Time)');
+
 /** RM-121 F6a: quantas obrigatorias do Time cabem no prompt de uma fase. */
 export const LIMITE_DO_TIME = 50;
 /** RM-121 F6a: teto do conteudo do Time no prompt de uma fase (50 registros de ate 20.000 caracteres dariam 1 MB). */
@@ -1068,6 +1073,17 @@ export function textoDaInjecao(itens: ItemDeInjecao[], regime: RegimeDeMemoria, 
     linhas.push(`### ${m.grupos[colecao as keyof typeof m.grupos] ?? colecao} (${doGrupo.length})`);
     if (colecao === 'time') linhas.push(m.avisoDoTime);
     for (const i of doGrupo) {
+      if (colecao === 'time') {
+        // RM-121 F6a: o conteudo do Time vem de fora e ainda sem revisao por PR. Cada linha sai citada (`  > `), em
+        // qualquer quebra de linha (CR, LS, PS), e o marcador `[MANDATORY]` e neutralizado: o registro nao forja
+        // cabecalho, secao nem item mandatorio fora do bloco de dado externo.
+        linhas.push(`- ${neutralizarDoTime(i.titulo)}`);
+        for (const l of i.conteudo.split(QUEBRA_DE_LINHA)) {
+          if (l.trim() !== '') linhas.push(`  > ${neutralizarDoTime(l)}`);
+        }
+        linhas.push(`  ${m.origem(i.location)}`);
+        continue;
+      }
       linhas.push(`- ${i.titulo}${i.mandatory ? m.mandatory : ''}`);
       for (const l of i.conteudo.split('\n')) {
         if (l.trim() !== '') linhas.push(`  ${l}`);
