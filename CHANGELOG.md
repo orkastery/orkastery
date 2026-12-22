@@ -6,6 +6,12 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+## [0.6.28] - 2026-12-22
+
+A 0.6.28 inclui correções no lint de claims, no watcher de sessão do macOS e no Git do MCP em repositórios grandes (RM-125, RM-129 e RM-130).
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
 ### Corrigido
 
 - **Lint da suíte inteira por comando (RM-125, [#374](https://github.com/orkastery/orkastery/issues/374)):** a regra `suite-inteira` acusa o comando que executa a suíte e deixa livre o texto que só a cita, como o padrão de um `grep`. Texto entregue a um shell, gravado em arquivo ou guardado em variável continua acusado, assim como o comando que a análise não entende por inteiro.
