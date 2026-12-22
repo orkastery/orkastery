@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.26",
-  "publicadoEm": "2026-12-22T03:45:03.046Z",
+  "publicadoEm": "2026-12-22T04:00:04.145Z",
   "threads": [
     {
       "id": "ork-issue374fix",
@@ -16,9 +16,9 @@
       "branch": "ork/ork-issue374fix-full",
       "atualizadaEm": "2026-12-22T03:15:58.830Z",
       "entregue": null,
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
+      "esperaVoce": true,
+      "pergunta": "autorizacao da retomada",
+      "paradaDesde": "2026-12-22T03:45:21.389Z",
       "runtime": "codex",
       "modelo": "gpt-5.6-sol",
       "esforco": "high",
@@ -36,7 +36,7 @@
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-issue375fix-full",
-      "atualizadaEm": "2026-12-22T03:28:10.201Z",
+      "atualizadaEm": "2026-12-22T03:49:46.081Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
@@ -45,9 +45,9 @@
       "modelo": "gpt-5.6-sol",
       "esforco": "xhigh",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-22T03:45:50.545Z",
+        "motivo": "sessão 01a29bca caiu (runtime.unavailable)"
       }
     },
     {
