@@ -155,5 +155,6 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-126](RM-126-nomes-estaveis-no-fallback-do-verify.md) | Nomes estáveis no fallback do verify | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-21 |
 | [RM-127](RM-127-bundle-e-pista-concordam-sobre-manifesto-e-head.md) | Bundle e pista concordam sobre manifesto e HEAD | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-21 |
 | [RM-128](RM-128-resposta-do-dono-chega-a-sessao-de-fase.md) | Resposta do dono chega à sessão de fase | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-21 |
+| [RM-129](RM-129-identidade-de-processo-do-watcher-no-macos.md) | Identidade de processo do watcher de sessão no macOS | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-21 |
 
 <!-- ork-docs:indice:fim -->

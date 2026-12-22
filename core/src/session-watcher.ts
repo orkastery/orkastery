@@ -7,7 +7,8 @@ import { acharRollout, casaDoCodex } from './adapters/codex';
 import { perfilDoRegistro } from './runtime-profiles';
 import { EstadoParserCodex, falhaDeContaDoErroCodex, linhaLongaEhCompacted, ParserCodex, TerminalCodex,
   LIMITE_LINHA_CODEX } from './adapters/codex-events';
-import { estadoProcesso, gravarAtomico, identidadeProcesso, IdentidadeProcesso, ProcessoCodex, ReciboCodex } from './adapters/codex-runner';
+import { estadoProcesso, gravarAtomico, identidadeProcesso, IdentidadeProcesso, mesmaIdentidadeDeProcesso, ProcessoCodex,
+  ReciboCodex } from './adapters/codex-runner';
 import { dirThread, lerThread } from './thread';
 import { resolverSessao, exigirSessaoDespachada, comLockDeSessao } from './session-events';
 import { lerLedger, registrar, registrarSeExiste, threadPresente } from './ledger';
@@ -156,14 +157,23 @@ function lerJson<T>(file: string): T | null {
   return JSON.parse(fs.readFileSync(file, 'utf8')) as T;
 }
 
+interface DonoDoLock { identidade: IdentidadeProcesso | null; token: string; pid?: number }
+/** Sem identidade, só o PID gravado inexistente prova a ausência. Dono antigo, sem identidade e sem PID, não prova nada. */
+function donoAusente(dono: DonoDoLock): boolean {
+  if (dono.identidade) return estadoProcesso(dono.identidade) === 'ausente';
+  if (!Number.isSafeInteger(dono.pid) || dono.pid! <= 0) return false;
+  try { process.kill(dono.pid!, 0); return false; }
+  catch (e) { return (e as NodeJS.ErrnoException).code === 'ESRCH'; }
+}
+
 /**
  * Sob o mutex de recovery: `true` quando o lock ficou livre (dono morto, lock sem dono vencido, ou
  * dono vivo que soltou o lock no meio da leitura) e `false` quando o dono segue vivo.
  */
 function lockLiberado(lock: string, owner: string): boolean {
   try {
-    const atual = lerJson<{ identidade: IdentidadeProcesso | null }>(owner);
-    if (atual ? estadoProcesso(atual.identidade) !== 'ausente' : Date.now() - fs.statSync(lock).mtimeMs < 60000) return false;
+    const atual = lerJson<DonoDoLock>(owner);
+    if (atual ? !donoAusente(atual) : Date.now() - fs.statSync(lock).mtimeMs < 60000) return false;
     if (atual) fs.unlinkSync(owner);
     fs.rmdirSync(lock);
     return true;
@@ -177,7 +187,8 @@ function lockLiberado(lock: string, owner: string): boolean {
 /** Recovery serializado: quem perde o mutex não remove lock recém-adquirido. */
 function comLockWatcher<T>(dir: string, action: () => T): T | null {
   const lock = path.join(dir, 'watch.lock'), recover = path.join(dir, 'recover.lock');
-  const dono = { identidade: identidadeProcesso(process.pid), token: randomUUID() };
+  const identidade = identidadeProcesso(process.pid);
+  const dono: DonoDoLock = { identidade, token: randomUUID(), ...(identidade ? {} : { pid: process.pid }) };
   const owner = path.join(lock, 'owner.json');
   const criar = () => { fs.mkdirSync(lock); gravarAtomico(owner, dono); };
   try { criar(); }
@@ -931,18 +942,40 @@ interface OpcoesDoApertoWatcher {
 class ErroDoApertoWatcher extends Error {
   constructor(message: string, readonly encerrarOutro: boolean) { super(message); }
 }
+/** O sistema não informa a identidade deste processo: não há watcher a confirmar, e o aviso já está no ledger. */
+export class ErroWatcherIndisponivel extends Error {
+  constructor() {
+    super('runtime.unavailable: watcher de sessão sem identidade de processo; rode `ork doctor`');
+    this.name = 'ErroWatcherIndisponivel';
+  }
+}
 const TETO_ABSOLUTO_APERTO_WATCHER_MS = 60000;
+/** No macOS, cada consulta de estado é um processo `ps`: 250 ms entre elas dão no máximo 240 consultas no teto de 60 s. */
+const INTERVALO_ESTADO_NO_DARWIN_MS = 250;
+const ESPERA_DO_AVISO_MS = 5000;
 const PAUSA_APERTO_WATCHER = new Int32Array(new SharedArrayBuffer(4));
 
 function conferirTetoDoAperto(tetoMs: number): void {
   if (!Number.isFinite(tetoMs) || tetoMs <= 0) throw new Error('teto invalido para o aperto de mao do watcher');
 }
 
+/** `true` quando o outro processo saiu. A primeira consulta é imediata; no Linux, cada pausa tem a sua. */
+function vigiaDeSaida(identidade: IdentidadeProcesso, estado: NonNullable<OpcoesDoApertoWatcher['estado']>,
+    agora: () => number): () => boolean {
+  let ultima: number | null = null;
+  return () => {
+    const instante = agora();
+    if (process.platform === 'darwin' && ultima !== null && instante - ultima < INTERVALO_ESTADO_NO_DARWIN_MS) return false;
+    ultima = instante;
+    return estado(identidade) === 'ausente';
+  };
+}
+
 /** Lado do dispatcher: lentidao nao encerra um watcher cuja identidade continua viva. */
 export function esperarProntidaoWatcher(lerSinal: () => SinalDoApertoWatcher, identidade: IdentidadeProcesso,
     opcoes: OpcoesDoApertoWatcher = {}): void {
   const agora = opcoes.agora ?? Date.now;
-  const estado = opcoes.estado ?? estadoProcesso;
+  const saiu = vigiaDeSaida(identidade, opcoes.estado ?? estadoProcesso, agora);
   const pausar = opcoes.pausar ?? ((ms: number) => { Atomics.wait(PAUSA_APERTO_WATCHER, 0, 0, ms); });
   const tetoProntidaoMs = opcoes.tetoMs ?? TETO_ABSOLUTO_APERTO_WATCHER_MS;
   conferirTetoDoAperto(tetoProntidaoMs);
@@ -953,7 +986,7 @@ export function esperarProntidaoWatcher(lerSinal: () => SinalDoApertoWatcher, id
     const sinal = lerSinal();
     if (sinal === 'confirmado') return;
     if (sinal === 'invalido') throw new ErroDoApertoWatcher('watcher com prontidao invalida', true);
-    if (estado(identidade) === 'ausente')
+    if (saiu())
       throw new ErroDoApertoWatcher('watcher sem prontidao confirmada', false);
     const restante = tetoProntidaoMs - (agora() - inicio);
     pausar(Math.min(10, Math.max(1, restante)));
@@ -964,7 +997,7 @@ export function esperarProntidaoWatcher(lerSinal: () => SinalDoApertoWatcher, id
 export async function esperarConfirmacaoDoPaiWatcher(lerSinal: () => SinalDoApertoWatcher,
     identidadePai: IdentidadeProcesso, opcoes: OpcoesDoApertoWatcher = {}): Promise<void> {
   const agora = opcoes.agora ?? Date.now;
-  const estado = opcoes.estado ?? estadoProcesso;
+  const saiu = vigiaDeSaida(identidadePai, opcoes.estado ?? estadoProcesso, agora);
   const pausar = opcoes.pausar ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)));
   const tetoConfirmacaoMs = opcoes.tetoMs ?? TETO_ABSOLUTO_APERTO_WATCHER_MS;
   conferirTetoDoAperto(tetoConfirmacaoMs);
@@ -974,11 +1007,23 @@ export async function esperarConfirmacaoDoPaiWatcher(lerSinal: () => SinalDoAper
       throw new ErroDoApertoWatcher('watcher sem confirmacao do pai', false);
     const sinal = lerSinal();
     if (sinal === 'confirmado') return;
-    if (sinal === 'invalido' || estado(identidadePai) === 'ausente')
+    if (sinal === 'invalido' || saiu())
       throw new ErroDoApertoWatcher('watcher sem confirmacao do pai', false);
     const restante = tetoConfirmacaoMs - (agora() - inicio);
     await pausar(Math.min(10, Math.max(1, restante)));
   }
+}
+
+/** Um aviso por despacho, sem `session_watcher_error`: a falta de identidade é da máquina, não uma falha do watcher. */
+function avisarWatcherIndisponivel(dir: string, threadId: string, sessao: ReturnType<typeof exigirSessaoDespachada>): void {
+  comLockDeSessao(dir, () => {
+    if (lerLedger(dir).some(e => e.tipo === 'session_watcher_unavailable' && e.sessionId === sessao.sessionId &&
+        e.despachoEm === sessao.despachadaEm)) return;
+    registrar(dir, threadId, 'session_watcher_unavailable', { fase: sessao.fase, sessionId: sessao.sessionId,
+      despachoEm: sessao.despachadaEm, motivo: 'runtime.unavailable', causa: 'identidade-de-processo',
+      origem: 'sessions.watch', detalhe: 'identidade do processo indisponível; o despacho segue sem o watcher',
+      correcao: 'ork doctor' });
+  }, Date.now() + ESPERA_DO_AVISO_MS);
 }
 
 export function iniciarWatcher(raiz: string, sessionId: string): number {
@@ -993,6 +1038,10 @@ export function iniciarWatcher(raiz: string, sessionId: string): number {
   const identidadeAnterior = anterior?.identidade as IdentidadeProcesso | undefined;
   if (identidadeAnterior && anterior?.pid === identidadeAnterior.pid && estadoProcesso(identidadeAnterior) === 'vivo')
     return identidadeAnterior.pid;
+  if (process.platform !== 'linux' && !identidadeProcesso(process.pid)) {
+    avisarWatcherIndisponivel(dir, thread.id, sessao);
+    throw new ErroWatcherIndisponivel();
+  }
   const token = randomUUID();
   const readyPath = path.join(dir, `watcher-${sessionId}-${token}.ready.json`);
   const ackPath = readyPath + '.ack';
@@ -1019,7 +1068,7 @@ export function iniciarWatcher(raiz: string, sessionId: string): number {
       let ready: { token: string; sessionId: string; despachoEm: string; identidade: IdentidadeProcesso } | null;
       try { ready = lerJson(readyPath); } catch { return 'invalido'; }
       return ready && ready.token === token && ready.sessionId === sessionId && ready.despachoEm === sessao.despachadaEm &&
-        JSON.stringify(ready.identidade) === JSON.stringify(identidade) && estadoProcesso(identidade) === 'vivo'
+        mesmaIdentidadeDeProcesso(ready.identidade, identidade) && estadoProcesso(identidade) === 'vivo'
         ? 'confirmado' : 'invalido';
     }, identidade);
     registrar(dir, thread.id, 'session_watcher_started', { fase: sessao.fase, sessionId,

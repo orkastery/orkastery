@@ -5,6 +5,7 @@ import * as path from 'node:path';
 
 const prova = require('../../scripts/provar-macos-instalado.cjs') as {
   classificarSecurityScan: (relatorio: unknown, codigo: number) => { estado: string; ferramentas: string[] };
+  conferirChecksDoDoctor?: (checks: object[], plataforma?: string) => void;
 };
 
 const contagens = { new: { critical: 0, high: 0, medium: 0, low: 0, info: 0 },
@@ -88,4 +89,45 @@ test('classificação do scan aceita cobertura real ou falta de contêiner, sem 
     ferramenta('zizmor', 'workflow', 'unavailable', 'unsupported-ci'),
   ]);
   assert.equal(prova.classificarSecurityScan(comDispensa, 0).estado, 'coberto');
+});
+
+test('RM129-CI: o job do macOS roda o caso real do watcher, sem continue-on-error, e o arquivo e o caso existem', () => {
+  const raiz = path.resolve(__dirname, '..', '..', '..');
+  const workflow = fs.readFileSync(path.join(raiz, '.github/workflows/ci.yml'), 'utf8');
+  // O job vai do nome dele até a próxima linha com o mesmo recuo ou menor. Assim, um passo de outro job não conta.
+  const job = /^ {2}portabilidade-macos:\n((?: {3,}.*\n|\n)*)/m.exec(workflow)?.[1];
+  assert.ok(job, 'o job portabilidade-macos existe');
+  assert.match(job, /^ {4}runs-on: macos-latest$/m);
+  assert.doesNotMatch(job, /continue-on-error/);
+  const passos = job.split(/^ {6}- /m).slice(1).filter((passo) => passo.includes('rm129'));
+  assert.equal(passos.length, 1, 'um só passo da RM-129 no job');
+  assert.doesNotMatch(passos[0]!, /^ {8}if:/m);
+  const comando = /^ {8}run: npm --prefix core run build:test && node --test --test-name-pattern="([^"]+)" core\/dist-test\/test\/(\S+)\.test\.js$/m
+    .exec(passos[0]!);
+  assert.ok(comando, 'o passo compila os testes e roda o caso focado');
+  const [, caso, arquivo] = comando;
+  const fonte = path.join(raiz, 'core/test', `${arquivo}.test.ts`);
+  assert.ok(fs.existsSync(fonte), `${arquivo}.test.ts existe`);
+  // O node --test sai 0 quando o filtro não acha caso nenhum.
+  assert.ok(fs.readFileSync(fonte, 'utf8').includes(`test('${caso}', { skip: process.platform !== 'darwin' }`),
+    'o caso filtrado existe e só é pulado fora do macOS');
+});
+
+test('RM129-PROVA: a prova instalada exige o watcher de sessão em ok no macOS e não o exige no Linux', () => {
+  const conferir = prova.conferirChecksDoDoctor;
+  assert.equal(typeof conferir, 'function', 'a prova instalada confere os checks do doctor');
+  const comuns = [{ nome: 'trava portátil', nivel: 'ok' }, { nome: 'shell do verify', nivel: 'warn' }];
+  const comWatcher = (nivel: string) => [...comuns, { nome: 'watcher de sessão', nivel, detalhe: 'SIMULADO' }];
+  assert.doesNotThrow(() => conferir!(comWatcher('ok'), 'darwin'));
+  for (const checks of [comuns, comWatcher('warn'), comWatcher('fail')])
+    assert.throws(() => conferir!(checks, 'darwin'), /watcher de sessão/);
+  assert.doesNotThrow(() => conferir!(comuns, 'linux'));
+  // Os checks comuns continuam exigidos nas duas plataformas.
+  for (const plataforma of ['darwin', 'linux']) {
+    assert.throws(() => conferir!(comWatcher('ok').slice(1), plataforma), /trava portátil/);
+    assert.throws(() => conferir!([comWatcher('ok')[0]!, { nome: 'shell do verify', nivel: 'fail' }, comWatcher('ok')[2]!], plataforma),
+      /shell do verify/);
+  }
+  const script = fs.readFileSync(path.resolve(__dirname, '../../scripts/provar-macos-instalado.cjs'), 'utf8');
+  assert.match(script, /executarComSaida\('ork', \['doctor', '--json'\], projeto\)[\s\S]*\n {4}conferirChecksDoDoctor\(checks\);\n/);
 });
