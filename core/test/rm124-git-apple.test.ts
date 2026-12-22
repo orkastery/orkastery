@@ -36,13 +36,14 @@ test('RM-124 roadmap e changelog registram escopo sem antecipar a prova real', (
   const roadmap = fs.readFileSync(path.join(raiz, 'docs/roadmap/RM-124-git-da-apple-no-mcp.md'), 'utf8');
   const indice = fs.readFileSync(path.join(raiz, 'docs/roadmap/README.md'), 'utf8');
   const changelog = fs.readFileSync(path.join(raiz, 'CHANGELOG.md'), 'utf8');
-  const naoPublicado = changelog.slice(changelog.indexOf('## Não publicado'), changelog.indexOf('## [0.6.26]'));
+  const versao = changelog.slice(changelog.indexOf('## [0.6.27] - 2026-12-21'), changelog.indexOf('## [0.6.26]'));
   assert.match(roadmap, /issue #373[\s\S]*somente em `darwin`[\s\S]*job `portabilidade-macos` prova o Git real no PR[\s\S]*registra a evidência depois do merge/);
   assert.match(roadmap, /Sem `\/proc`[\s\S]*ciclo de vida do `ChildProcess`[\s\S]*`\/proc\/<pid>\/stat` no Linux/);
-  assert.match(roadmap, /nenhum resultado real em macOS, merge, deploy ou publicação é declarado/);
+  assert.match(roadmap, /entrou na `main` pelo PR #377 e saiu na 0\.6\.27/);
+  assert.match(roadmap, /nenhum resultado real em macOS é declarado/);
   assert.match(indice, /RM-124-git-da-apple-no-mcp\.md[\s\S]*(?:Branch criada|Mesclado)[\s\S]*Não implantado/);
-  assert.match(naoPublicado, /Git da Apple no MCP \(RM-124\)[\s\S]*ork_git_status[\s\S]*ork_git_commit[\s\S]*Git fixo do sistema[\s\S]*GIT_\*/);
-  assert.doesNotMatch([roadmap, naoPublicado].join('\n'), /\/Users\/|\/home\/|arm64|Apple Git-[0-9]+/);
+  assert.match(versao, /Git da Apple no MCP \(RM-124\)[\s\S]*ork_git_status[\s\S]*ork_git_commit[\s\S]*Git fixo do sistema[\s\S]*GIT_\*/);
+  assert.doesNotMatch([roadmap, versao].join('\n'), /\/Users\/|\/home\/|arm64|Apple Git-[0-9]+/);
 });
 
 async function fixture(fn: (f: { raiz: string; id: string; pedido: PedidoCommitMcp }) => Promise<void>) {
