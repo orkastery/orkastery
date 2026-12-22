@@ -65,6 +65,11 @@ export class FalhaAoDesfazerCommit extends Error {
 }
 const GIT = '/usr/bin/git', LIMITE = 262144, TTL = 120000, TMP_DO_WORKER = '/tmp';
 const LIMITE_BUNDLE = 16 * 1024 * 1024;
+/**
+ * RM-130: limite de memória da saída de cada comando Git. O buffer acompanha a saída real; acima daqui a
+ * operação recusa com `output.limit`. `LIMITE` vale só para as mensagens do worker de commit.
+ */
+export const LIMITE_DE_SAIDA_DO_GIT = 64 * 1024 * 1024;
 const DIR_DO_BUNDLE = '.ork-ci';
 function falha(codigo: string): never { throw Error('mcp.git.' + codigo); }
 function validar(p: PedidoCommitMcp): void {
@@ -234,11 +239,20 @@ export function comoOGitSaiu(r: { status: number | null; signal?: NodeJS.Signals
   if (r.error) return `nao executou (${codigo})`;
   return `saiu ${r.status}`;
 }
+/** RM-130: saída acima do limite tem código próprio; toda outra falha, inclusive prazo, segue em `command.failed`. */
+export function recusaDoGit(subcomando: string,
+  r: { status: number | null; signal?: NodeJS.Signals | null; error?: Error }): string {
+  // O Node pode relatar ENOBUFS sem sinal, quando o git já terminou antes de ser interrompido.
+  if ((r.error as NodeJS.ErrnoException | undefined)?.code === 'ENOBUFS')
+    return `output.limit: git ${subcomando} passou do limite de ${LIMITE_DE_SAIDA_DO_GIT / (1024 * 1024)} MiB de saida por comando`;
+  return `command.failed: git ${subcomando} ${comoOGitSaiu(r)}`;
+}
 function git(wt: string, args: string[], input?: string): string {
   const r=spawnSync(GIT,['--no-pager','--literal-pathspecs',...args],{cwd:wt,env:ambiente(),
-    encoding:'utf8',input,timeout:10000,killSignal:'SIGKILL',maxBuffer:LIMITE});
+    encoding:'utf8',input,timeout:10000,killSignal:'SIGKILL',maxBuffer:LIMITE_DE_SAIDA_DO_GIT});
   // O subcomando e sempre o primeiro argumento interno, nunca entrada do cliente.
-  if(r.status!==0 || r.signal || r.error) falha(`command.failed: git ${args[0]} ${comoOGitSaiu(r)}`);
+  // A recusa vem antes de qualquer uso de `stdout`: saída cortada nunca vira inventário.
+  if(r.status!==0 || r.signal || r.error) falha(recusaDoGit(args[0],r));
   return r.stdout;
 }
 
@@ -346,7 +360,7 @@ function atributosPassivos(wt:string,id:string,selecionados:string[]):string {
   const prefixo=`.orkastery/threads/${id}/`;
   if(tracked.some(f=>f.startsWith(prefixo) && path.posix.basename(f)==='.gitattributes'))falha('execution-profile.unsupported: atributos de estado materializaveis');
   const nomes=[...new Set([...tracked,...selecionados])].sort();
-  if(nomes.length>4096 || nomes.some(f=>!f || f.includes('\0')))falha('execution-profile.unsupported: inventario de atributos');
+  if(nomes.some(f=>!f || f.includes('\0')))falha('execution-profile.unsupported: inventario de atributos');
   const input=nomes.join('\0')+'\0',resultados:string[]=[];
   for(const cached of [false,true]) {
     const raw=git(wt,['check-attr',...(cached?['--cached']:[]),'-z','--stdin','filter'],input);
