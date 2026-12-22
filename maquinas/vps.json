@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.27",
-  "publicadoEm": "2026-12-22T11:07:44.898Z",
+  "publicadoEm": "2026-12-22T11:15:03.268Z",
   "threads": [
     {
       "id": "ork-gitlimite",
@@ -16,9 +16,9 @@
       "branch": "ork/ork-gitlimite-full",
       "atualizadaEm": "2026-12-22T11:07:44.465Z",
       "entregue": null,
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
+      "esperaVoce": true,
+      "pergunta": "autorizacao da retomada",
+      "paradaDesde": "2026-12-22T11:14:25.272Z",
       "runtime": "claude-bg",
       "modelo": "opus",
       "esforco": "high",
