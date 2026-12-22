@@ -8,7 +8,7 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## [0.6.27] - 2026-12-21
 
-A 0.6.27 inclui o contrato da memória do time e correções no Git e nos limites do macOS, no fallback do verify e no bundle (RM-121, RM-123, RM-124, RM-126 e RM-127).
+A 0.6.27 inclui o contrato da memória do time e correções no Git e nos limites do macOS, no fallback do verify, no bundle e na resposta do dono à sessão de fase (RM-121, RM-123, RM-124, RM-126, RM-127 e RM-128).
 
 O #Noctum segue **em desenvolvimento, não anunciado**.
 
@@ -18,6 +18,7 @@ O #Noctum segue **em desenvolvimento, não anunciado**.
 
 ### Corrigido
 
+- **Resposta do dono chega à sessão de fase (RM-128, [#365](https://github.com/orkastery/orkastery/issues/365)):** o despacho `claude-bg` libera no `--allowedTools` as ferramentas MCP que os mods chamam na sessão de fase, `ork_session_inbox` e `ork_maestro`. Antes, a chamada do ork-mensageiro parava numa permissão que ninguém via, e a resposta não chegava ao modelo. O grant só entra com o mod na sessão e o `ORK_DISPATCH_ID` no despacho; `ork_session_outbox` segue fora.
 - **Bundle e pista no mesmo manifesto e HEAD (RM-127):** o preparo do bundle lê o manifesto versionado no HEAD da branch. Uma rodada verde em ancestral só continua válida quando as mudanças posteriores são blobs regulares sob `.ork-ci/`, usando a mesma decisão no preparo, na pista e no commit guardado.
 - **Nomes estáveis no fallback do verify (RM-126):** o extrator textual de Jest e Vitest remove a duração final dos nomes com glifo e consolida a mesma falha com o nome completo da linha `FAIL`. A comparação posterior continua exata, o teto de nomes não impede essa consolidação e relatórios JUnit continuam substituindo o fallback quando declarados.
 - **Git da Apple no MCP (RM-124):** no macOS, `ork_git_status` e `ork_git_commit` funcionam com o Git fixo do sistema. O ambiente mínimo deixa de ler a camada de configuração de sistema e a supervisão identifica o worker sem depender de `/proc`. O escopo `unknown` continua recusado, variáveis `GIT_*` do cliente continuam fora do worker e operações autenticadas dependem de helper declarado na configuração global do usuário.
