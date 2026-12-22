@@ -311,9 +311,16 @@
       "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
     }
   ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-gitlimite",
+    "head": "ae9d6448224babf4d82eac398d89a80e48e9aea6",
+    "verifyRun": "851dbd2a-908f-4726-ba60-9b8b5ab41b54",
+    "claimsSha256": "aab443333986c5c3210e2c532251531aa40e7288b0e099e09e10f50735d7e19f"
+  },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "6bf85244a829790426bcbd2d69284d326e9c9c08",
-    "sha256": "194744e1c52d0573743e425c77e249704e72e001722bc5262f27674dc5a06972"
+    "head": "ae9d6448224babf4d82eac398d89a80e48e9aea6",
+    "sha256": "7dc07924ea026ece8707c7d769cbb56954a3159f826736d675462b39056a9ea3"
   }
 }
