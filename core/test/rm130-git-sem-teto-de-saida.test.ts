@@ -139,3 +139,16 @@ test('RM130-MEMORIA prazo: so ENOBUFS vira output.limit; prazo e demais falhas s
     assert.doesNotMatch(mensagem, /ENOBUFS|SIGKILL/);
   }
 });
+
+test('RM130-ARTEFATO: docs/ da raiz nao versiona check.md, goal.md nem plan.md', () => {
+  const raiz = path.resolve(__dirname, '../../..');
+  const artefatos = ['docs/check.md', 'docs/goal.md', 'docs/plan.md'];
+  const listar = (...opcoes: string[]): string[] => {
+    const r = spawnSync('/usr/bin/git', ['ls-files', '-z', ...opcoes, '--', ...artefatos], { cwd: raiz, encoding: 'utf8' });
+    assert.equal(r.status, 0, `git ls-files: ${r.stderr || r.error?.message}`);
+    return r.stdout.split('\0').filter(Boolean);
+  };
+  // Remocao ainda nao commitada conta como remocao: o caso vale antes e depois do commit dela.
+  const apagados = new Set(listar('--deleted'));
+  assert.deepEqual(listar().filter((arquivo) => !apagados.has(arquivo)), []);
+});
