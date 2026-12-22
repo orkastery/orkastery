@@ -6,7 +6,7 @@ categoria: melhoria
 pai: null
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-22T08:08:42-03:00
+atualizado_em: 2026-12-22T13:23:48-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,12 +18,12 @@ estado:
 evidencias:
   codigo:
     commit: 323b48a
-    pr: null
+    pr: 393
 sdlc:
   thread: ork-gitlimite
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 ---
 
 # RM-130: Git do MCP sem teto fixo de saída
@@ -101,7 +101,7 @@ Corrigir só o primeiro manteria a recusa em repositórios com mais de 4096 arqu
 
 ## Estado com evidências
 
-O estado `Mesclado`, quando gravado pelo `ork docs sincronizar` antes do merge, só vale depois que o PR desta thread entrar na `main`. Esta página não afirma deploy nem publicação.
+A entrega entrou na `main` pelo PR #393 e saiu na 0.6.28. Esta página não afirma deploy nem resultado do CHECK.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -111,7 +111,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Em desenvolvimento | sem registro | 2026-12-22 | Manutenção do núcleo |
 | Documentação | Em revisão | sem registro | 2026-12-22 | Manutenção do núcleo |
-| Código | Mesclado | commit `323b48a` | 2026-12-22 | Manutenção do núcleo |
+| Código | Mesclado | commit `323b48a` · PR #393 | 2026-12-22 | Manutenção do núcleo |
 | Testes | Em execução | sem registro | 2026-12-22 | Manutenção do núcleo |
 | Deploy | Não implantado | sem registro | 2026-12-22 | Manutenção do núcleo |
 | Exposição | Flag desligada | sem registro | 2026-12-22 | Manutenção do núcleo |
@@ -123,8 +123,9 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que usam o ork pelo MCP.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa o PLAN no modo `#Auto`; o CHECK independente revisa o resultado.
-- **Próxima ação, responsável e prazo:** rodar o verify oficial; responsável: condução da thread; sem prazo declarado.
+- **Próxima ação, responsável e prazo:** acompanhar relatos sobre o Git do MCP em repositórios grandes; responsável: Manutenção do núcleo; sem prazo público declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-12-22 | Item criado com o limite de memória por comando e o fim dos dois tetos fixos | medição neste repositório, GOAL e PLAN | condução #Auto da thread |
+| 2026-12-22 | Entrega entrou na main pelo PR #393 e saiu na 0.6.28 | PR #393 e seção 0.6.28 do CHANGELOG | versão 0.6.28 |

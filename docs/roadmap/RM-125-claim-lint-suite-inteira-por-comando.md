@@ -6,7 +6,7 @@ categoria: melhoria
 pai: null
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-21T21:04:59-03:00
+atualizado_em: 2026-12-22T13:23:48-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,12 +18,12 @@ estado:
 evidencias:
   codigo:
     commit: "9644591"
-    pr: null
+    pr: 390
 sdlc:
   thread: ork-issue374fix
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 ---
 
 # RM-125: Lint da suíte inteira avalia o comando que roda
@@ -76,7 +76,7 @@ sdlc:
 
 ## Estado com evidências
 
-O estado `Mesclado` é o que o `ork docs sincronizar` grava antes do merge e só vale quando o PR desta thread entrar na `main`. Esta página não afirma merge, publicação nem resultado do CHECK.
+A entrega entrou na `main` pelo PR #390 e saiu na 0.6.28. Esta página não afirma deploy nem resultado do CHECK.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -84,13 +84,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-21 | Manutenção do núcleo |
-| Documentação | Em revisão | sem registro | 2026-12-21 | Manutenção do núcleo |
-| Código | Mesclado | commit `9644591` | 2026-12-21 | Manutenção do núcleo |
-| Testes | Em execução | sem registro | 2026-12-21 | Manutenção do núcleo |
-| Deploy | Não implantado | sem registro | 2026-12-21 | Manutenção do núcleo |
-| Exposição | Flag desligada | sem registro | 2026-12-21 | Manutenção do núcleo |
-| Habilitação | Pendente | sem registro | 2026-12-21 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-22 | Manutenção do núcleo |
+| Documentação | Em revisão | sem registro | 2026-12-22 | Manutenção do núcleo |
+| Código | Mesclado | commit `9644591` · PR #390 | 2026-12-22 | Manutenção do núcleo |
+| Testes | Em execução | sem registro | 2026-12-22 | Manutenção do núcleo |
+| Deploy | Não implantado | sem registro | 2026-12-22 | Manutenção do núcleo |
+| Exposição | Flag desligada | sem registro | 2026-12-22 | Manutenção do núcleo |
+| Habilitação | Pendente | sem registro | 2026-12-22 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
@@ -98,8 +98,9 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que cadastram claims.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa o PLAN no modo `#Auto`; o CHECK independente revisa o HEAD. Não houve aprovação humana registrada até esta página.
-- **Próxima ação, responsável e prazo:** concluir o verify oficial e o CHECK; responsável: condução da thread; sem prazo público declarado.
+- **Próxima ação, responsável e prazo:** acompanhar relatos sobre a regra `suite-inteira`; responsável: Manutenção do núcleo; sem prazo público declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-12-21 | Item criado com a análise do comando na regra `suite-inteira` | [issue #374](https://github.com/orkastery/orkastery/issues/374), GOAL e PLAN da thread | condução #Auto da thread |
+| 2026-12-22 | Entrega entrou na main pelo PR #390 e saiu na 0.6.28 | PR #390 e seção 0.6.28 do CHANGELOG | versão 0.6.28 |
