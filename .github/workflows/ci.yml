@@ -155,6 +155,9 @@ jobs:
       - name: provar ork_git_status e ork_git_commit com o Git do sistema
         run: npm --prefix core run build:test && node --test --test-name-pattern="RM-124 macOS real via MCP" core/dist-test/test/rm124-git-apple.test.js
 
+      - name: provar o watcher de sessão com o ps e o sysctl do sistema
+        run: npm --prefix core run build:test && node --test --test-name-pattern="RM-129 macOS real do watcher" core/dist-test/test/rm129-watcher-macos-real.test.js
+
       - name: provar tarball, demo e primeira thread
         run: node core/scripts/provar-macos-instalado.cjs
 

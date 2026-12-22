@@ -134,6 +134,9 @@ const pausa = new Int32Array(new SharedArrayBuffer(4));
  */
 export function iniciarServidorDoGrok(pedido: Omit<PedidoServidorGrok, 'schema' | 'reciboPath'>, cwd: string,
     env: NodeJS.ProcessEnv, esperaMs = ESPERA_DO_SERVIDOR_MS): ServidorDoGrokIniciado {
+  // RM-129: a conferência da conexão lê `/proc/net/tcp`. Sem ela o servidor subiria no macOS e recusaria toda conexão.
+  if (process.platform === 'darwin')
+    throw new Error('runtime.unavailable: o servidor MCP do ork para o grok nao funciona no macOS, porque a conferencia da conexao le /proc');
   fs.mkdirSync(path.dirname(pedido.logPath), { recursive: true });
   const { reciboPath, stderrPath } = arquivosDoServidorGrok(pedido.logPath);
   const completo: PedidoServidorGrok = { schema: CONTRATO_DO_SERVIDOR_GROK, ...pedido, reciboPath };

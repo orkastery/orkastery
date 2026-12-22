@@ -6,7 +6,7 @@ categoria: melhoria
 pai: null
 features: []
 owner: mantenedores
-atualizado_em: 2026-12-18T10:00:00-03:00
+atualizado_em: 2026-12-21T21:01:39-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Rascunho
@@ -18,7 +18,7 @@ estado:
 evidencias:
   codigo:
     commit: 750f0d8
-    pr: null
+    pr: 377
 sdlc:
   thread: ork-issue373git
   modo: "#Auto"
@@ -64,9 +64,9 @@ sdlc:
 
 ## Estado com evidências
 
-**Situação da versão, revisão de 18/12/2026:** a correção entrou na `main` pelo PR #377 (merge `f0a8318`) depois da 0.6.26 e ainda não saiu em versão publicada. O deploy segue Não implantado.
+**Situação da versão, revisão de 21/12/2026:** a correção entrou na `main` pelo PR #377 e saiu na 0.6.27 (merge `f0a8318`). O deploy segue Não implantado.
 
-O código está na branch da thread. Os testes focados locais e o verify oficial estão verdes; nenhum resultado real em macOS, merge, deploy ou publicação é declarado nesta página.
+Os testes focados locais e o verify oficial da thread ficaram verdes; nenhum resultado real em macOS é declarado nesta página.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -74,13 +74,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-18 | mantenedores |
-| Documentação | Rascunho | sem registro | 2026-12-18 | mantenedores |
-| Código | Mesclado | commit `750f0d8` | 2026-12-18 | mantenedores |
-| Testes | Aprovados | sem registro | 2026-12-18 | mantenedores |
-| Deploy | Não implantado | sem registro | 2026-12-18 | mantenedores |
-| Exposição | Flag desligada | sem registro | 2026-12-18 | mantenedores |
-| Habilitação | Pendente | sem registro | 2026-12-18 | mantenedores |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-21 | mantenedores |
+| Documentação | Rascunho | sem registro | 2026-12-21 | mantenedores |
+| Código | Mesclado | commit `750f0d8` · PR #377 | 2026-12-21 | mantenedores |
+| Testes | Aprovados | sem registro | 2026-12-21 | mantenedores |
+| Deploy | Não implantado | sem registro | 2026-12-21 | mantenedores |
+| Exposição | Flag desligada | sem registro | 2026-12-21 | mantenedores |
+| Habilitação | Pendente | sem registro | 2026-12-21 | mantenedores |
 
 <!-- ork-docs:estado:fim -->
 
@@ -88,9 +88,10 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: thread ork-issue373git; A: mantenedores; C: triagem da issue; I: usuários do MCP no macOS.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão da thread planeja e implementa no modo `#Auto`; decisões autônomas ficam no ledger e o CHECK independente revisa a entrega.
-- **Próxima ação, responsável e prazo:** acompanhar a saída na próxima versão publicada; condução da versão; sem prazo público declarado.
+- **Próxima ação, responsável e prazo:** registrar a evidência do job `portabilidade-macos`; mantenedores; sem prazo público declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-12-13 | Item criado com solução restrita a `darwin`, prova real no PR e registro depois do merge | issue #373 e comentário de triagem | sessões PLAN e GO no modo `#Auto`, com D1 a D4 no ledger |
 | 2026-12-18 | Registro de que a entrega está só na main, sem versão publicada | `git tag --contains` sem tag v0.6; `git log v0.6.26..origin/main` | condução #Auto da thread `ork-roadmapesta2` |
+| 2026-12-21 | Entrega entrou na main pelo PR #377 e saiu na 0.6.27 | PR #377 e seção 0.6.27 do CHANGELOG | versão 0.6.27 |

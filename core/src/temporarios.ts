@@ -32,6 +32,11 @@ export interface OpcoesDeTemporario {
   iniciarReaper?: (registro: string) => void;
 }
 
+/** A supervisão e o reaper só valem no Linux. Fora dele o temporário fica em modo local, mesmo com identidade disponível. */
+function identidadeDoProprietario(pid: number): IdentidadeProcesso | null {
+  return process.platform === 'linux' ? identidadeProcesso(pid) : null;
+}
+
 function nomeSeguro(prefixo: string): string {
   if (!/^[a-z0-9][a-z0-9-]*-$/.test(prefixo)) throw new Error('prefixo temporário inválido');
   return `${prefixo}${randomUUID()}`;
@@ -88,7 +93,7 @@ export class TemporarioSupervisionado {
     const raizStat = fs.lstatSync(raiz);
     if (!raizStat.isDirectory() || raizStat.isSymbolicLink()) throw new Error('raiz temporária inválida');
     const proprietario = opcoes.proprietario === undefined
-      ? (opcoes.identidadeDoProcesso ?? identidadeProcesso)(process.pid)
+      ? (opcoes.identidadeDoProcesso ?? identidadeDoProprietario)(process.pid)
       : opcoes.proprietario;
     this.supervisionado = proprietario !== null;
     const nome = nomeSeguro(opcoes.prefixo);

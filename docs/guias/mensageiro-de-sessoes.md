@@ -33,13 +33,13 @@ O reenvio segue três regras. O que o receptor reservou não vai de novo. O envi
 
 Precisa do Claude Code 2.1.287 ou mais novo e do adaptador instalado no projeto (`ork adapter install claude-code`), que copia os mods para `.claude/plugins/orkastery/mods/`.
 
-- **Na sua sessão (papel `dono`):** com o servidor MCP do projeto (`ork mcp install --project "$PWD" --host claude-code`), carregue a ponte e o Mensageiro. A caixa de saída só existe no servidor do Claude Code sem thread, o da sua sessão.
+- **Na sua sessão (papel `dono`):** com o servidor MCP do projeto (`ork mcp install --project "$PWD" --host claude-code`), carregue a ponte e o Mensageiro. A caixa de saída só existe no servidor do Claude Code sem thread, o da sua sessão. A chamada do mod passa pela permissão de ferramenta do Claude Code, a mesma que o `--allowedTools` libera: a sua sessão, sem interação, precisa de `mcp__orkastery__ork_session_outbox` no `--allowedTools`; sem isso, o Mensageiro não consulta a caixa e o núcleo não o conta como ativo.
 
   ```bash
   claude --plugin-dir .claude/plugins/orkastery/mods/ork-ponte --plugin-dir .claude/plugins/orkastery/mods/ork-mensageiro
   ```
 
-- **Na sessão de fase (papel `fase`):** nada a fazer. O despacho `claude-bg` já passa a ponte e o Mensageiro por `--plugin-dir` e acrescenta `crossSessionInbound: accept` ao `--settings` que monta, só com o Mensageiro entre os mods que vão à sessão e o `ORK_DISPATCH_ID` no env do despacho. Sem o campo, a paridade de modo do Claude Code seguraria a mensagem, e numa sessão sem pessoa ela vence o prazo. Com um `claude` abaixo da API de mods, nem o mod nem o campo vão.
+- **Na sessão de fase (papel `fase`):** nada a fazer. O despacho `claude-bg` já passa a ponte e o Mensageiro por `--plugin-dir` e acrescenta `crossSessionInbound: accept` ao `--settings` que monta, só com o Mensageiro entre os mods que vão à sessão e o `ORK_DISPATCH_ID` no env do despacho. Com a mesma condição, o despacho permite `mcp__orkastery__ork_session_inbox` no `--allowedTools`, porque numa sessão sem pessoa ninguém responde ao pedido de permissão da chamada do mod. Sem o campo, a paridade de modo do Claude Code seguraria a mensagem, e numa sessão sem pessoa ela vence o prazo. Com um `claude` abaixo da API de mods, nem o mod, nem o campo, nem a permissão vão.
 
 Depois de atualizar o `ork`, rode `ork adapter install claude-code` de novo: o despacho usa a cópia instalada dos mods.
 
@@ -85,7 +85,7 @@ Na sessão de fase, o painel lista o que chegou de outras sessões, o mais novo 
 
 ## Limites ditos
 
-- **A sessão de fase de verdade não foi medida por esta entrega:** a sessão que a escreveu não abre `claude --bg`. Se o texto chegar ao destino num formato diferente do que o núcleo compôs, a entrega falha fechada: a mensagem é consumida e o `session_delivery_reserved` não aparece.
+- **A sessão de fase de verdade não foi medida por esta entrega:** a sessão que a escreveu não abre `claude --bg`. A medição que existe é a da [issue #365](https://github.com/orkastery/orkastery/issues/365), com o `ork` 0.6.8 e 0.6.10: sem a permissão de `ork_session_inbox`, a mensagem foi consumida depois de 20 s; com ela escrita à mão na configuração da worktree, a cadeia chegou ao `session_answered`. A permissão que o despacho passa agora (RM-128) está provada na linha de comando montada, não numa sessão de fase real. Se o texto chegar ao destino num formato diferente do que o núcleo compôs, a entrega falha fechada: a mensagem é consumida e o `session_delivery_reserved` não aparece.
 - **Só `claude-bg`:** a sessão `codex` segue pelo caminho nativo dela.
 - **A resposta não vai ao estado do Orkastery:** o ledger e a pasta `entregas-de-sessao` guardam só ids e o sha256, e a caixa de saída fica na memória. A transcrição da sessão de fase, que o próprio Claude Code grava, tem a mensagem, como qualquer conversa. Se o servidor MCP da sua sessão reiniciar antes da entrega, a entrada sai da caixa sem recibo e o painel pede o `claude attach`; se a sessão inteira fechar, a nova só vê a entrega como incerta, fora dela.
 - **Mensagem de um agente desta sessão para a conversa principal:** chega como mensagem de outra sessão (`peer`, sem `agentId`) e não se distingue de uma; o Mensageiro a consome. O que vai para um agente, e o resultado e a notificação dos agentes, passam.

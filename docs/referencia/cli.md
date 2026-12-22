@@ -89,6 +89,12 @@ libera `flock`, que é o mecanismo usado pelo núcleo; no macOS, adquire e liber
 identidade de processo. O segundo mede Bash somente em `/bin/bash` ou `/usr/bin/bash`. Mecanismo
 de trava ausente ou nenhum desses shells disponível reprova o doctor.
 
+No macOS, o check "watcher de sessão" sai `ok` quando o ork lê a identidade do próprio processo e
+`warn`, com correção, quando não lê. Sem essa identidade, o despacho segue sem o watcher e o ledger
+recebe um único evento `session_watcher_unavailable` por despacho. Nesse caso, `ork sessions watch`
+sai com erro e indica o `ork doctor`. O check não cobre o controller do Codex, que lê `/proc` por
+conta própria. No Linux, o check não aparece.
+
 O check "canal local" executa a mesma prova que condiciona o canal `claude-code`: cria um
 temporário exclusivo na pasta privada validada, escreve bytes aleatórios, sincroniza, relê e
 compara os bytes, depois remove o temporário. Falha sai como `warn`, com o código

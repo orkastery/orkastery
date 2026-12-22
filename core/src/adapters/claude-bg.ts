@@ -13,7 +13,7 @@ import { instanteNoFuso, normalizarFuso, partesLocais } from '../horario';
 import { exec as executar, noPath } from '../util';
 import { ambienteDeAssinatura, ENV_IDENTIDADE_DE_DESPACHO } from '../runtime-ambiente';
 import * as path from 'node:path';
-import { ContextoRuntime, ModDeFase, validarContextoRuntime } from '../runtime-context';
+import { ContextoRuntime, ModDeFase, PapelDeMod, validarContextoRuntime } from '../runtime-context';
 import { ambienteComPerfil, diretorioEfetivo, PerfilDeDespacho } from '../runtime-profiles';
 import { TOOLS_DO_GRAFO } from '../mcp-grafo';
 import { textoDoCatalogo, textoDoErro } from '../locale';
@@ -199,6 +199,37 @@ export function agentTeamsDoDespacho(tetos: { teammates: number; custo_usd: numb
 /** RM-059 (fatia F9): o mod que confere, na sessao de fase, a resposta do dono que chega de outra sessao. */
 export const MOD_DA_ENTREGA = 'ork-mensageiro';
 
+/** A sessao despachada pelo ork: `ORK_DISPATCH_ID` com valor no env do despacho. */
+function temIdDeDespacho(env: Readonly<Record<string, string>> | undefined): boolean {
+  const despacho = env?.[ENV_IDENTIDADE_DE_DESPACHO];
+  return typeof despacho === 'string' && despacho.trim() !== '';
+}
+
+/**
+ * RM-128 (issue #365): as ferramentas do servidor `orkastery` que cada mod de papel `fase` chama por `$.mcp.call`, por
+ * papel da sessao. A chamada do mod passa pela permissao comum do Claude Code, e na sessao de fase nao ha quem a
+ * responda: sem o grant no `--allowedTools`, ela para. So a coluna `fase` vira grant; a `dono` registra o que o mod
+ * chama na sessao de quem conduz. O teste `RM128-LISTA` compara esta lista com o fonte dos mods, nos dois sentidos.
+ * Fica fora de `CONSULTAS_MCP` e `MUTACOES_WORKTREE` porque o grok reaproveita as duas e nao carrega mods.
+ */
+export const FERRAMENTAS_MCP_DOS_MODS: Readonly<Record<string, Readonly<Record<PapelDeMod, readonly string[]>>>> = {
+  'ork-ponte': { dono: ['ork_maestro'], fase: ['ork_maestro'] },
+  'ork-freio': { dono: [], fase: ['ork_claims_list', 'ork_artifact_read'] },
+  'ork-portao': { dono: [], fase: ['ork_artifact_read'] },
+  'ork-mensageiro': { dono: ['ork_session_outbox'], fase: ['ork_session_inbox'] },
+};
+
+/**
+ * RM-128: os grants do papel `fase` para os mods que vao de fato a sessao, com prefixo e sem repeticao. Segue a condicao
+ * de `entradaDoDespacho`: sem `ORK_DISPATCH_ID` com valor, nenhum. Mod fora da lista nao ganha grant.
+ */
+export function ferramentasMcpDosMods(mods: readonly ModDeFase[], env: Readonly<Record<string, string>> | undefined): string[] {
+  if (!temIdDeDespacho(env)) return [];
+  const daFase = mods.flatMap((m) => Object.prototype.hasOwnProperty.call(FERRAMENTAS_MCP_DOS_MODS, m.nome)
+    ? FERRAMENTAS_MCP_DOS_MODS[m.nome].fase : []);
+  return [...new Set(daFase)].map((nome) => `mcp__orkastery__${nome}`);
+}
+
 /**
  * RM-059 (T9.4, D14 da thread ork-rm059mensag): o que o despacho acrescenta ao `--settings` para a sessao de fase
  * receber a resposta do dono pelo Mensageiro de Sessoes. `crossSessionInbound: accept` entrega a mensagem de outra
@@ -209,8 +240,7 @@ export const MOD_DA_ENTREGA = 'ork-mensageiro';
 export function entradaDoDespacho(mods: readonly ModDeFase[], env: Readonly<Record<string, string>> | undefined):
   { crossSessionInbound: 'accept' } | null {
   if (!mods.some((m) => m.nome === MOD_DA_ENTREGA)) return null;
-  const despacho = env?.[ENV_IDENTIDADE_DE_DESPACHO];
-  return typeof despacho === 'string' && despacho.trim() !== '' ? { crossSessionInbound: 'accept' } : null;
+  return temIdDeDespacho(env) ? { crossSessionInbound: 'accept' } : null;
 }
 
 export const CAMINHO_SETTINGS_EFEMEROS = '<settings-efemeros-privados>';
@@ -272,8 +302,10 @@ export function montarComando(pedido: DespachoPedido, caminhoSettings?: string):
       ? permissoesDaWorktree(pedido.cwd, contexto.permiteEditarProduto && !plano, consultas) : null;
     // PLAN não implementa: nem commit, nem claim, nem verify, nem ship, em nenhum perfil. Decidir não é
     // implementar, e o PLAN é onde as decisões nascem (RM-037, achado S7 do CHECK): a decisão autônoma fica.
-    const allow = plano ? [...consultas, 'mcp__orkastery__ork_artifact_write', 'mcp__orkastery__ork_decision_record']
+    const doPerfil = plano ? [...consultas, 'mcp__orkastery__ork_artifact_write', 'mcp__orkastery__ork_decision_record']
       : permissoes?.allow ?? consultas;
+    // RM-128: o que os mods desta sessao chamam entra no fim, so o que o perfil ainda nao libera.
+    const allow = [...doPerfil, ...ferramentasMcpDosMods(mods, pedido.ambienteExtra).filter((f) => !doPerfil.includes(f))];
     const deny = [...(plano ? ESCRITA_DE_ARQUIVO : []), ...(permissoes?.deny ?? [])];
     args.push('--plugin-dir', contexto.instalacao, ...mods.flatMap((m) => ['--plugin-dir', m.dir]), '--strict-mcp-config',
       '--mcp-config', JSON.stringify({ mcpServers: { orkastery: contexto.servidor } }),

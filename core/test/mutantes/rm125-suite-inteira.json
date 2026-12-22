@@ -1,0 +1,167 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "M1",
+      "descricao": "a regra volta a julgar o texto cru",
+      "modulo": "claim-lint",
+      "de": "if (suite && comandoExecutaSuite(comando))",
+      "para": "if (suite)",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-TEXTO:"
+    },
+    {
+      "id": "M2",
+      "descricao": "os programas de busca saem da lista de texto",
+      "modulo": "claim-lint",
+      "de": "'grep', 'egrep', 'fgrep', 'rg', 'jq', 'echo'",
+      "para": "'jq', 'echo'",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-TEXTO:"
+    },
+    {
+      "id": "M3",
+      "descricao": "so a primeira palavra pode ser npm",
+      "modulo": "claim-lint",
+      "de": "if (SUITE_INTEIRA.test(palavras.map((p) => p.valor.replace(/\\s/g, '\"')).join(' ')))",
+      "para": "if (/^\\S*npm$/.test(palavras[0]?.valor ?? '') && SUITE_INTEIRA.test(palavras.map((p) => p.valor.replace(/\\s/g, '\"')).join(' ')))",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-REAL:"
+    },
+    {
+      "id": "M4",
+      "descricao": "o argumento entregue a outro programa nao e analisado",
+      "modulo": "claim-lint",
+      "de": "return textoExecutaSuite(argumento, saidaSegue, nivel + 1);",
+      "para": "return false;",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-REAL:"
+    },
+    {
+      "id": "M5",
+      "descricao": "o corpo da substituicao nao e analisado",
+      "modulo": "claim-lint",
+      "de": "return p.substituicoes.some((lista) => listaExecutaSuite(lista, saidaSegue, nivel + 1));",
+      "para": "return false;",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-REAL:"
+    },
+    {
+      "id": "M6",
+      "descricao": "o pipe deixa de ligar a saida ao executor",
+      "modulo": "claim-lint",
+      "de": "saidaSegue || haExecutorDepois || vaiParaArquivo",
+      "para": "saidaSegue || vaiParaArquivo",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-REAL:"
+    },
+    {
+      "id": "M7",
+      "descricao": "um executor em qualquer ponto do comando volta a acusar o texto impresso",
+      "modulo": "claim-lint",
+      "de": "return textoExecutaSuite(comando, false, 0);",
+      "para": "return textoExecutaSuite(comando, /\\b(?:sh|bash)\\b/.test(comando), 0);",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-IMPRESSO:"
+    },
+    {
+      "id": "M8",
+      "descricao": "so a etapa imediatamente seguinte do pipeline conta",
+      "modulo": "claim-lint",
+      "de": "haExecutorDepois = haExecutorDepois || !etapaSoDeTexto(etapa);",
+      "para": "haExecutorDepois = !etapaSoDeTexto(etapa);",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-REAL:"
+    },
+    {
+      "id": "M9",
+      "descricao": "a saida gravada em arquivo fica livre",
+      "modulo": "claim-lint",
+      "de": "vaiParaArquivo = vaiParaArquivo || etapa.gravaArquivo;",
+      "para": "vaiParaArquivo = false;",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-REAL:"
+    },
+    {
+      "id": "M10",
+      "descricao": "a saida do grupo deixa de ser seguida",
+      "modulo": "claim-lint",
+      "de": "if (listaExecutaSuite(corpo, saidaSegue, nivel + 1))",
+      "para": "if (listaExecutaSuite(corpo, false, nivel + 1))",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-REAL:"
+    },
+    {
+      "id": "M11",
+      "descricao": "a crase deixa de ser substituicao",
+      "modulo": "claim-lint",
+      "de": "this.substituicao(p, new LeitorDoShell(corpo).lista(null, nivel + 1));",
+      "para": "p.valor += corpo;",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-REAL:"
+    },
+    {
+      "id": "M12",
+      "descricao": "a quebra de linha deixa de separar comandos",
+      "modulo": "claim-lint",
+      "de": "else if (c !== undefined && c !== '\\n' && /\\s/.test(c))",
+      "para": "else if (c !== undefined && /\\s/.test(c))",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-REAL:"
+    },
+    {
+      "id": "M13",
+      "descricao": "o comentario deixa de ser descartado",
+      "modulo": "claim-lint",
+      "de": "if (c === '#') {",
+      "para": "if (c === null) {",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-TEXTO:"
+    },
+    {
+      "id": "M14",
+      "descricao": "a marca de criacao de processo deixa de contar no codigo",
+      "modulo": "claim-lint",
+      "de": "(saidaSegue || CRIA_PROCESSO.test(p.valor))",
+      "para": "saidaSegue",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-REAL:"
+    },
+    {
+      "id": "M15",
+      "descricao": "o caso inconclusivo fica livre",
+      "modulo": "claim-lint",
+      "de": "catch {\n        return true;",
+      "para": "catch {\n        return false;",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-LIMITE:"
+    },
+    {
+      "id": "M16",
+      "descricao": "passar do limite de aninhamento fica livre",
+      "modulo": "claim-lint",
+      "de": "lista(fim, nivel) {\n        if (nivel > NIVEL_MAXIMO)",
+      "para": "lista(fim, nivel) {\n        if (nivel > Infinity)",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-LIMITE:"
+    },
+    {
+      "id": "M17",
+      "descricao": "toda opcao de prefixo consome a palavra seguinte",
+      "modulo": "claim-lint",
+      "de": "i += exigemValor.has(opcao) ? 2 : 1;",
+      "para": "i += 2;",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-REAL:"
+    },
+    {
+      "id": "M18",
+      "descricao": "segmentosDoComando passa a separar por quebra de linha, e a regra da ref local muda",
+      "modulo": "claim-lint",
+      "de": "if (/\\s/.test(c)) {\n            fecharToken();",
+      "para": "if (c === '\\n') {\n            fecharSegmento();\n            continue;\n        }\n        if (/\\s/.test(c)) {\n            fecharToken();",
+      "teste": "rm125-suite-inteira",
+      "nome": "^RM125-LIMITE:"
+    }
+  ]
+}

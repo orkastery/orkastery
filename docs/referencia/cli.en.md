@@ -88,6 +88,12 @@ releases `flock`, the mechanism used by the core; on macOS it acquires and relea
 process-identity lock. The second measures Bash only at `/bin/bash` or `/usr/bin/bash`. A missing
 platform lock mechanism or the absence of both controlled shells fails the doctor.
 
+On macOS, the "session watcher" check returns `ok` when ork reads the identity of its own process and
+`warn`, with a fix, when it does not. Without that identity, the dispatch continues without the
+watcher and the ledger receives a single `session_watcher_unavailable` event per dispatch. In that
+case, `ork sessions watch` exits with an error and points to `ork doctor`. The check does not cover
+the Codex controller, which reads `/proc` on its own. On Linux, the check does not appear.
+
 The "local channel" check runs the same proof that conditions the `claude-code` channel: it
 creates an exclusive temporary file in the validated private folder, writes random bytes, syncs,
 reads and compares the bytes, then removes the temporary file. Failure is a `warn` with the
