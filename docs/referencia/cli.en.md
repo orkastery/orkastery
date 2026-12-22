@@ -385,6 +385,11 @@ from the client.
 the process start time through `/proc/<pid>/stat` on Linux and uses the `ChildProcess` lifecycle when
 `/proc` does not exist, without accepting a reused PID.
 
+Each Git command run by these two operations can return up to 64 MiB of output. Above that, the operation refuses with
+`mcp.git.output.limit`, followed by the subcommand and the limit, and discards the partial output. There is no cap on
+the number of files in the repository. This limit does not change the one in `ork_ship`, which accepts up to 4096 files
+across the trees being delivered and, above that, refuses with `mcp.ship.tree.unsupported`.
+
 Configuration outside the list and an out-of-domain value use the refusal
 `mcp.git.execution-profile.unsupported: configuracao preservada (<masked-key>, <scope>)`. A key with no value follows
 the same positive list: it is accepted when the documented class admits an empty value and rejected outside it. A key

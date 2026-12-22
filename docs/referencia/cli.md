@@ -384,6 +384,11 @@ do usuário declara esse helper; o worker não instala, escolhe nem herda um hel
 o início do processo por `/proc/<pid>/stat` no Linux e usa o ciclo de vida do `ChildProcess` quando
 `/proc` não existe, sem aceitar PID reaproveitado.
 
+Cada comando Git dessas duas operações pode devolver até 64 MiB de saída. Acima disso, a operação recusa com
+`mcp.git.output.limit`, seguido do subcomando e do limite, e descarta a saída parcial. Não há teto para a quantidade
+de arquivos do repositório. Esse limite não altera o de `ork_ship`, que aceita até 4096 arquivos no conjunto das
+árvores da entrega e, acima disso, recusa com `mcp.ship.tree.unsupported`.
+
 Configuração fora da lista e valor fora do domínio usam a recusa
 `mcp.git.execution-profile.unsupported: configuracao preservada (<chave-mascarada>, <escopo>)`. Chave sem valor
 segue a mesma lista positiva: é aceita quando a classe documentada admite o valor vazio e recusada fora dela. A chave
