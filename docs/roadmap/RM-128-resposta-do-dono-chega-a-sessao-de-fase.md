@@ -22,7 +22,7 @@ sdlc:
   status: aberta
 evidencias:
   codigo:
-    commit: 82c91d9
+    commit: e482c54
 ---
 
 # RM-128: Resposta do dono chega à sessão de fase
@@ -80,7 +80,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | --- | --- | --- | --- | --- |
 | Ciclo do item | Em desenvolvimento | sem registro | 2026-12-21 | Manutenção do núcleo |
 | Documentação | Em revisão | sem registro | 2026-12-21 | Manutenção do núcleo |
-| Código | Mesclado | commit `82c91d9` | 2026-12-21 | Manutenção do núcleo |
+| Código | Mesclado | commit `e482c54` | 2026-12-21 | Manutenção do núcleo |
 | Testes | Em execução | sem registro | 2026-12-21 | Manutenção do núcleo |
 | Deploy | Não implantado | sem registro | 2026-12-21 | Manutenção do núcleo |
 | Exposição | Flag desligada | sem registro | 2026-12-21 | Manutenção do núcleo |
