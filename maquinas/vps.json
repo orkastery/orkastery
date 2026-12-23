@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.28",
-  "publicadoEm": "2026-12-23T15:33:31.937Z",
+  "publicadoEm": "2026-12-23T15:45:03.092Z",
   "threads": [
     {
       "id": "ork-conducao2212",
@@ -16,16 +16,16 @@
       "branch": "ork/ork-conducao2212-full",
       "atualizadaEm": "2026-12-23T15:33:31.451Z",
       "entregue": null,
-      "esperaVoce": false,
-      "pergunta": null,
-      "paradaDesde": null,
+      "esperaVoce": true,
+      "pergunta": "autorizacao da retomada",
+      "paradaDesde": "2026-12-23T15:44:40.023Z",
       "runtime": "claude-bg",
       "modelo": "opus",
       "esforco": "high",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-23T15:44:40.028Z",
+        "motivo": "sessão 6e78fb9b encerrada (done)"
       }
     }
   ]
