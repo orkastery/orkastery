@@ -261,6 +261,24 @@
       "para": "true",
       "teste": "rm131-reserva-de-conducao",
       "nome": "^RM131-RETRY terminada:"
+    },
+    {
+      "id": "assumir-perfil",
+      "descricao": "o assumir consulta e para a sessão na conta do processo",
+      "modulo": "conducao",
+      "de": "controleNativo(runtime, raiz, threadId, sessionId, perfil)",
+      "para": "controleNativo(runtime, raiz, threadId, sessionId)",
+      "teste": "rm131-reserva-de-conducao",
+      "nome": "^RM131-ASSUMIR perfil:"
+    },
+    {
+      "id": "assumir-viva",
+      "descricao": "o perfil fora do cadastro usa a conta do processo",
+      "modulo": "hitl-sessions",
+      "de": "if (ambiente === null)",
+      "para": "if (false)",
+      "teste": "rm131-reserva-de-conducao",
+      "nome": "^RM131-ASSUMIR viva:"
     }
   ]
 }

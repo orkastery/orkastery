@@ -7,13 +7,13 @@ import { strict as assert } from 'node:assert';
 import { mock, test } from 'node:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { conducaoDaThread, tomarConducao } from '../src/conducao';
+import { assumirConducao, conducaoDaThread, registrarConducaoDaSessao, tomarConducao } from '../src/conducao';
 import { lerLedger, registrar } from '../src/ledger';
 import { rodarFase } from '../src/phase';
 import { ingerirEvento } from '../src/session-events';
 import { dirThread, lerThread, novaThread } from '../src/thread';
 import { sessaoVivaNaThread } from '../src/vida-da-thread';
-import { dirTemporario, projetoTemporario, runtimeFalso } from './apoio';
+import { dirTemporario, projetoTemporario, runtimeFalso, runtimePorConta } from './apoio';
 
 const SID_NOVA = '99999999-2222-3333-4444-555555555555';
 const DE_MOD = { tool_use_id: 'toolu_plugin_0c0e000000000000' };
@@ -177,6 +177,67 @@ test('RM131-RESERVA leitura: com o turno aberto, cada tentativa lê o ledger uma
     assert.ok(todos.every((n) => n < tamanho), `nenhuma leitura inteira: ${todos.join(', ')} de ${tamanho}`);
     f.encerrarTurno();
     f.aceito('turno encerrado');
+  });
+});
+
+/** GO com a sessão viva na conta do perfil `conta-b`, que não é a do processo. O `stop` só a encerra com `parar` ligado. */
+function comSessaoDoPerfil(nome: string, cadastrado: boolean, executar: (f: {
+  chamadas: () => string[]; conta: string; parar: (ligado: boolean) => void;
+  assumir: () => ReturnType<typeof assumirConducao>; dono: () => string | undefined; assumidas: () => Record<string, unknown>[];
+}) => void): void {
+  const p = projetoTemporario('rm131-assumir-' + nome), rt = runtimePorConta('rm131-assumir-' + nome);
+  try {
+    const id = novaThread(p.carregado, { nome: 'assumir ' + nome, modo: 'auto' }).thread.id, SID = SID_NOVA;
+    // Fora do cadastro, a conta existe e a sessão vive nela, mas o ork não sabe qual é.
+    const conta = cadastrado ? rt.conta(p.dir, 'conta-b') : path.join(p.dir, 'contas', 'conta-b');
+    assert.equal(registrarConducaoDaSessao(p.dir, id, { canal: 'claude-code', operacao: 'phase.run', fase: 'GO',
+      promptSha256: 'b'.repeat(64), prazoMs: 3600_000 }, { sessionId: SID, runtime: 'claude-bg', perfil: 'conta-b' }), true);
+    for (const [arquivo, valor] of [['sessao', SID], ['conta', conta], ['cwd', p.dir]]) fs.writeFileSync(path.join(rt.dir, arquivo), valor);
+    // O stub de apoio aceita o `stop` só na conta da sessão e não muda o estado dela; este muda, quando `parar` está ligado.
+    const stub = path.join(rt.dir, 'claude');
+    fs.renameSync(stub, path.join(rt.dir, 'claude-base'));
+    fs.writeFileSync(stub, ['#!/bin/sh', '"$ORK_CONTA_STUB_DIR/claude-base" "$@" || exit $?',
+      `if [ "$1" = stop ] && [ "$2" = "${SID}" ] && [ -f "$ORK_CONTA_STUB_DIR/parar" ]; then printf stopped > "$ORK_CONTA_STUB_DIR/state"; fi`,
+      'exit 0', ''].join('\n'), { mode: 0o755 });
+    executar({
+      conta,
+      chamadas: () => rt.envs().filter((l) => /^(agents|stop) /.test(l)),
+      parar: (ligado) => { if (ligado) fs.writeFileSync(path.join(rt.dir, 'parar'), ''); else fs.rmSync(path.join(rt.dir, 'parar'), { force: true }); },
+      assumir: () => assumirConducao(p.dir, id, { por: 'condutor-simulado', motivo: 'continuar a condução', canal: 'cli' }),
+      dono: () => { const c = conducaoDaThread(p.dir, id); return c?.dono.tipo === 'sessao' ? c.dono.sessionId : c?.dono.tipo; },
+      assumidas: () => lerLedger(dirThread(p.dir, id)).filter((e) => /^conducao_(assumida|liberada|orfa_liberada)$/.test(e.tipo)),
+    });
+  } finally { rt.restaurar(); p.limpar(); }
+}
+
+test('RM131-ASSUMIR perfil: assumir consulta, para e confere a sessão na conta do perfil dela', () => {
+  comSessaoDoPerfil('perfil', true, (f) => {
+    f.parar(true);
+    const r = f.assumir();
+    assert.equal(r.ok, true, r.detalhe);
+    assert.deepEqual(f.chamadas(), [`agents ${f.conta}`, `stop ${f.conta}`, `agents ${f.conta}`]);
+    assert.equal(f.dono(), 'reserva', 'a vez é de quem assumiu');
+    const assumida = f.assumidas().at(-1)!;
+    assert.deepEqual([assumida.tipo, assumida.prova], ['conducao_assumida', 'runtime: working -> stopped']);
+  });
+});
+
+test('RM131-ASSUMIR viva: sem parada confirmada ou com o perfil fora do cadastro, a reserva continua com a sessão', () => {
+  const recusado = (f: Parameters<Parameters<typeof comSessaoDoPerfil>[2]>[0], detalhe: RegExp) => {
+    const r = f.assumir();
+    assert.equal(r.ok, false, 'assumiu com a sessão viva');
+    assert.match(r.detalhe, detalhe);
+    assert.equal(f.dono(), SID_NOVA, 'a reserva continua com a sessão');
+    assert.deepEqual(f.assumidas(), [], 'nada foi liberado nem assumido');
+  };
+  comSessaoDoPerfil('viva', true, (f) => {
+    recusado(f, /nao confirma a sessao parada/);
+    assert.deepEqual(f.chamadas(), [`agents ${f.conta}`, `stop ${f.conta}`, `agents ${f.conta}`]);
+  });
+  comSessaoDoPerfil('fora-do-cadastro', false, (f) => {
+    f.parar(true);
+    recusado(f, /nao consegui consultar a sessao/);
+    assert.deepEqual(f.chamadas(), [], 'a conta do processo não é consultada');
   });
 });
 

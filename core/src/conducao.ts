@@ -1001,15 +1001,18 @@ function estadoDaWorktree(raiz: string, threadId: string): { head: string | null
   } catch { return { head: null, alterados: [] }; }
 }
 
-/** O controle que encerra a sessao: consultar e parar pelo mecanismo homologado do runtime (D8). */
-export type ControleDoHandoff = (runtime: string, raiz: string, threadId: string, sessionId: string) => {
+/**
+ * O controle que encerra a sessao: consultar e parar pelo mecanismo homologado do runtime (D8), na conta do perfil em
+ * que ela foi despachada (RM-131, R16).
+ */
+export type ControleDoHandoff = (runtime: string, raiz: string, threadId: string, sessionId: string, perfil: string | null) => {
   consultar(): { ok: boolean; sessoes: { sessionId: string; estado: string }[] };
   parar(s: { sessionId: string; estado: string }): boolean;
 };
 
-const controleNativoDoHandoff: ControleDoHandoff = (runtime, raiz, threadId, sessionId) => {
+const controleNativoDoHandoff: ControleDoHandoff = (runtime, raiz, threadId, sessionId, perfil) => {
   const { controleNativo } = require('./hitl-sessions') as typeof import('./hitl-sessions');
-  const ctl = controleNativo(runtime, raiz, threadId, sessionId);
+  const ctl = controleNativo(runtime, raiz, threadId, sessionId, perfil);
   return {
     consultar: () => ctl.consultar(),
     parar: (s) => ctl.parar(s as Parameters<typeof ctl.parar>[0]),
@@ -1103,7 +1106,7 @@ export function assumirConducao(raiz: string, threadId: string,
         mecanismo = 'recuperação local: watchers, controlador e runtime ausentes por identidade';
         prova = 'ledger: sessao_morta com identidades capturadas e ausência conferida no kernel';
       } else {
-        const ctl = (opcoes.controle ?? controleNativoDoHandoff)(dono.runtime, raiz, threadId, dono.sessionId);
+        const ctl = (opcoes.controle ?? controleNativoDoHandoff)(dono.runtime, raiz, threadId, dono.sessionId, dono.perfil);
         const antes = ctl.consultar();
         if (!antes.ok) {
           return { ok: false, thread: threadId, anterior, mecanismo: 'nenhum',
