@@ -216,6 +216,15 @@
       "para": "}",
       "teste": "rm131-fim-de-turno-claude",
       "nome": "^RM131-SEMSTOP observe:"
+    },
+    {
+      "id": "superada",
+      "descricao": "o observador da sessão superada sai sem gravar o fim já provado",
+      "modulo": "session-watcher",
+      "de": "encerrarFaseProvada(carregado.raiz, opcoes.threadId, sessionId, leituras);",
+      "para": "",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-SUPERADA comfim:"
     }
   ]
 }

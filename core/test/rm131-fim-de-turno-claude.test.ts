@@ -14,17 +14,22 @@ import * as path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { ConsultaAgentesNativos, RegistroAgenteClaude } from '../src/adapters/claude-bg';
+import { conducaoDaThread, nomeDaConducao } from '../src/conducao';
+import { regravarLease } from '../src/leases';
 import { lerLedger, registrar } from '../src/ledger';
+import { nomeDaMaquina } from '../src/maquina';
 import { criarServidorMcp } from '../src/mcp-server';
 import { fimDoTurno } from '../src/parado-no-condutor';
 import { ingerirEvento } from '../src/session-events';
-import { LIMITE_MORTE_MS, observarSessao } from '../src/session-watcher';
+import { acompanharSessao, LIMITE_MORTE_MS, observarSessao } from '../src/session-watcher';
 import { fonteClaudeDoDespacho, OCIOSA_DEPOIS_DO_STOP_MS } from '../src/session-watcher-claude';
-import { dirThread, gravarThread, novaThread } from '../src/thread';
+import { dirThread, gravarThread, lerThread, novaThread } from '../src/thread';
 import * as util from '../src/util';
 import { projetoTemporario } from './apoio';
 
 const SID = '11111111-2222-3333-4444-555555555555';
+/** A sessão despachada depois, que supera a primeira. */
+const SID_NOVA = '99999999-2222-3333-4444-555555555555';
 const INICIO = Date.parse('2026-09-01T00:00:00.000Z');
 const hora = (seg: number) => new Date(INICIO + seg * 1000).toISOString();
 /** O relógio de quem ingere: sempre depois de todos os eventos do caso. */
@@ -85,6 +90,8 @@ function fixture({ comArtefato = true, modo = 'auto' as 'auto' | 'classic' } = {
   if (comArtefato) gravarArtefato();
   const transcricao = path.join(conta, 'projects', p.dir.replace(/[^a-zA-Z0-9-]/g, '-'), `${SID}.jsonl`);
   const ledger = () => lerLedger(dir);
+  const consulta = (seg: number, registro: Partial<RegistroAgenteClaude> | null) => (): ConsultaAgentesNativos => ({ ok: true,
+    registros: registro ? [{ sessionId: SID, cwd: p.dir, ...registro }] : [], detalhe: '', consultadoEm: hora(seg) });
   const evento = (tipo: string, seg: number, extra: Record<string, unknown>) => {
     const r = ingerirEvento(p.dir, SID, tipo, JSON.stringify({ observedAt: hora(seg), eventId: `${tipo}-${seg}`, ...extra }), INGESTAO);
     assert.ok('gravado' in r && r.gravado, `${tipo} em ${seg} s não entrou no ledger`);
@@ -104,9 +111,33 @@ function fixture({ comArtefato = true, modo = 'auto' as 'auto' | 'classic' } = {
     ferramenta: (seg: number, chamada: Record<string, unknown>) => evento('heartbeat', seg, chamada),
     /** `null`: a sessão não está na lista do runtime. */
     observar: (seg: number, registro: Partial<RegistroAgenteClaude> | null, telaClaude = SEM_PERGUNTA) =>
-      observarSessao(p.carregado, SID, { agoraMs: INICIO + seg * 1000, telaClaude,
-        consultaClaude: (): ConsultaAgentesNativos => ({ ok: true, registros: registro ? [{ sessionId: SID, cwd: p.dir, ...registro }] : [],
-          detalhe: '', consultadoEm: hora(seg) }) }),
+      observarSessao(p.carregado, SID, { agoraMs: INICIO + seg * 1000, telaClaude, consultaClaude: consulta(seg, registro) }),
+    /** Outra sessão é despachada: ela passa a ser a última da thread, com a fase e a reserva. */
+    superar: (seg: number) => {
+      const atual = lerThread(p.dir, t.id);
+      atual.sessoes.push({ sessionId: SID_NOVA, slug: t.slug, fase: 'GO', bloco: 'GO', runtime: 'claude-bg', despachadaEm: hora(seg),
+        promptPath: '', promptSha256: '', verificada: true });
+      atual.faseAtual = 'GO';
+      gravarThread(p.dir, atual);
+      registrar(dir, t.id, 'phase_dispatch', { ts: hora(seg), fase: 'GO', sessionId: SID_NOVA, runtime: 'claude-bg', cwd: p.dir });
+      regravarLease(p.dir, { nome: nomeDaConducao(t.id), thread: t.id, motivo: 'fase GO', pid: process.pid,
+        adquiridoEm: hora(seg), expiraEm: new Date(Date.now() + 3600000).toISOString(),
+        conducao: { contrato: 'ork.conducao/v1', canal: 'cli', correlacao: null, operacao: 'phase.run', fase: 'GO', promptSha256: null,
+          identidade: '00000000-0000-4000-8000-000000000000',
+          dono: { tipo: 'sessao', sessionId: SID_NOVA, runtime: 'claude-bg', perfil: null, maquina: nomeDaMaquina() } } });
+    },
+    /** O laço do observador da primeira sessão. Devolve quantas vezes o runtime foi consultado. */
+    acompanhar: async (seg: number, registro: Partial<RegistroAgenteClaude> | null, telaClaude = SEM_PERGUNTA) => {
+      let consultas = 0;
+      await acompanharSessao(p.carregado, SID, { threadId: t.id, agora: () => INICIO + seg * 1000, telaClaude,
+        esperar: async () => { throw new Error('o observador da sessão superada não espera outra volta'); },
+        consultaClaude: () => { consultas++; return consulta(seg, registro)(); } });
+      return consultas;
+    },
+    /** O que pertence à sessão nova e o observador da superada não pode mudar. */
+    daSessaoNova: () => ({ thread: lerThread(p.dir, t.id), conducao: conducaoDaThread(p.dir, t.id) }),
+    pararDeProposito: (seg: number) => registrar(dir, t.id, 'sessao_morta', { ts: hora(seg), fase: 'PLAN', sessionId: SID,
+      despachoEm: hora(0), origem: 'sessions.stop', por: 'teste', canal: 'cli', motivo: 'parada pedida' }),
     resultados: () => ledger().filter((e) => e.tipo === 'phase_result'),
     turno: () => {
       const eventos = ledger();
@@ -170,6 +201,66 @@ test('RM131-MOD condutor: chamada de mod depois do phase_result não esconde o f
     f.ferramenta(60, DO_MODELO);
     assert.equal(f.turno(), null, 'a chamada do modelo retoma o turno');
   } finally { f.limpar(); }
+});
+
+test('RM131-SUPERADA comfim: a sessão superada antes do prazo de ociosidade recebe um só fase_concluida, e a nova não muda', async () => {
+  type Caso = [string, Partial<RegistroAgenteClaude> | null, (f: ReturnType<typeof fixture>) => void, ('auto' | 'classic')?];
+  const casos: Caso[] = [
+    ['Stop limpo, ociosa', ociosa, (f) => f.stop(20)],
+    ['Stop limpo e chamada de mod', ociosa, (f) => { f.stop(20); f.ferramenta(41, DE_MOD); }],
+    ['fim de turno na transcrição', ociosa, (f) => f.transcrever(prompt(1), ...fim(20))],
+    ['Stop limpo, fora da lista do runtime', null, (f) => f.stop(20)],
+    ['Stop limpo, blocked sem pergunta', { state: 'blocked' }, (f) => f.stop(20)],
+    // A pausa do fim do bloco já ficou para trás quando a outra sessão foi despachada.
+    ['bloco com pausa', ociosa, (f) => f.stop(20), 'classic'],
+  ];
+  for (const [nome, registro, preparar, modo] of casos) {
+    const f = fixture({ modo });
+    try {
+      preparar(f);
+      assert.equal(f.observar(45, ociosa).concluido, false, `${nome}: antes do prazo de ociosidade`);
+      f.superar(60);
+      const antes = f.daSessaoNova();
+      assert.equal(antes.conducao?.sessao, SID_NOVA, nome);
+      assert.equal(await f.acompanhar(65, registro), 1, nome);
+      assert.equal(await f.acompanhar(70, registro), 0, `${nome}: com o resultado gravado, o runtime não é consultado`);
+      const [resultado, ...resto] = f.resultados();
+      assert.equal(resto.length, 0, nome);
+      assert.deepEqual([resultado?.sessionId, resultado?.fase, resultado?.classificacao, resultado?.motivo],
+        [SID, 'PLAN', 'fase_concluida', null], nome);
+      assert.equal(f.ledger().filter((e) => e.tipo === 'fase_concluida').length, 1, nome);
+      assert.equal(f.ledger().some((e) => ['gate_blocked', 'session_watcher_error'].includes(e.tipo)), false, nome);
+      assert.deepEqual(f.daSessaoNova(), antes, `${nome}: fase, reserva e sessão nova`);
+    } finally { f.limpar(); }
+  }
+});
+
+test('RM131-SUPERADA semfim: a sessão superada sem fim de turno ou sem prova da fase não ganha resultado', async () => {
+  type Caso = [string, number, (f: ReturnType<typeof fixture>) => void, Partial<RegistroAgenteClaude>?, Tela?];
+  /** O número é quantas consultas ao runtime cabem: nenhuma sem o fim do turno e a prova da fase. */
+  const casos: Caso[] = [
+    ['sem Stop', 0, (f) => f.gravarArtefato()],
+    ['Stop com tarefa pendente', 0, (f) => { f.gravarArtefato(); f.parar(20, { backgroundTasks: 1, sessionCrons: 0 }); }],
+    ['prompt depois do Stop', 0, (f) => { f.gravarArtefato(); f.stop(20); f.transcrever(prompt(1), ...fim(20), prompt(25)); }],
+    ['chamada do modelo depois do Stop', 0, (f) => { f.gravarArtefato(); f.stop(20); f.ferramenta(41, DO_MODELO); }],
+    ['sem artefato', 0, (f) => f.stop(20)],
+    ['parada pedida', 0, (f) => { f.gravarArtefato(); f.stop(20); f.pararDeProposito(50); }],
+    ['ocupada no runtime', 1, (f) => { f.gravarArtefato(); f.stop(20); }, { state: 'working', status: 'busy', pid: process.pid }],
+    ['falha no runtime', 1, (f) => { f.gravarArtefato(); f.stop(20); }, { state: 'failed' }],
+    ['pergunta na tela', 1, (f) => { f.gravarArtefato(); f.stop(20); }, ociosa, COM_PERGUNTA],
+  ];
+  for (const [nome, consultas, preparar, registro, tela] of casos) {
+    const f = fixture({ comArtefato: false });
+    try {
+      preparar(f); f.superar(60);
+      const antes = f.daSessaoNova();
+      const feitas = await f.acompanhar(65, registro ?? ociosa, tela);
+      assert.ok(feitas <= consultas, `${nome}: ${feitas} consulta(s) ao runtime`);
+      assert.equal(f.resultados().length, 0, nome);
+      assert.equal(f.ledger().some((e) => ['fase_concluida', 'gate_blocked', 'session_watcher_error'].includes(e.tipo)), false, nome);
+      assert.deepEqual(f.daSessaoNova(), antes, nome);
+    } finally { f.limpar(); }
+  }
 });
 
 test('RM131-SEMSTOP done: done sem Stop conclui pela prova depois do limite, com a transcrição encerrada ou sem transcrição', () => {

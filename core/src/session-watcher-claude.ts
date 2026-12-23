@@ -925,3 +925,49 @@ export function gravarFim(l: LeituraDoFimClaude, c: TerminalClaude): ResultadoOb
     return { ...base, concluido: true, classificacao: resultado.classificacao };
   });
 }
+
+/** RM-131 (R13): o registro do runtime mostra a sessão fora do turno? Só vale depois do fim de turno provado. */
+function foraDoTurno(r: RegistroAgenteClaude | null, stop: EventoLedger | null): boolean {
+  if (!r || r.state === 'done' || r.state === 'stopped') return true;
+  if (r.state === 'working' || r.state === 'running') return r.status === 'idle';
+  // `blocked` pode ser só a leitura que o runtime faz do texto final; vale com o Stop, e a tela confere a pergunta.
+  return r.state === 'blocked' && stop !== null && !['busy', 'running', 'working'].includes(r.status ?? '');
+}
+
+/**
+ * RM-131 (R12 e R13): grava o fim da sessão que terminou a fase sem o observador ter concluído, porque outra sessão foi
+ * despachada ou vai ser. A ordem é fim do turno, prova da fase, runtime e tela: com o turno aberto, nada além dos eventos
+ * recebidos e do fim da transcrição é lido. O que faltar devolve `null`, sem gravar nada e sem criar gate.
+ */
+export function encerrarClaudeProvada(ctx: Omit<ContextoObservacaoClaude, 'pasta' | 'limiteMs'> & { eventos: readonly EventoLedger[] }):
+    ResultadoObservacaoClaude | null {
+  const { raiz, thread, sessao, eventos } = ctx;
+  const fonte = fonteRegistrada(eventos, sessao) ?? garantirFonteClaude(raiz, thread, sessao);
+  validarFonteClaude(eventos, sessao.sessionId, fonte);
+  const perfil = perfilDoRegistro(eventos, sessao);
+  const turno = () => turnoDaTranscricao(arquivoDaTranscricao(perfil, fonte.cwd, sessao.sessionId), sessao.despachadaEm);
+  const fim = fimDeTurnoProvado(eventos, sessao, turno);
+  if (!fim.provado) return null;
+  const prova = provaDoOrk(raiz, thread.id, sessao, eventos, fonte);
+  // Sem trabalho vinculado ao despacho, `gravarFim` gravaria um bloqueio.
+  if (!prova.ok || !evidenciaDeTrabalhoDaSessao(eventos, sessao, { cwd: fonte.cwd, headNoDespacho: fonte.head ?? null }).trabalho) return null;
+  const consulta = (ctx.consulta ?? (() => consultarAgentesNativos(ctx.agoraMs, ambienteDoPerfil(perfil))))();
+  if (!consulta.ok) return null;
+  const registro = consulta.registros.find((s) => s.sessionId === sessao.sessionId) ?? null;
+  if (!foraDoTurno(registro, fim.stop)) return null;
+  const pergunta = telaPergunta(sessao.sessionId, turno(), () => {
+    const tela = (ctx.tela ?? (() => logsDaSessao(registro?.id ?? sessao.sessionId.slice(0, 8), 60, ambienteDoPerfil(perfil))))();
+    return tela.ok && mensagemFinalPedeHumano(tela.texto);
+  });
+  if (pergunta) return null;
+  // Outra sessão já despachada quer dizer que a pausa do fim do bloco ficou para trás.
+  const naPausa = thread.sessoes.at(-1)?.sessionId === sessao.sessionId && pausaNaThread(thread, sessao.fase);
+  const sinal = fim.stop ? 'Stop correlacionado' : 'fim de turno na transcrição';
+  return gravarFim({ ...ctx, fonte, perfil, consulta, registro, artefato: saidaDoArtefato(raiz, thread.id, sessao, fonte, eventos),
+    prova, falha: null, erroEm: null, turno }, {
+    terminal: true, classificacao: naPausa ? 'gate_blocked' : 'fase_concluida', motivo: naPausa ? 'human.pending' : null,
+    fonte: `${sinal} e sessão fora do turno no runtime (${normalizarNativo(registro?.state) ?? 'ausente'}); ${prova.fonte}` +
+      (naPausa ? '; pausa prevista ao fim do bloco' : ''),
+    conclusaoNativa: registro?.state === 'done', stop: fim.stop, perguntaReal: false,
+    ...(fim.stop ? { dependeDoStop: true } : { fimDoTurnoEm: fim.em }) });
+}

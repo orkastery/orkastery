@@ -19,7 +19,7 @@ import { politicaDoMotivo } from './retry';
 import { marcarContaDaFalha } from './ratelimit';
 import { EventoLedger, SinalDeFalhaDeConta } from './types';
 import { ConsultaAgentesNativos } from './adapters/claude-bg';
-import { garantirFonteClaude, INTERVALO_WATCH_CLAUDE_MS, observarClaudeSobLock, THREAD_REMOVIDA, validarFonteClaude } from './session-watcher-claude';
+import { encerrarClaudeProvada, garantirFonteClaude, INTERVALO_WATCH_CLAUDE_MS, observarClaudeSobLock, THREAD_REMOVIDA, validarFonteClaude } from './session-watcher-claude';
 import {EvidenciaDeTrabalhoDaSessao,evidenciaDeTrabalhoDaSessao,eventosDoIntervalo} from './phase-result-evidence';
 import { observarGrokSobLock, validarFonteGrok } from './session-watcher-grok';
 import { reconciliarContaEsgotada } from './conta-esgotada';
@@ -516,6 +516,37 @@ export function gravarFimPeloController(raiz: string, threadId: string, sessao: 
     registrar(dir, threadId, classificacao, dados);
     return registrar(dir, threadId, 'phase_result', dados);
   });
+}
+
+/** O que o chamador de `encerrarFaseProvada` já tem, e as leituras do runtime injetáveis em teste. */
+export interface OpcoesDoEncerramento extends Pick<OpcoesObservacao, 'agoraMs' | 'consultaClaude' | 'telaClaude'> {
+  /** O ledger que o chamador acabou de ler: com ele, o encerramento sem prova não lê o ledger de novo. */
+  eventos?: readonly EventoLedger[];
+}
+
+/**
+ * RM-131 (R13): grava o fim da sessão que terminou a fase e ficou sem resultado. `true` quando o resultado dela está no
+ * ledger, gravado agora ou antes. Sem prova do fim, nada é gravado. Não chamar com `comLockDeSessao` já tomada.
+ */
+export function encerrarFaseProvada(raiz: string, threadId: string, sessionId: string, opcoes: OpcoesDoEncerramento = {}): boolean {
+  const thread = lerThread(raiz, threadId), dir = dirThread(raiz, threadId);
+  const registrada = thread.sessoes.filter(s => s.sessionId === sessionId).at(-1);
+  if (!registrada || registrada.origem === 'adocao' || typeof registrada.despachadaEm !== 'string') return false;
+  const sessao = exigirSessaoDespachada(registrada, sessionId);
+  const eventos = opcoes.eventos ?? lerLedger(dir);
+  if (eventos.some(e => e.tipo === 'phase_result' && e.sessionId === sessionId &&
+      (e.despachoEm === undefined || e.despachoEm === sessao.despachadaEm))) return true;
+  if (paradaPedida(dir, eventos, sessionId, sessao.despachadaEm)) return false;
+  if (sessao.runtime === 'codex') {
+    // O observador vivo lê o rollout, que diz mais que o controller: o fim é dele.
+    if (observadorVivo(eventos, sessao)) return false;
+    const situacao = situacaoDaSessaoCodex(raiz, thread, sessao, eventos);
+    return situacao.estado === 'concluida' && gravarFimPeloController(raiz, threadId, sessao, situacao.fim, 'sessions.watch') !== null;
+  }
+  if (sessao.runtime !== 'claude-bg') return false;
+  const chave = createHash('sha256').update(sessionId + '|' + sessao.despachadaEm).digest('hex');
+  return encerrarClaudeProvada({ raiz, thread, sessao, dir, chave, eventos, agoraMs: opcoes.agoraMs ?? Date.now(),
+    consulta: opcoes.consultaClaude, tela: opcoes.telaClaude })?.concluido === true;
 }
 
 /**
@@ -1195,10 +1226,10 @@ async function acompanhar(): Promise<void> {
   }
 }
 
-/** Mesmo laço do processo destacado, com relógio e espera injetáveis para regressões. */
+/** Mesmo laço do processo destacado, com relógio, espera e leituras do runtime injetáveis para regressões. */
 export async function acompanharSessao(carregado: ManifestoCarregado, sessionId: string, opcoes: {
   threadId: string; agora?: () => number; esperar?: (ms: number) => Promise<void>;
-}): Promise<void> {
+} & Pick<OpcoesObservacao, 'consultaClaude' | 'telaClaude'>): Promise<void> {
   const dir = dirThread(carregado.raiz, opcoes.threadId);
   const esperar = opcoes.esperar ?? ((ms: number) => new Promise<void>(r => setTimeout(r, ms)));
   const agora = opcoes.agora ?? Date.now;
@@ -1209,9 +1240,15 @@ export async function acompanharSessao(carregado: ManifestoCarregado, sessionId:
     let atual: ReturnType<typeof lerThread> | undefined;
     try {
       atual = lerThread(carregado.raiz, opcoes.threadId);
-      if (atual.status !== 'aberta' || atual.sessoes.at(-1)?.sessionId !== sessionId) return;
+      if (atual.status !== 'aberta') return;
+      const leituras = { agoraMs: opcoes.agora?.(), consultaClaude: opcoes.consultaClaude, telaClaude: opcoes.telaClaude };
+      if (atual.sessoes.at(-1)?.sessionId !== sessionId) {
+        // RM-131 (R13): outra sessão foi despachada. O fim já provado desta é gravado uma vez, e o observador sai.
+        encerrarFaseProvada(carregado.raiz, opcoes.threadId, sessionId, leituras);
+        return;
+      }
       // O laço agrega sua série de erros; a API de observação avulsa diagnostica separadamente.
-      const r = observarSemDiagnostico(carregado, sessionId, { threadId: opcoes.threadId, agoraMs: opcoes.agora?.() });
+      const r = observarSemDiagnostico(carregado, sessionId, { threadId: opcoes.threadId, ...leituras });
       if (r.ocupado) throw new Error('ingestão ocupada; tente novamente');
       if (!r.ocupado) {
         if (falhas) tentarRegistrarErroWatcher(carregado.raiz, opcoes.threadId, sessionId, ultimoErro,
