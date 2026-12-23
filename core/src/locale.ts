@@ -545,7 +545,7 @@ const PT_BR = {
     umaskNaoMedido: 'umask do processo nao medido nesta plataforma',
     umaskOk: (umask: string) => `umask ${umask} nega escrita de grupo e outros`,
     umaskAberto: (umask: string) =>
-      `umask ${umask} permite escrita de grupo ou outros: o que o runtime criar sera recusado pelo sensor (bits 0o022)`,
+      `umask ${umask} permite escrita de grupo ou outros: fora de uma pasta sua com modo 0700, o sensor recusa o que o runtime criar (bits 0o022)`,
     umaskCorrecao: 'umask 022 (ou 077) no shell que roda o ork e os runtimes',
     estadoNaoDiretorio: (dir: string) => `${dir} nao e diretorio real`,
     estadoAberto: (dir: string, modo: string) => `${dir} com modo ${modo}: grupo ou outros podem escrever no estado`,
@@ -1171,7 +1171,7 @@ const EN: Mensagens = {
     umaskNaoMedido: 'process umask not measured on this platform',
     umaskOk: (umask) => `umask ${umask} denies write to group and others`,
     umaskAberto: (umask) =>
-      `umask ${umask} allows write by group or others: whatever the runtime creates will be refused by the sensor (bits 0o022)`,
+      `umask ${umask} allows write by group or others: outside a folder of yours with mode 0700, the sensor refuses whatever the runtime creates (bits 0o022)`,
     umaskCorrecao: '`umask 022` (or 077) in the shell that runs ork and the runtimes',
     estadoNaoDiretorio: (dir) => `${dir} is not a real directory`,
     estadoAberto: (dir, modo) => `${dir} with mode ${modo}: group or others can write to the state`,

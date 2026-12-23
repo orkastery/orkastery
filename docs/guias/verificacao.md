@@ -1003,8 +1003,9 @@ Depois de mandar a fase, o `ork` volta ao runtime e confere que a sessão existe
 ### Da conclusão de uma sessão claude-bg (I-34)
 
 Silêncio não conclui fase, e um Stop hook sozinho também não. Desde a I-34, o observador de
-sessão, iniciado pelo próprio despacho, só grava `fase_concluida` para uma sessão `claude --bg`
-com três coisas juntas: um `runtime_stop` do hook do plugin correlacionado ao despacho (mesma
+sessão, iniciado pelo próprio despacho, grava `fase_concluida` para uma sessão `claude --bg`
+com três coisas juntas (a tabela de estados, mais abaixo, traz os casos sem `done` ou sem Stop, e
+todos exigem a mesma prova): um `runtime_stop` do hook do plugin correlacionado ao despacho (mesma
 fase, mesmo `despachoEm`, sem atividade posterior), o estado `done` em
 `claude agents --json --all` para o mesmo `sessionId` e o mesmo `cwd` do despacho, e uma prova
 conferida pelo próprio `ork` no intervalo do despacho (o que a sessão declara, inclusive o SHA de
@@ -1012,7 +1013,9 @@ um commit, só conta depois de conferido no disco ou no Git). O `done` não é t
 fonte independente do agente: o Claude Code o deriva do texto final da sessão, por expressões
 regulares e, fora delas, por uma chamada de modelo (medido na versão 2.1.278). Por isso ele é
 condição necessária, nunca suficiente. A notificação de ociosidade (`idle_prompt`) e o fim de
-um subagente (`SubagentStop`) que chegam depois do Stop não contam como atividade.
+um subagente (`SubagentStop`) que chegam depois do Stop não contam como atividade. Desde a RM-131,
+a ferramenta chamada por um mod (`tool_use_id` iniciado por `toolu_plugin_`) também não conta. A
+chamada do modelo depois do Stop conta, e o turno volta a ficar aberto.
 
 A prova do lado do `ork`, no intervalo que vai do despacho até o próximo despacho de outra sessão
 da thread. O intervalo tem fim também para os artefatos: arquivo com mtime no próximo despacho ou
@@ -1031,16 +1034,47 @@ não conta o artefato gravado pela sessão que veio depois.
 | --- | --- |
 | `done` e Stop correlacionado, com a prova da fase | `fase_concluida`; com pausa prevista, `gate_blocked` `human.pending` |
 | `done` e Stop correlacionado, sem a prova da fase | `gate_blocked` `human.pending`, com o que faltou em `fonte` e em `provaOrk`; no PLAN sem `docs/plan.md` novo, `gate_blocked` `artifact.missing` |
-| `done` sem Stop, ou com bloqueio posterior ao Stop | nada; passados 10 minutos, o observador encerra com diagnóstico (`session_watcher_error`) e sem gate |
+| `done` sem Stop, por 10 minutos | com a prova da fase, `fase_concluida`, a não ser que a transcrição mostre turno aberto ou trabalho pendente; transcrição ilegível não impede. Sem isso, o observador encerra com diagnóstico (`session_watcher_error`) e sem gate |
+| `done` com bloqueio posterior ao Stop | nada; passados 10 minutos, o observador encerra com o mesmo diagnóstico, sem gate |
 | estado desconhecido, ou consulta ao `claude agents` falhando, por mais de 10 minutos | o mesmo diagnóstico, sem gate |
 | `stopped` depois de Stop correlacionado | a regra da prova: com ela, `fase_concluida` (sem `conclusaoNativa`, porque não houve `done`); sem ela, `gate_blocked` `human.pending` com diagnóstico (no PLAN, `artifact.missing`) |
 | `failed` depois de Stop correlacionado | `gate_blocked` `human.pending` com diagnóstico: a sessão falhou depois de encerrar o turno e o humano decide; nunca conclusão nem reexecução automática |
-| `failed` ou `stopped` sem Stop correlacionado | `gate_blocked` `runtime.unavailable` |
+| `failed` sem Stop correlacionado | `gate_blocked` `runtime.unavailable` |
+| `stopped` sem Stop correlacionado | com o fim de turno na transcrição e a prova da fase, `fase_concluida`; sem isso, `gate_blocked` `runtime.unavailable` |
 | `blocked` com processo vivo e Stop correlacionado, sem `sessao_bloqueada` depois dele e sem `status` ocupado, em duas leituras separadas por pelo menos um intervalo do observador (5 s) | a pausa humana, sempre `gate_blocked` `human.pending`: com a prova da fase, a fase tem a prova e o humano decide; sem ela, o que faltou vai na `fonte` e no diagnóstico, e nunca `artifact.missing` automático sobre uma sessão viva que espera resposta. Nunca `fase_concluida` direto: `blocked` é o Claude Code dizendo que o texto final pediu resposta (RM-037) |
 | `working` com `status: idle` e processo vivo, depois de Stop correlacionado que gravou zero tarefa em segundo plano e zero despertar agendado (`backgroundTasks: 0` e `sessionCrons: 0`), sem atividade nem `sessao_bloqueada` depois dele, por 5 minutos contados da primeira leitura ociosa e nunca de antes do Stop | a regra da prova: com ela, `fase_concluida` (sem `conclusaoNativa`, porque não houve `done`); sem ela, `gate_blocked` `human.pending` (no PLAN, `artifact.missing`). O Claude Code mantém `working` a sessão cuja resposta final ele lê como "ainda há passo" e só a encerra depois de 60 minutos ociosa no prompt; nesse tempo ela segurava a condução. O `status` sozinho não basta: no Claude Code 2.1.304, o Bash em segundo plano aparece `shell`, e o despertar agendado (`CronCreate`, `ScheduleWakeup`, `/loop`) e a tarefa MCP deixam a sessão `idle` até ela voltar a escrever. Por isso o hook do Stop manda ao `ork` as contagens de `background_tasks` e `session_crons` da entrada do Claude Code; com alguma delas acima de zero, ou com o Stop sem elas (hook ou runtime de antes), a ociosidade não encerra o turno e vale o `done` do runtime (RM-037) |
 | `working` ou `blocked` sem processo vivo em duas leituras seguidas, depois de Stop correlacionado | a regra da prova: com ela, `fase_concluida` (sem `conclusaoNativa`, porque não houve `done`); sem ela, `gate_blocked` `human.pending` (no PLAN, `artifact.missing`) |
-| `working` ou `blocked` sem processo vivo em duas leituras seguidas, sem Stop correlacionado | `gate_blocked` `runtime.unavailable` |
-| sessão ausente da consulta por mais de 10 minutos | `gate_blocked` `runtime.unavailable` |
+| `working` com `status: idle` e processo vivo, sem Stop correlacionado, por 5 minutos contados da primeira leitura ociosa e nunca de antes do fim do turno | com o fim de turno na transcrição e a prova da fase, `fase_concluida`; sem isso, nada, e o observador continua esperando |
+| `working` ou `blocked` sem processo vivo em duas leituras seguidas, sem Stop correlacionado | com o fim de turno na transcrição e a prova da fase, `fase_concluida`; sem isso, `gate_blocked` `runtime.unavailable` |
+| sessão ausente da consulta por mais de 10 minutos | com o Stop sem trabalho pendente ou o fim de turno na transcrição, e com a prova da fase, `fase_concluida`; sem isso, `gate_blocked` `runtime.unavailable` |
+
+**Fim de turno pela transcrição (RM-131).** Sem o Stop no ledger, o `ork` lê a transcrição que o
+Claude Code grava na conta do perfil da sessão. O turno terminou quando a última resposta do agente
+principal é `end_turn`, seguida de `turn_duration`, depois do despacho e sem conversa posterior. A
+fase não conclui com trabalho pendente: tarefa em segundo plano sem aviso de término, despertar
+agendado (`CronCreate` ou `ScheduleWakeup`), mensagem na fila, permissão sem resposta, pergunta na
+tela ou atividade no ledger depois do fim do turno. A prova da fase é a mesma da tabela de provas, e
+a pausa prevista continua virando `human.pending`. O que faltar mantém a regra do estado e não cria
+gate novo. O `phase_result` traz em `fimDoTurno` a fonte e o instante lidos; nenhum texto da conversa
+vai ao ledger. Com o Stop, a transcrição não é exigida. Se ela mostrar conversa depois dele, esse
+Stop não prova o fim da sessão ausente, da que foi superada por outra nem da que conduz a thread.
+
+**Outra sessão despachada (RM-131).** Quando a thread ganha outra sessão, o observador da anterior
+confere uma última vez se ela terminou a fase, pelo Stop ou pela transcrição, e sai. Com o fim do
+turno e a prova da fase, ela recebe um só `phase_result`; sem um dos dois, não recebe nenhum. A fase,
+a condução e a sessão nova não mudam. O próximo despacho faz a mesma conferência antes de tomar a
+condução, então a fase provada não precisa de `ork conducao assumir`.
+
+**Sessão Codex sem observador (RM-131).** Quando o rollout não pode ser lido, a batida, o retry e o
+próximo despacho consultam o estado que o controller do despacho gravou. Com o turno aberto e o
+controller ou o runtime vivo, a batida não declara a sessão morta e o retry não é automático. Com o
+turno `completed` e saída 0, a batida ou o próximo despacho grava o resultado: `fase_concluida` com
+trabalho vinculado ao despacho, `phase.no-work-evidence` sem ele, e o pedido da sessão à condução
+prevalece. Esse resultado declara `conclusaoNativa: false`, e a fase não tem retry automático. Em
+qualquer outro caso vale a regra anterior: `runtime.unavailable` depois de 10 minutos. O sensor
+recusa o rollout com escrita de outros em qualquer pasta, e com escrita de grupo fora de uma pasta
+0700 do próprio usuário. Nessa recusa, o `session_watcher_error` do despacho traz a causa em `erro` e
+o que fazer em `correcao`.
 
 Sem prova para concluir nem para bloquear, o observador não inventa `runtime.unavailable`: esse
 motivo reexecuta o mesmo prompt, e a fase pode ter terminado. Pelo mesmo motivo, processo morto,
@@ -1049,8 +1083,8 @@ sessão encerrada (`stopped`) ou sessão `failed` depois de um Stop correlaciona
 regra evita. O `ork_observe` aplica a mesma tabela à leitura única que faz, então as duas
 leituras não divergem para o mesmo estado; a única diferença é de rótulo: sem Stop e sem
 `phase_result` registrado, a sessão `stopped` aparece como `encerrada-pelo-condutor`, com a
-classificação que o watcher grava (`gate_blocked:runtime.unavailable`) em
-`classificacaoDoWatcher`. O caso sem prova para concluir nem para bloquear fica com o radar de
+classificação que o watcher grava (`fase_concluida` com o fim de turno e a prova, ou
+`gate_blocked:runtime.unavailable`) em `classificacaoDoWatcher`. O caso sem prova para concluir nem para bloquear fica com o radar de
 liveness, que não trata `done` como terminal de retry automático e leva a decisão ao humano.
 Um Stop posterior a um pedido de permissão resolve o bloqueio (o turno só termina depois da
 resposta). Uma sessão que ainda esperava tarefa ou subagente em background apareceu como

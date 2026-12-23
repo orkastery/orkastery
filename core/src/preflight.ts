@@ -34,7 +34,7 @@ const sensoresPadrao:SensoresPreflight={
 };
 
 /**
- * O sensor recusa fonte com escrita de grupo ou de outros (bits 0o022). O ork acrescenta esses bits
+ * O sensor recusa fonte com escrita de outros, e a de grupo fora de uma pasta 0700 do dono. O ork acrescenta os bits 0o022
  * ao umask do proprio processo, sem nunca afrouxar um umask mais restrito (077 continua 077): tudo o
  * que ele cria, e tudo o que ele despacha (claude, codex), nasce sem escrita alheia, qualquer que
  * seja o umask do shell de quem roda. Devolve o umask anterior e o que ficou valendo.

@@ -92,8 +92,8 @@ import { comandoDeConfirmacao, posturaAfrouxada, recusaDePostura } from './postu
 import { Mensagens, msg, remontar, textoDoCatalogo, textoDoErro } from './locale';
 import { RETRY_PT_BR } from './locale-retry';
 import { prepararPromptDeRetomada } from './retomada-checkpoint';
-import { taskCompleteFixadoDaSessao } from './codex-task-complete';
-import { exigirSessaoDespachada } from './session-events';
+import { SituacaoDaSessaoCodex, situacaoDaSessaoCodex, taskCompleteFixadoDaSessao } from './codex-task-complete';
+import { exigirSessaoDespachada, SessaoDespachada } from './session-events';
 import { resultadoDoPedido } from './pedido-conducao';
 
 /** RM-061 (F2b, D3): `porque` e `correcao` de cada motivo tem a fonte no catalogo pt-BR; o `--json` nao muda. */
@@ -452,15 +452,30 @@ function planoDeCanalDivergente(raiz: string, thread: Thread, orfao: DespachoOrf
   };
 }
 
-/** Prova estreita: somente o rollout fixado da sessão Codex que originou o gate da fase. */
-function faseJaTerminouPorTaskComplete(raiz: string, thread: Thread, fase: Fase,
-    evento: EventoLedger | null): boolean {
+/** A sessão Codex que originou o gate da fase; sem sessão no gate, a última despachada para ela. */
+function sessaoCodexDoGate(thread: Thread, fase: Fase, evento: EventoLedger | null): SessaoDespachada | null {
   const candidata = [...thread.sessoes].reverse().find(s => s.runtime === 'codex' && s.fase === fase &&
     typeof s.despachadaEm === 'string' && (typeof evento?.sessionId !== 'string' || s.sessionId === evento.sessionId) &&
     (typeof evento?.despachoEm !== 'string' || s.despachadaEm === evento.despachoEm));
+  return candidata && candidata.origem !== 'adocao' ? exigirSessaoDespachada(candidata, candidata.sessionId) : null;
+}
+
+/** RM-131 (R6): só o gate de runtime ausente ou silencioso depende da vida da sessão que o originou. */
+function situacaoDoGateDeRuntime(raiz: string, thread: Thread, fase: Fase, motivo: MotivoGate,
+    evento: EventoLedger | null): { sessionId: string; situacao: SituacaoDaSessaoCodex } | null {
+  if (motivo !== 'runtime.unavailable' && motivo !== 'runtime.silencio') return null;
+  const sessao = sessaoCodexDoGate(thread, fase, evento);
+  return sessao ? { sessionId: sessao.sessionId,
+    situacao: situacaoDaSessaoCodex(raiz, thread, sessao, lerLedger(dirThread(raiz, thread.id))) } : null;
+}
+
+/** Prova estreita: somente o rollout fixado da sessão Codex que originou o gate da fase. */
+function faseJaTerminouPorTaskComplete(raiz: string, thread: Thread, fase: Fase,
+    evento: EventoLedger | null): boolean {
+  const candidata = sessaoCodexDoGate(thread, fase, evento);
   if (!candidata) return false;
   try {
-    const prova = taskCompleteFixadoDaSessao(raiz, thread, exigirSessaoDespachada(candidata, candidata.sessionId),
+    const prova = taskCompleteFixadoDaSessao(raiz, thread, candidata,
       lerLedger(dirThread(raiz, thread.id)));
     // task_complete encerra o turno, mas pode carregar uma falha estruturada de runtime.
     // Só o resultado que concluiu a fase impede nova tentativa; cota/auth/modelo mantêm
@@ -469,12 +484,16 @@ function faseJaTerminouPorTaskComplete(raiz: string, thread: Thread, fase: Fase,
   } catch { return false; }
 }
 
-function planoProtegidoPorTaskComplete(thread: Thread, fase: Fase, limite: number, effort: string): PlanoDeRetry {
-  return { thread: thread.id, modo: thread.modo, fase, motivo: null,
-    detalhe: 'rollout autenticado da sessão despachada já contém task_complete', politica: null,
+function planoDeTurnoTerminado(thread: Thread, fase: Fase, limite: number, effort: string, detalhe: string,
+    razao: string): PlanoDeRetry {
+  return { thread: thread.id, modo: thread.modo, fase, motivo: null, detalhe, politica: null,
     acao: 'sem-retry', tentativas: 0, limite, effort, effortAnterior: effort, automatica: false,
-    bloqueio: 'gate.sem-reprovacao',
-    razao: 'rollout autenticado já contém task_complete; a fase terminou e não será redespachada' };
+    bloqueio: 'gate.sem-reprovacao', razao };
+}
+
+function planoProtegidoPorTaskComplete(thread: Thread, fase: Fase, limite: number, effort: string): PlanoDeRetry {
+  return planoDeTurnoTerminado(thread, fase, limite, effort, 'rollout autenticado da sessão despachada já contém task_complete',
+    'rollout autenticado já contém task_complete; a fase terminou e não será redespachada');
 }
 
 /**
@@ -520,6 +539,10 @@ export function planejarRetry(
   const fase = opcoes.fase ?? orfao?.fase ?? (evento ? faseDoEvento(evento, thread) : thread.faseAtual);
   if (faseJaTerminouPorTaskComplete(raiz, thread, fase, orfao?.despacho ?? evento))
     return planoProtegidoPorTaskComplete(thread, fase, limite, effortBase);
+  const doGate = situacaoDoGateDeRuntime(raiz, thread, fase, motivo, orfao?.despacho ?? evento);
+  if (doGate?.situacao.estado === 'concluida') return planoDeTurnoTerminado(thread, fase, limite, effortBase,
+    'o controller da sessão despachada registra turno completed e saída 0',
+    'a sessão terminou o turno com saída 0; ela não será redespachada');
   const politica = politicaDoMotivo(motivo);
   const tentativas = tentativasFeitas(raiz, threadId, fase, motivo);
   const detalhe = evento && typeof evento.detalhe === 'string' ? evento.detalhe : '';
@@ -541,6 +564,15 @@ export function planejarRetry(
       automatica: false,
       bloqueio: 'politica.nao-automatica',
       razao: textoDoCatalogo((m) => m.retry.politica[motivo].porque),
+    };
+  }
+
+  // RM-131 (R6): antes da escada e do limite, porque a sessao viva nao gasta degrau nem chama o dono.
+  if (doGate?.situacao.estado === 'viva') {
+    return {
+      thread: threadId, modo: thread.modo, fase, motivo, detalhe, politica, acao: politica.acao, tentativas, limite,
+      effort: effortBase, effortAnterior: effortBase, automatica: false, bloqueio: 'politica.nao-automatica',
+      razao: textoDoCatalogo((m) => m.retry.sessaoAindaViva(doGate.sessionId.slice(0, 8), threadId)),
     };
   }
 

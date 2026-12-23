@@ -46,7 +46,8 @@ import type { HostMcp } from './mcp-install';
 import { ferramentasServidasAoGrok } from './adapters/grok';
 import { registerBrainTools } from './company-brain-mcp';
 import { ambienteDoPerfil, RegistroAgenteClaude } from './adapters/claude-bg';
-import { classificarSessaoClaude, comFalhaDeConta, falhaDeContaDaTranscricao, fonteRegistrada, processoNativo, provaDoOrk,
+import { turnoDaTranscricao } from './fim-de-turno-claude';
+import { arquivoDaTranscricao, classificarSessaoClaude, comFalhaDeConta, falhaDeContaDaTranscricao, fonteRegistrada, processoNativo, provaDoOrk,
   stopCorrelacionado } from './session-watcher-claude';
 import { PerfilDeDespacho, perfilDoRegistro } from './runtime-profiles';
 import { registerMaestro } from './mcp-maestro';
@@ -230,10 +231,13 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
       // D12: mesma prova do lado do `ork` que o watcher exige, só lida quando o turno terminou.
       const fonte=fonteRegistrada(eventos,sessao);
       const prova=()=>provaDoOrk(raiz,id,sessao,eventos,{artefato:fonte?.artefato,cwd:fonte?.cwd??path.resolve(t.worktree??raiz),head:fonte?.head});
+      const cwdDaSessao=fonte?.cwd??path.resolve(t.worktree??raiz);
+      // RM-131 (R14): a mesma leitura da transcrição que o observador faz.
+      const turnoLido=()=>turnoDaTranscricao(arquivoDaTranscricao(perfil,cwdDaSessao,s.sessionId),despachoEm);
       // I-33 (D11b): a leitura declara o mesmo motivo mais especifico que o watcher gravaria.
       const {c}=comFalhaDeConta(classificarSessaoClaude({sessao,eventos,consulta:{ok:erroClaude==='',registros:[],detalhe:erroClaude,consultadoEm:''},
         registro:nativo,cursor,agoraMs:Date.now(),limiteMs:Infinity,pausaAoFim:pausaNaThread(t,s.fase),
-        prova,processo:processoNativo}),()=>falhaDeContaDaTranscricao(perfil,fonte?.cwd??path.resolve(t.worktree??raiz),s.sessionId));
+        prova,processo:processoNativo,turno:turnoLido}),()=>falhaDeContaDaTranscricao(perfil,cwdDaSessao,s.sessionId));
       // D15 (6) e D17: sem Stop correlacionado e sem resultado registrado, a sessão encerrada pelo
       // condutor não ganha na leitura um gate que o ledger não tem, mas a leitura declara o que o
       // watcher grava para o mesmo estado. Com Stop, `stopped` segue a mesma regra do watcher.

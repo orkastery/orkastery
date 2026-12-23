@@ -3,7 +3,8 @@ import { controleDoController } from './adapters/codex-controller';
 /** D4/D19: nenhuma sessão é encerrada por prefixo, nome, PID inferido ou mera ausência. */
 import * as path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import { consultarSessoes } from './adapters/claude-bg';
+import { ambienteDoPerfil, consultarSessoes } from './adapters/claude-bg';
+import { lerPerfis, perfilDeDespacho } from './runtime-profiles';
 import { dirThread, lerThread } from './thread';
 import { lerLedger, registrar } from './ledger';
 import { EventoLedger, Fase } from './types';
@@ -588,7 +589,21 @@ function evidenciaReconciliada(raiz: string, id: string, origem: Record<string, 
     'reconciliacao: recibo do controller confirma envioId, pedido, thread/fase, instancia e prompt; evidencia duravel do ingresso nao foi reemitida' } };
 }
 
-export function controleNativo(runtime: string, raiz: string, id: string, sessionId: string): ControleSessao {
+/**
+ * RM-131 (R16): o ambiente da conta que consulta e para a sessao claude-bg. `undefined`, sem perfil informado, e o do
+ * processo. `null` e perfil fora do cadastro, ou cadastro ilegivel: a conta da sessao nao e conhecida.
+ */
+function ambienteDaConta(raiz: string, perfil: string | null): NodeJS.ProcessEnv | null | undefined {
+  if (perfil === null) return undefined;
+  try {
+    const p = lerPerfis(raiz).perfis.find((x) => x.id === perfil && x.runtime === 'claude-bg');
+    if (p) return ambienteDoPerfil(perfilDeDespacho(p));
+  } catch { /* cadastro ilegivel: a conta continua desconhecida */ }
+  return null;
+}
+
+/** `perfil`: id do perfil em que a sessao claude-bg foi despachada; sem ele, vale a conta do processo. */
+export function controleNativo(runtime: string, raiz: string, id: string, sessionId: string, perfil: string | null = null): ControleSessao {
   if (runtime === 'codex') {
     const t = lerThread(raiz, id), sessao = t.sessoes.find(s => s.sessionId === sessionId && s.runtime === runtime);
     const d = lerLedger(dirThread(raiz, id)).find(e => e.tipo === 'phase_dispatch' && e.sessionId === sessionId);
@@ -602,13 +617,16 @@ export function controleNativo(runtime: string, raiz: string, id: string, sessio
   if (runtime !== 'claude-bg') {
     throw new Error('runtime.unavailable: Codex exige identidade de controller vinculada pelo adapter; nenhum PID será inferido ou sinalizado');
   }
+  const ambiente = ambienteDaConta(raiz, perfil);
+  // Na conta do processo, a sessao de outro perfil parece ausente, e a ausencia passaria por fim.
+  if (ambiente === null) return { consultar: () => ({ ok: false, sessoes: [] }), parar: () => false };
   return {
     consultar: () => {
-      const r = consultarSessoes(undefined, true);
+      const r = consultarSessoes(undefined, true, ambiente);
       return { ok: r.ok, sessoes: r.sessoes.map(s => ({ sessionId: s.sessionId, runtime, cwd: s.cwd ?? '',
         estado: s.state ?? s.status ?? '', instancia: s.id && Number.isFinite(s.startedAt) ? JSON.stringify([s.id, s.startedAt]) : '' })) };
     },
-    parar: s => exec('claude', ['stop', s.sessionId], undefined, 10000).ok,
+    parar: s => exec('claude', ['stop', s.sessionId], undefined, 10000, ambiente).ok,
   };
 }
 

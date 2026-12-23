@@ -15,7 +15,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { esperarVaga, vagaDoDespacho, VagaRecusada } from './board';
 import { ConducaoDoVerify, gravarBaseline } from './verify';
-import { ErroWatcherIndisponivel, iniciarWatcher, prepararFonteWatcher } from './session-watcher';
+import { ErroWatcherIndisponivel, iniciarWatcher, prepararFonteWatcher, recusaDaFonteNoDespacho } from './session-watcher';
 import { fonteClaudeDoDespacho } from './session-watcher-claude';
 import {headDaWorktree} from './phase-result-evidence';
 import { baseDoArtefato, fonteGrokDoDespacho } from './session-watcher-grok';
@@ -776,10 +776,11 @@ export function prazoDaSessao(limites: { duracaoMs: number } | null): number {
 function registrarObservacao(ctx: ContextoDeDespacho, sessao: SessaoDaThread, dir: string,
   controlador?: string, sensores?: { logPath?: string; processoPath?: string; reciboPath?: string }): void {
   const mesmoDespacho = (e: Record<string, unknown>) => e.sessionId === sessao.sessionId && e.despachoEm === sessao.despachadaEm;
+  // I-33 (N1): o GO codex registra o HEAD do despacho, como a fonte claude-bg; ele revela commit pelo shell no checkpoint.
+  // RM-131 (R2): com a fonte recusada, quem o guarda é o erro do despacho, e a prova por commit não se perde.
+  const head = ctx.runtime === 'codex' && ctx.fase === 'GO' ? { head: ctx.headNoDespacho ?? null } : {};
   try {
     // I-34: claude-bg observa pela fonte nativa; no PLAN o registro guarda o sha de base do artefato.
-    // I-33 (N1): o GO codex registra o HEAD do despacho, como a fonte claude-bg; ele revela commit pelo shell no checkpoint.
-    const head = ctx.runtime === 'codex' && ctx.fase === 'GO' ? { head: ctx.headNoDespacho ?? null } : {};
     // RM-067 (F2, D8): o grok observa o stream e os recibos do supervisor; o HEAD do GO vem de antes do despacho.
     // RM-067 (F3): a pasta da sessao mora na casa do perfil do despacho; sem perfil, na do processo.
     const fonte = ctx.runtime === 'grok' ? (sensores?.logPath && sensores.processoPath && sensores.reciboPath
@@ -804,8 +805,8 @@ function registrarObservacao(ctx: ContextoDeDespacho, sessao: SessaoDaThread, di
     // O watcher já gravou o aviso deste despacho.
     if (e instanceof ErroWatcherIndisponivel) return;
     registrar(dir, ctx.thread.id, 'session_watcher_error', { fase: ctx.fase, sessionId: sessao.sessionId,
-      despachoEm: sessao.despachadaEm, motivo: 'runtime.unavailable', erro: 'fonte ou prontidao do watcher invalida',
-      origem: 'phase.dispatch', ...(controlador ? { controlador } : {}) });
+      despachoEm: sessao.despachadaEm, motivo: 'runtime.unavailable', ...recusaDaFonteNoDespacho(e),
+      origem: 'phase.dispatch', ...(controlador ? { controlador } : {}), ...head });
   }
 }
 
