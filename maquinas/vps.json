@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.28",
-  "publicadoEm": "2026-12-23T16:48:39.459Z",
+  "publicadoEm": "2026-12-23T17:30:03.261Z",
   "threads": [
     {
       "id": "ork-conducao2212",
@@ -23,9 +23,9 @@
       "modelo": "opus",
       "esforco": "max",
       "sessao": {
-        "viva": true,
-        "desdeEm": null,
-        "motivo": null
+        "viva": false,
+        "desdeEm": "2026-12-23T17:19:16.436Z",
+        "motivo": "sessão 5783630d encerrada (done)"
       }
     }
   ]
