@@ -483,6 +483,12 @@ const PT_BR = {
     regimeOrkmindPorArquivo: (tenant: string | null, arquivo: string) => `orkmind ativo no tenant "${tenant}" pelo arquivo ${arquivo}`,
     dsnDaVariavel: (variavel: string) => `variável de ambiente ${variavel}, presente (valor nunca impresso)`,
     dsnVariavelAusente: (variavel: string) => `variável de ambiente ${variavel} ausente: a memória cai para files`,
+    timeOk: (time: string, n: number, descartados: number) => `instância do Time (${time}): ${n} memórias obrigatórias` +
+      (descartados ? `, ${descartados} fora do contrato descartadas` : ''),
+    timeFalhou: (time: string, motivo: string) => `instância do Time (${time}) indisponível: ${motivo}; a fase segue com as regras locais`,
+    timeCorrecao: (motivo: string): string => motivo === 'time.sem-token' ? 'exporte a variável de memory.team.token_env com o seu token da forja'
+      : motivo === 'time.host-nao-autorizado' ? 'acrescente o host de memory.team.url a ORK_TIME_HOSTS, se ele for o da sua instância do Time'
+        : 'confira a URL, o token e a rede até a instância do Time',
     dsnVariavelAusenteCorrecao: (variavel: string) => `exporte ${variavel} com a DSN da base própria do tenant, ` +
       'ou passe-a por memory.database_url_file (arquivo 0600 em ~/.orkastery/segredos/)',
     dsnDoArquivo: (rotulo: string, permissao: string) =>
@@ -1104,6 +1110,12 @@ const EN: Mensagens = {
     regimeOrkmindPorArquivo: (tenant, arquivo) => `orkmind active in tenant "${tenant}" through the file \`${arquivo}\``,
     dsnDaVariavel: (variavel) => `environment variable ${variavel}, present (value never printed)`,
     dsnVariavelAusente: (variavel) => `environment variable ${variavel} missing: memory falls back to files`,
+    timeOk: (time, n, descartados) => `Team instance (${time}): ${n} mandatory memories` +
+      (descartados ? `, ${descartados} outside the contract discarded` : ''),
+    timeFalhou: (time, motivo) => `Team instance (${time}) unavailable: ${motivo}; the phase goes on with the local rules`,
+    timeCorrecao: (motivo) => motivo === 'time.sem-token' ? 'export the memory.team.token_env variable with your forge token'
+      : motivo === 'time.host-nao-autorizado' ? 'add the memory.team.url host to ORK_TIME_HOSTS, if it is your Team instance'
+        : 'check the URL, the token and the network to the Team instance',
     dsnVariavelAusenteCorrecao: (variavel) => `export ${variavel} with the DSN of the tenant's own database, ` +
       'or pass it through `memory.database_url_file` (a 0600 file in `~/.orkastery/segredos/`)',
     dsnDoArquivo: (rotulo, permissao) =>

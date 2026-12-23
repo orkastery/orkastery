@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Adicionado
+
+- **Memórias da instância do Time no GOAL de item do roadmap (RM-121 F6a):** com o bloco `memory.team` (URL do MCP da instância do Time, `token_env` dedicado `ORK_TIME_<NOME>`, `team_id` e `timeout_ms`), o `ork` lê as memórias `mandatory` do time antes do GOAL de thread ligada a item do roadmap (`--roadmap RM-NNN`), em todo modo exceto `#Fast`, e as põe no prompt num bloco próprio, marcado como dado externo e não como instrução, com cada linha citada e o marcador `[MANDATORY]` neutralizado, com origem `orkmind-time://<time>/<id>`, até 50 itens ou 40.000 caracteres; a marca obrigatória volta com a revisão por PR (F5). A leitura de rede roda uma vez por despacho, fora do lock da thread. O token só sai para host listado em `ORK_TIME_HOSTS`, e o processo da leitura recebe o proxy e a CA da empresa (`HTTPS_PROXY`, `NO_PROXY`, `NODE_EXTRA_CA_CERTS`). Falha vira motivo tipado `time.*`, aviso no prompt e no `ork doctor`, e a fase segue com as regras locais; `ork memory status --json` mostra o bloco `time`. Sem `memory.team`, nada muda. O schema `core/schemas/team-memory.schema.json` passa a ser o gerado pelo OrkMind 0.5.0 (mesmo conteúdo, ordem de chaves do Pydantic).
+
 ### Corrigido
 
 - **Condução reconhece o fim e a vida da sessão (RM-131):** o fim de fase provado vale mesmo quando uma ferramenta de mod roda depois do Stop, quando o Stop não chega ou quando outra sessão é despachada antes do prazo, e o próximo despacho segue sem `ork conducao assumir`. Sessão Codex viva não é mais declarada morta, e a que terminou com trabalho registrado não é despachada de novo. O sensor do Codex aceita escrita de grupo só dentro de uma pasta 0700 do próprio usuário e diz a causa quando recusa, e a batida roda com umask 0022 ou mais restrito. `ork conducao assumir` consulta a conta do perfil da sessão.

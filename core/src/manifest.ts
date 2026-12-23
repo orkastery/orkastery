@@ -6,7 +6,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { lerYaml, ValorYaml } from './yaml';
-import { ConfigDeEmbedding, ConfigDoAgile, Manifesto, MarcacaoDeRelogio, Modo, PoliticaDeReciboCi, SelecaoNativa,
+import { ConfigDeEmbedding, ConfigDoAgile, ConfigDoTime, Manifesto, MarcacaoDeRelogio, Modo, PoliticaDeReciboCi, SelecaoNativa,
   type ConfiguracaoDaFabricaCi } from './types';
 import { modoAposentado, ORDEM_DOS_MODOS, parseModo, substitutosVivos } from './modos';
 import { ORDEM_DOS_RUNTIMES, RUNTIME_PADRAO, runtimeConhecido, runtimeDoManifesto } from './runtimes';
@@ -684,6 +684,41 @@ export const EMBEDDING_PADRAO: Readonly<ConfigDeEmbedding> = Object.freeze({
 });
 
 const CHAVES_DE_EMBEDDING = ['provider', 'model', 'dim', 'api_key_env', 'fallback_model', 'max_tokens_por_execucao'];
+const CHAVES_DO_TIME = ['url', 'token_env', 'team_id', 'timeout_ms'];
+const ID_DO_TIME = /^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,159}$/;
+
+/**
+ * RM-121 F6a: le e valida `memory.team`. O token entra só pelo NOME da variável; nenhum erro repete o valor recusado
+ * (um token colado no lugar do nome sairia inteiro). A URL é `https://`, ou `http://127.0.0.1` para teste local.
+ */
+function lerTime(bruto: ValorYaml, erros: string[]): ConfigDoTime | undefined {
+  if (bruto === undefined || bruto === null) return undefined;
+  if (typeof bruto !== 'object' || Array.isArray(bruto)) {
+    erros.push('memory.team precisa ser um bloco com url, token_env, team_id e timeout_ms');
+    return undefined;
+  }
+  const t = bruto as Record<string, ValorYaml>;
+  for (const chave of Object.keys(t)) {
+    if (!CHAVES_DO_TIME.includes(chave)) erros.push(`memory.team.${chave} nao existe (aceitas: ${CHAVES_DO_TIME.join(', ')})`);
+  }
+  const url = texto(t.url, '').trim();
+  if (!/^https:\/\/[^\s/]+(\/\S*)?$/.test(url) && !/^http:\/\/127\.0\.0\.1(:\d{1,5})?(\/\S*)?$/.test(url)) {
+    erros.push('memory.team.url invalida (valor omitido): esperado https://<host>/mcp, ou http://127.0.0.1 so em teste');
+  }
+  const tokenEnv = texto(t.token_env, '').trim();
+  // O manifesto vem do repositorio: com qualquer nome, um repo poderia mandar GITHUB_TOKEN ou AWS_* do dev para a URL
+  // que declarasse. So variaveis dedicadas, ORK_TIME_<NOME>, que o dev cria para isso.
+  if (!/^ORK_TIME_[A-Z0-9][A-Z0-9_]*$/.test(tokenEnv)) {
+    erros.push('memory.team.token_env invalido (valor omitido): esperado o NOME de uma variavel dedicada, ORK_TIME_<NOME>');
+  }
+  const teamId = texto(t.team_id, '').trim();
+  if (!ID_DO_TIME.test(teamId)) erros.push('memory.team.team_id e obrigatorio: o id do time no catalogo da instancia');
+  const timeout = t.timeout_ms === undefined ? 3000 : t.timeout_ms;
+  if (typeof timeout !== 'number' || !Number.isInteger(timeout) || timeout < 500 || timeout > 15000) {
+    erros.push(`memory.team.timeout_ms precisa ser inteiro entre 500 e 15000 (recebido ${exibir(t.timeout_ms)})`);
+  }
+  return { url, token_env: tokenEnv, team_id: teamId, timeout_ms: typeof timeout === 'number' ? timeout : 3000 };
+}
 
 /** Valor que parece segredo (URL, prefixo de chave, sequencia longa) nunca e repetido num erro. */
 function exibir(v: ValorYaml): string {
@@ -1001,6 +1036,7 @@ export function carregarManifesto(dirInicial: string = diretorioDoProjeto()): Ma
     );
   }
   const embedding = lerEmbedding(memory.embedding, variavelDaDsn, erros);
+  const team = lerTime(memory.team, erros);
   const prazoDoUniverso = memory.universo_timeout_ms === undefined ? TIMEOUT_DO_UNIVERSO_MS : memory.universo_timeout_ms;
   if (typeof prazoDoUniverso !== 'number' || !Number.isSafeInteger(prazoDoUniverso) || prazoDoUniverso <= 0 ||
       prazoDoUniverso > LIMITE_TIMEOUT_DO_UNIVERSO_MS) {
@@ -1112,6 +1148,7 @@ export function carregarManifesto(dirInicial: string = diretorioDoProjeto()): Ma
       timeout_ms: numero(memory.timeout_ms, 15000),
       universo_timeout_ms: typeof prazoDoUniverso === 'number' ? prazoDoUniverso : TIMEOUT_DO_UNIVERSO_MS,
       ...(embedding ? { embedding } : {}),
+      ...(team ? { team } : {}),
     },
     // Bloco B5: governanca de custo dos auditores. Ausente no manifesto quer dizer
     // "nao declarada", nao "sem limite": a rodada avisa que so `eco` e o escopo
