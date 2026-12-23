@@ -3,6 +3,7 @@ import { strict as assert } from 'node:assert';
 import { test, mock } from 'node:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { projetoTemporario } from './apoio';
 import { controllerSimulado, esperarCondicao } from './controller-simulado';
 import { novaThread, gravarThread, dirThread, lerThread } from '../src/thread';
@@ -158,4 +159,60 @@ test('RM131-FONTE motivo: o erro diz a causa e a correção, sem caminho, e a ba
         assert.doesNotMatch(String(texto), /(?:^|[\s'"`(])\/[^\s]/, 'caminho absoluto no diagnóstico');
     } finally { c.limpar(); }
   }
+});
+
+const ENTRADA_DA_BATIDA = path.resolve(__dirname, '../../dist/pulse-delivery.js');
+
+/** Arquivos e pastas com o modo de cada um, sem seguir link. */
+function modosAbaixoDe(dir: string): Map<string, number> {
+  const modos = new Map<string, number>();
+  for (const nome of fs.readdirSync(dir, { recursive: true, encoding: 'utf8' })) {
+    const alvo = path.join(dir, nome), st = fs.lstatSync(alvo, { throwIfNoEntry: false });
+    if (st?.isFile() || st?.isDirectory()) modos.set(alvo, st.mode & 0o777);
+  }
+  return modos;
+}
+
+/**
+ * Uma batida como a do cron: `pulse-delivery.js` em processo próprio, com o umask do pai pedido. O `claude` falso anota o
+ * umask que recebeu e o pid de quem o chamou. O CLI endurece o próprio umask, então só conta a chamada feita pela batida.
+ */
+function baterComUmask(nome: string, doPai: string) {
+  const p = projetoTemporario('rm131-umask-' + nome);
+  try {
+    novaThread(p.carregado, { nome: 'umask', modo: 'auto' });
+    const bin = path.join(p.dir, 'bin-falso'), anotado = path.join(p.dir, 'umask-do-runtime.txt');
+    const casas = Object.fromEntries(['HOME', 'CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'GROK_HOME', 'ORKASTERY_HOME', 'ORK_USUARIO_DIR']
+      .map((v) => [v, path.join(p.dir, 'casas', v)]));
+    for (const dir of [bin, ...Object.values(casas)]) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(path.join(bin, 'claude'), `#!/bin/sh\necho "$PPID $(umask)" >> '${anotado}'\n` +
+      'if [ "$1" = agents ]; then echo "[]"; exit 0; fi\nexit 1\n', { mode: 0o755 });
+    const antes = modosAbaixoDe(p.dir);
+    const r = spawnSync('/bin/sh', ['-c', `umask ${doPai}; exec "$0" "$@"`, process.execPath, ENTRADA_DA_BATIDA, p.dir], {
+      cwd: p.dir, encoding: 'utf8', timeout: 120_000,
+      env: { ...casas, LANG: 'C.UTF-8', PATH: `${bin}${path.delimiter}${process.env.PATH ?? ''}`,
+        ORK_FABRICA_PUBLICAR: '0', ORK_REDE_PUBLICAR: '0', ORK_REDE_LER: '0' } });
+    assert.equal(r.error, undefined);
+    assert.equal(r.status, 0, r.stderr + r.stdout);
+    const daBatida = fs.readFileSync(anotado, 'utf8').trim().split('\n').map((l) => l.split(' '))
+      .filter(([pai]) => Number(pai) === r.pid).map(([, umask]) => Number.parseInt(umask, 8));
+    const novos = [...modosAbaixoDe(p.dir)].filter(([alvo]) => !antes.has(alvo) && alvo !== anotado);
+    return { daBatida, novos: novos.map(([alvo, modo]) => ({ alvo: path.relative(p.dir, alvo), modo })) };
+  } finally { p.limpar(); }
+}
+
+/** O runtime chamado pela batida recebeu só `umask`, e nenhum arquivo ou pasta que ela criou tem os bits negados. */
+function conferirUmask(r: ReturnType<typeof baterComUmask>, umask: number): void {
+  assert.ok(r.daBatida.length > 0, 'a batida não consultou o runtime falso');
+  assert.deepEqual([...new Set(r.daBatida)], [umask]);
+  assert.ok(r.novos.some((n) => n.alvo === path.join('.orkastery', 'monitor', 'hitl.log')), 'a batida não gravou o registro dela');
+  assert.deepEqual(r.novos.filter((n) => (n.modo & umask) !== 0), []);
+}
+
+test('RM131-UMASK batida: com o processo pai em 0002, o runtime e os arquivos da batida nascem em 0022', () => {
+  conferirUmask(baterComUmask('batida', '0002'), 0o022);
+});
+
+test('RM131-UMASK restrito: com o processo pai em 0077, a batida continua em 0077', () => {
+  conferirUmask(baterComUmask('restrito', '0077'), 0o077);
 });

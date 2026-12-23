@@ -45,6 +45,15 @@
       "para": "const motivo = null;",
       "teste": "rm131-codex-vivo",
       "nome": "^RM131-FONTE motivo:"
+    },
+    {
+      "id": "umask-batida",
+      "descricao": "a entrada da batida roda com o umask de quem a chamou",
+      "modulo": "pulse-delivery",
+      "de": "(0, preflight_1.endurecerUmask)();",
+      "para": "",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-UMASK batida:"
     }
   ]
 }
