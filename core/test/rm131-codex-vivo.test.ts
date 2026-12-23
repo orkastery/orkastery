@@ -244,11 +244,11 @@ function morteDaVersaoAnterior(c: Cenario, sessionId: string): void {
 }
 
 /** O resultado único da sessão, que o controller provou e o rollout não. */
-function resultadoUnico(c: Cenario, sessionId: string): EventoLedger {
+function resultadoUnico(c: Cenario, sessionId: string, origem = 'conducao.batida'): EventoLedger {
   const resultados = c.eventos().filter(e => e.tipo === 'phase_result');
   assert.equal(resultados.length, 1);
   assert.equal(resultados[0].sessionId, sessionId);
-  assert.equal(resultados[0].origem, 'conducao.batida');
+  assert.equal(resultados[0].origem, origem);
   assert.equal(resultados[0].conclusaoNativa, false);
   return resultados[0];
 }
@@ -326,6 +326,28 @@ test('RM131-VIDA concluida: turno completed com saída 0 e um commit conclui a f
     assert.equal(executarRetry(c.p.carregado, c.t.id).executada, false);
     assert.equal(contar(c, 'phase_dispatch'), 1);
     assert.notEqual(c.despachar(), sessionId, 'o próximo despacho é aceito');
+  } finally { c.limpar(); }
+});
+
+test('RM131-VIDA proximo: sem batida e sem observador, o próximo despacho grava uma vez o fim da fase terminada e segue', () => {
+  const c = cenario('proximo', FONTE_RECUSADA, {});
+  try {
+    const sessionId = c.despachar();
+    esperarFechamento(c, 0);
+    commitar(c.p.dir, 'produto.txt', 'fatia\n', 'commit da sessão pelo shell');
+    assert.equal(contar(c, 'phase_result', 'session_watcher_started'), 0);
+    const seguinte = c.despachar();
+    assert.notEqual(seguinte, sessionId);
+    const resultado = resultadoUnico(c, sessionId, 'sessions.watch');
+    assert.deepEqual([resultado.classificacao, resultado.motivo, resultado.ok], ['fase_concluida', null, true]);
+    const eventos = c.eventos();
+    const novo = eventos.findIndex(e => e.tipo === 'phase_dispatch' && e.sessionId === seguinte);
+    assert.ok(eventos.indexOf(eventos.find(e => e.tipo === 'phase_result')!) < novo, 'o fim entra antes do novo despacho');
+    const liberada = eventos.filter(e => e.tipo === 'conducao_liberada' || e.tipo === 'conducao_orfa_liberada');
+    assert.deepEqual(liberada.map(e => e.motivo), ['sessao-encerrada']);
+    assert.match(String(liberada[0].prova), /^ledger: phase_result/);
+    assert.equal(contar(c, 'sessao_morta', 'gate_blocked', 'conducao_assumida'), 0);
+    assert.equal(conducaoDaThread(c.p.dir, c.t.id)?.sessao, seguinte, 'a reserva é da sessão nova');
   } finally { c.limpar(); }
 });
 

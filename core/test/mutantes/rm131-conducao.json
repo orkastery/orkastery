@@ -225,6 +225,42 @@
       "para": "",
       "teste": "rm131-fim-de-turno-claude",
       "nome": "^RM131-SUPERADA comfim:"
+    },
+    {
+      "id": "reserva",
+      "descricao": "o próximo despacho não procura a prova da fase que a sessão já terminou",
+      "modulo": "conducao",
+      "de": "if (encerrarFaseDaReserva(raiz, threadId, dono.sessionId, eventos)) {",
+      "para": "if (Number(raiz) === 1) {",
+      "teste": "rm131-reserva-de-conducao",
+      "nome": "^RM131-RESERVA comstop:"
+    },
+    {
+      "id": "reserva-codex",
+      "descricao": "o próximo despacho não procura a prova da sessão Codex sem observador",
+      "modulo": "conducao",
+      "de": "if (encerrarFaseDaReserva(raiz, threadId, dono.sessionId, eventos)) {",
+      "para": "if (Number(raiz) === 1) {",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-VIDA proximo:"
+    },
+    {
+      "id": "reserva-leitura",
+      "descricao": "o encerramento relê o ledger que a condução acabou de ler",
+      "modulo": "conducao",
+      "de": "return encerrarFaseProvada(raiz, threadId, sessionId, { eventos });",
+      "para": "return encerrarFaseProvada(raiz, threadId, sessionId, {});",
+      "teste": "rm131-reserva-de-conducao",
+      "nome": "^RM131-RESERVA leitura:"
+    },
+    {
+      "id": "retry-terminada",
+      "descricao": "a sessão ociosa que já terminou a fase conta como trabalhando",
+      "modulo": "vida-da-thread",
+      "de": "!terminada(s)",
+      "para": "true",
+      "teste": "rm131-reserva-de-conducao",
+      "nome": "^RM131-RETRY terminada:"
     }
   ]
 }
