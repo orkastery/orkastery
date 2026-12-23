@@ -157,5 +157,6 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-128](RM-128-resposta-do-dono-chega-a-sessao-de-fase.md) | Resposta do dono chega à sessão de fase | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-21 |
 | [RM-129](RM-129-identidade-de-processo-do-watcher-no-macos.md) | Identidade de processo do watcher de sessão no macOS | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-22 |
 | [RM-130](RM-130-git-do-mcp-sem-teto-fixo-de-saida.md) | Git do MCP sem teto fixo de saída | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-22 |
+| [RM-131](RM-131-conducao-reconhece-fim-e-vida-da-sessao.md) | Condução reconhece o fim e a vida da sessão | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-23 |
 
 <!-- ork-docs:indice:fim -->

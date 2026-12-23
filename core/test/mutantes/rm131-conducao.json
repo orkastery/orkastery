@@ -1,0 +1,284 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "teste-espera",
+      "descricao": "o runtime simulado termina o turno sem esperar a evidência da sessão no ledger",
+      "arquivo": "core/dist-test/test/controller-simulado.js",
+      "de": "if(!espera)return setTimeout(fim,30);",
+      "para": "return setTimeout(fim,30);",
+      "teste": "phase-controller-sensors",
+      "nome": "^RM131-EVIDENCIA phase:"
+    },
+    {
+      "id": "teste-sem-evidencia",
+      "descricao": "o teste grava um evento da sessão que não conta como evidência de trabalho",
+      "arquivo": "core/dist-test/test/phase-controller-sensors.test.js",
+      "de": "'claim_added', { claim: 'evidencia-atrasada'",
+      "para": "'runtime_event', { claim: 'evidencia-atrasada'",
+      "teste": "phase-controller-sensors",
+      "nome": "^RM131-EVIDENCIA phase:"
+    },
+    {
+      "id": "fonte-grupo",
+      "descricao": "escrita de grupo na fonte do Codex recusa sempre, mesmo dentro de pasta privada",
+      "modulo": "adapters/codex-controller-sensor",
+      "de": "function escritaAlheia(modo, pasta, uid) {",
+      "para": "function escritaAlheia(modo, pasta, uid) { if ((modo & 0o022) !== 0) return true;",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-FONTE privada:"
+    },
+    {
+      "id": "fonte-exposta",
+      "descricao": "nenhuma escrita alheia recusa a fonte do Codex",
+      "modulo": "adapters/codex-controller-sensor",
+      "de": "function escritaAlheia(modo, pasta, uid) {",
+      "para": "function escritaAlheia(modo, pasta, uid) { return false;",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-FONTE exposta:"
+    },
+    {
+      "id": "fonte-motivo",
+      "descricao": "o erro do despacho volta ao texto genérico, sem a causa da recusa",
+      "modulo": "session-watcher",
+      "de": "const motivo = (0, codex_controller_sensor_1.motivoDaFonteRecusada)(e);",
+      "para": "const motivo = null;",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-FONTE motivo:"
+    },
+    {
+      "id": "umask-batida",
+      "descricao": "a entrada da batida roda com o umask de quem a chamou",
+      "modulo": "pulse-delivery",
+      "de": "(0, preflight_1.endurecerUmask)();",
+      "para": "",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-UMASK batida:"
+    },
+    {
+      "id": "vida-viva",
+      "descricao": "a batida ignora que o processo da sessão continua vivo",
+      "modulo": "session-watcher",
+      "de": "if (situacao.estado === 'viva')",
+      "para": "if (false)",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-VIDA viva:"
+    },
+    {
+      "id": "vida-concluida",
+      "descricao": "a batida ignora o fim que o controller provou",
+      "modulo": "session-watcher",
+      "de": "if (situacao.estado === 'concluida') {",
+      "para": "if (false) {",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-VIDA concluida:"
+    },
+    {
+      "id": "vida-morta",
+      "descricao": "a batida nunca declara a morte da sessão sem processo",
+      "modulo": "session-watcher",
+      "de": "if (agoraMs - ultimoUtil < exports.LIMITE_MORTE_MS)",
+      "para": "if (true)",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-VIDA morta:"
+    },
+    {
+      "id": "vida-falha",
+      "descricao": "a saída do processo não é conferida antes de concluir a fase",
+      "modulo": "codex-task-complete",
+      "de": " && s.fechamento.exitCode === 0 && !s.fechamento.signal",
+      "para": " && !s.fechamento.signal",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-VIDA falha:"
+    },
+    {
+      "id": "mod-depois-do-stop",
+      "descricao": "a chamada de mod depois do Stop retoma o turno",
+      "modulo": "session-watcher-claude",
+      "de": "return e.sensor === 'heartbeat' && typeof e.toolUseId === 'string'",
+      "para": "return false && typeof e.toolUseId === 'string'",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-MOD ociosa:"
+    },
+    {
+      "id": "modelo-depois-do-stop",
+      "descricao": "a chamada do modelo depois do Stop não retoma o turno",
+      "modulo": "session-watcher-claude",
+      "de": "e.toolUseId.startsWith(PREFIXO_DA_CHAMADA_DE_MOD)",
+      "para": "true",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-MOD modelo:"
+    },
+    {
+      "id": "mod-condutor",
+      "descricao": "quem conduz volta a ler a chamada de mod como turno retomado",
+      "modulo": "parado-no-condutor",
+      "de": "return !(0, session_watcher_claude_1.sinalSemTurno)(e);",
+      "para": "return !(e.sensor === 'notification' && e.notificationType === 'idle_prompt');",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-MOD condutor:"
+    },
+    {
+      "id": "semstop-done",
+      "descricao": "done sem Stop volta a ficar inconclusivo, mesmo com a prova da fase",
+      "modulo": "session-watcher-claude",
+      "de": "if (!pendente && venceu(cursor.doneDesde)) {",
+      "para": "if (false) {",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-SEMSTOP done:"
+    },
+    {
+      "id": "semstop-ociosa",
+      "descricao": "a sessão ociosa sem Stop não procura o fim de turno na transcrição",
+      "modulo": "session-watcher-claude",
+      "de": "if (estado === 'working' && r.status === 'idle' && !stop) {",
+      "para": "if (false) {",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-SEMSTOP ociosa:"
+    },
+    {
+      "id": "semstop-prazo",
+      "descricao": "o prazo da ociosidade não recomeça no fim de um turno novo",
+      "modulo": "session-watcher-claude",
+      "de": "if (fim.provado && agora - Date.parse(fim.em) < exports.OCIOSA_DEPOIS_DO_STOP_MS)",
+      "para": "if (false)",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-SEMSTOP tela:"
+    },
+    {
+      "id": "semstop-tela",
+      "descricao": "a tela com pergunta é lida de novo a cada consulta",
+      "modulo": "session-watcher-claude",
+      "de": "if (turno && telasComPergunta.get(sessionId) === turno.versao)",
+      "para": "if (false)",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-SEMSTOP tela:"
+    },
+    {
+      "id": "ausente",
+      "descricao": "a sessão ausente da lista não procura a prova do fim",
+      "modulo": "session-watcher-claude",
+      "de": "return concluirProvado('turno encerrado e sessão ausente do claude agents além do limite de estabilidade', fimDoTurno()) ??",
+      "para": "return null ??",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-AUSENTE comstop:"
+    },
+    {
+      "id": "pendente",
+      "descricao": "a pendência da transcrição não é conferida",
+      "modulo": "session-watcher-claude",
+      "de": "if (t.pendencia !== null)",
+      "para": "if (false)",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-PENDENTE tarefa:"
+    },
+    {
+      "id": "transcricao-tarefa",
+      "descricao": "a tarefa em segundo plano aberta não conta como pendência",
+      "modulo": "fim-de-turno-claude",
+      "de": "if (tarefas.size)",
+      "para": "if (false)",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-PENDENTE tarefa:"
+    },
+    {
+      "id": "transcricao-turno",
+      "descricao": "o turno interrompido conta como encerrado",
+      "modulo": "fim-de-turno-claude",
+      "de": "if (!fechou || encerradoEm === null",
+      "para": "if (encerradoEm === null",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-PENDENTE turno:"
+    },
+    {
+      "id": "transcricao-releitura",
+      "descricao": "a transcrição é relida a cada consulta, mesmo sem mudança",
+      "modulo": "fim-de-turno-claude",
+      "de": "if (anterior && anterior.despachadaEm === despachadaEm && anterior.versao === versao)",
+      "para": "if (false)",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-SEMSTOP releitura:"
+    },
+    {
+      "id": "transcricao-cauda",
+      "descricao": "a transcrição inteira é lida mesmo com o turno aberto",
+      "modulo": "fim-de-turno-claude",
+      "de": "inicio = Math.max(0, tamanho - trecho);",
+      "para": "inicio = 0;",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-SEMSTOP releitura:"
+    },
+    {
+      "id": "observe",
+      "descricao": "o ork_observe classifica sem a leitura da transcrição",
+      "modulo": "mcp-server",
+      "de": ", turno: turnoLido }",
+      "para": "}",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-SEMSTOP observe:"
+    },
+    {
+      "id": "superada",
+      "descricao": "o observador da sessão superada sai sem gravar o fim já provado",
+      "modulo": "session-watcher",
+      "de": "encerrarFaseProvada(carregado.raiz, opcoes.threadId, sessionId, leituras);",
+      "para": "",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-SUPERADA comfim:"
+    },
+    {
+      "id": "reserva",
+      "descricao": "o próximo despacho não procura a prova da fase que a sessão já terminou",
+      "modulo": "conducao",
+      "de": "if (encerrarFaseDaReserva(raiz, threadId, dono.sessionId, eventos)) {",
+      "para": "if (Number(raiz) === 1) {",
+      "teste": "rm131-reserva-de-conducao",
+      "nome": "^RM131-RESERVA comstop:"
+    },
+    {
+      "id": "reserva-codex",
+      "descricao": "o próximo despacho não procura a prova da sessão Codex sem observador",
+      "modulo": "conducao",
+      "de": "if (encerrarFaseDaReserva(raiz, threadId, dono.sessionId, eventos)) {",
+      "para": "if (Number(raiz) === 1) {",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-VIDA proximo:"
+    },
+    {
+      "id": "reserva-leitura",
+      "descricao": "o encerramento relê o ledger que a condução acabou de ler",
+      "modulo": "conducao",
+      "de": "return encerrarFaseProvada(raiz, threadId, sessionId, { eventos });",
+      "para": "return encerrarFaseProvada(raiz, threadId, sessionId, {});",
+      "teste": "rm131-reserva-de-conducao",
+      "nome": "^RM131-RESERVA leitura:"
+    },
+    {
+      "id": "retry-terminada",
+      "descricao": "a sessão ociosa que já terminou a fase conta como trabalhando",
+      "modulo": "vida-da-thread",
+      "de": "!terminada(s)",
+      "para": "true",
+      "teste": "rm131-reserva-de-conducao",
+      "nome": "^RM131-RETRY terminada:"
+    },
+    {
+      "id": "assumir-perfil",
+      "descricao": "o assumir consulta e para a sessão na conta do processo",
+      "modulo": "conducao",
+      "de": "controleNativo(runtime, raiz, threadId, sessionId, perfil)",
+      "para": "controleNativo(runtime, raiz, threadId, sessionId)",
+      "teste": "rm131-reserva-de-conducao",
+      "nome": "^RM131-ASSUMIR perfil:"
+    },
+    {
+      "id": "assumir-viva",
+      "descricao": "o perfil fora do cadastro usa a conta do processo",
+      "modulo": "hitl-sessions",
+      "de": "if (ambiente === null)",
+      "para": "if (false)",
+      "teste": "rm131-reserva-de-conducao",
+      "nome": "^RM131-ASSUMIR viva:"
+    }
+  ]
+}

@@ -491,7 +491,21 @@ const consultaNativa: ConsultaDeSessao = (dono, raiz, threadId) => {
 };
 
 /**
- * A sessao dona acabou? Primeiro o ledger (a prova da I-34, barata); depois, se pedido, o runtime.
+ * RM-131 (R15): grava o fim da fase que a sessao dona ja terminou, com a prova dela, antes de perguntar ao runtime se ela
+ * vive. Recebe os eventos ja lidos: sem prova, o ledger nao e lido de novo. O que falha aqui (ingestao ocupada, fonte
+ * ilegivel) nao prova nada, e a reserva fica. Quem chama nao pode estar com `comLockDeSessao`, que nao e reentrante.
+ */
+function encerrarFaseDaReserva(raiz: string, threadId: string, sessionId: string, eventos: readonly EventoLedger[]): boolean {
+  try {
+    // Carregado na hora: a leitura da conducao nao puxa o observador.
+    const { encerrarFaseProvada } = require('./session-watcher') as typeof import('./session-watcher');
+    return encerrarFaseProvada(raiz, threadId, sessionId, { eventos });
+  } catch { return false; }
+}
+
+/**
+ * A sessao dona acabou? Nesta ordem: o fim no ledger (a prova da I-34, barata), a thread fechada, a fase terminada que
+ * ainda nao tem resultado (RM-131, R15) e, se pedido, o runtime.
  * Sessao ausente so prova fim quando a consulta foi feita na conta dela (sem perfil, a do processo).
  * O estado visto no runtime volta junto: sessao `blocked` espera alguem e nao executa nada.
  */
@@ -507,12 +521,20 @@ function provaDeFimDaSessao(raiz: string, threadId: string, lease: Lease, pedido
   { motivo: 'sessao-encerrada' | 'sessao-orfa'; prova: string; provaEm?: string } | null {
   const dono = lease.conducao?.dono;
   if (!dono || dono.tipo !== 'sessao') return null;
-  let eventos: EventoLedger[] = [];
-  try { eventos = lerLedger(dirThread(raiz, threadId)); } catch { /* sem ledger, so o runtime prova */ }
-  const fim = fimDaSessao(eventos, lease);
-  if (fim) return { motivo: 'sessao-encerrada', prova: `ledger: ${fim.tipo}${fim.eventId ? ` ${String(fim.eventId)}` : ''}`, provaEm: fim.ts };
+  const ler = (): EventoLedger[] => { try { return lerLedger(dirThread(raiz, threadId)); } catch { return []; /* sem ledger, so o runtime prova */ } };
+  const noLedger = (eventos: readonly EventoLedger[]): { motivo: 'sessao-encerrada'; prova: string; provaEm: string } | null => {
+    const fim = fimDaSessao(eventos, lease);
+    return fim ? { motivo: 'sessao-encerrada', prova: `ledger: ${fim.tipo}${fim.eventId ? ` ${String(fim.eventId)}` : ''}`, provaEm: fim.ts } : null;
+  };
+  const eventos = ler(), encerrada = noLedger(eventos);
+  if (encerrada) return encerrada;
   try { if (lerThread(raiz, threadId).status === 'fechada') return { motivo: 'sessao-encerrada', prova: 'thread fechada' }; }
   catch { /* thread ilegivel nao prova nada */ }
+  // Vale tambem sem `consultarRuntime`: o runtime so e consultado aqui quando o ledger ou a transcricao ja mostram o fim.
+  if (encerrarFaseDaReserva(raiz, threadId, dono.sessionId, eventos)) {
+    const gravada = noLedger(ler());
+    if (gravada) return gravada;
+  }
   if (pedido.consultarRuntime === false) return null;
   const r = (pedido.consultarSessao ?? consultaNativa)(dono, raiz, threadId);
   if (!r.ok) return null;
@@ -943,8 +965,9 @@ export function esperarConducaoLivre(raiz: string, threadId: string, esperarMs: 
 // ---------------------------------------------------------------------------
 
 /**
- * Libera a conducao que nao tem mais dono vivo, com a prova (D7). Nao conclui fase: a liberacao
- * so apaga o lease e registra; `phase_result` continua sendo gravado so pela prova da I-34.
+ * Libera a conducao que nao tem mais dono vivo, com a prova (D7). A liberacao em si nao conclui fase: so apaga o lease e
+ * registra. RM-131 (R15): antes dela, a fase que a sessao terminou com prova ganha o `phase_result` pelo mesmo gravador do
+ * observador (`encerrarFaseProvada`); sem a prova da fase, nenhum resultado e gravado.
  */
 export function liberarSeOrfa(raiz: string, threadId: string,
   opcoes: Pick<PedidoDeConducao, 'consultarRuntime' | 'consultarSessao'> = {}): { liberada: boolean; detalhe: string } {
@@ -978,15 +1001,18 @@ function estadoDaWorktree(raiz: string, threadId: string): { head: string | null
   } catch { return { head: null, alterados: [] }; }
 }
 
-/** O controle que encerra a sessao: consultar e parar pelo mecanismo homologado do runtime (D8). */
-export type ControleDoHandoff = (runtime: string, raiz: string, threadId: string, sessionId: string) => {
+/**
+ * O controle que encerra a sessao: consultar e parar pelo mecanismo homologado do runtime (D8), na conta do perfil em
+ * que ela foi despachada (RM-131, R16).
+ */
+export type ControleDoHandoff = (runtime: string, raiz: string, threadId: string, sessionId: string, perfil: string | null) => {
   consultar(): { ok: boolean; sessoes: { sessionId: string; estado: string }[] };
   parar(s: { sessionId: string; estado: string }): boolean;
 };
 
-const controleNativoDoHandoff: ControleDoHandoff = (runtime, raiz, threadId, sessionId) => {
+const controleNativoDoHandoff: ControleDoHandoff = (runtime, raiz, threadId, sessionId, perfil) => {
   const { controleNativo } = require('./hitl-sessions') as typeof import('./hitl-sessions');
-  const ctl = controleNativo(runtime, raiz, threadId, sessionId);
+  const ctl = controleNativo(runtime, raiz, threadId, sessionId, perfil);
   return {
     consultar: () => ctl.consultar(),
     parar: (s) => ctl.parar(s as Parameters<typeof ctl.parar>[0]),
@@ -1080,7 +1106,7 @@ export function assumirConducao(raiz: string, threadId: string,
         mecanismo = 'recuperação local: watchers, controlador e runtime ausentes por identidade';
         prova = 'ledger: sessao_morta com identidades capturadas e ausência conferida no kernel';
       } else {
-        const ctl = (opcoes.controle ?? controleNativoDoHandoff)(dono.runtime, raiz, threadId, dono.sessionId);
+        const ctl = (opcoes.controle ?? controleNativoDoHandoff)(dono.runtime, raiz, threadId, dono.sessionId, dono.perfil);
         const antes = ctl.consultar();
         if (!antes.ok) {
           return { ok: false, thread: threadId, anterior, mecanismo: 'nenhum',
