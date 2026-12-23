@@ -4,29 +4,25 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.28",
-  "publicadoEm": "2026-12-23T17:30:03.261Z",
+  "publicadoEm": "2026-12-23T17:48:25.579Z",
   "threads": [
     {
       "id": "ork-conducao2212",
       "nome": "defeitos de conducao 22/12",
       "modo": "#Auto",
-      "fase": "CHECK",
+      "fase": "SHIP",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-conducao2212-full",
-      "atualizadaEm": "2026-12-23T16:48:38.939Z",
-      "entregue": null,
+      "atualizadaEm": "2026-12-23T17:48:25.153Z",
+      "entregue": "3315ffd",
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
       "runtime": "claude-bg",
       "modelo": "opus",
       "esforco": "max",
-      "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-23T17:19:16.436Z",
-        "motivo": "sessão 5783630d encerrada (done)"
-      }
+      "sessao": null
     }
   ]
 }
