@@ -4,13 +4,16 @@ import { test, mock } from 'node:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { projetoTemporario } from './apoio';
+import { commitar, projetoTemporario } from './apoio';
 import { controllerSimulado, esperarCondicao } from './controller-simulado';
 import { novaThread, gravarThread, dirThread, lerThread } from '../src/thread';
 import { lerLedger, registrar } from '../src/ledger';
 import { rodarFase } from '../src/phase';
-import { reconciliarSessaoSemWatcher } from '../src/session-watcher';
-import { encerrarController } from '../src/adapters/codex-controller';
+import { LIMITE_MORTE_MS, reconciliarSessaoSemWatcher } from '../src/session-watcher';
+import { encerrarController, EstadoController, lerEstadoController, processoTerminou } from '../src/adapters/codex-controller';
+import { estadoProcesso, IdentidadeProcesso } from '../src/adapters/codex-runner';
+import { conducaoDaThread } from '../src/conducao';
+import { executarRetry, planejarRetry } from '../src/retry';
 import { EventoLedger } from '../src/types';
 
 const PROMPT = 'FINALIZAR-SIMULADO: fatia governada do teste';
@@ -38,10 +41,12 @@ function rolloutNaPastaDoDia(home: string, bin: string, modos: { pasta: number; 
   assert.equal(fs.statSync(home).mode & 0o777, 0o700, 'o CODEX_HOME do teste precisa ser privado');
 }
 
-function cenario(nome: string, modos: { pasta: number; arquivo: number }) {
+/** O turno só termina com a evidência da sessão no ledger: nenhum caso depende da velocidade da máquina. */
+const COM_EVIDENCIA: Parameters<typeof controllerSimulado>[1] = { esperarEvidencia: { limiteMs: 60_000 } };
+
+function cenario(nome: string, modos: { pasta: number; arquivo: number }, simulado = COM_EVIDENCIA) {
   const p = projetoTemporario('rm131-' + nome);
-  // O turno só termina com a evidência da sessão no ledger: nenhum caso depende da velocidade da máquina.
-  const f = controllerSimulado(p.dir, { esperarEvidencia: { limiteMs: 60_000 } });
+  const f = controllerSimulado(p.dir, simulado);
   rolloutNaPastaDoDia(f.runtimeHome, path.join(p.dir, 'fake-bin', 'codex'), modos);
   const t = novaThread(p.carregado, { nome: 'codex vivo', modo: 'auto' }).thread;
   t.faseAtual = 'GO'; gravarThread(p.dir, t);
@@ -215,4 +220,144 @@ test('RM131-UMASK batida: com o processo pai em 0002, o runtime e os arquivos da
 
 test('RM131-UMASK restrito: com o processo pai em 0077, a batida continua em 0077', () => {
   conferirUmask(baterComUmask('restrito', '0077'), 0o077);
+});
+
+/** Fonte recusada no despacho: a sessão roda sem sensor e sem observador, e só o controller diz o que houve com ela. */
+const FONTE_RECUSADA = { pasta: 0o777, arquivo: 0o664 };
+type Cenario = ReturnType<typeof cenario>;
+const estadoDo = (c: Cenario): EstadoController => lerEstadoController(lerThread(c.p.dir, c.t.id).sessoes.at(-1)!.controlador!);
+const bater = (c: Cenario, depoisMs = 0) => reconciliarSessaoSemWatcher(c.p.carregado, c.t.id, Date.now() + depoisMs);
+const contar = (c: Cenario, ...tipos: string[]): number => c.eventos().filter(e => tipos.includes(e.tipo)).length;
+const DEPOIS_DO_LIMITE = LIMITE_MORTE_MS + 60_000;
+
+function esperarFechamento(c: Cenario, codigo: number): void {
+  esperarCondicao(() => estadoDo(c).processoEncerrado !== undefined, 20_000);
+  assert.equal(estadoDo(c).terminal?.status, 'completed');
+  assert.equal(estadoDo(c).processoEncerrado?.code, codigo);
+}
+
+/** Os três eventos que a versão anterior gravava para a sessão sem observador depois do limite. */
+function morteDaVersaoAnterior(c: Cenario, sessionId: string): void {
+  const dados = { fase: 'GO', sessionId, despachoEm: lerThread(c.p.dir, c.t.id).sessoes.at(-1)!.despachadaEm, runtime: 'codex',
+    classificacao: 'gate_blocked', motivo: 'runtime.unavailable', gate: 'phase.dispatch', origem: 'conducao.batida' };
+  for (const tipo of ['sessao_morta', 'gate_blocked', 'phase_result']) registrar(dirThread(c.p.dir, c.t.id), c.t.id, tipo, dados);
+}
+
+/** O resultado único da sessão, que o controller provou e o rollout não. */
+function resultadoUnico(c: Cenario, sessionId: string): EventoLedger {
+  const resultados = c.eventos().filter(e => e.tipo === 'phase_result');
+  assert.equal(resultados.length, 1);
+  assert.equal(resultados[0].sessionId, sessionId);
+  assert.equal(resultados[0].origem, 'conducao.batida');
+  assert.equal(resultados[0].conclusaoNativa, false);
+  return resultados[0];
+}
+
+test('RM131-VIDA viva: com o processo vivo, a batida não grava morte nem resultado, e o retry não é automático', () => {
+  const c = cenario('viva', FONTE_RECUSADA);
+  try {
+    const sessionId = c.despachar();
+    for (const depoisMs of [0, DEPOIS_DO_LIMITE]) {
+      assert.equal(bater(c, depoisMs).estado, 'acompanhada');
+      assert.equal(contar(c, 'sessao_morta', 'gate_blocked', 'phase_result'), 0);
+      assert.equal(planejarRetry(c.p.carregado, c.t.id).automatica, false);
+      assert.equal(conducaoDaThread(c.p.dir, c.t.id)?.sessao, sessionId, 'a reserva continua com a sessão');
+    }
+    morteDaVersaoAnterior(c, sessionId);
+    const plano = planejarRetry(c.p.carregado, c.t.id);
+    assert.equal(plano.motivo, 'runtime.unavailable');
+    assert.equal(plano.automatica, false);
+    assert.ok(plano.razao.includes(`ork sessions stop ${sessionId.slice(0, 8)}`), plano.razao);
+    assert.equal(estadoDo(c).processoEncerrado, undefined, 'o turno precisa continuar aberto até aqui');
+  } finally { c.limpar(); }
+
+  // Com a fonte aceita e o observador morto, o silêncio do rollout também não encerra a sessão viva.
+  const legivel = cenario('viva-legivel', { pasta: 0o755, arquivo: 0o644 });
+  try {
+    legivel.despachar();
+    const identidade = legivel.eventos().find(e => e.tipo === 'session_watcher_started')!.identidade as IdentidadeProcesso;
+    process.kill(identidade.pid, 'SIGKILL');
+    esperarCondicao(() => estadoProcesso(identidade) === 'ausente');
+    assert.equal(bater(legivel, DEPOIS_DO_LIMITE).estado, 'acompanhada');
+    assert.equal(contar(legivel, 'sessao_morta', 'gate_blocked', 'phase_result'), 0);
+    assert.equal(estadoDo(legivel).processoEncerrado, undefined, 'o turno precisa continuar aberto até aqui');
+  } finally { legivel.limpar(); }
+});
+
+test('RM131-VIDA morta: sem processo e sem terminal, a morte sai depois do limite e o retry é automático', () => {
+  const c = cenario('morta', FONTE_RECUSADA);
+  try {
+    c.despachar();
+    const { processoController, processoRuntime } = estadoDo(c);
+    // O controller sai primeiro: ele não chega a registrar o fechamento do runtime.
+    for (const processo of [processoController!, processoRuntime!]) {
+      try { process.kill(processo.pid, 'SIGKILL'); } catch { /* o runtime sai sozinho sem o controller */ }
+      esperarCondicao(() => processoTerminou(processo));
+    }
+    assert.deepEqual([estadoDo(c).terminal, estadoDo(c).processoEncerrado], [undefined, undefined]);
+    assert.equal(bater(c).estado, 'acompanhada');
+    assert.equal(contar(c, 'sessao_morta', 'phase_result'), 0, 'antes do limite não há morte');
+    assert.equal(bater(c, DEPOIS_DO_LIMITE).estado, 'parada');
+    assert.equal(contar(c, 'sessao_morta'), 1);
+    assert.equal(c.eventos().find(e => e.tipo === 'phase_result')?.motivo, 'runtime.unavailable');
+    assert.equal(planejarRetry(c.p.carregado, c.t.id).automatica, true);
+  } finally { c.limpar(); }
+});
+
+test('RM131-VIDA concluida: turno completed com saída 0 e um commit conclui a fase, sem retry', () => {
+  const c = cenario('concluida', FONTE_RECUSADA, {});
+  try {
+    const sessionId = c.despachar();
+    esperarFechamento(c, 0);
+    commitar(c.p.dir, 'produto.txt', 'fatia\n', 'commit da sessão pelo shell');
+    assert.equal(bater(c).estado, 'concluida');
+    const resultado = resultadoUnico(c, sessionId);
+    assert.deepEqual([resultado.classificacao, resultado.motivo, resultado.ok], ['fase_concluida', null, true]);
+    assert.equal(resultado.conclusaoNativaAusente, 'sem observador do rollout');
+    const trabalho = resultado.trabalhoDaSessao as { fontes: Array<{ fonte: string }> };
+    assert.deepEqual(trabalho.fontes.map(f => f.fonte), ['git_commit'], 'o commit é a única evidência');
+    assert.equal(bater(c, DEPOIS_DO_LIMITE).estado, 'ignorada');
+    assert.equal(contar(c, 'sessao_morta', 'gate_blocked'), 0);
+    assert.equal(planejarRetry(c.p.carregado, c.t.id).acao, 'sem-retry');
+    // A morte que a versão anterior gravou para esta mesma sessão também não a redespacha.
+    morteDaVersaoAnterior(c, sessionId);
+    const plano = planejarRetry(c.p.carregado, c.t.id);
+    assert.deepEqual([plano.acao, plano.automatica], ['sem-retry', false]);
+    assert.equal(executarRetry(c.p.carregado, c.t.id).executada, false);
+    assert.equal(contar(c, 'phase_dispatch'), 1);
+    assert.notEqual(c.despachar(), sessionId, 'o próximo despacho é aceito');
+  } finally { c.limpar(); }
+});
+
+test('RM131-VIDA falha: turno completed com saída 23 não conclui a fase, mesmo com trabalho gravado', () => {
+  const c = cenario('falha', FONTE_RECUSADA, { ...COM_EVIDENCIA, cenario: 'exit-nao-zero' });
+  try {
+    const sessionId = c.despachar();
+    c.trabalhar(sessionId);
+    esperarFechamento(c, 23);
+    assert.equal(bater(c).estado, 'acompanhada');
+    assert.equal(contar(c, 'phase_result'), 0);
+    assert.equal(bater(c, DEPOIS_DO_LIMITE).estado, 'parada');
+    const resultado = resultadoUnico(c, sessionId);
+    assert.deepEqual([resultado.classificacao, resultado.motivo], ['gate_blocked', 'runtime.unavailable']);
+  } finally { c.limpar(); }
+});
+
+test('RM131-VIDA semtrabalho: turno completed sem trabalho vinculado não conclui nem repete a fase', () => {
+  for (const pedido of [false, true]) {
+    const c = cenario('semtrabalho', FONTE_RECUSADA, {});
+    try {
+      const sessionId = c.despachar();
+      esperarFechamento(c, 0);
+      // O pedido tipado da própria sessão à condução vence a leitura do controller.
+      if (pedido) registrar(dirThread(c.p.dir, c.t.id), c.t.id, 'gate_blocked', { fase: 'GO', sessionId,
+        despachoEm: lerThread(c.p.dir, c.t.id).sessoes.at(-1)!.despachadaEm, origem: 'mcp.request_conduction',
+        motivo: 'conducao.acao-necessaria', comando: `ork verify ${c.t.id}`, despacho: 'despacho-simulado', detalhe: 'verify' });
+      assert.equal(bater(c).estado, 'parada');
+      const resultado = resultadoUnico(c, sessionId), motivo = pedido ? 'conducao.acao-necessaria' : 'phase.no-work-evidence';
+      assert.deepEqual([resultado.classificacao, resultado.motivo, resultado.ok], ['gate_blocked', motivo, false]);
+      if (!pedido) assert.equal(planejarRetry(c.p.carregado, c.t.id).automatica, false);
+      assert.equal(contar(c, 'sessao_morta', 'fase_concluida'), 0);
+    } finally { c.limpar(); }
+  }
 });

@@ -25,7 +25,8 @@ import { observarGrokSobLock, validarFonteGrok } from './session-watcher-grok';
 import { reconciliarContaEsgotada } from './conta-esgotada';
 import { caminhoDoTrabalho, gravarRespostaFinalDaSessao } from './trabalho-thread';
 import { MOTIVOS_DE_PEDIDO_A_CONDUCAO, MotivoDoPedidoAConducao } from './pedido-conducao';
-import { TaskCompleteFixado, taskCompleteFixadoDaFonte, taskCompleteFixadoDaSessao } from './codex-task-complete';
+import { FimPeloController, situacaoDaSessaoCodex, TaskCompleteFixado, taskCompleteFixadoDaFonte,
+  taskCompleteFixadoDaSessao } from './codex-task-complete';
 import type { EfeitoDoPedido } from './executor-pedido-conducao';
 import type { FormaAutomaticaDoPedido, PedidoAbertoDeConducao } from './pedido-conducao';
 import { paradaPedida } from './sessoes';
@@ -336,6 +337,8 @@ interface OpcoesObservacao {
   telaClaude?: () => { ok: boolean; texto: string };
   /** RM-075: prova pré-lida que autoriza atravessar somente o SESSION_STATE_SPLIT deste despacho. */
   taskCompleteFixado?: TaskCompleteFixado;
+  /** RM-131 (R5): a batida não encerra por silêncio a sessão Codex cujo controller ou runtime continua vivo. */
+  preservarViva?: boolean;
   /** Porta interna de teste; a produção usa a forma central real. */
   executorDoPedido?: (forma: FormaAutomaticaDoPedido, pedido: PedidoAbertoDeConducao) => EfeitoDoPedido;
 }
@@ -461,6 +464,60 @@ export function observarSessao(carregado: ManifestoCarregado, sessionId: string,
   }
 }
 
+type SessaoObservada = Pick<ReturnType<typeof exigirSessaoDespachada>, 'sessionId' | 'despachadaEm'>;
+const doDespacho = (e: EventoLedger, sessao: SessaoObservada): boolean =>
+  e.sessionId === sessao.sessionId && e.despachoEm === sessao.despachadaEm;
+
+/** O último observador iniciado para este despacho continua vivo pela identidade do processo. */
+export function observadorVivo(eventos: readonly EventoLedger[], sessao: SessaoObservada): boolean {
+  const iniciado = eventos.filter(e => e.tipo === 'session_watcher_started' && doDespacho(e, sessao)).at(-1);
+  const identidade = iniciado?.identidade as IdentidadeProcesso | undefined;
+  return !!identidade && iniciado?.pid === identidade.pid && estadoProcesso(identidade) === 'vivo';
+}
+
+/** RM-131 (R2): com a fonte recusada no despacho, o HEAD do GO ficou no erro dele, e não no registro da fonte. */
+function headDoDespacho(eventos: readonly EventoLedger[], sessao: SessaoObservada): string | null {
+  const guardado = eventos.filter(e => ['session_sensor_registered', 'session_watcher_error'].includes(e.tipo) &&
+    doDespacho(e, sessao) && typeof e.head === 'string').at(-1)?.head;
+  return typeof guardado === 'string' ? guardado : null;
+}
+
+/**
+ * RM-131 (R7): grava o fim da sessão Codex sem observador, provado pelo estado do controller. A conclusão exige trabalho
+ * vinculado ao despacho; o pedido tipado da sessão à condução prevalece; resultado que já existe é devolvido como está. O
+ * controller não é o rollout, então o resultado nunca declara conclusão nativa. Não chamar com `comLockDeSessao` já tomada.
+ */
+export function gravarFimPeloController(raiz: string, threadId: string, sessao: ReturnType<typeof exigirSessaoDespachada>,
+    fim: FimPeloController, origem: string): EventoLedger | null {
+  const dir = dirThread(raiz, threadId), sessionId = sessao.sessionId;
+  return comLockDeSessao(dir, () => {
+    const atuais = lerLedger(dir);
+    const pronto = atuais.find(e => e.tipo === 'phase_result' && e.sessionId === sessionId &&
+      (e.despachoEm === undefined || e.despachoEm === sessao.despachadaEm));
+    if (pronto) return pronto;
+    if (paradaPedida(dir, atuais, sessionId, sessao.despachadaEm)) return null;
+    const pedido = pedidoDaConducao(atuais, sessionId, sessao.despachadaEm);
+    const trabalho = evidenciaDeTrabalhoDaSessao(atuais, sessao, { cwd: fim.fonte.cwd, headNoDespacho: headDoDespacho(atuais, sessao) });
+    const motivo = pedido?.motivo ?? (trabalho.trabalho ? null : 'phase.no-work-evidence');
+    const classificacao = motivo === null ? 'fase_concluida' : 'gate_blocked';
+    let perfil: ReturnType<typeof perfilDoRegistro> = null;
+    try { perfil = perfilDoRegistro(atuais, sessao); } catch { /* perfil inválido não impede registrar o fim provado */ }
+    const dados = { fase: sessao.fase, sessionId, despachoEm: sessao.despachadaEm,
+      sensorResultId: `codex:${createHash('sha256').update(sessionId + '|' + sessao.despachadaEm).digest('hex')}`,
+      classificacao, motivo, runtime: 'codex',
+      fonte: pedido ? `mcp.request_conduction: ${pedido.detalhe}` : 'controller: turno completed e processo encerrado com saída 0',
+      fonteVencedora: null, turnId: fim.terminalNativo.turnId, exitCode: fim.fechamento.exitCode, exitCodeFonte: fim.fechamento.fonte,
+      signal: fim.fechamento.signal, duracaoMs: fim.fechamento.duracaoMs, duracaoFonte: fim.fechamento.fonte,
+      ok: motivo === null, conclusaoNativa: false, conclusaoNativaAusente: 'sem observador do rollout',
+      estado: motivo === null ? 'concluida' : 'bloqueada', observadoEm: fim.fechamento.em, gate: 'phase.dispatch', origem,
+      trabalhoDaSessao: trabalho, ...(perfil ? { perfil } : {}),
+      ...(pedido ? { detalhe: pedido.detalhe, correcao: pedido.comando, comando: pedido.comando,
+        pedidoConducao: { contrato: 'ork.pedido-conducao/v1', despacho: pedido.despacho, estado: 'aberto' } } : {}) };
+    registrar(dir, threadId, classificacao, dados);
+    return registrar(dir, threadId, 'phase_result', dados);
+  });
+}
+
 /**
  * RM-064 T9: a batida não depende do processo watcher ter nascido. Para a última sessão
  * despachada e verificada, recompõe a fonte do próprio despacho, observa o runtime diretamente
@@ -482,10 +539,7 @@ export function reconciliarSessaoSemWatcher(carregado: ManifestoCarregado, threa
   if (eventos.some(e => e.tipo === 'phase_result' && e.sessionId === sessao.sessionId &&
       (e.despachoEm === undefined || e.despachoEm === sessao.despachadaEm)))
     return ignorada('sessão já possui phase_result');
-  const iniciado = eventos.filter(e => e.tipo === 'session_watcher_started' && e.sessionId === sessao.sessionId &&
-    e.despachoEm === sessao.despachadaEm).at(-1);
-  const identidade = iniciado?.identidade as IdentidadeProcesso | undefined;
-  if (identidade && iniciado?.pid === identidade.pid && estadoProcesso(identidade) === 'vivo')
+  if (observadorVivo(eventos, exigirSessaoDespachada(sessao, sessao.sessionId)))
     return ignorada('watcher verificado continua vivo');
 
   try {
@@ -504,14 +558,15 @@ export function reconciliarSessaoSemWatcher(carregado: ManifestoCarregado, threa
           const atuais = lerLedger(dir);
           if (!atuais.some(e => e.tipo === 'session_sensor_registered' && e.sessionId === sessao.sessionId &&
               e.despachoEm === sessao.despachadaEm)) {
+            const head = headDoDespacho(atuais, exigirSessaoDespachada(sessao, sessao.sessionId));
             registrar(dir, threadId, 'session_sensor_registered', { fase: sessao.fase, sessionId: sessao.sessionId,
-              despachoEm: sessao.despachadaEm, ...fonte, origem: 'conducao.batida',
+              despachoEm: sessao.despachadaEm, ...fonte, origem: 'conducao.batida', ...(head ? { head } : {}),
               ...(despacho?.perfil ? { perfil: despacho.perfil } : {}) });
           }
         });
       }
     }
-    const observado = observarSessao(carregado, sessao.sessionId, { threadId, agoraMs });
+    const observado = observarSessao(carregado, sessao.sessionId, { threadId, agoraMs, preservarViva: true });
     if (!observado.ocupado) {
       const observadoEm = new Date(agoraMs).toISOString();
       comLockDeSessao(dir, () => {
@@ -535,7 +590,17 @@ export function reconciliarSessaoSemWatcher(carregado: ManifestoCarregado, threa
     // recibo. Só depois do limite a batida transforma a ausência persistente em parada.
     tentarRegistrarErroWatcher(carregado.raiz, threadId, sessao.sessionId, erro);
     eventos = lerLedger(dir);
-    const doIntervalo = eventosDoIntervalo(eventos, exigirSessaoDespachada(sessao, sessao.sessionId));
+    const despachada = exigirSessaoDespachada(sessao, sessao.sessionId);
+    // RM-131 (R5): sem a fonte, o estado do controller diz se a sessão vive ou se já terminou, antes de contar o prazo.
+    const situacao = situacaoDaSessaoCodex(carregado.raiz, thread, despachada, eventos);
+    if (situacao.estado === 'viva') return { thread: threadId, sessionId: sessao.sessionId,
+      estado: 'acompanhada', detalhe: 'fonte indisponível; o processo da sessão continua vivo' };
+    if (situacao.estado === 'concluida') {
+      const fim = gravarFimPeloController(carregado.raiz, threadId, despachada, situacao.fim, 'conducao.batida');
+      return { thread: threadId, sessionId: sessao.sessionId, estado: fim?.classificacao === 'fase_concluida' ? 'concluida' : 'parada',
+        detalhe: fim ? `fim pelo controller: ${String(fim.motivo ?? fim.classificacao)}` : 'parada pedida por sessions.stop' };
+    }
+    const doIntervalo = eventosDoIntervalo(eventos, despachada);
     const uteis = doIntervalo.filter(e =>
       ['runtime_heartbeat', 'runtime_event', 'runtime_stop', 'runtime_subagent_stop', 'commit',
         'mcp_git_committed', 'sessao_bloqueada', 'sessao_destravada'].includes(e.tipo));
@@ -771,7 +836,9 @@ function observarSessaoResolvida(carregado: ManifestoCarregado, sessionId: strin
         (supervisionado && estado === 'desconhecido')))));
     const morte = estado === 'ausente' && estavel && !temMais;
     // Fechamento supervisionado precisa existir antes de associar o código de saída ao turno.
-    const podeTerminar = taskCompleteAutenticado || !esperaHumana && (incompleto || (!temMais && !aberto &&
+    const vivaSemTerminal = opcoes.preservarViva === true && !!snapshot && !terminal && !snapshot.terminalNativo && !fechamento &&
+      (snapshot.estadoController === 'vivo' || snapshot.estadoRuntime === 'vivo');
+    const podeTerminar = taskCompleteAutenticado || !esperaHumana && !vivaSemTerminal && (incompleto || (!temMais && !aberto &&
       ((terminal && (fechamento || !supervisionado)) || morte)));
     const conta = falhaDeContaDoTerminal(terminal, taskCompleteAutenticado || !invalido && !aberto, snapshot, now);
     gravarAtomico(file, cursor);

@@ -54,6 +54,42 @@
       "para": "",
       "teste": "rm131-codex-vivo",
       "nome": "^RM131-UMASK batida:"
+    },
+    {
+      "id": "vida-viva",
+      "descricao": "a batida ignora que o processo da sessão continua vivo",
+      "modulo": "session-watcher",
+      "de": "if (situacao.estado === 'viva')",
+      "para": "if (false)",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-VIDA viva:"
+    },
+    {
+      "id": "vida-concluida",
+      "descricao": "a batida ignora o fim que o controller provou",
+      "modulo": "session-watcher",
+      "de": "if (situacao.estado === 'concluida') {",
+      "para": "if (false) {",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-VIDA concluida:"
+    },
+    {
+      "id": "vida-morta",
+      "descricao": "a batida nunca declara a morte da sessão sem processo",
+      "modulo": "session-watcher",
+      "de": "if (agoraMs - ultimoUtil < exports.LIMITE_MORTE_MS)",
+      "para": "if (true)",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-VIDA morta:"
+    },
+    {
+      "id": "vida-falha",
+      "descricao": "a saída do processo não é conferida antes de concluir a fase",
+      "modulo": "codex-task-complete",
+      "de": " && s.fechamento.exitCode === 0 && !s.fechamento.signal",
+      "para": " && !s.fechamento.signal",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-VIDA falha:"
     }
   ]
 }
