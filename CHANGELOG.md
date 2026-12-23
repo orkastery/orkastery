@@ -31,6 +31,7 @@ O #Noctum segue **em desenvolvimento, não anunciado**.
 ### Adicionado
 
 - **Contrato do registro de memória do time (RM-121 F1):** o núcleo traz o contrato `orkmind.team-memory/v1`, com schema em `core/schemas/team-memory.schema.json` e corpus comum de casos, e recusa com motivo `memory.record.*` o registro sem importância, com importância fora de `low`, `medium`, `important` e `mandatory` (inclusive `critical`), sem contexto que aponte para item do catálogo do OrkMind (Sistema/Produto, Plataforma, Componente, Ambiente ou Time), sem tag de camada (Arquitetura, Engenharia ou Fábrica) com contexto próprio, ou de autor com perfil Leitor. Ainda sem comando, ferramenta MCP nem envio; o OrkMind adota o mesmo contrato em thread própria.
+- **Canal local `orkview` (cliente MCP do dono):** `ork mcp serve --host orkview` serve o projeto a um cliente MCP local do dono, sem `--thread`. Gates, decisões, perguntas da sessão e a nota do MASTER passam pelo canal `mcp-local:orkview` com o mesmo recibo assinado e o mesmo ingresso de sessão (RM-106) do `claude-code` e do `codex`; a ordem dos canais passa a ser uma lista literal, sem ler os hosts na carga do módulo.
 
 ### Corrigido
 

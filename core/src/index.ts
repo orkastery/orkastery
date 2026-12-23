@@ -4880,7 +4880,7 @@ function executarComando(argvBruto: string[]): number {
       const acao=args.posicionais[1];
       // RM-067 (F4b): o grok e host do install e do serve; o servidor dele recusa sem --thread (so a sessao filha).
       if(args.posicionais.length!==2 || !['serve','install'].includes(acao) || !projeto ||
-          (host!=='codex' && host!=='claude-code' && host!=='grok') ||
+          (host!=='codex' && host!=='claude-code' && host!=='grok' && !(host==='orkview' && acao==='serve')) ||
           Object.keys(args.opcoes).some(k=>!['project','host','ship-transport','child-permissions',...(acao==='install'?['dry-run','owner-permissions','ssh-fingerprint','perfil','atualizar']:['thread','dispatch'])].includes(k)) ||
           (args.opcoes.dispatch!==undefined && (!threadId || !dispatchId || !/^[a-f0-9-]{36}$/.test(dispatchId))) ||
           argv.filter(a=>a==='--ship-transport' || a.startsWith('--ship-transport=')).length>1 ||
@@ -4910,7 +4910,7 @@ function executarComando(argvBruto: string[]): number {
           perfil=perfilDeDespacho(registro);
         }
         void import('./mcp-install').then(({instalarMcp,textoInstalacaoMcp})=>
-          console.log(textoInstalacaoMcp(instalarMcp({projeto,host,dryRun:args.opcoes['dry-run']===true,
+          console.log(textoInstalacaoMcp(instalarMcp({projeto,host:host as 'claude-code'|'codex'|'grok',dryRun:args.opcoes['dry-run']===true,
             transporteShip:transporteDado===undefined?undefined:transporteShip as TransporteShipMcp,impressaoSsh,
             permissoesFilho:permissoesFilho as 'interactive'|'worktree',permissoesDono:permissoesDono as 'interactive'|'orchestrate'|undefined,
             perfil,atualizar}))))

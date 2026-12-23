@@ -1,17 +1,17 @@
 {
   "id": "fx-omnicanal",
-  "sobre": "Prova SIMULADA de que os quatro canais homologados respondem e ficam distinguiveis no recibo",
+  "sobre": "Prova SIMULADA de que os cinco canais homologados (os quatro hosts e o orkview) respondem e ficam distinguiveis no recibo",
   "esperado": {
     "simulado": true,
-    "canaisRegistrados": 4,
+    "canaisRegistrados": 5,
     "transportes": 2,
     "chavesIndependentes": 2,
-    "aprovados": 4,
-    "canaisDistinguiveis": 4,
+    "aprovados": 5,
+    "canaisDistinguiveis": 5,
     "canalPorInferencia": 0,
     "recusas": 5,
     "humanosSemIngresso": 0,
-    "ofertaDisponivel": 4
+    "ofertaDisponivel": 5
   },
   "porque": "D12 exige HITL omnicanal nos quatro hosts homologados com identidade, correlacao e recibo equivalentes, e FX1 exige que a chave de ingresso seja de cada canal. O cenario impede quatro regressoes: reduzir a lista de canais, voltar a gravar recibo que nao distingue Hermes de OpenClaw, aceitar resposta sem ingresso homologado (aprovacao cega, transcrito de tool ou canal de outro transporte), e voltar a compartilhar uma chave entre os dois canais de telegram."
 }

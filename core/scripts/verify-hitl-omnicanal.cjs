@@ -1,10 +1,10 @@
-// D12: o HITL e omnicanal nos quatro hosts homologados, nos dois alvos do contrato.
+// D12: o HITL e omnicanal nos cinco canais homologados, nos dois alvos do contrato.
 //
 // Este verificador nao repete o que a suite ja prova. Ele guarda as tres coisas que uma
 // mudanca futura pode desfazer sem quebrar teste nenhum:
 //   1. reduzir a lista de canais, ou deixar um canal sem adaptador em disco;
 //   2. deixar a documentacao descrever o HITL por transporte, escondendo canal ou alvo;
-//   3. perder o cenario que prova os quatro recibos distinguiveis.
+//   3. perder o cenario que prova os cinco recibos distinguiveis.
 // Uso: node core/scripts/verify-hitl-omnicanal.cjs
 const fs = require('node:fs');
 const path = require('node:path');
@@ -13,11 +13,12 @@ const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../..');
 const ler = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
-// 1. O registro e o domicilio unico, e os quatro canais tem adaptador real em disco.
+// 1. O registro e o domicilio unico, e os cinco canais tem adaptador real em disco.
 const registro = ler('core/src/hitl-canais.ts');
 const CANAIS = {
   'claude-code': { transporte: 'mcp-local', adaptador: 'core/src/mcp-server.ts' },
   codex: { transporte: 'mcp-local', adaptador: 'core/src/mcp-server.ts' },
+  orkview: { transporte: 'mcp-local', adaptador: 'core/src/mcp-server.ts' },
   hermes: { transporte: 'telegram', adaptador: 'adapters/hermes/hitl-ingress/__init__.py' },
   openclaw: { transporte: 'telegram', adaptador: 'adapters/openclaw/src/hitl-ingress.ts' },
 };
@@ -63,12 +64,12 @@ assert.ok(servidor.includes("pedido.respostaAceita.tipo === 'texto'"), 'pergunta
 assert.ok(fs.existsSync(path.join(root, 'core/src/hitl-local-atestado.ts')), 'atestado em modulo neutro');
 assert.ok(!sessoes.includes("from './hitl-local'"), 'hitl-sessions nao importa hitl-local');
 
-// 4. O cenario dos quatro canais existe, com fixture versionada e expectativa fechada.
+// 4. O cenario dos cinco canais existe, com fixture versionada e expectativa fechada.
 const caso = JSON.parse(ler('eval/fixtures/fx-omnicanal/caso.json'));
 assert.equal(caso.id, 'fx-omnicanal');
-assert.equal(caso.esperado.canaisRegistrados, 4, 'o cenario espera os quatro canais');
-assert.equal(caso.esperado.aprovados, 4, 'os quatro canais respondem');
-assert.equal(caso.esperado.canaisDistinguiveis, 4, 'os quatro recibos sao distinguiveis');
+assert.equal(caso.esperado.canaisRegistrados, 5, 'o cenario espera os cinco canais');
+assert.equal(caso.esperado.aprovados, 5, 'os cinco canais respondem');
+assert.equal(caso.esperado.canaisDistinguiveis, 5, 'os cinco recibos sao distinguiveis');
 assert.equal(caso.esperado.canalPorInferencia, 0, 'nenhum canal sai por inferencia');
 assert.equal(caso.esperado.humanosSemIngresso, 0, 'nenhum gate sem ingresso homologado');
 assert.ok(caso.sobre.includes('SIMULADA'), 'o cenario se declara simulado');

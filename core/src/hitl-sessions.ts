@@ -211,7 +211,7 @@ export interface ResultadoEntregaSessao {
 }
 
 /**
- * D12: a origem de uma resposta de sessão, igual para os quatro canais.
+ * D12: a origem de uma resposta de sessão, igual para os cinco canais.
  *
  * O que muda entre Telegram e MCP local é como a resposta foi autenticada, não o que
  * acontece depois dela. Antes de D12 só existia o caminho do Telegram, e a autenticação
@@ -233,7 +233,7 @@ export interface ProvenienciaDeResposta {
 }
 
 /**
- * O núcleo da entrega, comum aos quatro canais: conferência do vínculo nativo, reserva
+ * O núcleo da entrega, comum aos cinco canais: conferência do vínculo nativo, reserva
  * durável, envio único e confirmação correlacionada. Nenhum canal ganha atalho aqui.
  */
 function entregarNaSessao(raiz: string, id: string, pedido: PedidoHitl,

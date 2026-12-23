@@ -325,8 +325,8 @@ local recusava alvo não-gate. Codex e Claude Code decidiam o bloco pelo própri
 ### O registro
 
 `core/src/hitl-canais.ts` é o domicílio único. Um **canal** é o par host + ingresso, porque
-é ele que o humano escolhe e é ele que precisa aparecer no recibo. São quatro, e a lista é
-fechada por tipo (`Record<Canal, ...>` sobre `Host`): reduzir a lista é erro de compilação,
+é ele que o humano escolhe e é ele que precisa aparecer no recibo. São cinco (os quatro hosts mais o `orkview`), e a lista é
+fechada por tipo (`Record<Canal, ...>` sobre `Host | 'orkview'`): reduzir a lista é erro de compilação,
 não configuração.
 
 | Canal | Transporte | Ingresso verificável | Identidade no recibo |
@@ -335,13 +335,21 @@ não configuração.
 | `hermes` | telegram | `pre_gateway_dispatch` (`adapters/hermes/hitl-ingress/__init__.py`) | `telegram:<userId>` com `canal=hermes` assinado |
 | `claude-code` | mcp-local | `elicitInput` (`core/src/mcp-server.ts`) | `mcp-local:claude-code` + `connectionId` |
 | `codex` | mcp-local | `elicitInput` (`core/src/mcp-server.ts`) | `mcp-local:codex` + `connectionId` |
+| `orkview` | mcp-local | `elicitInput` (`core/src/mcp-server.ts`) | `mcp-local:orkview` + `connectionId` |
+
+O `orkview` é um cliente MCP local do dono (`ork mcp serve --host orkview`). Ele não é um `Host`
+(não tem runtime nem adapter): o canal registra **onde o humano respondeu**, com as mesmas
+correlação e recibo do `codex`, e o modelo de cada fase continua no `phase_dispatch`. A tabela
+vale para o gate e para a nota do MASTER. O `orkview` também responde as perguntas nativas de
+sessão do `codex`; a `claude-bg` é recusada antes do diálogo. O canal vem da conexão, nunca de
+argumento.
 
 Os canais Telegram so aparecem como disponiveis quando suas pre-condicoes reais estao
 completas. Ambos exigem `ORK_HITL_ROOT`, `ORK_HITL_TELEGRAM_BOT_ID`,
 `ORK_HITL_TELEGRAM_USERS` e `ORK_HITL_TELEGRAM_CHATS`. O Hermes acrescenta sua chave
 exclusiva `ORK_HITL_INGRESS_KEY_HERMES`; o OpenClaw acrescenta
 `ORK_HITL_INGRESS_KEY_OPENCLAW` e a conta homologada `ORK_HITL_OPENCLAW_ACCOUNT`.
-Claude Code e Codex autenticam pela conexao MCP local e, por isso, nao exigem segredo de
+Claude Code, Codex e o cliente MCP local do dono (`orkview`) autenticam pela conexao MCP local e, por isso, nao exigem segredo de
 ingresso em variavel de ambiente. A oferta de canais declara indisponibilidade e o motivo
 quando qualquer pre-condicao falta; ela nunca apresenta configuracao parcial como pronta.
 
@@ -371,10 +379,10 @@ que impede o agente de responder por quem pediu: transcrito nativo entra por ada
 verificável, e `recusarIngressoNaoHomologado` recusa qualquer outra origem com
 `hitl.canal.transcrito-de-tool`.
 
-### Os dois alvos, nos quatro canais
+### Os dois alvos, nos cinco canais
 
 `responderSessaoLocal` faz a sessão funcionar pelo MCP local. O núcleo da entrega
-(`entregarNaSessao`) é o mesmo para os quatro canais: conferência do vínculo nativo, reserva
+(`entregarNaSessao`) é o mesmo para os cinco canais: conferência do vínculo nativo, reserva
 durável, envio único e confirmação correlacionada. O que muda entre Telegram e MCP local é
 só como a resposta foi autenticada.
 

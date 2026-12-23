@@ -1,0 +1,192 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-canalorkview",
+  "branch": "ork/ork-canalorkview-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C2",
+      "thread": "ork-canalorkview",
+      "fase": "GOAL",
+      "arquivo": "core/src/hitl-canais.ts",
+      "alegacao": "O canal mcp-local:orkview entra na ordem dos canais como lista literal e recebe gates, decisões e perguntas da sessão com o mesmo recibo local do codex e do claude-code.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/hitl-canais.test.js && node core/dist-test/test/hitl-local.test.js && node core/dist-test/test/hitl-matriz-canais.test.js"
+      ],
+      "criadoEm": "2026-12-20T15:47:35.938Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-canalorkview",
+      "fase": "GOAL",
+      "arquivo": "core/src/conducao.ts",
+      "alegacao": "A condução e a nota do MASTER aceitam o canal orkview pelo mesmo caminho local dos outros hosts.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/conducao-lease.test.js && node core/dist-test/test/master-nota-local.test.js && node core/dist-test/test/eval-hitl.test.js"
+      ],
+      "criadoEm": "2026-12-20T15:47:38.055Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-canalorkview",
+      "fase": "GOAL",
+      "arquivo": "core/src/hitl-local-receipt.ts",
+      "alegacao": "O receptor confirma o ingresso local de sessão (RM-106) reservado pelo canal orkview, e o canal trocado não confirma.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-name-pattern='confirma o ingresso local' core/dist-test/test/rm106-permission-bridge.test.js"
+      ],
+      "criadoEm": "2026-12-20T15:47:39.671Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-canalorkview",
+      "fase": "GOAL",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "A ajuda e a referência da CLI citam o host orkview e o --canal orkview, com cli.md e cli.en.md em paridade.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/locale-f2a-snapshot.test.js && node core/dist-test/test/locale-f3a-referencia.test.js && node core/dist-test/test/rm044-paridade-cli-md.test.js"
+      ],
+      "criadoEm": "2026-12-20T15:47:40.690Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-canalorkview",
+      "fase": "GOAL",
+      "arquivo": "core/test/fixtures/locale-f3d-pt-BR.json",
+      "alegacao": "O retrato pt-BR da F3d segue igual byte a byte, com só o uso do mcp listando o host orkview.",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/locale-f3d-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-20T17:37:54.214Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-canalorkview",
+      "fase": "GOAL",
+      "arquivo": "core/test/orkview-host.test.ts",
+      "alegacao": "O host orkview do mcp serve, sem --thread, lista e serve as ferramentas do canal orkview (teste hermético, reexecutado no runner do CI).",
+      "negativa": false,
+      "verificar": [
+        "node core/dist-test/test/orkview-host.test.js"
+      ],
+      "criadoEm": "2026-12-20T18:14:12.999Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [
+    {
+      "id": "C1",
+      "reason": "local-integration-required"
+    }
+  ],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-canalorkview",
+    "head": "8db42a686f442762e5b8c698eeb9a24fae8d8fbc",
+    "verifyRun": "5f40915f-ee61-43a9-af8a-8edd1aded8c3",
+    "claimsSha256": "5fa115d956df77ef73cb9a79aa6baef139cb9d7c415d81fa576b7f25e6aae142"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "8db42a686f442762e5b8c698eeb9a24fae8d8fbc",
+    "sha256": "ba2027e5c66260ede2ba8b34066d2d9ad4fe10dac42bd299f69593f55595cbff"
+  }
+}

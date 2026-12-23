@@ -64,6 +64,11 @@ export const CANAIS_DE_CONDUCAO: Readonly<Record<CanalDeConducao, { origem: stri
     origem: 'sessao filha do Grok Build',
     declaracao: 'servidor MCP iniciado com --host grok, so na sessao filha vinculada a thread',
   },
+  // orkview e um cliente MCP local do dono; nao e host de agente, so conduz como o dono.
+  orkview: {
+    origem: 'cliente MCP local do dono (orkview)',
+    declaracao: 'servidor MCP iniciado com --host orkview; no CLI, --canal orkview',
+  },
   mcp: {
     origem: 'cliente MCP sem host homologado',
     declaracao: 'reservado: o servidor MCP atual exige host homologado e declara o canal dele',

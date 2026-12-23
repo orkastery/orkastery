@@ -37,7 +37,7 @@ const idValido = (s: unknown): s is string => typeof s === 'string' && /^[a-zA-Z
 /** O callback é fornecido pelo servidor, nunca pelos argumentos de tools/call. */
 export function criarIngressoLocal(
   raiz: string,
-  origem: { host: 'claude-code' | 'codex'; connectionId: string },
+  origem: { host: 'claude-code' | 'codex' | 'orkview'; connectionId: string },
   elicitar: (pedido: PedidoHitl, signal: AbortSignal) => Promise<RespostaElicitation>,
   /** Vinculo do adapter para resposta de SESSAO, fornecido pelo servidor. E o mesmo ponto
    *  de injecao que `responderSessao` ja tem; ausente, vale o controle nativo do runtime.
@@ -45,7 +45,7 @@ export function criarIngressoLocal(
    *  `claude-bg` sai para o Mensageiro de Sessoes; sem ela, essa resposta e recusada antes do dialogo. */
   opcoes: { controle?: ControleSessao; caixa?: CaixaDeSaida | null; plataforma?: NodeJS.Platform } = {}
 ): { solicitar: (threadId: string, pedidoId: string, signal?: AbortSignal) => Promise<ResultadoIngressoLocal>; fechar: () => void } {
-  if (!['claude-code', 'codex'].includes(origem.host) || !idValido(origem.connectionId)) throw new Error('hitl.local.origem-invalida');
+  if (!['claude-code', 'codex', 'orkview'].includes(origem.host) || !idValido(origem.connectionId)) throw new Error('hitl.local.origem-invalida');
   const conexao = { ...origem }, ativos = new Map<string, AbortController>();
   let fechada = false;
   return {
