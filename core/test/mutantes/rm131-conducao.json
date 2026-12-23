@@ -1,0 +1,23 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "teste-espera",
+      "descricao": "o runtime simulado termina o turno sem esperar a evidência da sessão no ledger",
+      "arquivo": "core/dist-test/test/controller-simulado.js",
+      "de": "if(!espera)return setTimeout(fim,30);",
+      "para": "return setTimeout(fim,30);",
+      "teste": "phase-controller-sensors",
+      "nome": "^RM131-EVIDENCIA phase:"
+    },
+    {
+      "id": "teste-sem-evidencia",
+      "descricao": "o teste grava um evento da sessão que não conta como evidência de trabalho",
+      "arquivo": "core/dist-test/test/phase-controller-sensors.test.js",
+      "de": "'claim_added', { claim: 'evidencia-atrasada'",
+      "para": "'runtime_event', { claim: 'evidencia-atrasada'",
+      "teste": "phase-controller-sensors",
+      "nome": "^RM131-EVIDENCIA phase:"
+    }
+  ]
+}

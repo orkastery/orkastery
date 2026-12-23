@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Corrigido
+
+- **Condução reconhece o fim e a vida da sessão (RM-131):** o fim de fase provado vale mesmo quando uma ferramenta de mod roda depois do Stop, quando o Stop não chega ou quando outra sessão é despachada antes do prazo, e o próximo despacho segue sem `ork conducao assumir`. Sessão Codex viva não é mais declarada morta, e a que terminou com trabalho registrado não é despachada de novo. O sensor do Codex aceita escrita de grupo só dentro de uma pasta 0700 do próprio usuário e diz a causa quando recusa, e a batida roda com umask 0022 ou mais restrito. `ork conducao assumir` consulta a conta do perfil da sessão.
+
 ## [0.6.28] - 2026-12-22
 
 A 0.6.28 inclui correções no lint de claims, no watcher de sessão do macOS e no Git do MCP em repositórios grandes (RM-125, RM-129 e RM-130).
