@@ -550,8 +550,9 @@ O que mudou:
   gravada pelo `ork` no intervalo do despacho (artefato da fase, commit conferido no Git da
   worktree depois do HEAD do despacho e worktree limpa, parecer com veredito, score ou ship);
   SHA declarado sem conferência não prova o GO. Sem a prova, `human.pending` com diagnóstico. A tabela
-  completa está em [verificacao.md](verificacao.md). `failed`, `stopped` e processo morto sem
-  Stop correlacionado, e ausência prolongada, viram `runtime.unavailable`; processo morto ou
+  completa está em [verificacao.md](verificacao.md). Sem Stop correlacionado, `failed` vira
+  `runtime.unavailable`; `stopped`, processo morto e ausência prolongada também, a não ser que o fim
+  do turno e a prova da fase existam (RM-131). Processo morto ou
   sessão `stopped` depois de um Stop correlacionado segue a regra da prova, e `failed` depois
   do Stop vira `human.pending` com diagnóstico, porque reexecutar redespacharia uma fase que
   pode ter terminado; a pausa prevista vira `human.pending`. O `ork_observe` aplica a mesma
@@ -569,13 +570,15 @@ O que mudou:
   `artifact.missing`, com a correção dirigida da política de retry.
 
 Requisito: o plugin do adaptador `claude-code` precisa estar instalado, porque o Stop vem dos
-seus hooks. Sem ele, nenhuma sessão claude-bg conclui com sucesso; depois de 10 minutos em
-`done` sem Stop, o observador encerra com diagnóstico e sem gate, e o radar de liveness leva o
-caso ao humano. Nenhum retry automático reexecuta uma fase que pode ter terminado.
+seus hooks. Desde a RM-131, sem ele a sessão claude-bg
+só conclui pelo fim de turno da transcrição, com a prova da fase; em `done` há 10 minutos, a
+transcrição ilegível não impede a conclusão. Sem a prova, ou com turno aberto ou trabalho pendente
+na transcrição, o observador do `done` encerra com diagnóstico e sem gate, e o radar de liveness
+leva o caso ao humano. Nenhum retry automático reexecuta uma fase que pode ter terminado.
 
 O que isto NÃO prova: o `done` do `claude agents` é a leitura que o Claude Code faz do texto
-final do agente, não um terminal de processo; quem diz que o turno terminou é o Stop, e quem
-diz que a fase entregou algo é a prova do lado do `ork`. Nada disso diz que o trabalho está
+final do agente, não um terminal de processo; quem diz que o turno terminou é o Stop ou, sem ele, a
+transcrição, e quem diz que a fase entregou algo é a prova do lado do `ork`. Nada disso diz que o trabalho está
 certo, a mesma fronteira do Codex; quem julga o produto continua sendo o CHECK. As regras de ferramenta do
 PLAN são permissões nativas do Claude, não sandbox de processo: Bash continua sujeito ao modo
 de permissão do usuário.
