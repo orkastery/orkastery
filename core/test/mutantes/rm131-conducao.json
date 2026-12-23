@@ -90,6 +90,33 @@
       "para": " && !s.fechamento.signal",
       "teste": "rm131-codex-vivo",
       "nome": "^RM131-VIDA falha:"
+    },
+    {
+      "id": "mod-depois-do-stop",
+      "descricao": "a chamada de mod depois do Stop retoma o turno",
+      "modulo": "session-watcher-claude",
+      "de": "return e.sensor === 'heartbeat' && typeof e.toolUseId === 'string'",
+      "para": "return false && typeof e.toolUseId === 'string'",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-MOD ociosa:"
+    },
+    {
+      "id": "modelo-depois-do-stop",
+      "descricao": "a chamada do modelo depois do Stop não retoma o turno",
+      "modulo": "session-watcher-claude",
+      "de": "e.toolUseId.startsWith(PREFIXO_DA_CHAMADA_DE_MOD)",
+      "para": "true",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-MOD modelo:"
+    },
+    {
+      "id": "mod-condutor",
+      "descricao": "quem conduz volta a ler a chamada de mod como turno retomado",
+      "modulo": "parado-no-condutor",
+      "de": "return !(0, session_watcher_claude_1.sinalSemTurno)(e);",
+      "para": "return !(e.sensor === 'notification' && e.notificationType === 'idle_prompt');",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-MOD condutor:"
     }
   ]
 }

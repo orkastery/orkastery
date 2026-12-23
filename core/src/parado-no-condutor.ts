@@ -46,7 +46,7 @@ import { lerLedger } from './ledger';
 import { ManifestoCarregado } from './manifest';
 import { tagDoModo } from './modos';
 import { ehAprovacaoDaPausa, ehAprovacaoHumana, EVENTOS_QUE_DESTRAVAM } from './ocupacao';
-import { stopCorrelacionado } from './session-watcher-claude';
+import { sinalSemTurno, stopCorrelacionado } from './session-watcher-claude';
 import { dirThread, lerThread, listarIds } from './thread';
 import { ConducaoAtual, EventoLedger, Fase, SessaoNoRadar, Thread } from './types';
 import { exec } from './util';
@@ -643,12 +643,12 @@ export interface FimDoTurno {
 }
 
 /**
- * Atividade da sessao que supera um fim de turno: heartbeat (fora a notificacao de ociosidade), commit, Stop
- * novo e prompt de permissao do hook. O carimbo do radar nao e atividade: so registra o `blocked` que ja
- * estava la, mesmo quando a tela traz lista ou palavra-chave (R4-1 do CHECK, rodada 4).
+ * Atividade da sessao que supera um fim de turno: heartbeat (fora a notificacao de ociosidade e a chamada de mod,
+ * `sinalSemTurno`), commit, Stop novo e prompt de permissao do hook. O carimbo do radar nao e atividade: so
+ * registra o `blocked` que ja estava la, mesmo quando a tela traz lista ou palavra-chave (R4-1 do CHECK, rodada 4).
  */
 function atividadeDaSessao(e: EventoLedger): boolean {
-  if (e.tipo === 'runtime_event') return !(e.sensor === 'notification' && e.notificationType === 'idle_prompt');
+  if (e.tipo === 'runtime_event') return !sinalSemTurno(e);
   return e.tipo === 'commit' || e.tipo === 'runtime_stop' || (e.tipo === 'sessao_bloqueada' && !doRadar(e));
 }
 

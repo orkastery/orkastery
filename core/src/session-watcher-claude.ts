@@ -144,13 +144,27 @@ export interface ProvaOrk {
   evento?: { tipo: string; eventId: string; ts: string };
 }
 
+/** Prefixo do `tool_use_id` da ferramenta chamada por mod. O id das chamadas do modelo não começa assim. */
+const PREFIXO_DA_CHAMADA_DE_MOD = 'toolu_plugin_';
+
 /**
- * Atividade que supera um Stop. A notificação de ociosidade não é atividade, e o SubagentStop
+ * Sinal do runtime que chega sem o agente trabalhar: a notificação de ociosidade e, na RM-131, a ferramenta chamada
+ * por um mod, que o hook grava como heartbeat mesmo com o turno encerrado. Só o prefixo do mod entra na regra:
+ * heartbeat sem id ou com id desconhecido continua sendo atividade.
+ */
+export function sinalSemTurno(e: EventoLedger): boolean {
+  if (e.tipo !== 'runtime_event') return false;
+  if (e.sensor === 'notification') return e.notificationType === 'idle_prompt';
+  return e.sensor === 'heartbeat' && typeof e.toolUseId === 'string' && e.toolUseId.startsWith(PREFIXO_DA_CHAMADA_DE_MOD);
+}
+
+/**
+ * Atividade que supera um Stop. O sinal sem turno (`sinalSemTurno`) não é atividade, e o SubagentStop
  * também não: ele marca o fim de um subagente (medido na sessão b8fa6f86 da i32, 2 s depois do
  * Stop). Se o agente principal retomar, vêm heartbeats e o estado nativo deixa de ser `done`.
  */
-function atividade(e: EventoLedger): boolean {
-  if (e.tipo === 'runtime_event') return !(e.sensor === 'notification' && e.notificationType === 'idle_prompt');
+export function atividade(e: EventoLedger): boolean {
+  if (e.tipo === 'runtime_event') return !sinalSemTurno(e);
   return ['commit', 'sessao_bloqueada', 'runtime_stop'].includes(e.tipo);
 }
 
