@@ -12,6 +12,7 @@ import * as path from 'node:path';
 import { createHash } from 'node:crypto';
 import { ambienteDoPerfil, consultarAgentesNativos, ConsultaAgentesNativos, logsDaSessao, parseFalhaDeConta, RegistroAgenteClaude } from './adapters/claude-bg';
 import { mensagemFinalPedeHumano } from './adapters/codex-events';
+import { TurnoDaTranscricao, turnoDaTranscricao } from './fim-de-turno-claude';
 import { ManifestoCarregado } from './manifest';
 import { marcarContaDaFalha, prazoDaCotaVista } from './ratelimit';
 import { diretorioEfetivo, PerfilDeDespacho, perfilDoRegistro } from './runtime-profiles';
@@ -85,6 +86,8 @@ export type ClassificacaoClaude =
       perguntaReal?: boolean;
       /** A decisão veio do Stop correlacionado: reconferida sob o lock antes de gravar. */
       dependeDoStop?: boolean;
+      /** RM-131: a decisão veio do fim de turno da transcrição, neste instante (`null`: `done` sem transcrição legível). */
+      fimDoTurnoEm?: string | null;
       /** D18: por que o turno encerrado não virou conclusão (falta de prova, ou `failed` depois do Stop). */
       diagnostico?: string };
 type TerminalClaude = Extract<ClassificacaoClaude, { terminal: true }>;
@@ -111,6 +114,8 @@ export interface EntradaClassificacao {
   processo: (pid: number | undefined, cursor: CursorClaude) => 'vivo' | 'ausente';
   /** A tela final só é lida quando os demais sinais já tornam o turno candidato a terminal. */
   perguntaReal?: () => boolean;
+  /** RM-131 (R9): o turno na transcrição da sessão; `null` quando ela não é legível. */
+  turno?: () => TurnoDaTranscricao | null;
 }
 
 const SHA256 = /^[a-f0-9]{64}$/;
@@ -213,6 +218,46 @@ export function bloqueioPendente(eventos: readonly EventoLedger[],
   return ultimo?.tipo === 'sessao_bloqueada';
 }
 
+/** RM-131 (R10 e R11): o fim de turno provado, com o Stop que o prova ou, sem ele, o instante lido na transcrição. */
+export type FimDeTurnoClaude = { provado: true; em: string; stop: EventoLedger | null } | { provado: false; falta: string };
+
+/**
+ * RM-131 (R10 e R11): o turno terminou? O Stop limpo prova sozinho, sem exigir a transcrição, a não ser que ela mostre
+ * conversa depois dele: aí esse Stop é de um turno anterior. Sem Stop que valha, só a transcrição prova, sem pendência
+ * e sem atividade posterior no ledger.
+ */
+export function fimDeTurnoProvado(eventos: readonly EventoLedger[],
+    sessao: Pick<SessaoDespachada, 'sessionId' | 'fase' | 'despachadaEm'>, turno: () => TurnoDaTranscricao | null): FimDeTurnoClaude {
+  const falta = (texto: string): FimDeTurnoClaude => ({ provado: false, falta: texto });
+  if (bloqueioPendente(eventos, sessao)) return falta('pedido de permissão sem resposta');
+  const t = turno(), stop = stopCorrelacionado(eventos, sessao);
+  if (stop && !(t?.conversaEm && Date.parse(t.conversaEm) > Date.parse(stop.ts))) {
+    const pendente = trabalhoPendenteDoStop(stop);
+    return pendente === null ? { provado: true, em: stop.ts, stop } : falta(pendente);
+  }
+  if (!t) return falta('sem Stop correlacionado e sem transcrição legível');
+  if (t.encerradoEm === null) return falta('turno aberto na transcrição');
+  if (t.pendencia !== null) return falta(`${t.pendencia} na transcrição`);
+  const fim = Date.parse(t.encerradoEm);
+  if (eventos.some((e) => e.sessionId === sessao.sessionId && atividade(e) && Date.parse(e.ts) > fim))
+    return falta('atividade no ledger depois do fim do turno');
+  return { provado: true, em: t.encerradoEm, stop: null };
+}
+
+/** A versão da transcrição em que a tela trouxe uma pergunta, por sessão. */
+const telasComPergunta = new Map<string, string>();
+
+/**
+ * RM-131 (R10): a tela tem pergunta ao humano? Com pergunta nela, a tela só volta a ser lida quando a transcrição muda:
+ * a resposta do humano entra na transcrição antes de o turno seguir.
+ */
+export function telaPergunta(sessionId: string, turno: TurnoDaTranscricao | null, ler: () => boolean): boolean {
+  if (turno && telasComPergunta.get(sessionId) === turno.versao) return true;
+  const pergunta = ler();
+  if (pergunta && turno) telasComPergunta.set(sessionId, turno.versao); else telasComPergunta.delete(sessionId);
+  return pergunta;
+}
+
 /**
  * D2: tabela de classificação. Pura sobre as entradas, exceto o cursor, que carrega os
  * instantes de primeira observação entre chamadas. Sem cursor persistido (leitura única do
@@ -239,6 +284,22 @@ export function classificarSessaoClaude(e: EntradaClassificacao): ClassificacaoC
       : { terminal: true, classificacao: 'fase_concluida', motivo: null, fonte: `${sinal}; ${prova.fonte}`, conclusaoNativa, stop };
     return { ...c, perguntaReal, dependeDoStop: true };
   };
+  const turno = e.turno ?? (() => null);
+  /**
+   * RM-131 (R10): conclui sem depender do Stop, nesta ordem: fim do turno, prova da fase e tela. O que faltar devolve
+   * `null`, e vale a regra do estado: este caminho nunca cria gate por falta de prova nem por pergunta.
+   */
+  const concluirProvado = (sinal: string, fim: FimDeTurnoClaude): TerminalClaude | null => {
+    if (!fim.provado) return null;
+    const prova = e.prova();
+    if (!prova.ok || telaPergunta(e.sessao.sessionId, turno(), () => e.perguntaReal?.() ?? false)) return null;
+    const fonte = `${sinal}; ${prova.fonte}`, conclusaoNativa = e.registro?.state === 'done';
+    const c: TerminalClaude = e.pausaAoFim ? bloqueio(`${fonte}; pausa prevista ao fim do bloco`, 'human.pending', conclusaoNativa)
+      : { terminal: true, classificacao: 'fase_concluida', motivo: null, fonte, conclusaoNativa, stop };
+    return { ...c, stop: fim.stop, perguntaReal: false,
+      ...(fim.stop ? { dependeDoStop: true } : { fimDoTurnoEm: turno()?.encerradoEm ?? null }) };
+  };
+  const fimDoTurno = (): FimDeTurnoClaude => fimDeTurnoProvado(e.eventos, e.sessao, turno);
   const venceu = (desde: number) => agora - desde >= e.limiteMs;
   // Sem prova para concluir nem para bloquear: `runtime.unavailable` reexecutaria o mesmo prompt
   // sobre uma fase que pode ter terminado. O observador encerra sem gate e o radar de liveness
@@ -254,8 +315,9 @@ export function classificarSessaoClaude(e: EntradaClassificacao): ClassificacaoC
   const r = e.registro;
   if (!r) {
     cursor.ausenteDesde ??= agora;
-    return venceu(cursor.ausenteDesde) ? bloqueio('sessão ausente do claude agents além do limite de estabilidade')
-      : espera('sessão ausente da consulta nativa');
+    if (!venceu(cursor.ausenteDesde)) return espera('sessão ausente da consulta nativa');
+    return concluirProvado('turno encerrado e sessão ausente do claude agents além do limite de estabilidade', fimDoTurno()) ??
+      bloqueio('sessão ausente do claude agents além do limite de estabilidade');
   }
   delete cursor.ausenteDesde;
   // Sinônimos que o `ork_observe` já tratava como trabalho.
@@ -271,6 +333,13 @@ export function classificarSessaoClaude(e: EntradaClassificacao): ClassificacaoC
       if (stop && !pendente) return concluir('terminal nativo done com Stop correlacionado', true);
       const falta = stop ? 'terminal nativo done com sessao_bloqueada pendente' : 'terminal nativo done sem Stop correlacionado';
       cursor.doneDesde ??= agora;
+      // RM-131: o `done` já é o fim do turno pelo runtime. A transcrição ilegível não o desmente; a que mostra turno aberto,
+      // pendência ou atividade posterior, sim.
+      if (!pendente && venceu(cursor.doneDesde)) {
+        const fim: FimDeTurnoClaude = turno() ? fimDoTurno() : { provado: true, em: new Date(cursor.doneDesde).toISOString(), stop: null };
+        const c = concluirProvado('terminal nativo done sem Stop correlacionado, além do limite de estabilidade', fim);
+        if (c) return c;
+      }
       return inconclusivo(falta, cursor.doneDesde);
     }
     // D17: depois de um Stop correlacionado, nem `failed` nem `stopped` reexecutam a fase, que pode
@@ -283,7 +352,8 @@ export function classificarSessaoClaude(e: EntradaClassificacao): ClassificacaoC
       return bloqueio('terminal nativo failed sem Stop correlacionado');
     case 'stopped':
       if (stop) return concluir('Stop correlacionado e sessão encerrada externamente (stopped) sem done', false);
-      return bloqueio('sessão encerrada externamente (stopped) sem terminal done nem Stop correlacionado');
+      return concluirProvado('fim de turno na transcrição e sessão encerrada externamente (stopped) sem done', fimDoTurno()) ??
+        bloqueio('sessão encerrada externamente (stopped) sem terminal done nem Stop correlacionado');
     case 'working':
     case 'blocked': {
       if (e.processo(r.pid, cursor) === 'ausente') {
@@ -292,7 +362,8 @@ export function classificarSessaoClaude(e: EntradaClassificacao): ClassificacaoC
         // D13: turno encerrado pelo Stop e processo morto não é falha de infraestrutura. Reexecutar
         // redespacharia uma fase que pode ter terminado sobre a worktree já alterada: vale a prova (D12).
         if (stop) return concluir(`Stop correlacionado e processo encerrado sem done (estado ${estado})`, false);
-        return bloqueio(`processo da sessão morreu sem terminal nativo nem Stop correlacionado (estado ${estado})`);
+        return concluirProvado(`fim de turno na transcrição e processo encerrado sem done (estado ${estado})`, fimDoTurno()) ??
+          bloqueio(`processo da sessão morreu sem terminal nativo nem Stop correlacionado (estado ${estado})`);
       }
       delete cursor.mortoDesde;
       // D-1: a segunda leitura, com pelo menos um intervalo do observador, separa o `blocked` estável
@@ -324,6 +395,17 @@ export function classificarSessaoClaude(e: EntradaClassificacao): ClassificacaoC
         }
         return concluir(`Stop correlacionado e sessão ociosa no prompt (working/idle) por ${OCIOSA_DEPOIS_DO_STOP_MS / 60000} min, ` +
           'sem tarefa em segundo plano nem despertar agendado no Stop', false);
+      }
+      // RM-131 (R10): ociosa sem Stop. A transcrição só é lida depois do prazo contado da primeira leitura ociosa, e o prazo
+      // recomeça no fim de um turno novo.
+      if (estado === 'working' && r.status === 'idle' && !stop) {
+        cursor.ociosaDesde ??= agora;
+        if (agora - cursor.ociosaDesde < OCIOSA_DEPOIS_DO_STOP_MS) return espera('sessão trabalhando');
+        const fim = fimDoTurno();
+        if (fim.provado && agora - Date.parse(fim.em) < OCIOSA_DEPOIS_DO_STOP_MS)
+          return espera('fim de turno na transcrição com a sessão ociosa no prompt (working/idle); aguardando o prazo da ociosidade');
+        return concluirProvado(`fim de turno na transcrição e sessão ociosa no prompt (working/idle) por ${OCIOSA_DEPOIS_DO_STOP_MS / 60000} min`, fim) ??
+          espera('sessão trabalhando');
       }
       delete cursor.ociosaDesde;
       return espera(estado === 'blocked' ? 'sessão bloqueada à espera humana' : 'sessão trabalhando');
@@ -700,18 +782,22 @@ export interface ResultadoObservacaoClaude {
   encerrado?: boolean;
 }
 
+const idDoResultado = (chave: string): string => `claude-bg:${chave}`;
+
+/** Todas as gravações do observador anexam só a ledger existente (achado 1). */
+const gravadorDaThread = (dir: string, threadId: string) => (tipo: string, dados: Record<string, unknown>): void => {
+  if (!registrarSeExiste(dir, threadId, tipo, dados)) throw new Error(THREAD_REMOVIDA);
+};
+
 /** Corpo da observação claude-bg, chamado pelo `session-watcher` já dentro do lock do watcher. */
 export function observarClaudeSobLock(ctx: ContextoObservacaoClaude): ResultadoObservacaoClaude {
   const { raiz, thread, sessao, dir } = ctx;
   const base: ResultadoObservacaoClaude = { sessionId: sessao.sessionId, thread: thread.id, concluido: false, bytesLidos: 0 };
-  const resultadoId = `claude-bg:${ctx.chave}`;
+  const resultadoId = idDoResultado(ctx.chave);
   const pronto = lerLedger(dir).find(e => e.tipo === 'phase_result' && e.sensorResultId === resultadoId);
   if (pronto) return { ...base, concluido: true, classificacao: String(pronto.classificacao) };
   const fonte = garantirFonteClaude(raiz, thread, sessao);
-  // Todas as gravações do observador anexam só a ledger existente (achado 1).
-  const gravar = (tipo: string, dados: Record<string, unknown>) => {
-    if (!registrarSeExiste(dir, thread.id, tipo, dados)) throw new Error(THREAD_REMOVIDA);
-  };
+  const gravar = gravadorDaThread(dir, thread.id);
   const eventos = lerLedger(dir);
   validarFonteClaude(eventos, sessao.sessionId, fonte);
   const arquivoCursor = path.join(ctx.pasta, 'cursor-claude.json');
@@ -733,6 +819,7 @@ export function observarClaudeSobLock(ctx: ContextoObservacaoClaude): ResultadoO
   // e ao fecho.
   let erroLido: ErroDeApiDaTranscricao | null | undefined;
   const erroDaTranscricao = () => erroLido !== undefined ? erroLido : (erroLido = ultimoErroDeApi(perfil, fonte.cwd, sessao.sessionId));
+  const turno = () => turnoDaTranscricao(arquivoDaTranscricao(perfil, fonte.cwd, sessao.sessionId), sessao.despachadaEm);
   let perguntaLida: boolean | undefined;
   const perguntaReal = (): boolean => {
     if (perguntaLida !== undefined) return perguntaLida;
@@ -742,7 +829,7 @@ export function observarClaudeSobLock(ctx: ContextoObservacaoClaude): ResultadoO
   };
   const { c, falha } = comFalhaDeConta(classificarSessaoClaude({ sessao, eventos, consulta, registro, cursor, agoraMs: ctx.agoraMs,
     limiteMs: ctx.limiteMs, pausaAoFim: pausaNaThread(thread, sessao.fase),
-    prova: () => prova ??= provaDoOrk(raiz, thread.id, sessao, eventos, fonte), processo: processoNativo, perguntaReal }),
+    prova: () => prova ??= provaDoOrk(raiz, thread.id, sessao, eventos, fonte), processo: processoNativo, perguntaReal, turno }),
     () => falhaDoErro(erroDaTranscricao(), ctx.agoraMs));
   gravarAtomico(arquivoCursor, cursor);
   // GO-FIX 3 (achado 1): cursor gravado numa thread que sumiu durante a consulta é desfeito aqui;
@@ -770,20 +857,47 @@ export function observarClaudeSobLock(ctx: ContextoObservacaoClaude): ResultadoO
     return { ...base, espera: c.espera, encerrado: true };
   });
   if (!c.terminal) return { ...base, espera: c.espera };
+  return gravarFim({ ...ctx, eventos, fonte, perfil, consulta, registro, artefato, prova, falha, erroEm: erroLido?.em ?? null, turno }, c);
+}
+
+/** O que a observação leu e a gravação do fim reconfere ou registra. */
+export interface LeituraDoFimClaude extends Pick<ContextoObservacaoClaude, 'raiz' | 'thread' | 'sessao' | 'dir' | 'chave' | 'agoraMs' | 'carregado'> {
+  eventos: readonly EventoLedger[]; fonte: FonteClaude; perfil: PerfilDeDespacho | null;
+  consulta: ConsultaAgentesNativos; registro: RegistroAgenteClaude | null;
+  artefato: ReturnType<typeof saidaDoArtefato>; prova?: ProvaOrk;
+  falha: SinalDeFalhaDeConta | null; erroEm: string | null; turno: () => TurnoDaTranscricao | null;
+}
+
+/**
+ * RM-131 (R12): a única gravação do resultado de sessão claude-bg. Toma a trava de sessão, que não é reentrante: quem
+ * chama não pode já estar com ela. Devolve o resultado que já existir e desiste quando houve atividade depois da leitura.
+ */
+export function gravarFim(l: LeituraDoFimClaude, c: TerminalClaude): ResultadoObservacaoClaude {
+  const { thread, sessao, dir, fonte, perfil, consulta, registro, artefato, prova, falha, turno } = l;
+  const base: ResultadoObservacaoClaude = { sessionId: sessao.sessionId, thread: thread.id, concluido: false, bytesLidos: 0 };
+  const adiar = { ...base, espera: 'atividade ingerida durante a observação; reavaliar na próxima volta' };
+  const resultadoId = idDoResultado(l.chave);
+  const gravar = gravadorDaThread(dir, thread.id);
   return comLockDeSessao(dir, () => {
     const atuais = lerLedger(dir);
+    const pronto = atuais.find((e) => e.tipo === 'phase_result' && e.sensorResultId === resultadoId);
+    if (pronto) return { ...base, concluido: true, classificacao: String(pronto.classificacao) };
     // A decisão que depende do Stop é reconferida sobre o ledger atual, sob o lock de ingestão.
     // Heartbeat ou bloqueio ingerido depois da primeira leitura adia a decisão para a próxima volta.
     if (c.dependeDoStop && (!stopCorrelacionado(atuais, sessao) || bloqueioPendente(atuais, sessao)))
-      return { ...base, espera: 'atividade ingerida durante a observação; reavaliar na próxima volta' };
+      return adiar;
+    // RM-131 (R12): sem o Stop, qualquer atividade ingerida depois da leitura, ou turno novo na transcrição, adia.
+    if (c.fimDoTurnoEm !== undefined && ((turno()?.encerradoEm ?? null) !== c.fimDoTurnoEm || bloqueioPendente(atuais, sessao) ||
+        atuais.slice(l.eventos.length).some((e) => e.sessionId === sessao.sessionId && atividade(e)))) return adiar;
     const trabalho=evidenciaDeTrabalhoDaSessao(atuais,sessao,{cwd:fonte.cwd,headNoDespacho:fonte.head??null});
     const resultado=aplicarGuardaDeTrabalhoClaude(c,trabalho);
-    const observadoEm = new Date(ctx.agoraMs).toISOString();
+    const observadoEm = new Date(l.agoraMs).toISOString();
     const dados = { fase: sessao.fase, sessionId: sessao.sessionId, despachoEm: sessao.despachadaEm, sensorResultId: resultadoId,
       classificacao: resultado.classificacao, motivo: resultado.motivo, runtime: 'claude-bg', fonte: resultado.fonte,
       estadoNativo: normalizarNativo(registro?.state), statusNativo: normalizarNativo(registro?.status), pidNativo: registro?.pid ?? null,
       exitCode: null, exitCodeFonte: 'unavailable', signal: null, duracaoMs: null, duracaoFonte: 'unavailable',
       ok: resultado.classificacao === 'fase_concluida', estado: resultado.classificacao === 'fase_concluida' ? 'concluida' : 'bloqueada',
+      ...(resultado.fimDoTurnoEm ? { fimDoTurno: { fonte: 'transcricao', em: resultado.fimDoTurnoEm } } : {}),
       stop: resultado.stop ? { ts: resultado.stop.ts, sensorEventId: resultado.stop.sensorEventId } : null,
       evidencia: { fonte: 'claude agents --json --all', consultadoEm: consulta.consultadoEm, registro: evidenciaDoRegistro(registro) },
       ...(artefato ? { artefato: { arquivo: artefato.arquivo, sha256Base: artefato.sha256Base, sha256Atual: artefato.sha256 } } : {}),
@@ -801,13 +915,13 @@ export function observarClaudeSobLock(ctx: ContextoObservacaoClaude): ResultadoO
     // I-33 (D12): o perfil sai do rodizio na primeira gravacao do resultado, onde a evidencia esta. RM-037 (fatia 5):
     // o erro que a cota ao vivo ja marcou nao marca de novo; depois do prazo dito, marcar de novo tiraria do
     // rodizio uma conta que ja voltou.
-    const jaVista = !!erroLido?.em && atuais.some(e => e.tipo === TIPOS_DE_EVENTO.cotaVistaNaTranscricao &&
-      e.sessionId === sessao.sessionId && e.despachoEm === sessao.despachadaEm && e.erroEm === erroLido!.em);
-    if (falha && perfil && ctx.carregado && !jaVista && !atuais.some(e => e.tipo === 'phase_result' && e.sensorResultId === resultadoId)) {
-      try { marcarContaDaFalha(ctx.carregado, perfil, falha, ctx.agoraMs); }
+    const jaVista = !!l.erroEm && atuais.some(e => e.tipo === TIPOS_DE_EVENTO.cotaVistaNaTranscricao &&
+      e.sessionId === sessao.sessionId && e.despachoEm === sessao.despachadaEm && e.erroEm === l.erroEm);
+    if (falha && perfil && l.carregado && !jaVista) {
+      try { marcarContaDaFalha(l.carregado, perfil, falha, l.agoraMs); }
       catch { /* store ocupado ou invalido: o retry marca de novo pelo gate tipado */ }
     }
-    if (!atuais.some(e => e.tipo === 'phase_result' && e.sensorResultId === resultadoId)) gravar('phase_result', dados);
+    gravar('phase_result', dados);
     return { ...base, concluido: true, classificacao: resultado.classificacao };
   });
 }

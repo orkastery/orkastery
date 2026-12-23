@@ -117,6 +117,105 @@
       "para": "return !(e.sensor === 'notification' && e.notificationType === 'idle_prompt');",
       "teste": "rm131-fim-de-turno-claude",
       "nome": "^RM131-MOD condutor:"
+    },
+    {
+      "id": "semstop-done",
+      "descricao": "done sem Stop volta a ficar inconclusivo, mesmo com a prova da fase",
+      "modulo": "session-watcher-claude",
+      "de": "if (!pendente && venceu(cursor.doneDesde)) {",
+      "para": "if (false) {",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-SEMSTOP done:"
+    },
+    {
+      "id": "semstop-ociosa",
+      "descricao": "a sessão ociosa sem Stop não procura o fim de turno na transcrição",
+      "modulo": "session-watcher-claude",
+      "de": "if (estado === 'working' && r.status === 'idle' && !stop) {",
+      "para": "if (false) {",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-SEMSTOP ociosa:"
+    },
+    {
+      "id": "semstop-prazo",
+      "descricao": "o prazo da ociosidade não recomeça no fim de um turno novo",
+      "modulo": "session-watcher-claude",
+      "de": "if (fim.provado && agora - Date.parse(fim.em) < exports.OCIOSA_DEPOIS_DO_STOP_MS)",
+      "para": "if (false)",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-SEMSTOP tela:"
+    },
+    {
+      "id": "semstop-tela",
+      "descricao": "a tela com pergunta é lida de novo a cada consulta",
+      "modulo": "session-watcher-claude",
+      "de": "if (turno && telasComPergunta.get(sessionId) === turno.versao)",
+      "para": "if (false)",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-SEMSTOP tela:"
+    },
+    {
+      "id": "ausente",
+      "descricao": "a sessão ausente da lista não procura a prova do fim",
+      "modulo": "session-watcher-claude",
+      "de": "return concluirProvado('turno encerrado e sessão ausente do claude agents além do limite de estabilidade', fimDoTurno()) ??",
+      "para": "return null ??",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-AUSENTE comstop:"
+    },
+    {
+      "id": "pendente",
+      "descricao": "a pendência da transcrição não é conferida",
+      "modulo": "session-watcher-claude",
+      "de": "if (t.pendencia !== null)",
+      "para": "if (false)",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-PENDENTE tarefa:"
+    },
+    {
+      "id": "transcricao-tarefa",
+      "descricao": "a tarefa em segundo plano aberta não conta como pendência",
+      "modulo": "fim-de-turno-claude",
+      "de": "if (tarefas.size)",
+      "para": "if (false)",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-PENDENTE tarefa:"
+    },
+    {
+      "id": "transcricao-turno",
+      "descricao": "o turno interrompido conta como encerrado",
+      "modulo": "fim-de-turno-claude",
+      "de": "if (!fechou || encerradoEm === null",
+      "para": "if (encerradoEm === null",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-PENDENTE turno:"
+    },
+    {
+      "id": "transcricao-releitura",
+      "descricao": "a transcrição é relida a cada consulta, mesmo sem mudança",
+      "modulo": "fim-de-turno-claude",
+      "de": "if (anterior && anterior.despachadaEm === despachadaEm && anterior.versao === versao)",
+      "para": "if (false)",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-SEMSTOP releitura:"
+    },
+    {
+      "id": "transcricao-cauda",
+      "descricao": "a transcrição inteira é lida mesmo com o turno aberto",
+      "modulo": "fim-de-turno-claude",
+      "de": "inicio = Math.max(0, tamanho - trecho);",
+      "para": "inicio = 0;",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-SEMSTOP releitura:"
+    },
+    {
+      "id": "observe",
+      "descricao": "o ork_observe classifica sem a leitura da transcrição",
+      "modulo": "mcp-server",
+      "de": ", turno: turnoLido }",
+      "para": "}",
+      "teste": "rm131-fim-de-turno-claude",
+      "nome": "^RM131-SEMSTOP observe:"
     }
   ]
 }
