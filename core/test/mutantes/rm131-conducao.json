@@ -18,6 +18,33 @@
       "para": "'runtime_event', { claim: 'evidencia-atrasada'",
       "teste": "phase-controller-sensors",
       "nome": "^RM131-EVIDENCIA phase:"
+    },
+    {
+      "id": "fonte-grupo",
+      "descricao": "escrita de grupo na fonte do Codex recusa sempre, mesmo dentro de pasta privada",
+      "modulo": "adapters/codex-controller-sensor",
+      "de": "function escritaAlheia(modo, pasta, uid) {",
+      "para": "function escritaAlheia(modo, pasta, uid) { if ((modo & 0o022) !== 0) return true;",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-FONTE privada:"
+    },
+    {
+      "id": "fonte-exposta",
+      "descricao": "nenhuma escrita alheia recusa a fonte do Codex",
+      "modulo": "adapters/codex-controller-sensor",
+      "de": "function escritaAlheia(modo, pasta, uid) {",
+      "para": "function escritaAlheia(modo, pasta, uid) { return false;",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-FONTE exposta:"
+    },
+    {
+      "id": "fonte-motivo",
+      "descricao": "o erro do despacho volta ao texto genérico, sem a causa da recusa",
+      "modulo": "session-watcher",
+      "de": "const motivo = (0, codex_controller_sensor_1.motivoDaFonteRecusada)(e);",
+      "para": "const motivo = null;",
+      "teste": "rm131-codex-vivo",
+      "nome": "^RM131-FONTE motivo:"
     }
   ]
 }

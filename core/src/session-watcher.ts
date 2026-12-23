@@ -13,7 +13,8 @@ import { dirThread, lerThread } from './thread';
 import { resolverSessao, exigirSessaoDespachada, comLockDeSessao } from './session-events';
 import { lerLedger, registrar, registrarSeExiste, threadPresente } from './ledger';
 import { exigirManifesto, ManifestoCarregado } from './manifest';
-import { FonteController, SnapshotController, lerSnapshotController, registrarFonteController } from './adapters/codex-controller-sensor';
+import { escritaAlheia, FonteController, lerSnapshotController, motivoDaFonteRecusada, MOTIVO_PASTA_ALHEIA, MOTIVO_ROLLOUT_ALHEIO,
+  registrarFonteController, SnapshotController } from './adapters/codex-controller-sensor';
 import { politicaDoMotivo } from './retry';
 import { marcarContaDaFalha } from './ratelimit';
 import { EventoLedger, SinalDeFalhaDeConta } from './types';
@@ -223,9 +224,9 @@ function lerFonte(file: string, anterior: FonteCursor | undefined, agoraMs: numb
       // Os bytes precisam vir do próprio descritor vinculado à identidade fixada.
       const pai = fs.statSync(path.dirname(file));
       if (file !== fixada.rollout || !stat.isFile() || stat.ino !== fixada.rolloutIno ||
-          stat.dev !== fixada.rolloutDev || stat.uid !== fixada.uid || (stat.mode & 0o022) !== 0 ||
+          stat.dev !== fixada.rolloutDev || stat.uid !== fixada.uid || escritaAlheia(stat.mode, path.dirname(file), fixada.uid) ||
           fs.realpathSync(file) !== file || !pai.isDirectory() || pai.uid !== fixada.uid ||
-          (pai.mode & 0o022) !== 0) {
+          escritaAlheia(pai.mode, path.dirname(file), fixada.uid)) {
         throw new Error('runtime.unavailable: descritor consumidor de rollout divergente da fonte fixada');
       }
     }
@@ -373,6 +374,9 @@ function diagnosticoWatcher(e: unknown): { erro: string; transitorio: boolean; c
     'rollout do controller ausente', 'rollout do controller divergente do registrado',
     'rollout do controller rotacionado sem vínculo provado com a fonte fixada',
     'descritor consumidor de rollout divergente da fonte fixada'];
+  const permissao = [MOTIVO_PASTA_ALHEIA, MOTIVO_ROLLOUT_ALHEIO].find(m => mensagem === `runtime.unavailable: ${m}`);
+  // RM-131 (R2): a permissão do rollout tem correção certa, e o diagnóstico diz a causa no lugar do texto genérico.
+  if (permissao) return { ...base, categoria: mensagem, erro: permissao, transitorio: false };
   const metadado = /^runtime\.unavailable: metadado (state\.json|launch\.json|process-launch\.json) de controller (inválido|ausente)$/.test(mensagem);
   const categoria = metadado || motivos.some(m => mensagem === `runtime.unavailable: ${m}`) ? mensagem
     : mensagem === 'controlador registrado divergente do despacho' ? 'controller.registro-divergente'
@@ -392,6 +396,18 @@ function diagnosticoWatcher(e: unknown): { erro: string; transitorio: boolean; c
   if (/^(ingestão ocupada|creation\.busy:)/.test(erro?.message ?? ''))
     return { ...base, categoria: 'observacao.ocupada', erro: 'observação ocupada; nova tentativa agendada', transitorio: true };
   return { ...base, categoria, erro: 'falha permanente na observação; confira vínculo e fonte do sensor', transitorio: false };
+}
+
+/**
+ * RM-131 (R2): causa e correção do `session_watcher_error` do despacho. O motivo é o texto literal do sensor, sem caminho nem
+ * conteúdo lido; erro que não saiu dele mantém o texto genérico.
+ */
+export function recusaDaFonteNoDespacho(e: unknown): { erro: string; correcao?: string } {
+  const motivo = motivoDaFonteRecusada(e);
+  if (motivo === null) return { erro: 'fonte ou prontidao do watcher invalida' };
+  return { erro: motivo, correcao: [MOTIVO_PASTA_ALHEIA, MOTIVO_ROLLOUT_ALHEIO].includes(motivo)
+    ? 'rode `chmod go-w` na pasta do rollout e no arquivo dele; escrita só de grupo também é aceita com o CODEX_HOME em 0700'
+    : 'rode `ork doctor` e confira a sessão com `ork thread status`; a próxima batida lê a fonte de novo' };
 }
 const errosRegistrados = new WeakSet<object>();
 interface SerieErroWatcher {
