@@ -550,8 +550,21 @@ evidence, the effective redispatch counts normally.
 | ↳ options | `[--thread ID] [--restrito] [--janela N]`: reading restricted to the thread; `--restrito` and `--janela` require `--thread` (`memory.query.thread-required`) |
 | `ork memory search --texto "<frase>" [--modo hibrido\|vetor\|fts] [--colecao C] [--limite N] [--json]` | Search by meaning in the tenant's search universe (vector and FTS through RRF), **non-deterministic**; the number of FTS ids outside the universe and an index that covers less are reported in `detalhe`; when the universe is not read in full, it exits 1 with a typed reason and no results (also in `--json`); invalid usage exits 2; it does not combine with `--tags` or `--thread` |
 | `ork memory index [--modelo primario\|fallback\|todos] [--dry-run] [--json]` | Local vector index of the tenant's search universe, idempotent, with the universe per collection, what stays out of the search, and the estimated tokens and cost; `--dry-run` does not call the provider; when the universe is not read in full (`memory.query.window-saturated`), it exits 1 without embedding |
+| `ork memory time configurar --inscricao ID --tenant T --time ID --segredo NOME [--orkmind CAMINHO] [--json]` | Saves, in the user folder, where the team memory goes. Checks the enrollment in the company network and opens the secret file, without connecting. Without `--orkmind`, finds the command in the `PATH` and stores the absolute path (RM-121) |
+| `ork memory time declarar [--tenant T] [--issue N] [--nova-chave] [--json]` | Creates the machine key if it is missing and writes the signed declaration. `--issue` publishes it as a comment in the private network repository and `--nova-chave` replaces the key; both ask for confirmation in the terminal and are refused in a dispatched session. If the issue does not exist or issues are turned off in the repository, which is how `ork network empresa criar` leaves them on GitHub, it refuses with `memory.publication.issue-missing` before publishing and before changing the key |
+| `ork memory time cadastro --comentario URL [--inscricao ID] [--json]` | For the instance operator: checks the comment with the declaration and writes the machine registration as one line of JSON. If a condition is missing, it exits 1 with the reason and no registration |
+| `ork memory time conferir [--tenant T] [--time ID] [--json]` | Asks the instance who it recognizes and stores the returned profile |
+| `ork memory time fila [--json]` | Lists the waiting submissions, with date, attempts and last reason, without title or content |
+| `ork memory time reenviar <request_id>\|--todos [--json]` | Sends the same bytes now, including submissions that wait for the builder or for the next attempt. Exits 1 if any of them fails |
+| `ork memory time refazer <request_id> [--json]` | Signs a refused submission again, with the current date, key and profile and another `request_id`. Refuses a submission that may already have reached the instance |
+| `ork memory time descartar <request_id> --confirmar [--json]` | Removes the submission from the queue and warns when it may already have reached the instance. Without `--confirmar`, it exits 2 and changes nothing |
+| `ork memory time entregar [--silencioso] [--json]` | Runs one delivery round. A failed submission keeps the reason with it and the command exits 0. `ORK_FILA_DO_TIME=0` turns off only the automatic start of the delivery |
 | `ork brain status\|inventory\|get\|query\|receipts\|context\|dossie\|sync\|reconcile\|apply\|rollback\|bind` | The Company Brain through the CLI ([FEAT-024](../produto/FEAT-024-company-brain-no-cli.md)); without configuration, it answers `brain.configuration.missing` |
 | `ork brain dossie --thread T [--decisao ID]` | Decision dossier: binding, citable context, alternatives, who decided and evidence, with the Brain ids. Read-only ([FEAT-033](../produto/FEAT-033-dossie-de-decisao.md)) |
+
+`ork memory time` works outside a project: the destination, the machine key and the queue live in the
+`ork` user folder. It exits 0 when done, 1 when it refuses, with a typed reason, and 2 on wrong usage;
+the JSON does not change with the language.
 
 `memory search --texto` also exits 1 when memory is off or unavailable
 (`modo.files`, `dsn.env-ausente`, `orkmind.indisponivel`), with a typed reason in text and JSON,

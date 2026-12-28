@@ -263,6 +263,7 @@ import type { ResultadoDaCobertura } from './rede-empresa-config';
 import { preflightDoProjeto, type ResultadoPreflightEmpresa } from './rede-empresa-preflight';
 import { textoDoPreflightEmpresa } from './rede-empresa-status';
 import { textoDaCoberturaEmpresa } from './locale-network-empresa';
+import { executarCliDoTime } from './team-cli';
 import { executarReservaCoordenada, executarSagaDaThread, portaColetivaDoProjeto, portaLocalDoRoadmap, portaThreadOrfa,
   reconciliarOperacaoDaRedeEmpresa, type OpcoesDaCoordenacaoColetiva } from './rede-empresa-operacao';
 import type { ReferenciaDaAtestacao } from './rede-empresa-atestacao';
@@ -4447,6 +4448,13 @@ function comandoRecall(args: Args): number {
 
 /** `ork memory`: o regime, a publicacao e a busca deterministica por tag. */
 function comandoMemory(args: Args): number {
+  // RM-121 F3: o destino, a chave e a fila do time ficam na pasta do usuário, então `memory time` roda sem projeto.
+  if (args.posicionais[1] === 'time') {
+    const r = executarCliDoTime(args.posicionais[2], args.posicionais.slice(3), args.opcoes, localeAtivo());
+    if (r.stdout) process.stdout.write(r.stdout);
+    if (r.stderr) process.stderr.write(r.stderr);
+    return r.codigo;
+  }
   const candidate = exigirManifesto();
   const carregado = memoryState(candidate).loaded;
   const sub = args.posicionais[1] ?? 'status';
