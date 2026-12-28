@@ -7,7 +7,9 @@ import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { KeyObject, createPrivateKey, generateKeyPairSync } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { KeyObject, createPrivateKey, createPublicKey, generateKeyPairSync } from 'node:crypto';
+import { InjecaoDoAcessoRelativo, operacoesDeArquivoNoNode } from '../src/acesso-diretorio-validado';
 import { canonical, matchesSchema } from '../src/company-brain-contract';
 import { AdesaoRedeEmpresa, gravarAdesaoRedeEmpresa } from '../src/rede-empresa-config';
 import { DestinoDoTime, escolherDestino, gravarDestino, lerDestinos, personIdDaInscricao } from '../src/team-destination';
@@ -15,6 +17,7 @@ import {
   LIMITE_DO_PEDIDO_EM_BYTES, RECUSAS_DO_PEDIDO, chavePublicaDaMaquina, conferirCadastro, conferirDeclaracao, conferirPedido,
   efeitoDaRecusa, hashDoPedido, machineIdDaChavePublica, montarDeclaracao, montarPedido, textoAssinado,
 } from '../src/team-identity-contract';
+import { criarChaveDaMaquina, declararMaquina, lerChaveDaMaquina, trocarChaveDaMaquina } from '../src/team-identity-machine';
 
 type Valor = Record<string, any>;
 const raiz = path.resolve(__dirname, '../../..');
@@ -213,6 +216,211 @@ test('RM121F3-DESTINO ambiguo: com dois destinos, a falta do time é recusada; c
   gravarDestino(destino({ segredo: 'novo-segredo' }), env);
   assert.equal(lerDestinos(env).length, 2);
   assert.equal(escolherDestino({ timeId: 'time-exemplo' }, env).segredo, 'novo-segredo');
+}));
+
+/** O `ligar` do disco trocado, para pôr outro processo no meio da criação ou simular um disco sem hard link. */
+const comLigar = (ligar: (origem: string, destino: string) => void): InjecaoDoAcessoRelativo =>
+  ({ arquivos: { ...operacoesDeArquivoNoNode, ligar } });
+const semHardLink = (antes: () => void = () => undefined) => comLigar(() => {
+  antes();
+  throw Object.assign(new Error('sem hard link'), { code: 'EPERM' });
+});
+
+test('RM121F3-MAQUINA unica: dois processos ao mesmo tempo ficam com a mesma chave, com e sem hard link', async () => {
+  const pasta = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm121f3-')));
+  try {
+    const rodadas = 25;
+    const roteiro = `
+      const fs = require('node:fs'), path = require('node:path');
+      const { criarChaveDaMaquina } = require(process.argv[1]);
+      const [, , pasta, eu, outro] = process.argv;
+      const ids = [];
+      for (let i = 0; i < ${rodadas}; i++) {
+        // Os dois só começam a rodada quando ambos chegaram nela.
+        fs.writeFileSync(path.join(pasta, eu + i), '');
+        while (!fs.existsSync(path.join(pasta, outro + i)));
+        ids.push(criarChaveDaMaquina({ ORK_USUARIO_DIR: path.join(pasta, 'casa' + i) }).machineId);
+      }
+      process.stdout.write(JSON.stringify(ids));`;
+    const processo = (eu: string, outro: string) => new Promise<string[]>((resolver, rejeitar) => {
+      const filho = spawn(process.execPath, ['-e', roteiro, require.resolve('../src/team-identity-machine'), pasta, eu, outro],
+        { stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000, killSignal: 'SIGKILL' });
+      let saida = '', erro = '';
+      filho.stdout.on('data', (d) => { saida += d; });
+      filho.stderr.on('data', (d) => { erro += d; });
+      filho.on('error', rejeitar);
+      filho.on('close', (codigo) => codigo === 0 ? resolver(JSON.parse(saida)) : rejeitar(new Error(`saiu ${codigo}: ${erro}`)));
+    });
+    const [um, dois] = await Promise.all([processo('a', 'b'), processo('b', 'a')]);
+    assert.deepEqual(um, dois);
+    assert.equal(new Set(um).size, rodadas);
+    um.forEach((machineId, i) => {
+      const env = { ORK_USUARIO_DIR: path.join(pasta, `casa${i}`) };
+      assert.equal(lerChaveDaMaquina(env).machineId, machineId);
+      assert.deepEqual(fs.readdirSync(path.join(env.ORK_USUARIO_DIR, 'time')), ['maquina.key']);
+    });
+  } finally { fs.rmSync(pasta, { recursive: true, force: true }); }
+
+  // A ordem que a corrida acima não garante: o outro processo cria a chave entre a leitura e o hard link deste.
+  for (const [nome, injetar] of [
+    ['com hard link', (antes: () => void) => comLigar((origem, final) => { antes(); fs.linkSync(origem, final); })],
+    ['sem hard link', semHardLink],
+  ] as const) {
+    comPasta((env, casa) => {
+      let primeira = '';
+      const segunda = criarChaveDaMaquina(env, injetar(() => { primeira = criarChaveDaMaquina(env).machineId; }));
+      assert.match(primeira, /^ed25519:[0-9a-f]{64}$/, nome);
+      assert.equal(segunda.machineId, primeira, nome);
+      assert.deepEqual(fs.readdirSync(path.join(casa, 'time')), ['maquina.key'], nome);
+    });
+  }
+});
+
+test('RM121F3-MAQUINA guarda: arquivo em 0600 e pasta em 0700, mesmo com umask 0, com e sem hard link', () => {
+  for (const injecao of [{}, semHardLink()]) {
+    comPasta((env, casa) => {
+      const pasta = path.join(casa, 'time'), arquivo = path.join(pasta, 'maquina.key');
+      const umask = process.umask(0);
+      let criada;
+      try { criada = criarChaveDaMaquina(env, injecao); } finally { process.umask(umask); }
+      assert.equal(fs.statSync(pasta).mode & 0o777, 0o700);
+      assert.equal(fs.statSync(arquivo).mode & 0o7777, 0o600);
+      assert.deepEqual(fs.readdirSync(casa), ['time']);
+      assert.deepEqual(fs.readdirSync(pasta), ['maquina.key']);
+      assert.equal(criada.chave.asymmetricKeyType, 'ed25519');
+      assert.equal(machineIdDaChavePublica(chavePublicaDaMaquina(criada.chave)), criada.machineId);
+
+      const bytes = fs.readFileSync(arquivo);
+      assert.equal(criarChaveDaMaquina(env, injecao).machineId, criada.machineId);
+      assert.equal(lerChaveDaMaquina(env).machineId, criada.machineId);
+      assert.deepEqual(fs.readFileSync(arquivo), bytes);
+      // Queda entre o hard link e a remoção do temporário: sobram dois nomes, e a chave continua valendo.
+      fs.linkSync(arquivo, path.join(pasta, '.sobra.tmp'));
+      assert.equal(lerChaveDaMaquina(env).machineId, criada.machineId);
+    });
+  }
+});
+
+test('RM121F3-MAQUINA danificada: conteúdo, tipo, modo, link simbólico ou pasta errados são recusados, e nada muda', () => comPasta((env, casa) => {
+  const pasta = path.join(casa, 'time'), arquivo = path.join(pasta, 'maquina.key');
+  const invalida = recusa('memory.identity.key-invalid');
+  const { machineId } = criarChaveDaMaquina(env);
+  const certa = fs.readFileSync(arquivo, 'utf8');
+  const foto = () => [pasta, ...fs.readdirSync(pasta).sort().map(n => path.join(pasta, n))].map((caminho) => {
+    const st = fs.lstatSync(caminho);
+    return [caminho, st.mode, st.ino, st.isFile() ? fs.readFileSync(caminho, 'utf8') : st.isSymbolicLink() ? fs.readlinkSync(caminho) : ''];
+  });
+  const recusada = (nome: string) => {
+    const antes = foto();
+    assert.throws(() => lerChaveDaMaquina(env), invalida, nome);
+    assert.throws(() => criarChaveDaMaquina(env), invalida, nome);
+    assert.deepEqual(foto(), antes, nome);
+  };
+
+  const pem = (chave: KeyObject) => chave.export({ format: 'pem', type: 'pkcs8' }).toString();
+  for (const [nome, conteudo] of [
+    ['vazia', ''], ['cortada', certa.slice(0, 60)], ['sem a última quebra de linha', certa.slice(0, -1)], ['com texto a mais', `${certa}x\n`],
+    ['duas chaves', certa + certa], ['longa', certa + '\n'.repeat(5000)],
+    ['X25519', pem(generateKeyPairSync('x25519').privateKey)], ['EC', pem(generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey)],
+    ['só a pública', createPublicKey(createPrivateKey(certa)).export({ format: 'pem', type: 'spki' }).toString()],
+  ] as const) {
+    fs.writeFileSync(arquivo, conteudo);
+    recusada(nome);
+  }
+  fs.writeFileSync(arquivo, certa);
+  for (const modo of [0o644, 0o640, 0o620, 0o700, 0o400]) {
+    fs.chmodSync(arquivo, modo);
+    recusada(`arquivo em ${modo.toString(8)}`);
+  }
+  fs.chmodSync(arquivo, 0o600);
+  for (const modo of [0o755, 0o750, 0o770]) {
+    fs.chmodSync(pasta, modo);
+    recusada(`pasta em ${modo.toString(8)}`);
+    assert.throws(() => trocarChaveDaMaquina(env), invalida);
+    assert.equal(fs.readFileSync(arquivo, 'utf8'), certa);
+  }
+  fs.chmodSync(pasta, 0o700);
+  assert.equal(lerChaveDaMaquina(env).machineId, machineId);
+
+  const real = path.join(casa, 'real.key');
+  fs.renameSync(arquivo, real);
+  for (const alvo of [real, path.join(casa, 'nao-existe')]) {
+    fs.symlinkSync(alvo, arquivo);
+    recusada(`link simbólico para ${path.basename(alvo)}`);
+    fs.unlinkSync(arquivo);
+  }
+  assert.ok(!fs.existsSync(path.join(casa, 'nao-existe')));
+  fs.renameSync(real, arquivo);
+  const pastaReal = path.join(casa, 'time-real');
+  fs.renameSync(pasta, pastaReal);
+  fs.symlinkSync(pastaReal, pasta);
+  assert.throws(() => lerChaveDaMaquina(env), invalida);
+  assert.throws(() => criarChaveDaMaquina(env), invalida);
+  assert.ok(fs.lstatSync(pasta).isSymbolicLink());
+  fs.unlinkSync(pasta);
+  fs.renameSync(pastaReal, pasta);
+  assert.equal(criarChaveDaMaquina(env).machineId, machineId);
+}));
+
+test('RM121F3-CHAVE semcriar: ler sem chave é recusado e não cria pasta nem arquivo', () => comPasta((env, casa) => {
+  const ausente = recusa('memory.identity.key-missing');
+  assert.throws(() => lerChaveDaMaquina(env), ausente);
+  assert.deepEqual(fs.readdirSync(casa), []);
+  const semCasa = { ORK_USUARIO_DIR: path.join(casa, 'nova') };
+  assert.throws(() => lerChaveDaMaquina(semCasa), ausente);
+  assert.deepEqual(fs.readdirSync(casa), []);
+  const pasta = path.join(casa, 'time');
+  fs.mkdirSync(pasta, { mode: 0o700 });
+  assert.throws(() => lerChaveDaMaquina(env), ausente);
+  assert.deepEqual(fs.readdirSync(pasta), []);
+
+  const { machineId } = criarChaveDaMaquina(env);
+  assert.equal(lerChaveDaMaquina(env).machineId, machineId);
+  assert.notEqual(criarChaveDaMaquina(semCasa).machineId, machineId);
+}));
+
+test('RM121F3-CHAVE troca: só o pedido explícito troca a chave, e o machine_id muda', () => comPasta((env, casa) => {
+  const pasta = path.join(casa, 'time'), arquivo = path.join(pasta, 'maquina.key');
+  gravarAdesaoRedeEmpresa(inscricao(), env);
+  const hora = new Date('2026-12-28T12:00:00Z');
+  const primeira = declararMaquina(destino(), { hora }, env).machine_id;
+  for (const novaChave of [undefined, false]) {
+    assert.equal(declararMaquina(destino(), { hora, novaChave }, env).machine_id, primeira);
+  }
+  assert.equal(criarChaveDaMaquina(env).machineId, primeira);
+
+  const segunda = declararMaquina(destino(), { hora, novaChave: true }, env).machine_id;
+  assert.notEqual(segunda, primeira);
+  assert.equal(lerChaveDaMaquina(env).machineId, segunda);
+  assert.equal(fs.statSync(arquivo).mode & 0o7777, 0o600);
+  assert.deepEqual(fs.readdirSync(pasta), ['maquina.key']);
+
+  // Danificada, a chave só volta por este caminho.
+  fs.writeFileSync(arquivo, 'x');
+  assert.throws(() => declararMaquina(destino(), { hora }, env), recusa('memory.identity.key-invalid'));
+  const terceira = trocarChaveDaMaquina(env).machineId;
+  assert.ok(![primeira, segunda].includes(terceira));
+  assert.equal(declararMaquina(destino(), { hora }, env).machine_id, terceira);
+}));
+
+test('RM121F3-CHAVE declaracao: sai do destino e da inscrição ativa; sem ela, nenhuma chave é criada nem trocada', () => comPasta((env, casa) => {
+  const hora = new Date('2026-12-28T12:00:00Z');
+  const semInscricao = recusa('memory.identity.enrollment-missing');
+  for (const novaChave of [false, true]) assert.throws(() => declararMaquina(destino(), { hora, novaChave }, env), semInscricao);
+  assert.ok(!fs.existsSync(path.join(casa, 'time')));
+
+  gravarAdesaoRedeEmpresa(inscricao(), env);
+  const declaracao = declararMaquina(destino(), { hora }, env);
+  const maquina = lerChaveDaMaquina(env);
+  assert.deepEqual(semAssinatura(declaracao), {
+    schema: 'orkmind.team-identity-machine/v1', tenant_id: 'empresa-exemplo', person_id: 'github:github.com/42',
+    machine_id: maquina.machineId, public_key: chavePublicaDaMaquina(maquina.chave), issued_at: '2026-12-28T12:00:00Z',
+  });
+  assert.deepEqual(conferirDeclaracao(declaracao), declaracao);
+
+  gravarAdesaoRedeEmpresa(inscricao({ estado: 'encerrada' }), env);
+  assert.throws(() => declararMaquina(destino(), { hora, novaChave: true }, env), semInscricao);
+  assert.equal(lerChaveDaMaquina(env).machineId, maquina.machineId);
 }));
 
 test('RM121F3-PEDIDO exemplos: declaração e pedidos iguais byte a byte aos da referência, com o par de teste da RFC 8032', () => {
