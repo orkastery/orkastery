@@ -8,7 +8,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawn } from 'node:child_process';
-import { KeyObject, createPrivateKey, createPublicKey, generateKeyPairSync } from 'node:crypto';
+import { KeyObject, createHash, createPrivateKey, createPublicKey, generateKeyPairSync } from 'node:crypto';
 import { InjecaoDoAcessoRelativo, operacoesDeArquivoNoNode } from '../src/acesso-diretorio-validado';
 import { canonical, matchesSchema } from '../src/company-brain-contract';
 import { AdesaoRedeEmpresa, gravarAdesaoRedeEmpresa } from '../src/rede-empresa-config';
@@ -18,6 +18,8 @@ import {
   efeitoDaRecusa, hashDoPedido, machineIdDaChavePublica, montarDeclaracao, montarPedido, textoAssinado,
 } from '../src/team-identity-contract';
 import { criarChaveDaMaquina, declararMaquina, lerChaveDaMaquina, trocarChaveDaMaquina } from '../src/team-identity-machine';
+import { cadastrarMaquina, lerUrlDoComentario } from '../src/team-identity-registration';
+import { Regra, api, cliFalsa, falhou, http, login, ok } from './forja-cli-falsa';
 
 type Valor = Record<string, any>;
 const raiz = path.resolve(__dirname, '../../..');
@@ -421,6 +423,209 @@ test('RM121F3-CHAVE declaracao: sai do destino e da inscrição ativa; sem ela, 
   gravarAdesaoRedeEmpresa(inscricao({ estado: 'encerrada' }), env);
   assert.throws(() => declararMaquina(destino(), { hora, novaChave: true }, env), semInscricao);
   assert.equal(lerChaveDaMaquina(env).machineId, maquina.machineId);
+}));
+
+/** A forja falsa com a rede da empresa, o comentário certo e a inscrição do operador. Cada caso troca uma parte. */
+const FORJAS_DO_CADASTRO = {
+  github: {
+    host: 'github.com', caminho: 'empresa-exemplo/rede', repositorio: 'repos/empresa-exemplo/rede',
+    endpoint: 'repos/empresa-exemplo/rede/issues/comments/1001',
+    url: 'https://github.com/empresa-exemplo/rede/issues/5#issuecomment-1001',
+  },
+  gitlab: {
+    host: 'gitlab.example.com:8443', caminho: 'empresa/grupo/rede', repositorio: 'projects/empresa%2Fgrupo%2Frede',
+    endpoint: 'projects/empresa%2Fgrupo%2Frede/issues/5/notes/1001',
+    url: 'https://gitlab.example.com:8443/empresa/grupo/rede/-/issues/5#note_1001',
+  },
+} as const;
+type ForjaDoCadastro = keyof typeof FORJAS_DO_CADASTRO;
+
+function cenarioDoCadastro(forja: ForjaDoCadastro, env: NodeJS.ProcessEnv) {
+  const f = FORJAS_DO_CADASTRO[forja];
+  const chave = generateKeyPairSync('ed25519').privateKey;
+  const declarar = (personId = `${forja}:${f.host}/42`) =>
+    montarDeclaracao({ tenantId: 'empresa-exemplo', personId, chave, hora: new Date('2026-12-28T12:00:00Z') });
+  const declaracao = declarar();
+  // O operador tem outra conta: quem precisa ser o autor do comentário é a pessoa da declaração.
+  const empresa = { forja, host: f.host, caminho: f.caminho };
+  const doOperador = (mudancas: Partial<AdesaoRedeEmpresa> = {}) =>
+    inscricao({ empresa, rede: empresa, projetos: [empresa], maestroRef: { forja, host: f.host, accountId: 7 }, ...mudancas });
+  gravarAdesaoRedeEmpresa(doOperador(), env);
+
+  const repositorio = (mudancas: Valor = {}): Valor => forja === 'github'
+    ? { full_name: 'Empresa-Exemplo/rede', clone_url: 'https://github.com/empresa-exemplo/rede.git', private: true, visibility: 'private', ...mudancas }
+    : { path_with_namespace: 'empresa/grupo/rede', http_url_to_repo: `https://${f.host}/empresa/grupo/rede.git`, visibility: 'private', ...mudancas };
+  const comentario = (mudancas: Valor = {}, autor: Valor = {}): Valor => ({
+    id: 1001, body: canonical(declaracao), created_at: '2026-12-28T12:01:00Z', updated_at: '2026-12-28T12:01:00Z',
+    [forja === 'github' ? 'user' : 'author']: { id: 42, login: 'login-exemplo', username: 'login-exemplo', ...autor }, ...mudancas,
+  });
+  /** Roda o cadastro com uma forja nova e devolve também os caminhos pedidos a ela. */
+  const pedir = (trocas: { repositorio?: Valor; comentario?: Valor; regras?: Regra[]; url?: string; inscricaoId?: string } = {}) => {
+    const cli = cliFalsa([
+      ...(trocas.regras ?? []),
+      { quando: login, responde: ok('') },
+      { quando: api(f.repositorio), responde: http(200, trocas.repositorio ?? repositorio()) },
+      { quando: api(f.endpoint), responde: http(200, trocas.comentario ?? comentario()) },
+    ]);
+    const caminhos = () => cli.chamadas.filter((c) => c.args[0] === 'api').map((c) => c.args[c.args.length - 1]);
+    const rodar = () => cadastrarMaquina({ comentario: trocas.url ?? f.url, inscricaoId: trocas.inscricaoId }, env,
+      { rodar: cli.rodar, logins: new Map() });
+    return { chamadas: cli.chamadas, caminhos, rodar };
+  };
+  const recusado = (motivo: string, trocas: Parameters<typeof pedir>[0], nome: string = motivo) => {
+    const p = pedir(trocas);
+    assert.throws(p.rodar, recusa(motivo), `${forja}: ${nome}`);
+    return p;
+  };
+  const esperado = {
+    schema: 'orkmind.team-identity-registration/v1', machine: declaracao,
+    evidence: { forge: forja, host: f.host, id: 1001, endpoint: f.endpoint, sha256: createHash('sha256').update(canonical(declaracao)).digest('hex') },
+  };
+  /** O par que passa: sem ele, a recusa também sairia de uma função desligada. */
+  const aceito = () => assert.deepEqual(pedir().rodar(), esperado);
+  return { f, chave, declarar, declaracao, doOperador, repositorio, comentario, pedir, recusado, esperado, aceito };
+}
+
+/** O mesmo caso no GitHub e no GitLab, cada um com a sua pasta do usuário. */
+const nasDuasForjas = (executar: (c: ReturnType<typeof cenarioDoCadastro>, env: NodeJS.ProcessEnv) => void) => () => {
+  for (const forja of ['github', 'gitlab'] as const) comPasta((env) => executar(cenarioDoCadastro(forja, env), env));
+};
+
+test('RM121F3-CADASTRO github: comentário certo gera o cadastro esperado, só com leituras na forja', () => comPasta((env) => {
+  const c = cenarioDoCadastro('github', env);
+  const p = c.pedir();
+  const cadastro = p.rodar();
+  assert.deepEqual(cadastro, c.esperado);
+  assert.deepEqual(conferirCadastro(cadastro), cadastro);
+  assert.deepEqual(p.caminhos(), [c.f.repositorio, c.f.endpoint]);
+  for (const chamada of p.chamadas) {
+    assert.equal(chamada.cmd, 'gh');
+    assert.equal(chamada.args[chamada.args.indexOf('--method') + 1], 'GET');
+    assert.equal(chamada.args[chamada.args.indexOf('--hostname') + 1], 'github.com');
+  }
+  assert.ok(!JSON.stringify(cadastro).includes('login-exemplo'));
+
+  // O endereço da evidência é o da inscrição, sem as maiúsculas da URL.
+  assert.deepEqual(c.pedir({ url: 'https://GitHub.com/Empresa-Exemplo/Rede/issues/5#issuecomment-1001' }).rodar(), c.esperado);
+  assert.deepEqual(c.pedir({ inscricaoId: 'inscricao-exemplo' }).rodar(), c.esperado);
+}));
+
+test('RM121F3-CADASTRO gitlab: nota de issue em subgrupo e host com porta gera o cadastro esperado', () => comPasta((env) => {
+  const c = cenarioDoCadastro('gitlab', env);
+  const p = c.pedir();
+  const cadastro = p.rodar();
+  assert.deepEqual(cadastro, c.esperado);
+  assert.deepEqual(conferirCadastro(cadastro), cadastro);
+  assert.deepEqual(p.caminhos(), [c.f.repositorio, c.f.endpoint]);
+  for (const chamada of p.chamadas) {
+    assert.equal(chamada.cmd, 'glab');
+    assert.equal(chamada.acrescentar?.GITLAB_HOST, 'gitlab.example.com:8443');
+  }
+  assert.ok(!JSON.stringify(cadastro).includes('login-exemplo'));
+  assert.deepEqual(c.pedir({ url: c.f.url.replace('/issues/', '/work_items/') }).rodar(), c.esperado);
+}));
+
+test('RM121F3-CADASTRO publico: repositório que não é privado é recusado, e o comentário nem é lido', nasDuasForjas((c) => {
+  for (const visibility of ['public', 'internal']) {
+    const p = c.recusado('memory.registration.repository-public', { repositorio: c.repositorio({ visibility }) }, visibility);
+    assert.deepEqual(p.caminhos(), [c.f.repositorio]);
+  }
+  c.aceito();
+}));
+
+test('RM121F3-CADASTRO autor: comentário de outra conta é recusado, mesmo com o mesmo login', nasDuasForjas((c) => {
+  const motivo = 'memory.registration.author-mismatch';
+  c.recusado(motivo, { comentario: c.comentario({}, { id: 43 }) }, 'outra conta');
+  // A conta tem o mesmo número, mas em outro host ou outra forja.
+  for (const personId of ['github:github.example.com/42', 'gitlab:gitlab.com/42']) {
+    c.recusado(motivo, { comentario: c.comentario({ body: canonical(c.declarar(personId)) }) }, personId);
+  }
+  assert.deepEqual(c.pedir({ comentario: c.comentario({}, { login: 'outro-login', username: 'outro-login' }) }).rodar(), c.esperado);
+  c.aceito();
+}));
+
+test('RM121F3-CADASTRO editado: comentário editado é recusado, mesmo com o corpo certo', nasDuasForjas((c) => {
+  c.recusado('memory.registration.comment-edited', { comentario: c.comentario({ updated_at: '2026-12-28T12:01:01Z' }) });
+  c.aceito();
+}));
+
+test('RM121F3-CADASTRO corpo: corpo que não é só o JSON canônico da declaração é recusado', nasDuasForjas((c) => {
+  const certo = canonical(c.declaracao);
+  const { schema: nome, ...resto } = c.declaracao;
+  for (const [caso, body] of [
+    ['vazio', ''], ['texto', 'declaração da máquina'], ['nulo', 'null'], ['cortado', certo.slice(0, -1)],
+    ['com quebra de linha no fim', `${certo}\n`], ['com texto antes', `Segue: ${certo}`], ['em bloco de código', `\`\`\`json\n${certo}\n\`\`\``],
+    ['com recuo', JSON.stringify(c.declaracao, null, 2)], ['fora da ordem', JSON.stringify({ schema: nome, ...resto })],
+    ['campo repetido', certo.replace('{', '{"issued_at":"2026-01-01T00:00:00Z",')],
+    ['campo a mais', canonical({ ...c.declaracao, extra: 'x' })], ['campo a menos', canonical(resto)],
+    ['cadastro no lugar da declaração', canonical(c.esperado)],
+    ['machine_id de outra chave', canonical({ ...c.declaracao, machine_id: maquinaNova().maquina.machineId })],
+  ]) {
+    assert.notEqual(body, certo, caso);
+    c.recusado('memory.registration.body-invalid', { comentario: c.comentario({ body }) }, caso);
+  }
+  c.aceito();
+}));
+
+test('RM121F3-CADASTRO outrarede: URL de outro repositório ou sem inscrição ativa é recusada sem chamar a forja', nasDuasForjas((c, env) => {
+  const semChamar = (motivo: string, trocas: Parameters<typeof c.pedir>[0], nome?: string) =>
+    assert.equal(c.recusado(motivo, trocas, nome).chamadas.length, 0, nome);
+  const outraRede = 'memory.registration.repository-mismatch';
+  const url = new URL(c.f.url);
+  for (const [nome, texto] of [
+    ['outro repositório', c.f.url.replace('/rede/', '/outra/')], ['outro dono', c.f.url.replace('/empresa', '/outra')],
+    ['outro host', c.f.url.replace(url.host, 'git.example.com')], ['outra porta', c.f.url.replace(url.host, `${url.hostname}:9443`)],
+    ['a outra forja', FORJAS_DO_CADASTRO[c.f === FORJAS_DO_CADASTRO.github ? 'gitlab' : 'github'].url],
+    ['sem TLS', c.f.url.replace('https:', 'http:')], ['com credencial', c.f.url.replace('https://', 'https://x:y@')],
+    ['com consulta', c.f.url.replace('#', '?a=b#')], ['sem o comentário', c.f.url.split('#')[0]],
+    ['pull request', 'https://github.com/empresa-exemplo/rede/pull/5#issuecomment-1001'],
+    ['id grande demais', c.f.url.replace('1001', '9007199254740992')], ['caminho com volta', c.f.url.replace('/rede/', '/rede/../outra/')],
+    ['só o endereço da API', c.f.endpoint], ['vazia', ''],
+  ]) semChamar(outraRede, { url: texto }, nome);
+  assert.equal(lerUrlDoComentario(c.f.url.split('#')[0]), null);
+  assert.equal(lerUrlDoComentario(c.f.url)?.id, 1001);
+
+  const semInscricao = 'memory.identity.enrollment-missing';
+  semChamar(semInscricao, { inscricaoId: 'outra-inscricao' }, 'inscrição desconhecida');
+  for (const estado of ['pendente', 'revogada', 'encerrada'] as const) {
+    gravarAdesaoRedeEmpresa(c.doOperador({ estado }), env);
+    semChamar(semInscricao, {}, estado);
+  }
+
+  // Com duas inscrições ativas, vale a do repositório da URL; pedir a outra é recusado.
+  gravarAdesaoRedeEmpresa(c.doOperador(), env);
+  const outra = { forja: 'github' as const, host: 'github.com', caminho: 'outra-empresa/rede' };
+  gravarAdesaoRedeEmpresa(inscricao({ inscricaoId: 'a-outra-inscricao', empresa: outra, rede: outra, projetos: [outra] }), env);
+  semChamar(outraRede, { inscricaoId: 'a-outra-inscricao' }, 'a outra inscrição');
+  c.aceito();
+}));
+
+test('RM121F3-CADASTRO ausente: comentário que a forja não acha é recusado; falha da forja sai com o código dela', nasDuasForjas((c) => {
+  const ausente = 'memory.registration.comment-missing';
+  const responder = (caminho: string, status: number): Regra[] => [{ quando: api(caminho), responde: http(status, { message: 'erro' }) }];
+  c.recusado(ausente, { regras: responder(c.f.endpoint, 404) }, 'comentário');
+  c.recusado(ausente, { regras: responder(c.f.repositorio, 404) }, 'repositório');
+  c.recusado(ausente, { comentario: c.comentario({ id: 1002 }) }, 'outro comentário na resposta');
+  c.recusado(ausente, { comentario: { id: 1001 } }, 'resposta sem autor nem corpo');
+  for (const caminho of [c.f.repositorio, c.f.endpoint]) {
+    c.recusado('forja.indisponivel', { regras: responder(caminho, 502) }, `${caminho} fora do ar`);
+    c.recusado('forja.sem-login', { regras: responder(caminho, 401) }, `${caminho} sem login`);
+  }
+  c.recusado('forja.sem-login', { regras: [{ quando: () => true, responde: falhou('not logged in') }] }, 'CLI sem login');
+  c.aceito();
+}));
+
+test('RM121F3-CADASTRO assinatura: declaração com assinatura que não confere é recusada', nasDuasForjas((c) => {
+  const deOutraChave = montarDeclaracao({
+    tenantId: 'empresa-exemplo', personId: c.declaracao.person_id, chave: generateKeyPairSync('ed25519').privateKey, hora: new Date('2026-12-28T12:00:00Z'),
+  }).signature;
+  for (const [nome, mudanca] of [
+    ['tenant trocado', { tenant_id: 'outra-empresa' }], ['data trocada', { issued_at: '2026-12-28T12:00:01Z' }],
+    ['assinatura de outra chave', { signature: deOutraChave }],
+  ] as [string, Valor][]) {
+    c.recusado('memory.registration.signature-invalid', { comentario: c.comentario({ body: canonical({ ...c.declaracao, ...mudanca }) }) }, nome);
+  }
+  c.aceito();
 }));
 
 test('RM121F3-PEDIDO exemplos: declaração e pedidos iguais byte a byte aos da referência, com o par de teste da RFC 8032', () => {
