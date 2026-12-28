@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.28",
-  "publicadoEm": "2026-12-28T13:17:23.531Z",
+  "publicadoEm": "2026-12-28T13:21:14.836Z",
   "threads": [
     {
       "id": "ork-rm121f3",
@@ -44,6 +44,28 @@
         "viva": true,
         "desdeEm": null,
         "motivo": null
+      }
+    },
+    {
+      "id": "ork-roadmaponto",
+      "nome": "roadmaponto",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-roadmaponto-full",
+      "atualizadaEm": "2026-12-28T13:21:12.018Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-28T13:21:14.371Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
       }
     },
     {
