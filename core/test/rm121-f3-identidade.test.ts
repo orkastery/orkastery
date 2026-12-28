@@ -7,7 +7,7 @@ import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { KeyObject, createHash, createPrivateKey, createPublicKey, generateKeyPairSync } from 'node:crypto';
 import { InjecaoDoAcessoRelativo, operacoesDeArquivoNoNode } from '../src/acesso-diretorio-validado';
 import { canonical, matchesSchema } from '../src/company-brain-contract';
@@ -18,6 +18,7 @@ import {
   efeitoDaRecusa, hashDoPedido, machineIdDaChavePublica, montarDeclaracao, montarPedido, textoAssinado,
 } from '../src/team-identity-contract';
 import { criarChaveDaMaquina, declararMaquina, lerChaveDaMaquina, trocarChaveDaMaquina } from '../src/team-identity-machine';
+import { PreviaDaPublicacao, publicarDeclaracao } from '../src/team-identity-publication';
 import { cadastrarMaquina, lerUrlDoComentario } from '../src/team-identity-registration';
 import { Regra, api, cliFalsa, falhou, http, login, ok } from './forja-cli-falsa';
 
@@ -625,6 +626,163 @@ test('RM121F3-CADASTRO assinatura: declaração com assinatura que não confere 
   ] as [string, Valor][]) {
     c.recusado('memory.registration.signature-invalid', { comentario: c.comentario({ body: canonical({ ...c.declaracao, ...mudanca }) }) }, nome);
   }
+  c.aceito();
+}));
+
+/** A forja falsa com a conta do builder da inscrição, a issue 5 e um terminal que responde `digitado`. */
+function cenarioDaPublicacao(forja: ForjaDoCadastro, env: NodeJS.ProcessEnv, pasta: string) {
+  const f = FORJAS_DO_CADASTRO[forja];
+  const empresa = { forja, host: f.host, caminho: f.caminho };
+  const doBuilder = (mudancas: Partial<AdesaoRedeEmpresa> = {}) =>
+    inscricao({ empresa, rede: empresa, projetos: [empresa], maestroRef: { forja, host: f.host, accountId: 42 }, ...mudancas });
+  gravarAdesaoRedeEmpresa(doBuilder(), env);
+  const escrita = `${f.repositorio}/issues/5/${forja === 'github' ? 'comments' : 'notes'}`;
+  const conta = (id: number, login = 'login-exemplo') => ({ id, login, username: login });
+  const repositorio = (visibility: string) => forja === 'github'
+    ? { full_name: f.caminho, clone_url: `https://${f.host}/${f.caminho}.git`, visibility }
+    : { path_with_namespace: f.caminho, http_url_to_repo: `https://${f.host}/${f.caminho}.git`, visibility };
+  const metodoDe = (c: { args: readonly string[] }) => c.args[c.args.indexOf('--method') + 1];
+
+  const pedir = (trocas: {
+    digitado?: string | null; interativo?: boolean; ambiente?: NodeJS.ProcessEnv; conta?: Valor; visibility?: string;
+    issue?: number; regras?: Regra[]; naResposta?: Valor;
+  } = {}) => {
+    const cli = cliFalsa([
+      ...(trocas.regras ?? []),
+      { quando: login, responde: ok('') },
+      { quando: api(f.repositorio), responde: http(200, repositorio(trocas.visibility ?? 'private')) },
+      { quando: api('user'), responde: http(200, trocas.conta ?? conta(42)) },
+      { quando: api(escrita), responde: (c) => http(201, {
+        id: 1001, body: JSON.parse(c.entrada!).body, [forja === 'github' ? 'user' : 'author']: conta(42), ...trocas.naResposta,
+      }) },
+    ]);
+    const previas: PreviaDaPublicacao[] = [], perguntas: string[] = [];
+    const escritas = () => cli.chamadas.filter((c) => c.args[0] === 'api' && metodoDe(c) !== 'GET');
+    const rodar = () => publicarDeclaracao({
+      destino: destino(), issue: trocas.issue ?? 5, hora: new Date('2026-12-28T12:00:00Z'),
+      textoDaPergunta: (previa) => { previas.push(previa); return `pergunta ${previas.length}`; },
+    }, { ...env, ...trocas.ambiente }, {
+      rodar: cli.rodar, logins: new Map(), esperar: () => assert.fail('a escrita não espera para repetir'),
+      terminal: {
+        interativo: trocas.interativo ?? true,
+        perguntar: (texto) => {
+          assert.equal(escritas().length, 0, 'a pergunta vem antes da escrita');
+          perguntas.push(texto);
+          return trocas.digitado === undefined ? 'publicar' : trocas.digitado;
+        },
+      },
+    });
+    return { chamadas: cli.chamadas, escritas, previas, perguntas, rodar };
+  };
+  /** A recusa, com a quantidade de escritas que a forja recebeu. */
+  const recusado = (motivo: string, trocas: Parameters<typeof pedir>[0], escritas = 0, nome: string = motivo) => {
+    const p = pedir(trocas);
+    assert.throws(p.rodar, recusa(motivo), `${forja}: ${nome}`);
+    assert.equal(p.escritas().length, escritas, `${forja}: ${nome}`);
+    return p;
+  };
+  const semChave = () => assert.ok(!fs.existsSync(path.join(pasta, 'time')), 'a recusa não cria a chave');
+  /** O par que passa: uma escrita só, com o JSON canônico da declaração, e o endereço que o cadastro lê. */
+  const aceito = () => {
+    const p = pedir();
+    const feito = p.rodar();
+    assert.equal(feito.url, f.url);
+    assert.deepEqual(conferirDeclaracao(feito.declaracao), feito.declaracao);
+    assert.equal(p.escritas().length, 1);
+    const [chamada] = p.escritas();
+    assert.equal(metodoDe(chamada), 'POST');
+    assert.ok(chamada.args.includes(escrita));
+    assert.deepEqual(JSON.parse(chamada.entrada!), { body: canonical(feito.declaracao) });
+    return { ...p, feito };
+  };
+  return { f, conta, escrita, doBuilder, pedir, recusado, semChave, aceito };
+}
+
+const publicandoNasDuasForjas = (executar: (c: ReturnType<typeof cenarioDaPublicacao>, env: NodeJS.ProcessEnv) => void) => () => {
+  for (const forja of ['github', 'gitlab'] as const) comPasta((env, pasta) => executar(cenarioDaPublicacao(forja, env, pasta), env));
+};
+
+test('RM121F3-PUBLICAR confirma: sem a confirmação digitada nada é escrito; com ela, uma escrita com o corpo canônico', publicandoNasDuasForjas((c, env) => {
+  for (const digitado of [null, '', 'sim', 's', 'y', 'Publicar', 'publicar agora', 'não publicar']) {
+    const p = c.recusado('memory.publication.unconfirmed', { digitado }, 0, String(digitado));
+    assert.equal(p.perguntas.length, 1);
+  }
+  const p = c.aceito();
+  // O builder vê, antes de responder, o que vai ser publicado, onde e com qual conta.
+  assert.deepEqual(p.perguntas, ['pergunta 1']);
+  assert.deepEqual(p.previas, [{
+    forja: p.chamadas[0].cmd === 'gh' ? 'github' : 'gitlab', host: c.f.host, repositorio: c.f.caminho, issue: 5,
+    conta: { id: 42, login: 'login-exemplo' }, corpo: canonical(p.feito.declaracao),
+  }]);
+  assert.equal(p.feito.declaracao.machine_id, lerChaveDaMaquina(env).machineId);
+  // O operador consegue ler o endereço devolvido.
+  assert.equal(lerUrlDoComentario(p.feito.url)?.id, 1001);
+  assert.equal(c.pedir({ digitado: ' publicar\r' }).rodar().url, c.f.url);
+}));
+
+test('RM121F3-PUBLICAR sessao: sessão despachada ou entrada que não é terminal não chama a forja nem cria a chave', publicandoNasDuasForjas((c, env) => {
+  for (const [motivo, trocas] of [
+    ['memory.publication.dispatched-session', { ambiente: { ORK_DISPATCH_ID: 'despacho-exemplo' } }],
+    ['memory.publication.dispatched-session', { ambiente: { ORK_DISPATCH_THREAD: 'thread-exemplo' } }],
+    ['memory.publication.terminal-required', { interativo: false }],
+  ] as [string, Parameters<typeof c.pedir>[0]][]) {
+    const p = c.recusado(motivo, trocas);
+    assert.equal(p.chamadas.length, 0, motivo);
+    assert.equal(p.perguntas.length, 0, motivo);
+  }
+  c.semChave();
+
+  // O terminal de verdade, num processo com a entrada por pipe: a palavra certa não basta.
+  const roteiro = 'const p=require(process.argv[1]);try{p.publicarDeclaracao({destino:{},issue:5,hora:new Date(),textoDaPergunta:()=>""},' +
+    '{ORK_USUARIO_DIR:process.argv[2]},{rodar:()=>{throw new Error("chamou a forja")}});}catch(e){process.stdout.write(e.message)}';
+  const filho = spawnSync(process.execPath, ['-e', roteiro, require.resolve('../src/team-identity-publication'), env.ORK_USUARIO_DIR!],
+    { input: 'publicar\n', encoding: 'utf8' });
+  assert.equal(filho.stdout, 'memory.publication.terminal-required', filho.stderr);
+  c.aceito();
+}));
+
+test('RM121F3-PUBLICAR conta: outra conta, repositório que não é privado ou inscrição inativa não escreve nem cria a chave', publicandoNasDuasForjas((c, env) => {
+  const outraConta = c.recusado('memory.publication.account-mismatch', { conta: c.conta(43) });
+  const publicos = ['public', 'internal'].map((visibility) => c.recusado('memory.registration.repository-public', { visibility }, 0, visibility));
+  const responder = (caminho: string, status: number): Regra[] => [{ quando: api(caminho), responde: http(status, { message: 'erro' }) }];
+  const daForja = [
+    c.recusado('forja.nao-achei', { regras: responder(c.f.repositorio, 404) }, 0, 'repositório ausente'),
+    c.recusado('forja.sem-login', { regras: responder('user', 401) }, 0, 'sem login'),
+    c.recusado('forja.indisponivel', { regras: responder('user', 502) }, 0, 'conta sem resposta'),
+  ];
+  const foraDaFaixa = [0, -1, 1.5, Number.NaN].map((issue) => c.recusado('forja.pedido-recusado', { issue }, 0, `issue ${issue}`));
+  for (const p of foraDaFaixa) assert.equal(p.chamadas.length, 0);
+  for (const estado of ['pendente', 'revogada', 'encerrada'] as const) {
+    gravarAdesaoRedeEmpresa(c.doBuilder({ estado }), env);
+    assert.equal(c.recusado('memory.identity.enrollment-missing', {}, 0, estado).chamadas.length, 0);
+  }
+  for (const p of [outraConta, ...publicos, ...daForja, ...foraDaFaixa]) assert.equal(p.perguntas.length, 0);
+  c.semChave();
+
+  gravarAdesaoRedeEmpresa(c.doBuilder(), env);
+  c.aceito();
+  // A conta é a do número: com outro login, continua a mesma.
+  assert.equal(c.pedir({ conta: c.conta(42, 'outro-login') }).rodar().url, c.f.url);
+}));
+
+test('RM121F3-PUBLICAR unica: resposta perdida ou fora do esperado é incerta e não repete a escrita; recusa da forja sai com o código dela', publicandoNasDuasForjas((c) => {
+  const naEscrita = (responde: Regra['responde']): Regra[] => [{ quando: api(c.escrita), responde }];
+  const incerta = 'memory.publication.uncertain';
+  for (const [nome, responde] of [
+    ['prazo esgotado', { status: null, stdout: '', stderr: '', sinal: 'SIGTERM', erro: 'ETIMEDOUT' }],
+    ['conexão caiu', falhou('connection reset by peer')],
+    ['erro 502', http(502, 'bad gateway')],
+    ['corpo que não é JSON', http(201, 'criado')],
+    ['corpo vazio', http(201, '')],
+  ] as [string, Regra['responde']][]) c.recusado(incerta, { regras: naEscrita(responde) }, 1, nome);
+  for (const naResposta of [{ id: null }, { id: '1001' }, { body: 'outro texto' }, { user: c.conta(43), author: c.conta(43) }]) {
+    c.recusado(incerta, { naResposta }, 1, JSON.stringify(naResposta));
+  }
+  for (const [status, codigo] of [[401, 'forja.sem-login'], [403, 'forja.sem-permissao'], [404, 'forja.nao-achei'], [422, 'forja.pedido-recusado']] as const) {
+    c.recusado(codigo, { regras: naEscrita(http(status, { message: 'erro' })) }, 1, String(status));
+  }
+  // Na leitura, o limite com prazo curto faz a chamada se repetir; na escrita, não.
+  c.recusado('forja.limite', { regras: naEscrita(http(429, { message: 'limite' }, { 'Retry-After': '1' })) }, 1, 'limite');
   c.aceito();
 }));
 
