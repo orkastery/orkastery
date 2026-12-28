@@ -919,6 +919,7 @@ const EN: Mensagens = {
       'onboarding memoria': 'onboarding memory',
       'onboarding fuso': 'onboarding time zone',
       'rede': 'network',
+      'fila do time': 'team queue',
       'sandbox do codex': 'codex sandbox',
       'trava portátil': 'portable lock',
       'shell do verify': 'verify shell',

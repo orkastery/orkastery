@@ -246,6 +246,15 @@ Uso: ork [--projeto <nome|caminho>] <comando> [argumentos]
         [--colecao C] [--limite N] [--json]
   memory index [--modelo primario|fallback|todos] Indice vetorial local do tenant (I-38), idempotente,
         [--dry-run] [--json]                     com tokens e custo estimados; --dry-run nao chama o provider
+  memory time configurar --inscricao ID --tenant T --time ID --segredo NOME [--orkmind CAMINHO] [--json]  Grava o destino do envio ao time; não se conecta (RM-121)
+  memory time declarar [--tenant T] [--issue N] [--nova-chave] [--json]  Cria a chave da máquina, se faltar, e escreve a declaração; --issue publica com confirmação
+  memory time cadastro --comentario URL [--inscricao ID] [--json]  Para o operador: confere o comentário e escreve o cadastro da máquina
+  memory time conferir [--tenant T] [--time ID] [--json]  Pergunta à instância quem ela reconhece e guarda o perfil
+  memory time fila [--json]                 Lista os envios que esperam, sem título nem conteúdo
+  memory time reenviar <request_id>|--todos [--json]  Envia agora os mesmos bytes
+  memory time refazer <request_id> [--json]  Assina de novo um envio recusado, com outro request_id
+  memory time descartar <request_id> --confirmar [--json]  Tira o envio da fila
+  memory time entregar [--silencioso] [--json]  Roda uma rodada de entrega; ORK_FILA_DO_TIME=0 desliga só o início automático
 
   grafo indexar [--verificar] [--forcar]    Indice do grafo de codigo do HEAD limpo (RM-031 KG3) no estado do projeto:
         [--json]                                 pastas 0700, chave por revisao e extrator, idempotente; incremental (KG4)
@@ -684,6 +693,15 @@ Usage: ork [--projeto <name|path>] <command> [arguments]
         [--colecao C] [--limite N] [--json]
   memory index [--modelo primario|fallback|todos]  Local vector index of the tenant (I-38), idempotent,
         [--dry-run] [--json]                     with estimated tokens and cost; --dry-run does not call the provider
+  memory time configurar --inscricao ID --tenant T --time ID --segredo NAME [--orkmind PATH] [--json]  Saves the destination for sending to the team; does not connect (RM-121)
+  memory time declarar [--tenant T] [--issue N] [--nova-chave] [--json]  Creates the machine key if missing and writes the declaration; --issue publishes after confirmation
+  memory time cadastro --comentario URL [--inscricao ID] [--json]  For the operator: checks the comment and writes the machine registration
+  memory time conferir [--tenant T] [--time ID] [--json]  Asks the instance who it recognizes and stores the profile
+  memory time fila [--json]                 Lists the waiting submissions, without title or content
+  memory time reenviar <request_id>|--todos [--json]  Sends the same bytes now
+  memory time refazer <request_id> [--json]  Signs a refused submission again, with another request_id
+  memory time descartar <request_id> --confirmar [--json]  Removes the submission from the queue
+  memory time entregar [--silencioso] [--json]  Runs one delivery round; ORK_FILA_DO_TIME=0 turns off only the automatic start
 
   grafo indexar [--verificar] [--forcar]    Code graph index of the clean HEAD (RM-031 KG3) in the project state:
         [--json]                                 folders 0700, key per revision and extractor, idempotent; incremental (KG4)

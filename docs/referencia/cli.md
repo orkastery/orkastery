@@ -551,8 +551,21 @@ o redespacho efetivo conta normalmente.
 | ↳ opções | `[--thread ID] [--restrito] [--janela N]`: leitura restrita à thread; `--restrito` e `--janela` exigem `--thread` (`memory.query.thread-required`) |
 | `ork memory search --texto "<frase>" [--modo hibrido\|vetor\|fts] [--colecao C] [--limite N] [--json]` | Busca por significado no universo da busca do tenant (vetor e FTS por RRF), **não determinística**; a quantidade de ids do FTS fora do universo e o índice que cobre menos saem no `detalhe`; sem o universo lido inteiro, sai 1 com motivo tipado e sem resultados (também em `--json`); uso inválido sai 2; não combina com `--tags` nem `--thread` |
 | `ork memory index [--modelo primario\|fallback\|todos] [--dry-run] [--json]` | Índice vetorial local do universo da busca do tenant, idempotente, com o universo por coleção, o que fica fora da busca, tokens e custo estimados; `--dry-run` não chama o provider; sem o universo lido inteiro (`memory.query.window-saturated`), sai 1 sem embedar |
+| `ork memory time configurar --inscricao ID --tenant T --time ID --segredo NOME [--orkmind CAMINHO] [--json]` | Grava, na pasta do usuário, para onde vai a memória do time. Confere a inscrição na rede da empresa e abre o arquivo do segredo, sem se conectar. Sem `--orkmind`, acha o comando no `PATH` e guarda o caminho absoluto (RM-121) |
+| `ork memory time declarar [--tenant T] [--issue N] [--nova-chave] [--json]` | Cria a chave da máquina, se faltar, e escreve a declaração assinada. `--issue` a publica como comentário no repositório privado da rede e `--nova-chave` troca a chave; os dois pedem confirmação no terminal e são recusados em sessão despachada. Se a issue não existe ou as issues do repositório estão desligadas, como `ork network empresa criar` as deixa no GitHub, recusa com `memory.publication.issue-missing` antes de publicar e de mudar a chave |
+| `ork memory time cadastro --comentario URL [--inscricao ID] [--json]` | Para o operador da instância: confere o comentário com a declaração e escreve o cadastro da máquina em uma linha de JSON. Se uma condição falta, sai 1 com o motivo, sem cadastro |
+| `ork memory time conferir [--tenant T] [--time ID] [--json]` | Pergunta à instância quem ela reconhece e guarda o perfil recebido |
+| `ork memory time fila [--json]` | Lista os envios que esperam, com data, tentativas e último motivo, sem título nem conteúdo |
+| `ork memory time reenviar <request_id>\|--todos [--json]` | Envia agora os mesmos bytes, também dos envios que esperam o builder ou a próxima tentativa. Sai 1 se algum falhar |
+| `ork memory time refazer <request_id> [--json]` | Assina de novo um envio recusado, com data, chave e perfil atuais e outro `request_id`. Recusa o envio que pode já ter chegado à instância |
+| `ork memory time descartar <request_id> --confirmar [--json]` | Tira o envio da fila e avisa quando ele pode já ter chegado à instância. Sem `--confirmar`, sai 2 e não muda nada |
+| `ork memory time entregar [--silencioso] [--json]` | Roda uma rodada de entrega. Falha de um envio fica registrada nele e o comando sai 0. `ORK_FILA_DO_TIME=0` desliga só o início automático da entrega |
 | `ork brain status\|inventory\|get\|query\|receipts\|context\|dossie\|sync\|reconcile\|apply\|rollback\|bind` | O Company Brain pelo CLI ([FEAT-024](../produto/FEAT-024-company-brain-no-cli.md)); sem configuração, responde `brain.configuration.missing` |
 | `ork brain dossie --thread T [--decisao ID]` | Dossiê de decisão: vínculo, contexto citável, alternativas, quem decidiu e evidência, com os ids do Brain. Só leitura ([FEAT-033](../produto/FEAT-033-dossie-de-decisao.md)) |
+
+`ork memory time` funciona fora de um projeto: o destino, a chave da máquina e a fila ficam na pasta
+do usuário do `ork`. Sai 0 quando faz, 1 quando recusa, com motivo tipado, e 2 no uso errado; o JSON
+não muda com a língua.
 
 `memory search --texto` também sai 1 quando a memória está desligada ou indisponível
 (`modo.files`, `dsn.env-ausente`, `orkmind.indisponivel`), com motivo tipado em texto e JSON,

@@ -27,6 +27,7 @@ import { ARQUIVO_DO_TRANSPORTE, TentativaDoTransporte } from './doctor-pulse-cro
 import { hostDoTransporte, TransportePulse, transporteValido } from './transporte-do-canal';
 import { registrar, TIPOS_DE_EVENTO } from './ledger';
 import { endurecerUmask } from './preflight';
+import { iniciarEntrega } from './team-delivery';
 
 // O lock dos monitores mudou de modulo (I-41, GO-FIX 1); quem o importava daqui continua importando.
 export { adquirirLockMonitor } from './monitor-lock';
@@ -407,6 +408,8 @@ if(require.main===module) {
     // RM-053 (D9): depois da entrega ao dono, a mesma batida publica o retrato desta maquina na rede da
     // pessoa (so membro, uma tentativa a cada 14 min, retrato igual so de hora em hora).
     const r=varrerEDepoisPublicarNaRede(()=>varrerPulse({raiz,escopo,comCadencia:true,outrasMaquinas}),()=>{
+      // RM-121 F3 (R11): o que venceu na fila do time sai em outro processo, sem segurar a batida. Nunca lança.
+      iniciarEntrega();
       // RM-063 (F5 e F7): a batida da conducao vem depois da entrega ao dono e antes da rede: com a autorizacao duravel
       // do dono, mescla o PR pronto, limpa as sessoes fantasmas, registra a entrega do PR ja mesclado, fecha pelo MASTER
       // por omissao e despacha a fase seguinte; o resumo seguinte diz o que ela fez, e o que ficou sem autorizacao ja

@@ -8,6 +8,7 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ### Adicionado
 
+- **Identidade e fila offline do envio ao time (RM-121 F3):** `ork memory time` configura o destino, cria a chave da máquina, publica a declaração assinada depois de confirmação no terminal e, do lado do operador, confere o comentário e escreve o cadastro. O envio à instância do Time leva pessoa e máquina assinadas no contrato `orkmind.team-identity/v1`. Com a instância fora do ar, ele fica numa fila local que resiste à queda do processo, o `ork` tenta de novo sozinho, sem duplicar a memória, e o `ork doctor` lista a fila pendente. `ORK_FILA_DO_TIME=0` desliga o início automático da entrega. Nenhum comando nem ferramenta MCP cria envio de memória ainda, e o OrkMind 0.6.0 ainda não recebe esses pedidos.
 - **`thread new --json` e `thread eventos --json`:** `ork thread new ... --json` imprime o contrato `ork.thread-nova/v1` (id, slug, modo, fases, blocos na forma do `thread status --json` e worktree; `"simulacao":true` com `--dry-run`), com o stdout só com o JSON e os avisos no stderr, inclusive o do assunto encurtado e a falha do preparo de `worktree.dependencias`. Com `--roadmap`, o JSON traz a reserva do item em `reserva` (`ork.roadmap-reserva/v1`) e, com a máquina inscrita na rede coletiva, a cobertura em `coberturaColetiva`. `ork thread eventos <thread> --json` devolve o ledger inteiro da thread, na ordem e sem corte, no contrato `ork.thread-eventos/v1`; sem `--json` sai 2.
 
 ### Corrigido

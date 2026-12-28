@@ -42,6 +42,7 @@ import { comandoDeConfirmacao, recusaDePostura } from './postura-local';
 import { COMANDO_CONFIRMAR_WORKTREE, recusaDePastaDasWorktrees } from './worktree-local';
 import { avisoDaFabricaPedida, ConfigDaMaquina, lerConfigDaMaquina, nomeDaMaquina } from './maquina';
 import { checarRede } from './doctor-rede';
+import { checarFilaDoTime } from './doctor-fila-do-time';
 import { msg, nomeDoCheck } from './locale';
 import { comTravaPortatil } from './trava-portatil';
 import { resolverShellDoVerify } from './shell-do-verify';
@@ -908,6 +909,8 @@ export function checar(dirInicial: string = process.cwd(), nomesHerdados = nomes
 
   // RM-053 (fatia 2): a rede da pessoa e da maquina, nao do projeto; vale de qualquer diretorio.
   checks.push(checarRede());
+  // RM-121 F3: a fila de envios ao time também é da pessoa; sem destino e sem item, nenhuma linha.
+  checks.push(...checarFilaDoTime());
 
   return checks;
 }
