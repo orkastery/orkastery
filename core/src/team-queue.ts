@@ -5,8 +5,11 @@
  * depois de gravados. O que muda a cada tentativa fica em `time/estado/<request_id>.json`. O pedido só ganha o nome
  * final quando já está inteiro no disco, sem trava: quem envia não espera uma entrega em curso.
  *
+ * `refazer` troca um pedido por outro. O estado do antigo guarda o `request_id` do substituto antes de ele existir, então
+ * uma queda no meio deixa na fila um dos dois, e nunca os dois.
+ *
  * Este módulo grava, lê, lista, remove e limpa. Ele não chama o `orkmind` e não decide quando enviar. Quem muda o
- * estado, remove ou limpa segura a trava da entrega.
+ * estado, remove, limpa ou termina uma troca segura a trava da entrega.
  */
 import * as fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -18,6 +21,7 @@ import { PASTA_DO_TIME } from './team-identity-machine';
 
 export const PASTA_DA_FILA = 'fila';
 export const PASTA_DO_ESTADO = 'estado';
+export const ARQUIVO_DO_LOG = 'fila.log';
 export const CONTRATO_DO_ESTADO = 'ork.time-fila-estado/v1' as const;
 /** Um temporário mais velho que isto é de um processo que caiu. */
 export const IDADE_DO_TEMPORARIO_MS = 10 * 60_000;
@@ -45,6 +49,8 @@ export interface EstadoDoItem {
   /** A instância pode ter gravado o pedido sem que a resposta chegasse. */
   incerta: boolean;
   esperaBuilder: boolean;
+  /** O `request_id` do pedido que substitui este. A troca só vale quando esse pedido está na fila. */
+  substituto: string | null;
 }
 
 /** `estado` nulo é item nunca tentado. */
@@ -55,6 +61,7 @@ export type ItemDaFila = ItemLegivel | ItemIlegivel;
 /** Estado que não se consegue ler: vencido e incerto, porque reenviar os mesmos bytes é sempre seguro. */
 const ESTADO_PERDIDO: Readonly<EstadoDoItem> = {
   tentativas: 0, ultimoMotivo: null, ultimaTentativaEm: null, proximaTentativaEm: null, incerta: true, esperaBuilder: false,
+  substituto: null,
 };
 
 const recusar = (motivo: MotivoDaFila): never => { throw new Error(motivo); };
@@ -84,14 +91,14 @@ function abrirPasta(mae: AcessoDiretorioValidado, nome: string, criar: boolean):
   return mae.subdiretorio(nome);
 }
 
-type Pastas = { fila: AcessoDiretorioValidado | null; estado: AcessoDiretorioValidado | null };
+type Pastas = Record<'time' | 'fila' | 'estado', AcessoDiretorioValidado | null>;
 
-/** Abre as duas pastas da fila. Só `criar` cria alguma coisa; na leitura, a que não existe vem nula. */
+/** Abre a pasta do time e as duas da fila. Só `criar` cria alguma coisa; na leitura, a que não existe vem nula. */
 function comPastas<T>(env: NodeJS.ProcessEnv, injecao: InjecaoDoAcessoRelativo, criar: boolean,
   executar: (pastas: Pastas) => T): T {
   const casa = pastaDoUsuario(env);
   if (criar) fs.mkdirSync(casa, { recursive: true, mode: 0o700 });
-  else if (!fs.existsSync(casa)) return executar({ fila: null, estado: null });
+  else if (!fs.existsSync(casa)) return executar({ time: null, fila: null, estado: null });
   try {
     // O caminho real aceita uma casa atrás de link simbólico; as pastas de dentro não podem ser um.
     return comDiretorioValidado(fs.realpathSync(casa), (usuario) => {
@@ -103,7 +110,7 @@ function comPastas<T>(env: NodeJS.ProcessEnv, injecao: InjecaoDoAcessoRelativo, 
       };
       try {
         const time = abrir(usuario, PASTA_DO_TIME);
-        return executar({ fila: time && abrir(time, PASTA_DA_FILA), estado: time && abrir(time, PASTA_DO_ESTADO) });
+        return executar({ time, fila: time && abrir(time, PASTA_DA_FILA), estado: time && abrir(time, PASTA_DO_ESTADO) });
       } finally { for (const pasta of abertas) pasta.fechar(); }
     }, injecao);
   } catch (e) {
@@ -162,7 +169,8 @@ function ehEstado(v: unknown): v is EstadoDoItem {
     Object.keys(v).sort().join() === Object.keys(ESTADO_PERDIDO).sort().join() &&
     Number.isSafeInteger(v.tentativas) && (v.tentativas as number) >= 0 && ehMotivo(v.ultimoMotivo) &&
     ehData(v.ultimaTentativaEm) && ehData(v.proximaTentativaEm) &&
-    typeof v.incerta === 'boolean' && typeof v.esperaBuilder === 'boolean';
+    typeof v.incerta === 'boolean' && typeof v.esperaBuilder === 'boolean' &&
+    (v.substituto === null || (typeof v.substituto === 'string' && REQUEST_ID.test(v.substituto)));
 }
 
 function lerEstado(pasta: AcessoDiretorioValidado | null, requestId: string): EstadoDoItem | null {
@@ -186,18 +194,21 @@ function lerDasPastas({ fila, estado }: Pastas, requestId: string): ItemDaFila |
   }
 }
 
-/**
- * Põe na fila um pedido já assinado. Recusa forma errada e tamanho acima do limite antes de criar qualquer coisa.
- * Quando volta, o pedido está inteiro no disco.
- */
-export function gravarPedido(pedido: PedidoIdentificado, env: NodeJS.ProcessEnv = process.env,
-  injecao: InjecaoDoAcessoRelativo = {}): void {
+/** Os bytes que vão para a fila. Recusa forma errada e tamanho acima do limite, sem gravar nada. */
+export function bytesDoPedido(pedido: PedidoIdentificado): Buffer {
   const { request_id: requestId, operation } = conferirFormaDoPedido(pedido);
   if (operation !== 'memory.submit') throw new Error('memory.identity.operation-unsupported');
   const bytes = Buffer.from(canonical(pedido), 'utf8');
   if (bytes.length > LIMITE_DO_PEDIDO_EM_BYTES) recusar('memory.queue.too-large');
   pedidoDosBytes(bytes, requestId);
-  const nome = nomeDoItem(requestId);
+  return bytes;
+}
+
+/** Põe na fila um pedido já assinado. Quando volta, o pedido está inteiro no disco. */
+export function gravarPedido(pedido: PedidoIdentificado, env: NodeJS.ProcessEnv = process.env,
+  injecao: InjecaoDoAcessoRelativo = {}): void {
+  const bytes = bytesDoPedido(pedido);
+  const nome = nomeDoItem(pedido.request_id);
   comPastas(env, injecao, true, ({ fila }) => gravarInteiro(fila!, nome, bytes, (temporario) => {
     try { fila!.ligar(temporario, nome); }
     catch (e) {
@@ -219,19 +230,28 @@ export function gravarEstado(requestId: string, estado: EstadoDoItem, env: NodeJ
     gravarInteiro(pastas.estado!, nome, bytes, (temporario) => pastas.estado!.renomear(temporario, nome)));
 }
 
-/** Um item da fila, ou `null` quando ele não está nela. */
+/** Um item da fila, ou `null` quando ele não está nela. Um item já substituído ainda é lido aqui. */
 export function lerItem(requestId: string, env: NodeJS.ProcessEnv = process.env): ItemDaFila | null {
   return REQUEST_ID.test(requestId) ? comPastas(env, {}, false, (pastas) => lerDasPastas(pastas, requestId)) : null;
 }
 
-/** Os itens da fila, do mais antigo ao mais novo, com os ilegíveis no fim. Só lê: não cria pasta nem limpa. */
+/**
+ * Os itens da fila, do mais antigo ao mais novo, com os ilegíveis no fim e sem os já substituídos. Só lê: não cria
+ * pasta, não limpa e não termina troca.
+ */
 export function listarFila(env: NodeJS.ProcessEnv = process.env): ItemDaFila[] {
   const chave = (item: ItemDaFila) => `${item.pedido ? `0${item.pedido.created_at}` : '1'} ${item.requestId}`;
-  return comPastas(env, {}, false, (pastas) => (pastas.fila ? idsDaPasta(pastas.fila) : [])
+  const itens = comPastas(env, {}, false, (pastas) => (pastas.fila ? idsDaPasta(pastas.fila) : [])
     // Um item entregue entre a listagem e a leitura já não está na fila.
-    .flatMap((requestId) => lerDasPastas(pastas, requestId) ?? []))
+    .flatMap((requestId) => lerDasPastas(pastas, requestId) ?? []));
+  const legiveis = new Set(itens.flatMap((item) => item.pedido ? item.requestId : []));
+  return itens.filter((item) => !item.estado?.substituto || !legiveis.has(item.estado.substituto))
     .sort((a, b) => (chave(a) < chave(b) ? -1 : 1));
 }
+
+/** Diz se já houve fila nesta máquina. Não cria nada. */
+export const temFila = (env: NodeJS.ProcessEnv = process.env): boolean =>
+  comPastas(env, {}, false, ({ fila }) => fila !== null);
 
 function removerSeExistir(pasta: AcessoDiretorioValidado | null, nome: string): boolean {
   if (!pasta) return false;
@@ -255,6 +275,21 @@ export function removerItem(requestId: string, env: NodeJS.ProcessEnv = process.
   });
 }
 
+/**
+ * Termina a troca que uma queda interrompeu: quando o substituto está inteiro na fila, o antigo sai. Devolve o
+ * substituto de cada antigo. Sem o substituto na fila, o antigo continua valendo.
+ */
+export function terminarTrocas(env: NodeJS.ProcessEnv = process.env, injecao: InjecaoDoAcessoRelativo = {}): Map<string, string> {
+  // Parte dos estados, e não dos pedidos: a queda pode ter vindo depois de o pedido antigo sair.
+  const trocas = comPastas(env, injecao, false, (pastas) => (pastas.estado ? idsDaPasta(pastas.estado) : [])
+    .flatMap((antigo): [string, string][] => {
+      const substituto = lerEstado(pastas.estado, antigo)?.substituto;
+      return substituto && lerDasPastas(pastas, substituto)?.pedido ? [[antigo, substituto]] : [];
+    }));
+  for (const [antigo] of trocas) removerItem(antigo, env, injecao);
+  return new Map(trocas);
+}
+
 /** Apaga o que uma queda deixou: temporário com mais de 10 minutos e estado sem pedido. Nenhum pedido é apagado. */
 export function limparFila(agora: Date, env: NodeJS.ProcessEnv = process.env): void {
   comPastas(env, {}, false, ({ fila, estado }) => {
@@ -269,5 +304,32 @@ export function limparFila(agora: Date, env: NodeJS.ProcessEnv = process.env): v
     for (const requestId of idsDaPasta(estado)) {
       if (!fila?.estatuto(nomeDoItem(requestId))) removerSeExistir(estado, nomeDoItem(requestId));
     }
+  });
+}
+
+/** Troca um arquivo da pasta do time, inteiro e em 0600. */
+export function gravarNaPastaDoTime(nome: string, texto: string, env: NodeJS.ProcessEnv = process.env): void {
+  comPastas(env, {}, true, ({ time }) => gravarInteiro(time!, nome, texto, (temporario) => time!.renomear(temporario, nome)));
+}
+
+/** O texto de um arquivo da pasta do time, ou `null` sem ele. Inseguro ou acima do limite é erro. */
+export function lerDaPastaDoTime(nome: string, limite: number, env: NodeJS.ProcessEnv = process.env): string | null {
+  return comPastas(env, {}, false, ({ time }) => {
+    try { return time && lerArquivoDaFila(time, nome, limite).toString('utf8'); }
+    catch (e) { if (codigoDe(e) === 'ENOENT') return null; throw e; }
+  });
+}
+
+/** Uma linha JSON a mais no log da fila. Quem chama não põe nela título, conteúdo nem conexão. */
+export function acrescentarNoLog(registro: Record<string, unknown>, env: NodeJS.ProcessEnv = process.env): void {
+  const linha = `${JSON.stringify(registro)}\n`;
+  comPastas(env, {}, true, ({ time }) => {
+    try { time!.criarArquivoExclusivo(ARQUIVO_DO_LOG, 0o600, () => undefined); }
+    catch (e) { if (codigoDe(e) !== 'EEXIST') throw e; }
+    time!.comArquivo(ARQUIVO_DO_LOG, fs.constants.O_WRONLY | fs.constants.O_APPEND | fs.constants.O_NONBLOCK, (arquivo) => {
+      const st = arquivo.estatuto;
+      if (st.uid !== process.getuid?.() || (st.mode & 0o7777) !== 0o600) recusar('memory.queue.insecure');
+      arquivo.escreverArquivo(linha);
+    });
   });
 }

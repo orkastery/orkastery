@@ -11,14 +11,21 @@ import { spawn, spawnSync } from 'node:child_process';
 import { generateKeyPairSync, randomUUID } from 'node:crypto';
 import { InjecaoDoAcessoRelativo, operacoesDeArquivoNoNode } from '../src/acesso-diretorio-validado';
 import { canonical } from '../src/company-brain-contract';
-import type { DestinoDoTime } from '../src/team-destination';
+import { AdesaoRedeEmpresa, gravarAdesaoRedeEmpresa } from '../src/rede-empresa-config';
 import {
-  LIMITE_DO_PEDIDO_EM_BYTES, PedidoIdentificado, chavePublicaDaMaquina, hashDoPedido, machineIdDaChavePublica, montarPedido,
+  OpcoesDaEntrega, conferirIdentidade, descartarItem, enfileirarMemoria, entregarFila, perfilGuardado, reenviarItem, reenviarTodos,
+  refazerItem,
+} from '../src/team-delivery';
+import { DestinoDoTime, gravarDestino } from '../src/team-destination';
+import {
+  LIMITE_DO_PEDIDO_EM_BYTES, PedidoIdentificado, RECUSAS_DO_PEDIDO, chavePublicaDaMaquina, hashDoPedido, machineIdDaChavePublica, montarPedido,
 } from '../src/team-identity-contract';
+import { criarChaveDaMaquina, trocarChaveDaMaquina } from '../src/team-identity-machine';
 import {
   EstadoDoItem, PedidoDeMemoria, gravarEstado, gravarPedido, lerItem, limparFila, listarFila, removerItem,
 } from '../src/team-queue';
-import { OpcoesDoTransporte, enviarAoOrkmind } from '../src/team-transport';
+import { OpcoesDoTransporte, RespostaDoOrkmind, enviarAoOrkmind } from '../src/team-transport';
+import { adquirirTravaPortatil } from '../src/trava-portatil';
 import { OrkmindDeTeste, criarOrkmindDeTeste } from './apoio-orkmind-do-time';
 
 type Valor = Record<string, any>;
@@ -46,7 +53,7 @@ function envio(minuto = 10): PedidoDeMemoria {
 
 const comEstado = (mudancas: Partial<EstadoDoItem> = {}): EstadoDoItem => ({
   tentativas: 1, ultimoMotivo: 'memory.instance.unavailable', ultimaTentativaEm: '2026-12-28T12:11:00.000Z',
-  proximaTentativaEm: '2026-12-28T12:12:00.000Z', incerta: true, esperaBuilder: false, ...mudancas,
+  proximaTentativaEm: '2026-12-28T12:12:00.000Z', incerta: true, esperaBuilder: false, substituto: null, ...mudancas,
 });
 
 /** Pasta do usuário só deste caso, removida no fim. */
@@ -226,12 +233,13 @@ test('RM121F3-FILA ilegivel: o item continua no disco, aparece na lista depois d
     ['cortado', '{"contrato"'], ['nulo', 'null'], ['outra versão', JSON.stringify({ ...bom, contrato: 'ork.time-fila-estado/v2' })],
     ['campo a mais', JSON.stringify({ ...bom, extra: 1 })], ['tentativas negativas', JSON.stringify({ ...bom, tentativas: -1 })],
     ['data solta', JSON.stringify({ ...bom, proximaTentativaEm: 'amanhã' })], ['marca em texto', JSON.stringify({ ...bom, incerta: 'não' })],
+    ['substituto que não é request_id', JSON.stringify({ ...bom, substituto: '../maquina' })],
   ]) {
     fs.writeFileSync(doEstado, conteudo);
     const item = lerItem(um.request_id, env);
     assert.deepEqual(item?.pedido, um, nome);
     assert.deepEqual(item?.estado, { tentativas: 0, ultimoMotivo: null, ultimaTentativaEm: null, proximaTentativaEm: null,
-      incerta: true, esperaBuilder: false }, nome);
+      incerta: true, esperaBuilder: false, substituto: null }, nome);
   }
 }));
 
@@ -548,4 +556,493 @@ test('RM121F3-TRANSPORTE formato: só vale uma linha de JSON do contrato, com o 
   const morre = path.join(pasta, 'morre');
   fs.writeFileSync(morre, '#!/bin/sh\nkill -9 $$\n', { mode: 0o755 });
   assert.deepEqual(abrir(morre), falhaDe('invalid'));
+}));
+
+const MINUTO = 60_000;
+const semResposta = (motivo: string) => ({ tipo: 'recusa' as const, motivo });
+const foraDoAr = { faz: 'recusa' as const, motivo: 'memory.instance.unavailable' };
+const atende = { faz: 'atende' as const };
+
+/** Uma casa completa: inscrição ativa, chave, conexão, destino e `orkmind` de teste. O relógio só anda quando o caso manda. */
+interface Entrega {
+  env: NodeJS.ProcessEnv; pasta: string; time: string; orkmind: OrkmindDeTeste; destino: DestinoDoTime; conexao: string;
+  andar(ms: number): void;
+  agora(): Date;
+  opcoes: OpcoesDaEntrega;
+  /** Enfileira pela função da F4 e devolve o que ficou no disco. Cada pedido é um segundo mais novo que o anterior. */
+  enfileirar(quantos: number, destino?: DestinoDoTime): PedidoDeMemoria[];
+  /** Enfileira um pedido assinado com outra chave, como o de antes de uma troca. */
+  enfileirarDe(chaveAntiga: typeof maquina, quantos: number): PedidoDeMemoria[];
+  ids(): string[];
+  estado(pedido: PedidoDeMemoria): EstadoDoItem | null | undefined;
+}
+
+const comEntrega = (executar: (entrega: Entrega) => void | Promise<void>) => comCasa(async ({ pasta }) => {
+  const usuario = path.join(pasta, '.orkastery'), senha = `s-${randomUUID()}`;
+  const conexao = `postgresql:${'//'}pessoa:${senha}@banco.invalid:5432/time`;
+  // Sem o início automático, só o próprio caso entrega.
+  const env = { HOME: pasta, PATH: process.env.PATH, ORK_USUARIO_DIR: usuario, ORK_FILA_DO_TIME: '0' };
+  fs.mkdirSync(path.join(usuario, 'segredos'), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(path.join(usuario, 'segredos', 'time-exemplo'), `${conexao}\n`, { mode: 0o600 });
+  const rede = { forja: 'github' as const, host: 'github.com', caminho: 'empresa-exemplo/rede' };
+  const adesao: AdesaoRedeEmpresa = {
+    inscricaoId: 'inscricao-exemplo', empresa: rede, rede, maestroRef: { forja: 'github', host: 'github.com', accountId: 42 },
+    loginAtual: 'login-exemplo', politicaVersao: 'v1', projetos: [rede], estado: 'ativa', ultimaPublicacao: null, pendencia: null,
+  };
+  gravarAdesaoRedeEmpresa(adesao, env);
+  criarChaveDaMaquina(env);
+  const orkmind = criarOrkmindDeTeste(pasta);
+  const destino = { inscricaoId: 'inscricao-exemplo', tenantId: 'empresa-exemplo', timeId: 'time-exemplo', orkmind: orkmind.caminho, segredo: 'time-exemplo' };
+  gravarDestino(destino, env);
+  let agora = Date.UTC(2026, 11, 28, 12), numero = 0;
+  const relogio = () => new Date(agora);
+  const registroDe = (timeId: string, machineId: string) => ({ ...corpus.examples.memory_submit.payload, id: `memoria-${++numero}`, team_id: timeId,
+    author: { person_id: 'github:github.com/42', machine_id: machineId, profile: 'builder' } });
+  const lido = (requestId: string) => lerItem(requestId, env)!.pedido!;
+  await executar({ env, pasta, time: path.join(usuario, 'time'), orkmind, destino, conexao, agora: relogio, opcoes: { env, relogio },
+    andar: (ms) => { agora += ms; },
+    enfileirar: (quantos, para = destino) => Array.from({ length: quantos }, () => {
+      agora += 1000;
+      const itens = [...catalogo, { ...catalogo[2], id: 'outro-time' }];
+      const r = enfileirarMemoria({ registro: registroDe(para.timeId, criarChaveDaMaquina(env).machineId), catalogo: itens, destino: para }, { env, relogio });
+      const pedido = lido(r.requestId);
+      assert.deepEqual(r, { requestId: pedido.request_id, requestHash: hashDoPedido(pedido), entregaIniciada: false });
+      return pedido;
+    }),
+    enfileirarDe: (antiga, quantos) => Array.from({ length: quantos }, () => {
+      agora += 1000;
+      const pedido = montarPedido({ requestId: randomUUID(), tenantId: 'empresa-exemplo', teamId: 'time-exemplo', personId: 'github:github.com/42',
+        maquina: antiga, hora: relogio(), operacao: 'memory.submit', catalogo, registro: registroDe('time-exemplo', antiga.machineId) });
+      gravarPedido(pedido, env);
+      return pedido as PedidoDeMemoria;
+    }),
+    ids: () => idsDe(env), estado: (pedido) => lerItem(pedido.request_id, env)?.estado });
+});
+
+const idsDosPedidos = (pedidos: PedidoDeMemoria[]) => pedidos.map((p) => p.request_id);
+const guardou = (orkmind: OrkmindDeTeste) => Object.keys(orkmind.guardados()).sort();
+
+test('RM121F3-FILA foradoar: com a instância fora do ar, o pedido fica em disco com motivo e próxima tentativa', () => comEntrega((e) => {
+  e.orkmind.reagir({ padrao: foraDoAr });
+  const [pedido] = e.enfileirar(1);
+  assert.equal(e.orkmind.chamadas().length, 0);
+  assert.equal(e.estado(pedido), null);
+  const arquivo = arquivoDe(path.join(e.time, 'fila'), pedido), bytes = fs.readFileSync(arquivo);
+  const esperado = comEstado({ tentativas: 1, ultimaTentativaEm: e.agora().toISOString(),
+    proximaTentativaEm: new Date(e.agora().getTime() + MINUTO).toISOString() });
+  assert.deepEqual(entregarFila(e.opcoes), { ocupada: false, semEnvio: 0,
+    tentativas: [{ requestId: pedido.request_id, motivo: 'memory.instance.unavailable', resultado: null, estado: esperado }] });
+  assert.deepEqual(e.estado(pedido), esperado);
+  assert.deepEqual(fs.readFileSync(arquivo), bytes);
+
+  // Antes da hora nada é aberto. Com o programa fora do lugar, o pedido também continua.
+  assert.deepEqual(entregarFila(e.opcoes), { ocupada: false, tentativas: [], semEnvio: 0 });
+  assert.equal(e.orkmind.chamadas().length, 1);
+  e.andar(MINUTO);
+  fs.renameSync(e.orkmind.caminho, `${e.orkmind.caminho}-fora`);
+  assert.equal(entregarFila(e.opcoes).tentativas[0].motivo, 'memory.transport.unavailable');
+  assert.deepEqual(fs.readFileSync(arquivo), bytes);
+  assert.equal(e.estado(pedido)?.tentativas, 2);
+
+  // O par que passa: a instância volta e o mesmo pedido sai.
+  fs.renameSync(`${e.orkmind.caminho}-fora`, e.orkmind.caminho);
+  e.orkmind.reagir({ padrao: atende });
+  e.andar(2 * MINUTO);
+  assert.equal(entregarFila(e.opcoes).tentativas[0].resultado, 'recebido');
+  assert.deepEqual(e.ids(), []);
+  assert.deepEqual(fs.readdirSync(path.join(e.time, 'estado')), []);
+}));
+
+/** R15, escrita aqui de novo para não copiar a tabela do código: motivo, espera o builder, marca e processos com três itens. */
+const EFEITOS: [ordem: number | null, motivo: string, esperaBuilder: boolean, marca: 'fica' | 'volta' | 'sai', processos: 1 | 2 | 3][] = [
+  [1, 'memory.identity.request-invalid', true, 'volta', 3], [2, 'memory.identity.person-missing', true, 'volta', 3],
+  [3, 'memory.identity.machine-missing', true, 'volta', 3], [4, 'memory.identity.signature-missing', true, 'volta', 3],
+  [5, 'memory.identity.operation-unsupported', true, 'volta', 3], [6, 'memory.identity.request-invalid', true, 'volta', 3],
+  [7, 'memory.configuration.missing', false, 'volta', 1], [7, 'memory.instance.unavailable', false, 'fica', 2],
+  [8, 'memory.instance.tenant-mismatch', false, 'volta', 1], [9, 'memory.identity.person-unknown', false, 'volta', 1],
+  [10, 'memory.identity.person-mismatch', true, 'volta', 3], [11, 'memory.identity.machine-unknown', false, 'volta', 3],
+  [12, 'memory.identity.machine-revoked', true, 'volta', 3], [13, 'memory.identity.signature-invalid', true, 'volta', 3],
+  [14, 'memory.access.forbidden', false, 'volta', 1], [15, 'memory.identity.request-conflict', true, 'sai', 3],
+  [16, 'memory.record.context-not-in-catalog', true, 'sai', 3], [17, 'memory.identity.author-mismatch', true, 'sai', 3],
+  [18, 'memory.identity.profile-mismatch', true, 'sai', 3], [null, 'memory.query.invalid', false, 'volta', 1],
+  [null, 'memory.transport.unavailable', false, 'volta', 1], [null, 'memory.transport.timeout', false, 'fica', 2],
+  [null, 'memory.transport.invalid', false, 'fica', 2], [null, 'memory.transport.mismatch', false, 'fica', 2],
+  [null, 'memory.transport.secret', false, 'fica', 2],
+];
+
+test('RM121F3-FILA recusas: cada motivo segue a referência no item, na marca de entrega incerta e na rodada', () => comEntrega((e) => {
+  // A coluna "Fila" da página, por ordem.
+  const pagina = fs.readFileSync(path.join(raiz, 'docs/referencia/contratos/identidade-do-time-rm121.md'), 'utf8');
+  const daPagina = [...pagina.split('\n## Recusas do pedido\n')[1].split('\n## ')[0].matchAll(/^\| ([0-9]+) \| (.+?) \|.*\| (.+?) \|$/gm)]
+    .map(([, ordem, motivos, fila]) => ({ ordem: Number(ordem), motivos, fila }));
+  assert.equal(daPagina.length, 18);
+  for (const { ordem, motivos, fila } of daPagina) {
+    const desta = EFEITOS.filter(([o]) => o === ordem);
+    assert.ok(desta.length > 0, String(ordem));
+    for (const [, motivo, esperaBuilder] of desta) {
+      assert.ok(motivos.includes(motivo) || motivos.includes(`${motivo.split('.').slice(0, 2).join('.')}.*`), motivo);
+      assert.equal(fila, esperaBuilder ? 'espera o builder' : 'tenta de novo', motivo);
+    }
+  }
+  assert.deepEqual(EFEITOS.flatMap(([o]) => o ?? []), RECUSAS_DO_PEDIDO.flatMap((r) => r.ordem ?? []));
+
+  for (const [, motivo, esperaBuilder, marca, processos] of EFEITOS) {
+    for (const antes of [false, true]) {
+      const pedidos = e.enfileirar(3), abertos: string[] = [];
+      for (const p of pedidos) gravarEstado(p.request_id, comEstado({ incerta: antes, proximaTentativaEm: null }), e.env);
+      const enviar = ((bytes: Buffer) => {
+        const id = JSON.parse(bytes.toString('utf8')).request_id as string;
+        // A marca já está no disco quando o processo é aberto.
+        assert.equal(lerItem(id, e.env)?.estado?.incerta, true, motivo);
+        abertos.push(id);
+        return { tipo: motivo.startsWith('memory.transport.') ? 'falha' : 'recusa', motivo } as RespostaDoOrkmind;
+      }) as typeof enviarAoOrkmind;
+      const { tentativas, semEnvio } = entregarFila({ ...e.opcoes, enviar });
+      assert.deepEqual(abertos, idsDosPedidos(pedidos).slice(0, processos), motivo);
+      assert.equal(semEnvio, 3 - processos, motivo);
+      assert.equal(e.ids().length, 3, motivo);
+      const estado = e.estado(pedidos[0]);
+      assert.deepEqual(tentativas[0].estado, estado, motivo);
+      assert.deepEqual(estado, { tentativas: 2, ultimoMotivo: motivo, ultimaTentativaEm: e.agora().toISOString(), esperaBuilder, substituto: null,
+        proximaTentativaEm: esperaBuilder ? null : new Date(e.agora().getTime() + 2 * MINUTO).toISOString(),
+        incerta: marca === 'fica' || (marca === 'volta' && antes) }, `${motivo}, antes ${antes}`);
+      for (const p of pedidos) removerItem(p.request_id, e.env);
+    }
+  }
+}));
+
+test('RM121F3-FILA desconhecido: motivo que o ork não conhece espera o builder, sem nova tentativa', () => comEntrega((e) => {
+  e.orkmind.reagir({ padrao: { faz: 'recusa', motivo: 'memory.novo.motivo' } });
+  const [pedido] = e.enfileirar(1);
+  entregarFila(e.opcoes);
+  const estado = e.estado(pedido);
+  assert.deepEqual([estado?.ultimoMotivo, estado?.esperaBuilder, estado?.proximaTentativaEm, estado?.incerta], ['memory.novo.motivo', true, null, true]);
+  e.orkmind.reagir({ padrao: atende });
+  e.andar(30 * 24 * 60 * MINUTO);
+  assert.deepEqual(entregarFila(e.opcoes).tentativas, []);
+  // Nem a entrega de outro item o acorda.
+  const [outro] = e.enfileirar(1);
+  assert.deepEqual(entregarFila(e.opcoes).tentativas.map((t) => t.requestId), [outro.request_id]);
+  assert.deepEqual(e.ids(), [pedido.request_id]);
+  assert.equal(e.orkmind.chamadas().length, 2);
+  // O comando do builder envia os mesmos bytes.
+  assert.equal(reenviarItem(pedido.request_id, e.opcoes).resultado, 'recebido');
+  assert.deepEqual(e.orkmind.entradas()[2], Buffer.from(canonical(pedido)));
+  assert.deepEqual(e.ids(), []);
+}));
+
+test('RM121F3-REENVIO volta: cada pedido chega uma vez, com os mesmos bytes e o mesmo request_id', () => comEntrega((e) => {
+  e.orkmind.reagir({ padrao: foraDoAr });
+  const pedidos = e.enfileirar(4), bytes = pedidos.map((p) => fs.readFileSync(arquivoDe(path.join(e.time, 'fila'), p)));
+  entregarFila(e.opcoes);
+  const antes = e.orkmind.entradas().length;
+  assert.deepEqual(e.ids(), idsDosPedidos(pedidos));
+  e.orkmind.reagir({ padrao: atende });
+  e.andar(MINUTO);
+  const { tentativas, semEnvio } = entregarFila(e.opcoes);
+  assert.deepEqual([tentativas.map((t) => t.resultado), semEnvio], [Array(4).fill('recebido'), 0]);
+  const ordem = (lista: Buffer[]) => lista.map((b) => b.toString('base64')).sort();
+  assert.deepEqual(ordem(e.orkmind.entradas().slice(antes)), ordem(bytes));
+  assert.deepEqual(e.orkmind.guardados(), Object.fromEntries(pedidos.map((p) => [p.request_id, hashDoPedido(p)])));
+  assert.deepEqual(e.ids(), []);
+  assert.deepEqual(entregarFila(e.opcoes).tentativas, []);
+}));
+
+test('RM121F3-REENVIO respostaperdida: o reenvio recebe igual, e a instância continua com um pedido só', () => comEntrega((e) => {
+  e.orkmind.reagir({ padrao: { faz: 'guarda-e-cai' } });
+  const [pedido] = e.enfileirar(1);
+  assert.equal(entregarFila(e.opcoes).tentativas[0].motivo, 'memory.transport.invalid');
+  assert.equal(e.estado(pedido)?.incerta, true);
+  assert.deepEqual(guardou(e.orkmind), [pedido.request_id]);
+  e.orkmind.reagir({ padrao: atende });
+  e.andar(MINUTO);
+  assert.equal(entregarFila(e.opcoes).tentativas[0].resultado, 'igual');
+  assert.deepEqual(e.orkmind.guardados(), { [pedido.request_id]: hashDoPedido(pedido) });
+  assert.deepEqual(e.ids(), []);
+}));
+
+test('RM121F3-REENVIO outropedido: aceite com outro request_id ou outro hash não tira o item da fila', () => comEntrega((e) => {
+  const [pedido] = e.enfileirar(1), outro = envio();
+  for (const mudancas of [{ request_id: outro.request_id }, { request_hash: hashDoPedido(outro) }]) {
+    e.orkmind.reagir({ padrao: { faz: 'responde', texto: aceiteDe(pedido, mudancas), codigo: 0 } });
+    assert.equal(reenviarItem(pedido.request_id, e.opcoes).motivo, 'memory.transport.mismatch');
+    assert.deepEqual(e.ids(), [pedido.request_id]);
+    assert.equal(e.estado(pedido)?.incerta, true);
+  }
+  e.orkmind.reagir({ padrao: { faz: 'responde', texto: aceiteDe(pedido), codigo: 0 } });
+  assert.equal(reenviarItem(pedido.request_id, e.opcoes).motivo, null);
+  assert.deepEqual(e.ids(), []);
+}));
+
+test('RM121F3-ENTREGA espera: 1 minuto dobrando até 6 horas, sem desistir; relógio atrasado não adia além disso', () => comEntrega((e) => {
+  const [pedido] = e.enfileirar(1);
+  let abertos = 0;
+  const enviar = (() => { abertos++; return semResposta('memory.instance.unavailable'); }) as typeof enviarAoOrkmind;
+  const entregar = () => entregarFila({ ...e.opcoes, enviar });
+  for (const [i, minutos] of [1, 2, 4, 8, 16, 32, 64, 128, 256, 360, 360, 360].entries()) {
+    entregar();
+    assert.equal(abertos, i + 1);
+    assert.equal(Date.parse(e.estado(pedido)!.proximaTentativaEm!) - e.agora().getTime(), minutos * MINUTO, String(i));
+    e.andar(minutos * MINUTO - 1);
+    entregar();
+    assert.equal(abertos, i + 1, 'um milissegundo antes da hora');
+    e.andar(1);
+  }
+  entregar();
+  assert.equal(abertos, 13);
+  // O relógio voltou: a próxima tentativa parece longe demais, e o item é enviado.
+  e.andar(-1);
+  entregar();
+  assert.equal(abertos, 14);
+  // Exatamente 6 horas ainda é a espera normal.
+  entregar();
+  assert.equal(abertos, 14);
+  assert.equal(e.estado(pedido)?.tentativas, 14);
+}));
+
+test('RM121F3-ENTREGA incerta: a marca já está em disco quando o processo cai no meio, e só sai com prova', () => comEntrega(async (e) => {
+  e.orkmind.reagir({ padrao: { faz: 'cala' } });
+  const [pedido] = e.enfileirar(1);
+  const filho = spawn(process.execPath, ['-e', `require(process.argv[1]).entregarFila({ env: JSON.parse(process.argv[2]) })`,
+    require.resolve('../src/team-delivery'), JSON.stringify(e.env)], { stdio: 'ignore' });
+  const fim = new Promise<string | null>((resolver) => { filho.on('close', (_, sinal) => resolver(sinal)); });
+  try {
+    for (const limite = Date.now() + 60_000; !e.orkmind.calados().length;) {
+      assert.ok(Date.now() < limite && filho.exitCode === null, 'o orkmind de teste não chegou a ler o pedido');
+      await new Promise((resolver) => { setTimeout(resolver, 20); });
+    }
+    filho.kill('SIGKILL');
+    assert.equal(await fim, 'SIGKILL');
+  } finally {
+    filho.kill('SIGKILL');
+    for (const pid of e.orkmind.calados()) try { process.kill(pid, 'SIGKILL'); } catch { /* já terminou no prazo */ }
+  }
+  const caiu = e.estado(pedido);
+  assert.deepEqual([caiu?.tentativas, caiu?.incerta, caiu?.esperaBuilder, caiu?.ultimoMotivo], [1, true, false, null]);
+
+  // Com a marca, refazer é recusado, mesmo depois de uma recusa que não prova nada sobre o envio anterior.
+  const { fila, estado } = { fila: path.join(e.time, 'fila'), estado: path.join(e.time, 'estado') };
+  const recusado = (motivo: string) => {
+    e.orkmind.reagir({ padrao: { faz: 'recusa', motivo } });
+    assert.equal(reenviarItem(pedido.request_id, e.opcoes).motivo, motivo);
+    return e.estado(pedido)?.incerta;
+  };
+  for (const motivo of [null, 'memory.identity.machine-revoked', 'memory.instance.unavailable']) {
+    if (motivo) assert.equal(recusado(motivo), true, motivo);
+    const antes = [foto(fila), foto(estado)];
+    assert.throws(() => refazerItem(pedido.request_id, e.opcoes), recusa('memory.queue.item-uncertain'), String(motivo));
+    assert.deepEqual([foto(fila), foto(estado)], antes);
+  }
+  // A ordem 15 em diante prova que nada foi gravado antes, e a marca sai.
+  assert.equal(recusado('memory.identity.profile-mismatch'), false);
+}));
+
+test('RM121F3-ENTREGA refazer: item recusado sai com outro request_id, a data, a chave e o perfil atuais', () => comEntrega((e) => {
+  e.orkmind.reagir({ padrao: atende, porMaquina: { [criarChaveDaMaquina(e.env).machineId]: { faz: 'recusa', motivo: 'memory.identity.machine-revoked' } } });
+  const [pedido, nunca] = e.enfileirar(2);
+  const semMudar = (requestId: string, motivo: string) => {
+    const antes = [foto(path.join(e.time, 'fila')), foto(path.join(e.time, 'estado'))];
+    assert.throws(() => refazerItem(requestId, e.opcoes), recusa(motivo), motivo);
+    assert.deepEqual([foto(path.join(e.time, 'fila')), foto(path.join(e.time, 'estado'))], antes, motivo);
+  };
+  semMudar(randomUUID(), 'memory.queue.item-missing');
+  semMudar(nunca.request_id, 'memory.queue.item-not-refused');
+  for (const motivo of ['memory.transport.unavailable', 'memory.destination.missing']) {
+    gravarEstado(nunca.request_id, comEstado({ ultimoMotivo: motivo, incerta: false }), e.env);
+    semMudar(nunca.request_id, 'memory.queue.item-not-refused');
+  }
+  removerItem(nunca.request_id, e.env);
+  assert.equal(entregarFila(e.opcoes).tentativas[0].motivo, 'memory.identity.machine-revoked');
+
+  // Sem perfil guardado, quem refaz não sabe o que assinar.
+  semMudar(pedido.request_id, 'memory.identity.profile-missing');
+  const nova = trocarChaveDaMaquina(e.env);
+  e.orkmind.reagir({ padrao: atende, perfil: 'maintainer' });
+  assert.deepEqual(conferirIdentidade(e.destino, e.opcoes), { tenantId: 'empresa-exemplo', timeId: 'time-exemplo',
+    personId: 'github:github.com/42', machineId: nova.machineId, perfil: 'maintainer' });
+  assert.equal(perfilGuardado(e.destino, e.env), 'maintainer');
+  assert.equal(perfilGuardado({ ...e.destino, timeId: 'outro-time' }, e.env), null);
+  assert.equal(fs.statSync(path.join(e.time, 'perfis.json')).mode & 0o7777, 0o600);
+  // Recusa na conferência não troca o perfil guardado.
+  e.orkmind.reagir({ padrao: { faz: 'recusa', motivo: 'memory.access.forbidden' } });
+  assert.throws(() => conferirIdentidade(e.destino, e.opcoes), recusa('memory.access.forbidden'));
+  assert.equal(perfilGuardado(e.destino, e.env), 'maintainer');
+
+  e.andar(60 * MINUTO);
+  const r = refazerItem(pedido.request_id, e.opcoes);
+  assert.notEqual(r.requestId, pedido.request_id);
+  assert.deepEqual(e.ids(), [r.requestId]);
+  const item = lerItem(r.requestId, e.env)!;
+  assert.equal(item.estado, null);
+  assert.deepEqual({ ...item.pedido!, signature: '' }, { ...pedido, signature: '', request_id: r.requestId, machine_id: nova.machineId,
+    created_at: '2026-12-28T13:00:02Z', payload: { ...pedido.payload,
+      author: { person_id: 'github:github.com/42', machine_id: nova.machineId, profile: 'maintainer' } } });
+  assert.equal(r.requestHash, hashDoPedido(item.pedido!));
+  semMudar(pedido.request_id, 'memory.queue.item-missing');
+
+  e.orkmind.reagir({ padrao: atende });
+  assert.equal(entregarFila(e.opcoes).tentativas[0].resultado, 'recebido');
+  assert.deepEqual(e.orkmind.guardados(), { [r.requestId]: r.requestHash });
+}));
+
+test('RM121F3-ENTREGA refazerqueda: em qualquer ponto da troca a fila tem um pedido só, e a instância recebe a memória uma vez', async () => {
+  const roteiro = `
+    const { refazerItem } = require(process.argv[1]);
+    const { operacoesDeArquivoNoNode: disco } = require(process.argv[2]);
+    const fs = require('node:fs'), path = require('node:path');
+    const [, , , ponto, id, env, estado] = process.argv;
+    const cair = (quando) => { if (ponto === quando) process.kill(process.pid, 'SIGKILL'); };
+    const doEstado = fs.statSync(estado).ino;
+    const arquivos = { ...disco,
+      renomear: (de, para) => { cair('antes da anotação'); disco.renomear(de, para); cair('depois da anotação'); },
+      ligar: (de, para) => { cair('antes do pedido novo'); disco.ligar(de, para); cair('depois do pedido novo'); },
+      remover: (c) => {
+        const antigo = path.basename(c) === id + '.json';
+        const noEstado = antigo && fs.statSync(path.dirname(c)).ino === doEstado;
+        if (antigo && !noEstado) cair('antes de tirar o antigo');
+        disco.remover(c);
+        if (antigo) cair(noEstado ? 'depois de tirar o estado' : 'depois de tirar o antigo');
+      } };
+    process.stdout.write(refazerItem(id, { env: JSON.parse(env), injecao: { arquivos } }).requestId);`;
+  const pontos = ['antes da anotação', 'depois da anotação', 'antes do pedido novo', 'depois do pedido novo', 'antes de tirar o antigo',
+    'depois de tirar o antigo', 'depois de tirar o estado', 'nenhum'];
+  for (const [i, ponto] of pontos.entries()) {
+    const jaTemOutro = i >= pontos.indexOf('depois do pedido novo'), jaSaiu = i >= pontos.indexOf('depois de tirar o estado');
+    for (const depois of ['repetir', 'reenviar tudo']) {
+      await comEntrega((e) => {
+        const onde = `${ponto}, ${depois}`;
+        const [pedido] = e.enfileirar(1);
+        e.orkmind.reagir({ padrao: { faz: 'recusa', motivo: 'memory.identity.machine-revoked' } });
+        entregarFila(e.opcoes);
+        // Daqui em diante a instância aceita os dois: se ambos fossem enviados, ela guardaria a memória duas vezes.
+        e.orkmind.reagir({ padrao: atende });
+        conferirIdentidade(e.destino, e.opcoes);
+        const r = spawnSync(process.execPath, ['-e', roteiro, require.resolve('../src/team-delivery'), require.resolve('../src/acesso-diretorio-validado'),
+          ponto, pedido.request_id, JSON.stringify(e.env), path.join(e.time, 'estado')], { encoding: 'utf8', timeout: 60_000, killSignal: 'SIGTERM' });
+        if (ponto === 'nenhum') assert.equal(r.status, 0, r.stderr);
+        else assert.equal(r.signal, 'SIGKILL', `${onde}: ${r.stderr}`);
+
+        const [naFila, ...mais] = e.ids();
+        assert.deepEqual(mais, [], onde);
+        assert.equal(naFila !== pedido.request_id, jaTemOutro, onde);
+        const anotado = e.estado(pedido)?.substituto ?? null;
+        if (depois === 'repetir') {
+          if (jaSaiu) assert.throws(() => refazerItem(pedido.request_id, e.opcoes), recusa('memory.queue.item-missing'), onde);
+          else {
+            const { requestId } = refazerItem(pedido.request_id, e.opcoes);
+            if (jaTemOutro) assert.equal(requestId, naFila, onde);
+            if (anotado) assert.equal(requestId, anotado, onde);
+            assert.deepEqual(e.ids(), [requestId], onde);
+          }
+          assert.throws(() => refazerItem(pedido.request_id, e.opcoes), recusa('memory.queue.item-missing'), onde);
+        }
+        const [ultimo] = e.ids();
+        assert.deepEqual(reenviarTodos(e.opcoes).tentativas.map((t) => [t.requestId, t.resultado]), [[ultimo, 'recebido']], onde);
+        assert.deepEqual(guardou(e.orkmind), [ultimo], onde);
+        assert.deepEqual(e.ids(), [], onde);
+        assert.deepEqual(fs.readdirSync(path.join(e.time, 'estado')), [], onde);
+      });
+    }
+  }
+});
+
+test('RM121F3-ENTREGA recusado: item que sempre falha não segura os envios novos, e cada item é tentado uma vez', async () => {
+  const recusaDaMaquina = { faz: 'recusa' as const, motivo: 'memory.identity.machine-unknown' };
+  const arranjos: [nome: string, quantos: number, reacao: typeof foraDoAr, jaFalhou: boolean][] = [
+    ['um da ordem 11 na frente do lote', 1, recusaDaMaquina, false], ['três da ordem 11 na frente do lote', 3, recusaDaMaquina, false],
+    ['um da ordem 11 que já falhou', 1, recusaDaMaquina, true], ['três da ordem 11 que já falharam', 3, recusaDaMaquina, true],
+    ['um fora do ar na frente do lote', 1, foraDoAr, false], ['um fora do ar que já falhou', 1, foraDoAr, true],
+    ['dois fora do ar que já falharam', 2, foraDoAr, true],
+  ];
+  for (const [nome, quantos, reacao, jaFalhou] of arranjos) {
+    await comEntrega((e) => {
+      const ruins = e.enfileirarDe(maquina, quantos);
+      e.orkmind.reagir({ padrao: atende, porMaquina: { [maquina.machineId]: reacao } });
+      if (jaFalhou) { entregarFila(e.opcoes); e.andar(MINUTO); }
+      const antes = e.orkmind.chamadas().length, novos = e.enfileirar(5);
+      const { tentativas, semEnvio } = entregarFila(e.opcoes);
+      assert.deepEqual(guardou(e.orkmind), idsDosPedidos(novos).sort(), nome);
+      assert.deepEqual(e.ids(), idsDosPedidos(ruins), nome);
+      // Um processo por item, e nenhum item duas vezes.
+      assert.equal(e.orkmind.chamadas().length - antes, quantos + 5, nome);
+      assert.deepEqual(tentativas.map((t) => t.requestId), idsDosPedidos(jaFalhou ? [...novos, ...ruins] : [...ruins, ...novos]), nome);
+      assert.equal(semEnvio, 0, nome);
+      assert.ok(ruins.every((p) => e.estado(p)?.tentativas === (jaFalhou ? 2 : 1)), nome);
+    });
+  }
+});
+
+test('RM121F3-ENTREGA limite: fora do ar, a rodada abre dois processos e para; recusa do destino, um só; na volta, todos saem', () => comEntrega((e) => {
+  const abre = (reacao: { faz: 'recusa'; motivo: string }, processos: number) => {
+    const pedidos = e.enfileirar(5), antes = e.orkmind.chamadas().length;
+    e.orkmind.reagir({ padrao: reacao });
+    const { tentativas, semEnvio } = entregarFila(e.opcoes);
+    assert.deepEqual([tentativas.length, semEnvio, e.orkmind.chamadas().length - antes], [processos, 5 - processos, processos], reacao.motivo);
+    assert.deepEqual(e.ids(), idsDosPedidos(pedidos));
+    // Sem o relógio andar: a primeira entrega libera os que esperavam a próxima tentativa.
+    e.orkmind.reagir({ padrao: atende });
+    assert.equal(entregarFila(e.opcoes).tentativas.length, 5);
+    assert.deepEqual(e.ids(), []);
+  };
+  abre(foraDoAr, 2);
+  abre({ faz: 'recusa', motivo: 'memory.access.forbidden' }, 1);
+
+  // Só falhas seguidas contam, e a parada de um destino não para o outro.
+  const outro = { ...e.destino, timeId: 'outro-time' };
+  gravarDestino(outro, e.env);
+  const [a, b, c, d] = e.enfileirar(4), [f, g, h] = e.enfileirar(3, outro);
+  e.orkmind.reagir({ padrao: atende, porPedido: { [a.request_id]: foraDoAr, [c.request_id]: foraDoAr, [f.request_id]: foraDoAr, [g.request_id]: foraDoAr } });
+  assert.equal(entregarFila(e.opcoes).semEnvio, 1);
+  assert.deepEqual(e.ids().sort(), idsDosPedidos([a, c, f, g, h]).sort());
+  assert.ok([b, d].every((p) => guardou(e.orkmind).includes(p.request_id)));
+}));
+
+test('RM121F3-ENTREGA comandos: trava ocupada, item ausente ou ilegível, descarte, destino que falta e log sem conteúdo', () => comEntrega((e) => {
+  assert.deepEqual([entregarFila(e.opcoes), reenviarTodos(e.opcoes)], Array(2).fill({ ocupada: false, tentativas: [], semEnvio: 0 }));
+  assert.throws(() => descartarItem(randomUUID(), e.opcoes), recusa('memory.queue.item-missing'));
+  assert.deepEqual(fs.readdirSync(e.time), ['maquina.key']);
+
+  const [pedido, segundo] = e.enfileirar(2), jaVale = { ...e.opcoes, esperarTravaMs: 0 };
+  const trava = adquirirTravaPortatil(path.join(e.time, 'entrega'), 'outro entregador')!;
+  assert.deepEqual(entregarFila(jaVale), { ocupada: true, tentativas: [], semEnvio: 0 });
+  for (const acao of [() => reenviarItem(pedido.request_id, jaVale), () => reenviarTodos(jaVale), () => refazerItem(pedido.request_id, jaVale),
+    () => descartarItem(pedido.request_id, jaVale)]) assert.throws(acao, recusa('memory.queue.busy'));
+  // Quem envia não espera a trava.
+  const [terceiro] = e.enfileirar(1);
+  trava.liberar();
+  assert.equal(e.orkmind.chamadas().length, 0);
+  assert.equal(e.ids().length, 3);
+
+  const ilegivel = randomUUID();
+  fs.writeFileSync(path.join(e.time, 'fila', `${ilegivel}.json`), '{', { mode: 0o600 });
+  for (const acao of [reenviarItem, refazerItem]) {
+    assert.throws(() => acao(ilegivel, e.opcoes), recusa('memory.queue.item-unreadable'));
+    assert.throws(() => acao(randomUUID(), e.opcoes), recusa('memory.queue.item-missing'));
+  }
+  // O ilegível não impede a entrega dos outros, e só sai por descarte.
+  assert.equal(reenviarItem(segundo.request_id, e.opcoes).resultado, 'recebido');
+  e.orkmind.reagir({ padrao: { faz: 'guarda-e-cai' } });
+  assert.equal(reenviarItem(terceiro.request_id, e.opcoes).motivo, 'memory.transport.invalid');
+  assert.deepEqual(descartarItem(terceiro.request_id, e.opcoes), { requestId: terceiro.request_id, incerta: true });
+  assert.deepEqual(descartarItem(ilegivel, e.opcoes), { requestId: ilegivel, incerta: false });
+
+  // Sem o destino, nenhum processo é aberto e o item tenta de novo.
+  const destinos = path.join(e.env.ORK_USUARIO_DIR!, 'time-destinos.json'), chamadas = e.orkmind.chamadas().length;
+  fs.renameSync(destinos, `${destinos}-fora`);
+  assert.equal(entregarFila(e.opcoes).tentativas[0].motivo, 'memory.destination.missing');
+  assert.deepEqual([e.estado(pedido)?.incerta, e.estado(pedido)?.esperaBuilder], [false, false]);
+  assert.equal(e.orkmind.chamadas().length, chamadas);
+  fs.renameSync(`${destinos}-fora`, destinos);
+  e.orkmind.reagir({ padrao: atende });
+  assert.equal(reenviarTodos(e.opcoes).tentativas[0].resultado, 'recebido');
+
+  const log = fs.readFileSync(path.join(e.time, 'fila.log'), 'utf8'), linhas = log.trimEnd().split('\n').map((l) => JSON.parse(l) as Valor);
+  assert.deepEqual(linhas.map((l) => [l.acao, l.requestId, l.motivo]), [
+    ['reenviar', segundo.request_id, null], ['reenviar', terceiro.request_id, 'memory.transport.invalid'],
+    ['descartar', terceiro.request_id, 'memory.transport.invalid'], ['descartar', ilegivel, null],
+    ['entregar', pedido.request_id, 'memory.destination.missing'], ['reenviar', pedido.request_id, null],
+  ]);
+  assert.equal(linhas[0].requestHash, hashDoPedido(segundo));
+  for (const texto of [pedido.payload.title, pedido.payload.content, e.conexao, 'login-exemplo']) assert.ok(!log.includes(texto));
+  assert.equal(fs.statSync(path.join(e.time, 'fila.log')).mode & 0o7777, 0o600);
 }));

@@ -13,13 +13,19 @@ export type Reacao =
   /** `recebido` na primeira vez, `igual` no reenvio e recusa quando o mesmo `request_id` chega com outro hash. */
   | { faz: 'atende' }
   | { faz: 'recusa'; motivo: string }
+  /** Guarda como `atende` e termina sem responder: a resposta se perdeu depois da gravação. */
+  | { faz: 'guarda-e-cai' }
   /** Lê o pedido, ignora SIGTERM e nunca responde. */
   | { faz: 'cala' }
   /** Escreve `texto` como está. Com `semLer`, responde sem abrir a entrada. */
   | { faz: 'responde'; texto: string; codigo: number; semLer?: boolean; erro?: string };
 
 /** A reação de um pedido vem do `request_id`; sem ela, da máquina; sem ela, do padrão. */
-export interface Comportamento { padrao: Reacao; porPedido?: Record<string, Reacao>; porMaquina?: Record<string, Reacao> }
+export interface Comportamento {
+  padrao: Reacao; porPedido?: Record<string, Reacao>; porMaquina?: Record<string, Reacao>;
+  /** O perfil do vínculo, que `identity.check` devolve. Sem ele, `builder`. */
+  perfil?: string;
+}
 
 export interface Chamada { pid: number; argv: string[]; cwd: string; env: Record<string, string> }
 
@@ -80,7 +86,7 @@ function guardarEntrada(pasta: string, bytes: Buffer): void {
 export function atender(pasta: string): void {
   fs.appendFileSync(path.join(pasta, 'chamadas.jsonl'),
     `${JSON.stringify({ pid: process.pid, argv: process.argv.slice(2), cwd: process.cwd(), env: process.env })}\n`);
-  const { padrao, porPedido = {}, porMaquina = {} } =
+  const { padrao, porPedido = {}, porMaquina = {}, perfil = 'builder' } =
     JSON.parse(fs.readFileSync(path.join(pasta, 'comportamento.json'), 'utf8')) as Comportamento;
   const escrever = (r: Extract<Reacao, { faz: 'responde' }>): never => {
     if (r.erro) fs.writeSync(2, r.erro);
@@ -104,7 +110,7 @@ export function atender(pasta: string): void {
   }
 
   const aceito = { state: 'ok', request_id: pedido.request_id, request_hash: hashDoPedido(pedido) };
-  if (pedido.operation === 'identity.check') responder({ ...aceito, result: 'identificado', profile: 'builder' }, 0);
+  if (pedido.operation === 'identity.check') responder({ ...aceito, result: 'identificado', profile: perfil }, 0);
   const guardado = path.join(pasta, 'guardados', pedido.request_id);
   try { fs.writeFileSync(guardado, aceito.request_hash, { flag: 'wx' }); }
   catch (e) {
@@ -112,5 +118,6 @@ export function atender(pasta: string): void {
     if (fs.readFileSync(guardado, 'utf8') === aceito.request_hash) responder({ ...aceito, result: 'igual' }, 0);
     responder({ state: 'refused', error: 'memory.identity.request-conflict' }, 1);
   }
+  if (reacao.faz === 'guarda-e-cai') process.exit(1);
   responder({ ...aceito, result: 'recebido' }, 0);
 }
