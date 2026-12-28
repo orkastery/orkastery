@@ -27,7 +27,7 @@ import {
 } from '../src/team-identity-contract';
 import { criarChaveDaMaquina, trocarChaveDaMaquina } from '../src/team-identity-machine';
 import {
-  EstadoDoItem, PedidoDeMemoria, gravarEstado, gravarPedido, lerItem, limparFila, listarFila, removerItem,
+  EstadoDoItem, IDADE_DO_TEMPORARIO_MS, PedidoDeMemoria, gravarEstado, gravarPedido, lerItem, limparFila, listarFila, removerItem,
 } from '../src/team-queue';
 import { OpcoesDoTransporte, RespostaDoOrkmind, enviarAoOrkmind } from '../src/team-transport';
 import { adquirirTravaPortatil } from '../src/trava-portatil';
@@ -914,6 +914,8 @@ test('RM121F3-ENTREGA refazerqueda: em qualquer ponto da troca a fila tem um ped
     process.stdout.write(refazerItem(id, { env: JSON.parse(env), injecao: { arquivos } }).requestId);`;
   const pontos = ['antes da anotação', 'depois da anotação', 'antes do pedido novo', 'depois do pedido novo', 'antes de tirar o antigo',
     'depois de tirar o antigo', 'depois de tirar o estado', 'nenhum'];
+  // Nestes pontos o arquivo novo já foi escrito, e o temporário dele ainda não saiu.
+  const comTemporario = ['antes da anotação', 'antes do pedido novo', 'depois do pedido novo'];
   for (const [i, ponto] of pontos.entries()) {
     const jaTemOutro = i >= pontos.indexOf('depois do pedido novo'), jaSaiu = i >= pontos.indexOf('depois de tirar o estado');
     for (const depois of ['repetir', 'reenviar tudo']) {
@@ -929,6 +931,11 @@ test('RM121F3-ENTREGA refazerqueda: em qualquer ponto da troca a fila tem um ped
           ponto, pedido.request_id, JSON.stringify(e.env), path.join(e.time, 'estado')], { encoding: 'utf8', timeout: 60_000, killSignal: 'SIGTERM' });
         if (ponto === 'nenhum') assert.equal(r.status, 0, r.stderr);
         else assert.equal(r.signal, 'SIGKILL', `${onde}: ${r.stderr}`);
+        const noDisco = () => ['fila', 'estado'].flatMap((p) => fs.readdirSync(path.join(e.time, p)).map((nome) => path.join(e.time, p, nome)));
+        const temporarios = noDisco().filter((c) => c.endsWith('.tmp'));
+        assert.equal(temporarios.length, comTemporario.includes(ponto) ? 1 : 0, onde);
+        // A limpeza compara a data do arquivo com o relógio do caso, que é fixo: sem isto, o resultado mudaria com a hora da máquina.
+        for (const c of temporarios) fs.utimesSync(c, e.agora(), e.agora());
 
         const [naFila, ...mais] = e.ids();
         assert.deepEqual(mais, [], onde);
@@ -948,7 +955,11 @@ test('RM121F3-ENTREGA refazerqueda: em qualquer ponto da troca a fila tem um ped
         assert.deepEqual(reenviarTodos(e.opcoes).tentativas.map((t) => [t.requestId, t.resultado]), [[ultimo, 'recebido']], onde);
         assert.deepEqual(guardou(e.orkmind), [ultimo], onde);
         assert.deepEqual(e.ids(), [], onde);
-        assert.deepEqual(fs.readdirSync(path.join(e.time, 'estado')), [], onde);
+        // O temporário recente fica, porque pode ser de um processo que ainda grava. Passado o prazo, a rodada seguinte o apaga.
+        assert.deepEqual(noDisco(), temporarios, onde);
+        e.andar(IDADE_DO_TEMPORARIO_MS + 1000);
+        entregarFila(e.opcoes);
+        assert.deepEqual(noDisco(), [], onde);
       });
     }
   }
