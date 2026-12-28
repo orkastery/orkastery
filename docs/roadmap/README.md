@@ -164,5 +164,13 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-135](RM-135-do-conceito-ao-dado-no-orkmind.md) | Do conceito ao dado no OrkMind | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-12-28 |
 | [RM-136](RM-136-contradicao-detectada-ao-gravar-no-orkmind.md) | Contradição detectada ao gravar no OrkMind | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-12-28 |
 | [RM-137](RM-137-verbos-do-mcp-por-papel-no-orkmind.md) | Verbos do MCP por papel no OrkMind | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-12-28 |
+| [RM-138](RM-138-atritos-registrados-pelo-agente.md) | Atritos registrados pelo próprio agente | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-12-28 |
+| [RM-139](RM-139-ci-com-classificador-e-runbooks.md) | CI com classificador de falha e runbooks | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-12-28 |
+| [RM-140](RM-140-skills-e-regras-de-review-do-time.md) | Skills e regras de review do time como código | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-12-28 |
+| [RM-141](RM-141-custo-por-fase-no-ledger.md) | Custo por fase no ledger, no MASTER e no ork status | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-12-28 |
+| [RM-142](RM-142-politica-de-merge-por-caminho.md) | Política de merge por caminho no orkastery.yaml | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-12-28 |
+| [RM-143](RM-143-triagem-de-atritos-no-fechamento-da-versao.md) | Triagem de atritos no fechamento da versão | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-12-28 |
+| [RM-144](RM-144-go-fix-automatico-com-ci-vermelho.md) | GO-FIX automático com CI vermelho | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-12-28 |
+| [RM-145](RM-145-benchmark-das-threads-fechadas.md) | Benchmark de modelos com as threads fechadas | Discovery | Não iniciado | Não iniciados | Não implantado | 2026-12-28 |
 
 <!-- ork-docs:indice:fim -->
