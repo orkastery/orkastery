@@ -6,7 +6,7 @@ instância recuse pessoa ou máquina não identificada. É a F3 da
 [Memória do time](memoria-do-time-rm121.md).
 
 **Estado:** contrato definido no GOAL da thread ork-rm121f3. Ainda não há código dele no `ork` nem no OrkMind. O lado
-do `ork` chega nessa thread, e o lado do OrkMind, na thread okm-rm121f3, que implementa a partir desta página.
+do `ork` é implementado nessa thread, e o do OrkMind, na thread okm-rm121f3, a partir desta página.
 
 O contrato tem três documentos:
 
@@ -152,8 +152,8 @@ A primeira regra que falha em `add-machine` decide o motivo:
 | 9 | `memory.identity.machine-revoked` | A máquina foi revogada |
 
 A revogação é definitiva: para voltar, a máquina cria outra chave e faz outro cadastro. Desativar a pessoa
-(`deactivate-person`, da F2) também encerra o envio de todas as máquinas dela. A perda de acesso ao repositório da rede
-não chega sozinha à instância: o operador desativa a pessoa.
+(`deactivate-person`, da F2) também encerra o envio de todas as máquinas dela. A instância não é avisada quando a
+pessoa perde o acesso ao repositório da rede: nesse caso, o operador desativa a pessoa.
 
 ## Pedido identificado
 
@@ -376,7 +376,7 @@ Pedido `memory.submit`, com acento, aspas, barra invertida, quebra de linha e um
 | `memory.submit` | `fded90c8e5a1b4bc47bb1b11cf43e8398b87b0ea885e5beda8ed4d578aa38d6a` |
 
 No pedido `memory.submit`, trocar `request_id`, `team_id`, `created_at` ou qualquer campo de `payload` sem assinar de novo
-tem de dar `memory.identity.signature-invalid`. Trocar `person_id` ou `machine_id` cai antes, nas regras 10 e 11.
+tem de dar `memory.identity.signature-invalid`. Trocar `person_id` ou `machine_id` é recusado antes, pelas regras 10 e 11.
 
 ## O que a F4 e a F5 acrescentam
 
@@ -403,8 +403,8 @@ O que ela precisa saber da 0.6.0:
 - pessoa cadastrada na F2 com outro id continua lendo, mas só envia com o `person_id` deste contrato. A F2 não troca a
   pessoa de um login, então a thread define essa troca;
 - hoje uma falha do banco vira `memory.instance.unavailable`, que a fila tenta de novo. Um pedido que o banco sempre
-  recusaria tem de cair antes, na regra 6.
+  recusaria tem de ser recusado antes, pela regra 6.
 
-O corpus comum de casos nasce no `ork`, em `core/test/fixtures/team-identity-v1.json`, e o OrkMind o copia para
-`tests/fixtures/team-identity-v1.json`. Até ele existir, valem os exemplos desta página. Se o Pydantic gerar um schema com
+O corpus comum de casos é criado no `ork`, em `core/test/fixtures/team-identity-v1.json`, e o OrkMind o copia
+para `tests/fixtures/team-identity-v1.json`. Até ele existir, valem os exemplos desta página. Se o Pydantic gerar um schema com
 outra forma, vale o do OrkMind, como na F1; o sentido dos campos é o desta página.
