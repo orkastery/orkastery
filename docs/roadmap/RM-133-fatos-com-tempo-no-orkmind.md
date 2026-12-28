@@ -1,0 +1,65 @@
+---
+id: RM-133
+tipo: roadmap
+titulo: Fatos com tempo no OrkMind
+categoria: melhoria
+pai: null
+features: []
+owner: Manutenção do OrkMind
+atualizado_em: 2026-12-28T11:00:00-03:00
+estado:
+  ciclo: Discovery
+  documentacao: Rascunho
+  codigo: Não iniciado
+  testes: Não iniciados
+  deploy: Não implantado
+  exposicao: Flag desligada
+  habilitacao: Pendente
+evidencias:
+  codigo:
+    commit: null
+    pr: null
+sdlc:
+  thread: null
+  modo: null
+---
+
+# RM-133: Fatos com tempo no OrkMind
+
+> **Em uma frase:** cada fato guarda quando passou a valer e quando o OrkMind soube; o fato que mudou é invalidado, nunca apagado, e o agente pergunta como algo estava numa data.
+
+<!-- ork-docs:relance:inicio -->
+
+| Ciclo do item | Código | Testes | Deploy | Exposição |
+| --- | --- | --- | --- | --- |
+| Discovery | Não iniciado | Não iniciados | Não implantado | Flag desligada |
+
+<!-- ork-docs:relance:fim -->
+
+## Problema e resultado
+
+- **Público e problema/oportunidade:** times que usam o OrkMind como Company Brain: memória que sobrescreve perde a história, e memória que só acumula entrega fato vencido ao agente.
+- **Evidências e fonte:** pesquisa de dezembro de 2026 sobre ontologias e contexto para agentes; a ontologia inteira no prompt piora o acerto, e a mesma ontologia por ferramentas MCP pequenas e tipadas melhora.
+- **Objetivo/OKR:** o OrkMind vira a ontologia operacional da empresa sem banco novo, JVM, triplestore ou fila de eventos.
+- **Hipótese:** Se cada fato guarda quando passou a valer e quando o OrkMind soube; o fato que mudou é invalidado, então o acerto dos agentes sobe, porque a definição chega por ferramenta tipada e não por texto solto.
+- **Métrica principal / linha de base / meta / janela / fonte:** respostas que usam fato vencido, com meta perto de zero no conjunto de referência.
+- **Métricas de proteção:** latência do `context` do Company Brain e custo de manutenção (nenhum serviço novo para operar).
+
+## Escopo e validação
+
+- **Incluído:** Migração com `valido_de`, `valido_ate`, `registrado_em` e `invalidado_por`, consulta "como estava em" e o verbo MCP `fato_em`. Complementa o `history` do Company Brain.
+- **Fora de escopo:** banco de grafo temporal (Graphiti, FalkorDB): o PostgreSQL faz o modelo bitemporal e a licença seria risco para pacote aberto.
+- **Entregáveis e critérios de aceite:** teste por propriedade e claim com comando para cada entregável, no padrão do `ork verify`.
+- **Piloto, medição e critérios de expansão/interrupção:** piloto num time; interromper se o custo de manutenção crescer sem ganho na métrica principal.
+
+## Plano e decisões
+
+- **Prioridade / método / pontuação / justificativa / data:** depois da RM-121, da RM-122 e da RM-123, por ordem do dono em 28/12/2026.
+- **Horizonte / alvo / previsão / confiança / marcos:** futuro breve do OrkMind; ordem sugerida RM-132, RM-133, RM-134, RM-135, depois RM-136 e RM-137.
+- **Dependências e bloqueios (ID, owner, próxima revisão):** RM-121 (todas as fatias), RM-122 e RM-123 concluídas; ordem do dono em 28/12/2026: nada deste item começa antes.
+- **Premissas / riscos / mitigação:** Peso novo: uma migração de esquema. Tudo cabe no PostgreSQL e no servidor MCP que já existem.
+- **Decisões, alternativas e ADRs (ID, decisor, data, link):** caminho escolhido entre três (leve, médio e pesado) na proposta de 28/12/2026; os caminhos pesados ficam registrados com o gatilho que os justificaria.
+
+## Estado com evidências
+
+O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
