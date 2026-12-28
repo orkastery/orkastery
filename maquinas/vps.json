@@ -4,28 +4,28 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.28",
-  "publicadoEm": "2026-12-28T10:45:03.493Z",
+  "publicadoEm": "2026-12-28T10:48:36.420Z",
   "threads": [
     {
       "id": "ork-rm121f3",
       "nome": "rm121f3",
       "modo": "#Auto",
-      "fase": "GO",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": "RM-121",
       "branch": "ork/ork-rm121f3-full",
-      "atualizadaEm": "2026-12-28T10:18:31.395Z",
+      "atualizadaEm": "2026-12-28T10:48:35.992Z",
       "entregue": null,
-      "esperaVoce": true,
-      "pergunta": "autorizacao da retomada",
-      "paradaDesde": "2026-12-28T10:32:54.705Z",
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
       "runtime": "claude-bg",
       "modelo": "opus",
-      "esforco": "high",
+      "esforco": "max",
       "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-28T10:33:49.998Z",
-        "motivo": "sessão 0fb7b86b encerrada (done)"
+        "viva": true,
+        "desdeEm": null,
+        "motivo": null
       }
     },
     {
