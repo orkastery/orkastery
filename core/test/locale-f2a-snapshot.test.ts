@@ -35,6 +35,25 @@ function semNetworkEmpresa(texto: string): string {
   return partes.join('');
 }
 
+const BLOCO_MEMORY_TIME = [
+  '  memory time configurar --inscricao ID --tenant T --time ID --segredo NOME [--orkmind CAMINHO] [--json]  Grava o destino do envio ao time; não se conecta (RM-121)',
+  '  memory time declarar [--tenant T] [--issue N] [--nova-chave] [--json]  Cria a chave da máquina, se faltar, e escreve a declaração; --issue publica com confirmação',
+  '  memory time cadastro --comentario URL [--inscricao ID] [--json]  Para o operador: confere o comentário e escreve o cadastro da máquina',
+  '  memory time conferir [--tenant T] [--time ID] [--json]  Pergunta à instância quem ela reconhece e guarda o perfil',
+  '  memory time fila [--json]                 Lista os envios que esperam, sem título nem conteúdo',
+  '  memory time reenviar <request_id>|--todos [--json]  Envia agora os mesmos bytes',
+  '  memory time refazer <request_id> [--json]  Assina de novo um envio recusado, com outro request_id',
+  '  memory time descartar <request_id> --confirmar [--json]  Tira o envio da fila',
+  '  memory time entregar [--silencioso] [--json]  Roda uma rodada de entrega; ORK_FILA_DO_TIME=0 desliga só o início automático',
+].map((linha) => `${linha}\n`).join('');
+
+/** A RM-121 F3 acrescenta `memory time`, com uma linha por ação; a base congelada da F2a continua sem elas. */
+function semMemoryTime(texto: string): string {
+  const partes = texto.split(BLOCO_MEMORY_TIME);
+  assert.equal(partes.length, 2, 'ajuda de memory time existe uma vez, com os bytes esperados');
+  return partes.join('');
+}
+
 /** A RM-105 acrescenta um check local; a base congelada da F2a continua sem essa linha. */
 function semTemporarioEfetivo(texto: string): string {
   const linhas = texto.split('\n');
@@ -66,7 +85,7 @@ test('locale pt-BR F2a: doctor, onboarding, experiencia, thread, phase e ajuda i
     const ajuda = nome.startsWith('ajuda cli:');
     const semTemporario = semTemporarioEfetivo(obtido[nome]);
     const semTelemetria = ajuda ? semAdicaoDaTelemetria(semTemporario) : semTemporario;
-    const semFamiliasNovas = ajuda ? semNetworkEmpresa(semTelemetria) : semTelemetria;
+    const semFamiliasNovas = ajuda ? semMemoryTime(semNetworkEmpresa(semTelemetria)) : semTelemetria;
     if (ajuda) {
       comRoadmapFluxo(semFamiliasNovas, `${nome} gerada`);
       comRoadmapFluxo(esperado[nome], `${nome} na fixture`);
