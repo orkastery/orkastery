@@ -15,7 +15,7 @@ const DADOS: DadosDaAjuda = { versao: '9.9.9', modos: 4, segredos: 'S', tags: '#
 const flags = (t: string) => t.match(/(?<![\w-])--[a-z][a-z0-9-]*/g) ?? [];
 /** `projetos registrar`, `thread new`: a cabeca de comando de cada linha (o nome do comando nao muda com a lingua). */
 const cabeca = (l: string) => /^ {2}([a-z][a-z-]*)(?: ([a-z][a-z-]*))?/.exec(l)?.slice(1).join(' ') ?? null;
-const semCabecas = (t: string) => t.replace(/^ {2}[a-z][a-z-]*(?: [a-z][a-z-]*)?/gm, ' ');
+const semCabecas = (t: string) => t.replace(/^ {2}(?:memory time [a-z]+|[a-z][a-z-]*(?: [a-z][a-z-]*)?)/gm, ' ');
 
 test('locale en F2a ajuda: --help, help, sem comando e <comando> --help saem em ingles, iguais entre si', () => {
   const c = cenario('ajuda-en');
