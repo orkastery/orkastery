@@ -11,10 +11,15 @@ import { spawn, spawnSync } from 'node:child_process';
 import { generateKeyPairSync, randomUUID } from 'node:crypto';
 import { InjecaoDoAcessoRelativo, operacoesDeArquivoNoNode } from '../src/acesso-diretorio-validado';
 import { canonical } from '../src/company-brain-contract';
-import { LIMITE_DO_PEDIDO_EM_BYTES, chavePublicaDaMaquina, machineIdDaChavePublica, montarPedido } from '../src/team-identity-contract';
+import type { DestinoDoTime } from '../src/team-destination';
+import {
+  LIMITE_DO_PEDIDO_EM_BYTES, PedidoIdentificado, chavePublicaDaMaquina, hashDoPedido, machineIdDaChavePublica, montarPedido,
+} from '../src/team-identity-contract';
 import {
   EstadoDoItem, PedidoDeMemoria, gravarEstado, gravarPedido, lerItem, limparFila, listarFila, removerItem,
 } from '../src/team-queue';
+import { OpcoesDoTransporte, enviarAoOrkmind } from '../src/team-transport';
+import { OrkmindDeTeste, criarOrkmindDeTeste } from './apoio-orkmind-do-time';
 
 type Valor = Record<string, any>;
 const raiz = path.resolve(__dirname, '../../..');
@@ -353,4 +358,194 @@ test('RM121F3-FILA remocao: o pedido sai antes do estado, e a limpeza só apaga 
   assert.deepEqual(novos.filter((c) => fs.existsSync(c)), novos);
   assert.deepEqual(lerItem(fica.request_id, env)?.estado, comEstado());
   assert.deepEqual(idsDe(env), [fica.request_id]);
+}));
+
+/** O que o `spawnSync` recebeu e devolveu numa chamada do transporte. */
+interface Aberto { opcoes: Valor; r: ReturnType<typeof spawnSync> }
+interface Time {
+  env: NodeJS.ProcessEnv; pasta: string; orkmind: OrkmindDeTeste; destino: DestinoDoTime;
+  conexao: string; senha: string; segredo: string; abertos: Aberto[];
+  enviar(pedido: PedidoIdentificado, opcoes?: OpcoesDoTransporte): ReturnType<typeof enviarAoOrkmind>;
+}
+
+/** Uma casa com o arquivo de conexão, o destino e o `orkmind` de teste. A conexão é montada na execução. */
+const comTime = (executar: (time: Time) => void) => comCasa(({ pasta }) => {
+  const senha = `s-${randomUUID()}`, conexao = `postgresql:${'//'}pessoa:${senha}@banco.invalid:5432/time`;
+  const env = { HOME: pasta, PATH: process.env.PATH };
+  const segredo = path.join(pasta, '.orkastery', 'segredos', 'time-exemplo');
+  fs.mkdirSync(path.dirname(segredo), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(segredo, `${conexao}\n`, { mode: 0o600 });
+  const orkmind = criarOrkmindDeTeste(pasta), abertos: Aberto[] = [];
+  const destino = { inscricaoId: 'inscricao-exemplo', tenantId: 'empresa-exemplo', timeId: 'time-exemplo', orkmind: orkmind.caminho, segredo: 'time-exemplo' };
+  const espiar = ((programa: string, args: string[], opcoes: Valor) => {
+    const r = spawnSync(programa, args, opcoes);
+    abertos.push({ opcoes, r });
+    return r;
+  }) as typeof spawnSync;
+  executar({ env, pasta, orkmind, destino, conexao, senha, segredo, abertos,
+    enviar: (pedido, opcoes = {}) => enviarAoOrkmind(Buffer.from(canonical(pedido)), destino, { env, executar: espiar, ...opcoes }) });
+});
+
+const respostaDe = (mudancas: Valor): string => `${JSON.stringify({ schema: 'orkmind.team-memory-operation/v1', ...mudancas })}\n`;
+const aceiteDe = (pedido: PedidoIdentificado, mudancas: Valor = {}): string =>
+  respostaDe({ state: 'ok', result: 'recebido', request_id: pedido.request_id, request_hash: hashDoPedido(pedido), ...mudancas });
+const falhaDe = (motivo: string) => ({ tipo: 'falha', motivo: `memory.transport.${motivo}` });
+const recebido = { tipo: 'ok', resultado: 'recebido', perfil: null };
+
+test('RM121F3-TRANSPORTE ambiente: o orkmind recebe a conexão só nas duas variáveis, e os bytes do pedido na entrada', () => comTime(({ env, pasta, orkmind, conexao, senha, segredo, abertos, enviar }) => {
+  const pedido = envio(), deFora = { ...env, SEGREDO_DE_FORA: 'x', ORKMIND_DATABASE_URL: 'outra', NODE_OPTIONS: '--no-warnings', LANG: 'C' };
+  assert.deepEqual(enviar(pedido, { env: deFora }), recebido);
+  const [chamada] = orkmind.chamadas();
+  assert.deepEqual(chamada.env, { PATH: env.PATH, PYTHONDONTWRITEBYTECODE: '1', ORKMIND_TEAM_DATABASE_URL: conexao, ORKMIND_TEAM_TENANT: 'empresa-exemplo' });
+  assert.deepEqual(chamada.argv, ['team-memory', 'request']);
+  assert.equal(chamada.cwd, pasta);
+  assert.deepEqual(orkmind.entradas(), [Buffer.from(canonical(pedido))]);
+  assert.ok(!orkmind.entradas()[0].includes(senha));
+  assert.equal(abertos[0].opcoes.shell, false);
+
+  // O reenvio é o mesmo pedido, e a instância continua com um só.
+  assert.deepEqual(enviar(pedido), { ...recebido, resultado: 'igual' });
+  assert.deepEqual(orkmind.guardados(), { [pedido.request_id]: hashDoPedido(pedido) });
+
+  // Sem a conexão nada é aberto: arquivo aberto a outros, vazio ou ausente.
+  const antes = orkmind.chamadas().length, semConexao = { tipo: 'recusa', motivo: 'memory.configuration.missing' };
+  fs.chmodSync(segredo, 0o644);
+  assert.deepEqual(enviar(pedido), semConexao);
+  fs.chmodSync(segredo, 0o600);
+  assert.equal(enviar(pedido).tipo, 'ok');
+  fs.writeFileSync(segredo, '');
+  assert.deepEqual(enviar(pedido), semConexao);
+  fs.unlinkSync(segredo);
+  assert.deepEqual(enviar(pedido), semConexao);
+  assert.equal(orkmind.chamadas().length, antes + 1);
+}));
+
+test('RM121F3-TRANSPORTE prazo: o orkmind que não termina é encerrado no prazo, mesmo ignorando SIGTERM', () => comTime(({ orkmind, abertos, enviar }) => {
+  const pedido = envio();
+  orkmind.reagir({ padrao: { faz: 'cala' } });
+  // O prazo cresce até o processo chegar ao ponto em que já ignora SIGTERM: máquina lenta não muda o resultado.
+  for (let prazoMs = 1_000; !orkmind.calados().length; prazoMs *= 2) {
+    assert.ok(prazoMs <= 64_000, 'o orkmind de teste não chegou a ler o pedido');
+    assert.deepEqual(enviar(pedido, { prazoMs }), falhaDe('timeout'));
+  }
+  const [pid] = orkmind.calados(), { r } = abertos[abertos.length - 1];
+  assert.equal(r.pid, pid);
+  assert.equal(r.signal, 'SIGKILL');
+  assert.throws(() => process.kill(pid, 0), (e: unknown) => (e as NodeJS.ErrnoException).code === 'ESRCH');
+  assert.deepEqual(orkmind.guardados(), {});
+
+  // O par que passa: o mesmo pedido, com o prazo do contrato.
+  orkmind.reagir({ padrao: { faz: 'atende' } });
+  assert.deepEqual(enviar(pedido), recebido);
+  assert.equal(abertos[abertos.length - 1].opcoes.timeout, 15_000);
+}));
+
+test('RM121F3-TRANSPORTE semler: a resposta completa de quem não lê a entrada vale, apesar do EPIPE', () => comTime(({ orkmind, abertos, enviar }) => {
+  // Maior que o buffer da entrada: quem envia ainda está escrevendo quando o processo termina.
+  const base = envio(), pedido = { ...base, payload: { ...base.payload, content: 'a'.repeat(1024 * 1024) } } as PedidoDeMemoria;
+  const semLer = (texto: string, codigo: number) => {
+    orkmind.reagir({ padrao: { faz: 'responde', texto, codigo, semLer: true } });
+    const resposta = enviar(pedido);
+    const { r } = abertos[abertos.length - 1];
+    assert.equal((r.error as NodeJS.ErrnoException | undefined)?.code, 'EPIPE');
+    return resposta;
+  };
+  assert.deepEqual(semLer(aceiteDe(pedido), 0), recebido);
+  assert.deepEqual(semLer(respostaDe({ state: 'refused', error: 'memory.instance.unavailable' }), 1),
+    { tipo: 'recusa', motivo: 'memory.instance.unavailable' });
+  // O EPIPE não faz valer uma resposta que não valeria sem ele.
+  assert.deepEqual(semLer('', 0), falhaDe('invalid'));
+  assert.deepEqual(semLer(aceiteDe(pedido), 1), falhaDe('invalid'));
+  assert.deepEqual(orkmind.entradas(), []);
+}));
+
+test('RM121F3-TRANSPORTE segredo: resposta com trecho da conexão é recusada, e o trecho não sai nem é gravado', () => comTime(({ pasta, orkmind, conexao, senha, abertos, enviar }) => {
+  const pedido = envio();
+  const responde = (texto: string, codigo: number, erro?: string) => orkmind.reagir({ padrao: { faz: 'responde', texto, codigo, erro } });
+  const casos: [string, (trecho: string) => string, number][] = [
+    ['no motivo', (x) => respostaDe({ state: 'refused', error: `memory.instance.unavailable ${x}` }), 1],
+    ['no resultado', (x) => aceiteDe(pedido, { result: x }), 0],
+    ['em campo a mais', (x) => aceiteDe(pedido, { detalhe: [{ mais: `erro em ${x}` }] }), 0],
+    ['em nome de campo', (x) => aceiteDe(pedido, { [x]: true }), 0],
+    ['com escape do JSON', (x) => aceiteDe(pedido, { detalhe: '#' }).replace('#', [...x].map((c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`).join('')), 0],
+  ];
+  for (const [nome, montar, codigo] of casos) {
+    for (const trecho of [conexao, senha]) {
+      responde(montar(trecho), codigo);
+      const antes = foto(path.join(pasta, '.orkastery'));
+      const resposta = enviar(pedido);
+      assert.deepEqual(resposta, falhaDe('secret'), nome);
+      assert.deepEqual(foto(path.join(pasta, '.orkastery')), antes, nome);
+    }
+    // O par que passa: a mesma resposta, sem o trecho, não é acusada.
+    if (nome !== 'no motivo') { responde(montar('nada'), codigo); assert.equal(enviar(pedido).tipo, 'ok', nome); }
+  }
+  // Saída que não é JSON não tem o que conferir: sai só o motivo. O stderr nem chega ao `ork`.
+  responde(`falhou: ${conexao}\n`, 1, `falhou: ${conexao}\n`);
+  assert.deepEqual(enviar(pedido), falhaDe('invalid'));
+  responde(aceiteDe(pedido), 0, `aviso: ${conexao}\n`);
+  assert.deepEqual(enviar(pedido), recebido);
+  assert.equal(abertos[abertos.length - 1].r.stderr, null);
+}));
+
+test('RM121F3-TRANSPORTE formato: só vale uma linha de JSON do contrato, com o código de saída certo e deste pedido', () => comTime(({ env, pasta, orkmind, destino, enviar }) => {
+  const pedido = envio(), outro = envio(11), aceite = aceiteDe(pedido);
+  const recusada = (motivo: unknown) => respostaDe({ state: 'refused', error: motivo });
+  const casos: [string, string, number, object][] = [
+    ['aceite', aceite, 0, recebido],
+    ['aceite sem a quebra de linha', aceite.trimEnd(), 0, recebido],
+    ['resultado que o ork não conhece', aceiteDe(pedido, { result: 'agendado' }), 0, { ...recebido, resultado: 'agendado' }],
+    ['recusa', recusada('memory.identity.machine-unknown'), 1, { tipo: 'recusa', motivo: 'memory.identity.machine-unknown' }],
+    ['recusa que o ork não conhece', recusada('memory.novo.motivo'), 1, { tipo: 'recusa', motivo: 'memory.novo.motivo' }],
+    ['aceite com código 1', aceite, 1, falhaDe('invalid')],
+    ['recusa com código 0', recusada('memory.identity.machine-unknown'), 0, falhaDe('invalid')],
+    ['recusa com código 2', recusada('memory.identity.machine-unknown'), 2, falhaDe('invalid')],
+    ['vazia', '', 0, falhaDe('invalid')],
+    ['texto', 'ok\n', 0, falhaDe('invalid')],
+    ['nula', 'null\n', 0, falhaDe('invalid')],
+    ['lista', `[${aceite.trimEnd()}]\n`, 0, falhaDe('invalid')],
+    ['duas linhas', aceite + aceite, 0, falhaDe('invalid')],
+    ['JSON em várias linhas', `${JSON.stringify(JSON.parse(aceite), null, 2)}\n`, 0, falhaDe('invalid')],
+    ['cortada', aceite.slice(0, -10), 0, falhaDe('invalid')],
+    ['outro contrato', aceiteDe(pedido, { schema: 'orkmind.team-memory-operation/v2' }), 0, falhaDe('invalid')],
+    ['outro estado', aceiteDe(pedido, { state: 'empty' }), 0, falhaDe('invalid')],
+    ['aceite sem resultado', aceiteDe(pedido, { result: undefined }), 0, falhaDe('invalid')],
+    ['recusa sem motivo', recusada(undefined), 1, falhaDe('invalid')],
+    ['motivo com texto livre', recusada('memory.instance.unavailable: caiu'), 1, falhaDe('invalid')],
+    ['motivo de outro contrato', recusada('brain.tenant.mismatch'), 1, falhaDe('invalid')],
+    ['acima do limite', aceiteDe(pedido, { extra: 'a'.repeat(64 * 1024) }), 0, falhaDe('invalid')],
+    ['aceite de outro pedido', aceiteDe(outro), 0, falhaDe('mismatch')],
+    ['outro request_id', aceiteDe(pedido, { request_id: outro.request_id }), 0, falhaDe('mismatch')],
+    ['outro hash', aceiteDe(pedido, { request_hash: hashDoPedido(outro) }), 0, falhaDe('mismatch')],
+    ['sem hash', aceiteDe(pedido, { request_hash: undefined }), 0, falhaDe('mismatch')],
+  ];
+  for (const [nome, texto, codigo, esperado] of casos) {
+    orkmind.reagir({ padrao: { faz: 'responde', texto, codigo } });
+    assert.deepEqual(enviar(pedido), esperado, nome);
+  }
+
+  // `identity.check` precisa do perfil, e a recusa pode ser só de um pedido ou de uma máquina.
+  const conferir = montarPedido({ requestId: randomUUID(), tenantId: 'empresa-exemplo', teamId: 'time-exemplo',
+    personId: 'github:github.com/42', maquina, hora: new Date('2026-12-28T12:00:00Z'), operacao: 'identity.check' });
+  orkmind.reagir({ padrao: { faz: 'atende' }, porPedido: { [outro.request_id]: { faz: 'recusa', motivo: 'memory.access.forbidden' } } });
+  assert.deepEqual(enviar(conferir), { tipo: 'ok', resultado: 'identificado', perfil: 'builder' });
+  assert.deepEqual(enviar(outro), { tipo: 'recusa', motivo: 'memory.access.forbidden' });
+  assert.deepEqual(enviar(pedido), recebido);
+  assert.deepEqual(Object.keys(orkmind.guardados()), [pedido.request_id]);
+  for (const profile of [undefined, '', 'Perfil livre\n']) {
+    orkmind.reagir({ padrao: { faz: 'responde', texto: aceiteDe(conferir, { result: 'identificado', profile }), codigo: 0 } });
+    assert.deepEqual(enviar(conferir), falhaDe('invalid'), String(profile));
+  }
+  orkmind.reagir({ padrao: { faz: 'atende' }, porMaquina: { [maquina.machineId]: { faz: 'recusa', motivo: 'memory.identity.machine-revoked' } } });
+  assert.deepEqual(enviar(pedido), { tipo: 'recusa', motivo: 'memory.identity.machine-revoked' });
+
+  // Programa que sumiu ou não pode ser executado: o processo não abriu.
+  const abrir = (programa: string) => enviarAoOrkmind(Buffer.from(canonical(pedido)), { ...destino, orkmind: programa }, { env });
+  assert.deepEqual(abrir(path.join(pasta, 'nao-existe')), falhaDe('unavailable'));
+  fs.chmodSync(orkmind.caminho, 0o644);
+  assert.deepEqual(abrir(orkmind.caminho), falhaDe('unavailable'));
+  // Processo encerrado por sinal antes de responder: ele abriu, então o pedido pode ter chegado.
+  const morre = path.join(pasta, 'morre');
+  fs.writeFileSync(morre, '#!/bin/sh\nkill -9 $$\n', { mode: 0o755 });
+  assert.deepEqual(abrir(morre), falhaDe('invalid'));
 }));
