@@ -532,6 +532,128 @@ visíveis. Instalação e reconstrução de `core/dist` pertencem ao SHIP serial
 seguidas de prova operacional escopada. A prova isolada do launcher não autoriza
 migração global nem substitui CHECK completo sobre o HEAD final.
 
+### Envio de memória ao time (RM-121 F3)
+
+O `ork` envia memória à instância do Time pelo comando `orkmind`. Cada envio leva a pessoa e a
+máquina, com assinatura, e espera numa fila local quando a instância não responde. O contrato está
+em [Identidade do time](../referencia/contratos/identidade-do-time-rm121.md), e todas as opções, em
+[Referência do CLI](../referencia/cli.md).
+
+Dois limites desta versão:
+
+- nenhum comando nem ferramenta MCP cria envio de memória; a marcação, a prévia e a confirmação são
+  da F4 da [RM-121](../roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md);
+- o OrkMind 0.6.0 ainda não tem `add-machine` nem `request`. Com ele, `conferir` responde
+  `memory.query.invalid`, e o cadastro da máquina não pode ser concluído.
+
+#### Preparar a máquina
+
+Antes de começar, a sua inscrição na [rede da empresa](rede-da-empresa.pt-BR.md) precisa estar
+ativa nesta máquina, e o `orkmind`, instalado. O operador do time informa o tenant, o id do time e a
+conexão com o seu login. Grave a conexão num arquivo da pasta de segredos, como em
+"A DSN por arquivo, fora do ambiente dos agentes".
+
+1. Configure o destino. O comando confere a inscrição e abre o arquivo do segredo, sem se conectar:
+
+   ```bash
+   ork memory time configurar --inscricao <id> --tenant empresa-exemplo \
+     --time time-exemplo --segredo time-exemplo.dsn
+   ```
+
+   O destino fica em `time-destinos.json`, na pasta do usuário do `ork`, em 0600. O arquivo guarda o
+   nome do segredo, nunca a conexão.
+
+2. Declare a máquina. O comando cria a chave dela, se faltar, e publica a declaração assinada numa
+   issue do repositório privado da rede:
+
+   ```bash
+   ork memory time declarar --issue 12
+   ```
+
+   Ele mostra o repositório, a issue, a conta e o texto, e só publica depois que você digita
+   `publicar`. Sem `--issue`, escreve a declaração na tela, para você colar sozinha num comentário.
+   Não edite o comentário: o cadastro recusa comentário editado.
+
+3. Passe a URL do comentário ao operador e, depois do cadastro, confira:
+
+   ```bash
+   ork memory time conferir
+   ```
+
+   A resposta traz a pessoa, a máquina e o perfil que a instância reconhece. O `ork` guarda o perfil
+   para refazer envios.
+
+A chave privada fica em `time/maquina.key`, na mesma pasta, e não sai da máquina. Para trocá-la, rode
+`ork memory time declarar --nova-chave`. A máquina passa a ter outro `machine_id` e precisa de outro
+cadastro em cada instância.
+
+#### Cadastrar a máquina de um builder
+
+Esta parte é do operador do time, que também precisa estar inscrito na rede da empresa:
+
+```bash
+ork memory time cadastro --comentario <url> > cadastro.json
+```
+
+O `ork` confere que o repositório é o da rede e é privado, que a conta do comentário é a da
+declaração, que o comentário nunca foi editado e que a assinatura vale. Se uma condição falta, ele
+sai 1 com o motivo e não escreve cadastro. Ele não recebe a conexão do operador.
+
+O cadastro entra na instância pelo `orkmind`, com o login de operação: `add-person` e `add-member`
+ligam o login, a pessoa e o time, e `add-machine` recebe o `cadastro.json` na entrada padrão. Em
+`add-person`, use o `person_id` que está no cadastro.
+
+#### Acompanhar a fila
+
+```bash
+ork memory time fila
+```
+
+A lista mostra o `request_id`, a data, as tentativas e o último motivo de cada envio, sem título nem
+conteúdo. O `ork doctor` mostra o check `fila do time`, com uma linha por destino. Ele avisa quando
+há envio esperando, nunca reprova por causa da fila e não envia nada.
+
+A entrega começa em outro processo logo depois que o envio entra na fila, e de novo na batida do
+`ork pulse`. A espera entre tentativas começa em 1 minuto e dobra até 6 horas, sem desistir. Um envio
+só sai da fila com a entrega confirmada ou por um comando seu.
+
+| Comando | Quando usar |
+| --- | --- |
+| `ork memory time reenviar <request_id>` | Enviar agora os mesmos bytes. Repetir não duplica a memória. Com `--todos`, vale para a fila inteira |
+| `ork memory time refazer <request_id>` | Assinar de novo um envio recusado, com a data, a chave e o perfil atuais |
+| `ork memory time descartar <request_id> --confirmar` | Tirar o envio da fila. Se ele já chegou à instância, continua lá |
+
+#### O que cada recusa pede
+
+| Motivo | O que fazer |
+| --- | --- |
+| `memory.instance.*`, menos `tenant-mismatch`, e `memory.transport.timeout` | Nada: o `ork` tenta de novo. Se continuar, confira a rede até a instância |
+| `memory.transport.unavailable` | Instalar o `orkmind`, ou informar o caminho com `configurar --orkmind` |
+| `memory.query.invalid`, `memory.transport.invalid` e `memory.transport.mismatch` | Atualizar o `orkmind` desta máquina |
+| `memory.transport.secret` | Atualizar o `orkmind` e avisar o operador: a resposta trazia parte da conexão e foi descartada |
+| `memory.configuration.missing` | Conferir o arquivo do segredo: seu, em 0600 e com uma linha só |
+| `memory.identity.machine-unknown`, `memory.identity.person-unknown` e `memory.access.forbidden` | Pedir ao operador o cadastro da máquina, da pessoa ou do vínculo. O `ork` tenta de novo |
+| `memory.instance.tenant-mismatch` | Conferir com o operador o tenant e a conexão do destino |
+| `memory.identity.person-mismatch` | Usar a conexão com o seu próprio login e reenviar |
+| `memory.identity.profile-mismatch` | Rodar `conferir` e depois `refazer` |
+| `memory.identity.machine-revoked` | Rodar `declarar --nova-chave`, pedir outro cadastro e depois `refazer` |
+| `memory.identity.signature-invalid` e `memory.identity.request-conflict` | Rodar `refazer` |
+| `memory.identity.operation-unsupported` | Atualizar o `orkmind` desta máquina e reenviar |
+| `memory.record.*` | O registro não passa nas regras da instância. Se o catálogo dela mudou, fale com o operador e reenvie; se não, descarte |
+| `memory.queue.item-unreadable` | Descartar: o arquivo do envio não pode ser lido |
+| Qualquer outro | Falar com o operador do time e depois escolher entre `reenviar` e `descartar` |
+
+`refazer` é recusado com `memory.queue.item-uncertain` quando a instância pode já ter recebido o
+envio. Nesse caso, use `reenviar`: a instância reconhece o `request_id` e não grava outra vez.
+
+#### Desligar
+
+`ORK_FILA_DO_TIME=0`, no ambiente do `ork` e da batida, desliga o início automático da entrega. Os
+envios continuam na fila, e `reenviar` e `entregar` continuam funcionando.
+
+A fila guarda o conteúdo das memórias sem cifra, em arquivos 0600 numa pasta 0700, fora do
+repositório.
+
 ---
 
 ## 5. A propriedade que os dois regimes precisam preservar

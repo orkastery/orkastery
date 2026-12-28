@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Adicionado
+
+- **Identidade e fila offline do envio ao time (RM-121 F3):** `ork memory time` configura o destino, cria a chave da máquina, publica a declaração assinada depois de confirmação no terminal e, do lado do operador, confere o comentário e escreve o cadastro. O envio à instância do Time leva pessoa e máquina assinadas no contrato `orkmind.team-identity/v1`. Com a instância fora do ar, ele fica numa fila local que resiste à queda do processo, o `ork` tenta de novo sozinho, sem duplicar a memória, e o `ork doctor` lista a fila pendente. `ORK_FILA_DO_TIME=0` desliga o início automático da entrega. Nenhum comando nem ferramenta MCP cria envio de memória ainda, e o OrkMind 0.6.0 ainda não recebe esses pedidos.
+
 ### Corrigido
 
 - **Condução reconhece o fim e a vida da sessão (RM-131):** o fim de fase provado vale mesmo quando uma ferramenta de mod roda depois do Stop, quando o Stop não chega ou quando outra sessão é despachada antes do prazo, e o próximo despacho segue sem `ork conducao assumir`. Sessão Codex viva não é mais declarada morta, e a que terminou com trabalho registrado não é despachada de novo. O sensor do Codex aceita escrita de grupo só dentro de uma pasta 0700 do próprio usuário e diz a causa quando recusa, e a batida roda com umask 0022 ou mais restrito. `ork conducao assumir` consulta a conta do perfil da sessão.

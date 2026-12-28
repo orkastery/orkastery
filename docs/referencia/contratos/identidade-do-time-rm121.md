@@ -5,8 +5,10 @@ instância recuse pessoa ou máquina não identificada. É a F3 da
 [RM-121](../../roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md) e usa o registro da F1, descrito em
 [Memória do time](memoria-do-time-rm121.md).
 
-**Estado:** contrato definido no GOAL da thread ork-rm121f3. Ainda não há código dele no `ork` nem no OrkMind. O lado
-do `ork` é implementado nessa thread, e o do OrkMind, na thread okm-rm121f3, a partir desta página.
+**Estado:** o lado do `ork` está implementado, com a forma, a assinatura e as recusas em
+`core/src/team-identity-contract.ts`, o schema em `core/schemas/team-identity.schema.json` e o corpus comum em
+`core/test/fixtures/team-identity-v1.json`. O lado do OrkMind é da thread okm-rm121f3, a partir desta página; a 0.6.0
+ainda não o tem.
 
 O contrato tem três documentos:
 
