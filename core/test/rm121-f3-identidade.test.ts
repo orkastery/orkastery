@@ -2,16 +2,19 @@
  * RM-121 F3: identidade do time. Os exemplos são os da referência do contrato, e o corpus comum é o que o
  * OrkMind copia. Nenhum caso fala com forja, banco ou `orkmind` reais, nem usa a casa do usuário.
  */
-import { test } from 'node:test';
+import { test, TestContext } from 'node:test';
 import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { KeyObject, createHash, createPrivateKey, createPublicKey, generateKeyPairSync } from 'node:crypto';
+import { KeyObject, createHash, createPrivateKey, createPublicKey, generateKeyPairSync, randomUUID } from 'node:crypto';
 import { InjecaoDoAcessoRelativo, operacoesDeArquivoNoNode } from '../src/acesso-diretorio-validado';
 import { canonical, matchesSchema } from '../src/company-brain-contract';
+import { exigirManifesto } from '../src/manifest';
 import { AdesaoRedeEmpresa, gravarAdesaoRedeEmpresa } from '../src/rede-empresa-config';
+import { executarCliDoTime } from '../src/team-cli';
+import { enfileirarMemoria } from '../src/team-delivery';
 import { DestinoDoTime, escolherDestino, gravarDestino, lerDestinos, personIdDaInscricao } from '../src/team-destination';
 import {
   LIMITE_DO_PEDIDO_EM_BYTES, RECUSAS_DO_PEDIDO, chavePublicaDaMaquina, conferirCadastro, conferirDeclaracao, conferirPedido,
@@ -20,7 +23,10 @@ import {
 import { criarChaveDaMaquina, declararMaquina, lerChaveDaMaquina, trocarChaveDaMaquina } from '../src/team-identity-machine';
 import { PreviaDaPublicacao, publicarDeclaracao } from '../src/team-identity-publication';
 import { cadastrarMaquina, lerUrlDoComentario } from '../src/team-identity-registration';
+import { dirThread, novaThread } from '../src/thread';
+import { criarOrkmindDeTeste } from './apoio-orkmind-do-time';
 import { Regra, api, cliFalsa, falhou, http, login, ok } from './forja-cli-falsa';
+import { EN, PT, cenario, orkEm } from './locale-apoio';
 
 type Valor = Record<string, any>;
 const raiz = path.resolve(__dirname, '../../..');
@@ -952,4 +958,105 @@ test('RM121F3-PEDIDO tabela: as recusas do código seguem a ordem e a ação da 
   for (const desconhecido of ['memory.identity.novo', 'memory.records.invalid', 'memory.instance', '']) {
     assert.deepEqual(efeito(desconhecido), ['espera-o-builder', 'fica', 'segue'], desconhecido);
   }
+});
+
+test('RM121F3-PRIVADO segredos: chave, conexão, token, login, e-mail e hostname não saem em documento, lista, doctor, log nem ledger', (t: TestContext) => {
+  const c = cenario('segredos');
+  try {
+    // A criação da thread grava o hostname no ledger. Ela vem antes: daqui em diante, só a fila poderia pôr ali os valores do caso.
+    const { id: threadId } = novaThread(exigirManifesto(c.dir), { nome: 'segredos', modo: 'auto' }).thread;
+    const ledger = path.join(dirThread(c.dir, threadId), 'ledger.jsonl'), ledgerAntes = fs.readFileSync(ledger, 'utf8');
+    const unico = () => randomUUID().replaceAll('-', '');
+    const [senha, token, loginDaConta, host] = [`s-${unico()}`, `ghp_${unico()}`, `login-${unico()}`, `pc-${unico()}`];
+    const email = `pessoa-${unico()}@empresa.invalid`, conexao = `postgresql:${'//'}pessoa:${senha}@banco.invalid:5432/time`;
+    t.mock.method(require('node:os') as typeof os, 'hostname', () => host);
+    assert.equal(os.hostname(), host);
+    const doHost = path.join(c.casa, 'hostname.cjs');
+    fs.writeFileSync(doHost, `require('node:os').hostname = () => ${JSON.stringify(host)};\n`);
+    assert.equal(spawnSync('git', ['config', 'user.email', email], { cwd: c.dir }).status, 0);
+
+    const usuario = path.join(c.casa, '.orkastery'), segredo = path.join(usuario, 'segredos', 'time-exemplo');
+    const daPessoa = { ORK_USUARIO_DIR: usuario, ORK_FILA_DO_TIME: '0', GH_TOKEN: token, EMAIL: email, GIT_AUTHOR_EMAIL: email, HOSTNAME: host, USER: loginDaConta };
+    const env = { ...daPessoa, HOME: c.casa, PATH: c.bin };
+    fs.mkdirSync(path.dirname(segredo), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(segredo, `${conexao}\n`, { mode: 0o600 });
+    gravarAdesaoRedeEmpresa(inscricao({ loginAtual: loginDaConta }), env);
+    const orkmind = criarOrkmindDeTeste(c.casa), para = destino({ orkmind: orkmind.caminho });
+
+    // A forja conhece a conta inteira e põe o token no erro. A instância devolve a conexão.
+    const repositorio = 'repos/empresa-exemplo/rede', conta = { id: 42, login: loginDaConta, email, name: loginDaConta };
+    let corpo = '';
+    const comentario = () => http(200, { id: 1001, body: corpo, user: conta, created_at: '2026-12-28T12:00:00Z', updated_at: '2026-12-28T12:00:00Z' });
+    const { rodar } = cliFalsa([
+      { quando: login, responde: ok(`Logged in to github.com account ${loginDaConta} (${token})\n`) }, { quando: api('user'), responde: http(200, conta) },
+      { quando: api(repositorio), responde: http(200, { full_name: 'empresa-exemplo/rede', clone_url: 'https://github.com/empresa-exemplo/rede.git', visibility: 'private' }) },
+      { quando: api(`${repositorio}/issues/5/comments`), responde: (x) => { corpo = JSON.parse(x.entrada!).body; return comentario(); } },
+      { quando: api(`${repositorio}/issues/comments/1001`), responde: comentario },
+      { quando: api(`${repositorio}/issues/6/comments`), responde: falhou(`authentication failed: ${token} ${email} ${host}`) },
+    ]);
+    const saidas: [nome: string, texto: string][] = [];
+    const guardar = (nome: string, texto: string, contem: string) => { assert.ok(texto.includes(contem), `${nome}: ${texto}`); saidas.push([nome, texto]); };
+    const acao = (contem: string, nome: string, posicionais: string[] = [], opcoes: Record<string, string | boolean> = {}) => {
+      for (const [lingua, extra] of [['pt-BR', {}], ['en', {}], ['en', { json: true }]] as const) {
+        const r = executarCliDoTime(nome, posicionais, { ...opcoes, ...extra }, lingua, env,
+          { forja: { rodar, logins: new Map() }, terminal: { interativo: true, perguntar: () => 'publicar' } });
+        guardar(`${nome} ${JSON.stringify(opcoes)}`, r.stdout + r.stderr, contem);
+      }
+    };
+    acao('time-exemplo', 'configurar', [], { inscricao: 'inscricao-exemplo', tenant: 'empresa-exemplo', time: 'time-exemplo', segredo: 'time-exemplo', orkmind: orkmind.caminho });
+    acao('github:github.com/42', 'declarar');
+    acao('issuecomment-1001', 'declarar', [], { issue: '5' });
+    acao('memory.publication.uncertain', 'declarar', [], { issue: '6' });
+    acao('github:github.com/42', 'cadastro', [], { comentario: 'https://github.com/empresa-exemplo/rede/issues/5#issuecomment-1001' });
+    acao('builder', 'conferir');
+
+    const { chave, machineId } = lerChaveDaMaquina(env);
+    const registro = { ...submitDaPagina.payload, author: { person_id: 'github:github.com/42', machine_id: machineId, profile: 'builder' } };
+    const { requestId } = enfileirarMemoria({ registro, catalogo: catalogo(), destino: para }, { env });
+    const comConexao = JSON.stringify({ schema: 'orkmind.team-memory-operation/v1', state: 'refused', error: `memory.x ${conexao}` });
+    orkmind.reagir({ padrao: { faz: 'responde', codigo: 1, texto: `${comConexao}\n`, erro: conexao } });
+    acao('memory.transport.secret', 'reenviar', [requestId]);
+    acao('memory.transport.secret', 'conferir');
+    orkmind.reagir({ padrao: { faz: 'recusa', motivo: 'memory.identity.machine-revoked' } });
+    acao('memory.queue.item-uncertain', 'refazer', [requestId]);
+
+    // Os comandos de verdade, dentro do projeto que tem a thread.
+    for (const lingua of [PT, EN]) {
+      const rodarCli = (...args: string[]) =>
+        ((r) => r.stdout + r.stderr)(orkEm(c, c.dir, { ...lingua, ...daPessoa, NODE_OPTIONS: `--require "${doHost}"` }, false, ...args));
+      const cli = (contem: string, ...args: string[]) => guardar(args.join(' '), rodarCli(...args), contem);
+      cli('memory.transport.secret', 'doctor');
+      // `maquina` e `batida` dizem ao dono em que máquina o doctor rodou, e não vêm da fila. Todos os checks ficam na busca.
+      const { maquina: nome, batida: _, ...relatorio } = JSON.parse(rodarCli('doctor', '--json')) as Valor;
+      assert.equal(nome, host);
+      guardar('doctor --json', JSON.stringify(relatorio), 'memory.transport.secret');
+      cli(requestId, 'memory', 'time', 'fila');
+      cli(requestId, 'memory', 'time', 'reenviar', '--todos', '--json');
+      cli(requestId, 'memory', 'time', 'fila', '--json');
+      // A volta do laço precisa encontrar o motivo que leva a conexão.
+      orkmind.reagir({ padrao: { faz: 'responde', codigo: 1, texto: `${comConexao}\n` } });
+      acao('memory.transport.secret', 'reenviar', [requestId]);
+      orkmind.reagir({ padrao: { faz: 'recusa', motivo: 'memory.identity.machine-revoked' } });
+    }
+    const time = path.join(usuario, 'time');
+    guardar('pedido', fs.readFileSync(path.join(time, 'fila', `${requestId}.json`), 'utf8'), requestId);
+    guardar('estado', fs.readFileSync(path.join(time, 'estado', `${requestId}.json`), 'utf8'), 'memory.');
+    guardar('log', fs.readFileSync(path.join(time, 'fila.log'), 'utf8'), 'memory.transport.secret');
+    guardar('perfis', fs.readFileSync(path.join(time, 'perfis.json'), 'utf8'), 'builder');
+    // A fila não escreve no ledger da thread.
+    guardar('ledger', fs.readFileSync(ledger, 'utf8'), threadId);
+    assert.equal(fs.readFileSync(ledger, 'utf8'), ledgerAntes);
+
+    const arquivoDaChave = fs.readFileSync(path.join(time, 'maquina.key'), 'utf8'), { d } = chave.export({ format: 'jwk' });
+    const semente = Buffer.from(d!, 'base64url');
+    const privados: Record<string, string> = { chave: arquivoDaChave.split('\n')[1], jwk: d!, base64: semente.toString('base64'), hex: semente.toString('hex'),
+      conexao, senha, banco: 'banco.invalid', token, login: loginDaConta, email, hostname: host };
+    const achados = (texto: string) => Object.keys(privados).filter((nome) => texto.includes(privados[nome]));
+    for (const [nome, texto] of saidas) assert.deepEqual(achados(texto), [], nome);
+    // A mesma busca acha os valores onde eles ficam.
+    assert.deepEqual(achados(arquivoDaChave), ['chave']);
+    assert.deepEqual(achados(fs.readFileSync(segredo, 'utf8')), ['conexao', 'senha', 'banco']);
+    assert.deepEqual(achados(JSON.stringify([rodar({ cmd: 'gh', args: ['auth', 'status'], prazoMs: 1, maxBuffer: 1 }), conta, os.hostname()])),
+      ['token', 'login', 'email', 'hostname']);
+  } finally { c.limpar(); }
 });

@@ -9,9 +9,14 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { generateKeyPairSync, randomUUID } from 'node:crypto';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { InjecaoDoAcessoRelativo, operacoesDeArquivoNoNode } from '../src/acesso-diretorio-validado';
 import { canonical } from '../src/company-brain-contract';
+import { criarServidorMcp } from '../src/mcp-server';
+import { gravarConfigDaRede } from '../src/rede-adesao';
 import { AdesaoRedeEmpresa, gravarAdesaoRedeEmpresa } from '../src/rede-empresa-config';
+import { ACOES_DO_TIME, executarCliDoTime } from '../src/team-cli';
 import {
   OpcoesDaEntrega, conferirIdentidade, descartarItem, enfileirarMemoria, entregarFila, perfilGuardado, reenviarItem, reenviarTodos,
   refazerItem,
@@ -26,7 +31,10 @@ import {
 } from '../src/team-queue';
 import { OpcoesDoTransporte, RespostaDoOrkmind, enviarAoOrkmind } from '../src/team-transport';
 import { adquirirTravaPortatil } from '../src/trava-portatil';
+import { noPath } from '../src/util';
+import { projetoTemporario } from './apoio';
 import { OrkmindDeTeste, criarOrkmindDeTeste } from './apoio-orkmind-do-time';
+import { api, cliFalsa, http, login, ok } from './forja-cli-falsa';
 
 type Valor = Record<string, any>;
 const raiz = path.resolve(__dirname, '../../..');
@@ -1046,3 +1054,213 @@ test('RM121F3-ENTREGA comandos: trava ocupada, item ausente ou ilegível, descar
   for (const texto of [pedido.payload.title, pedido.payload.content, e.conexao, 'login-exemplo']) assert.ok(!log.includes(texto));
   assert.equal(fs.statSync(path.join(e.time, 'fila.log')).mode & 0o7777, 0o600);
 }));
+
+/** O ambiente de quem envia, sem o desligamento que os outros casos usam. */
+const comInicio = ({ env: { ORK_FILA_DO_TIME: _, ...ligado } }: Entrega): NodeJS.ProcessEnv => ligado;
+
+/** Espera outro processo chegar a um ponto. O limite só evita que o caso fique preso. */
+async function esperarQue(pronto: () => boolean, falta: string): Promise<void> {
+  for (const limite = Date.now() + 60_000; !pronto();) {
+    assert.ok(Date.now() < limite, falta);
+    await new Promise((resolver) => { setTimeout(resolver, 20); });
+  }
+}
+/** Quem entrega larga a trava depois da última gravação. */
+const esperarEntregador = (e: Entrega) => adquirirTravaPortatil(path.join(e.time, 'entrega'), 'fim do caso', { esperarMs: 60_000 })!.liberar();
+
+test('RM121F3-FILA semespera: o envio volta com o pedido no disco enquanto o orkmind ainda está parado', () => comEntrega(async (e) => {
+  e.orkmind.reagir({ padrao: { faz: 'cala' } });
+  const enviar = (id: string, iniciar?: boolean) => enfileirarMemoria({ catalogo, destino: e.destino, registro: { ...corpus.examples.memory_submit.payload, id,
+    author: { person_id: 'github:github.com/42', machine_id: criarChaveDaMaquina(e.env).machineId, profile: 'builder' } } },
+  { env: comInicio(e), relogio: e.agora, iniciar });
+  const r = enviar('memoria-a');
+  assert.equal(r.entregaIniciada, true);
+  assert.deepEqual(e.ids(), [r.requestId]);
+  try {
+    await esperarQue(() => e.orkmind.calados().length > 0, 'o orkmind de teste não chegou a ler o pedido');
+    // Se o envio esperasse a entrega, este processo já teria sido encerrado no prazo do transporte.
+    const [pid] = e.orkmind.calados();
+    assert.doesNotThrow(() => process.kill(pid, 0), 'o orkmind terminou antes de o envio voltar');
+    assert.deepEqual(e.orkmind.chamadas().map((c) => c.pid), [pid]);
+    assert.deepEqual(e.orkmind.entradas(), [fs.readFileSync(path.join(e.time, 'fila', `${r.requestId}.json`))]);
+    // No lote, quem chama abre uma entrega só no fim.
+    assert.equal(enviar('memoria-b', false).entregaIniciada, false);
+    assert.equal(e.ids().length, 2);
+  } finally {
+    e.orkmind.reagir({ padrao: atende });
+    for (const pid of e.orkmind.calados()) try { process.kill(pid, 'SIGKILL'); } catch { /* já terminou no prazo */ }
+    esperarEntregador(e);
+  }
+  // A mesma rodada levou o segundo, e o primeiro ficou com a marca.
+  assert.deepEqual(e.ids(), [r.requestId]);
+  assert.deepEqual([lerItem(r.requestId, e.env)?.estado?.tentativas, lerItem(r.requestId, e.env)?.estado?.incerta], [1, true]);
+}));
+
+/** O que uma batida respondeu, as entregas que ela abriu e o que ela registrou sobre a rede da pessoa. */
+interface Batida { resposta: Valor; abertas: Valor[]; rede: Valor[] }
+
+/** Batidas como as do cron: `pulse-delivery.js` em processo próprio, sem CLI de forja no PATH. */
+async function comBatida(executar: (e: Entrega, bater: (env?: NodeJS.ProcessEnv) => Batida) => Promise<void>): Promise<void> {
+  const projeto = projetoTemporario('rm121f3-batida');
+  try {
+    await comEntrega(async (e) => {
+      const usuario = e.env.ORK_USUARIO_DIR!, ferramentas = path.join(e.pasta, 'ferramentas');
+      fs.mkdirSync(ferramentas);
+      fs.symlinkSync(noPath('git')!, path.join(ferramentas, 'git'));
+      const antes = process.env.ORK_USUARIO_DIR;
+      process.env.ORK_USUARIO_DIR = usuario;
+      try { gravarConfigDaRede({ membro: true, forja: 'github', host: 'github.com', dono: 'pessoa', repositorio: 'rede' }); }
+      finally { if (antes === undefined) delete process.env.ORK_USUARIO_DIR; else process.env.ORK_USUARIO_DIR = antes; }
+
+      const abertas = path.join(e.pasta, 'abertas.jsonl'), espiao = path.join(e.pasta, 'espiao.cjs');
+      const varredura = path.join(projeto.dir, '.orkastery', 'monitor', 'hitl.log');
+      const [redeLog, vezDaRede] = ['rede.log', 'tentativa.json'].map((nome) => path.join(usuario, 'rede', nome));
+      // Vale só no processo da batida: anota cada entrega que ela abre e se a varredura e a rede já tinham acontecido.
+      fs.writeFileSync(espiao, `
+        const processos = require('node:child_process'), fs = require('node:fs');
+        const [abertas, varredura, rede] = ${JSON.stringify([abertas, varredura, redeLog])};
+        for (const nome of ['spawn', 'spawnSync', 'exec', 'execSync', 'execFile', 'execFileSync', 'fork']) {
+          const original = processos[nome];
+          processos[nome] = function (programa, args, opcoes) {
+            if ([programa].concat(args).join(' ').includes(' entregar')) fs.appendFileSync(abertas, JSON.stringify({ nome, args: args.slice(1),
+              separado: opcoes.detached, saida: opcoes.stdio, varreu: fs.existsSync(varredura), publicou: fs.existsSync(rede) }) + '\\n');
+            return original.apply(this, arguments);
+          };
+        }`);
+      const linhas = (arquivo: string): Valor[] =>
+        fs.existsSync(arquivo) ? fs.readFileSync(arquivo, 'utf8').trimEnd().split('\n').map((l) => JSON.parse(l) as Valor) : [];
+      await executar(e, (env = comInicio(e)) => {
+        for (const arquivo of [abertas, varredura, redeLog, vezDaRede]) fs.rmSync(arquivo, { force: true });
+        const r = spawnSync(process.execPath, ['--require', espiao, require.resolve('../src/pulse-delivery'), projeto.dir], {
+          cwd: projeto.dir, encoding: 'utf8', timeout: 60_000, killSignal: 'SIGKILL',
+          env: { ...env, PATH: ferramentas, ORK_BINARIOS_EXTRA: '', ORK_MAQUINA: 'maquina-cron' },
+        });
+        assert.ok(r.stdout.startsWith('{'), `a batida não respondeu: ${r.stdout}${r.stderr}`);
+        return { resposta: { ...JSON.parse(r.stdout), saiu: r.status }, abertas: linhas(abertas), rede: linhas(redeLog).map(({ ts: _, ...l }) => l) };
+      });
+    });
+  } finally { projeto.limpar(); }
+}
+
+/** A única entrega que a batida pode abrir: em processo separado, depois da varredura e antes da rede. */
+const ENTREGA_DA_BATIDA = { nome: 'spawn', args: ['memory', 'time', 'entregar', '--silencioso'], separado: true, saida: 'ignore', varreu: true, publicou: false };
+const daqui = (minutos: number) => new Date(Date.now() + minutos * MINUTO).toISOString();
+
+test('RM121F3-BATIDA vencido: a batida entrega em processo separado, e uma fila com defeito não muda o resto dela', () => comBatida(async (e, bater) => {
+  const semFila = bater();
+  assert.deepEqual([semFila.abertas, semFila.rede.map((l) => [l.origem, l.acao])], [[], [['pulse', 'falhou']]]);
+
+  const [nunca, falhou, espera] = e.enfileirar(3), bytes = [nunca, falhou].map((p) => canonical(p)).sort();
+  gravarEstado(falhou.request_id, comEstado({ proximaTentativaEm: daqui(-1) }), e.env);
+  gravarEstado(espera.request_id, comEstado({ proximaTentativaEm: null, esperaBuilder: true }), e.env);
+  // Pasta que o ork recusa ler: a varredura e a rede seguem iguais.
+  const fila = path.join(e.time, 'fila');
+  fs.chmodSync(fila, 0o755);
+  assert.throws(() => listarFila(e.env), recusa('memory.queue.insecure'));
+  assert.deepEqual(bater(), semFila);
+  fs.chmodSync(fila, 0o700);
+  assert.equal(e.orkmind.chamadas().length, 0);
+
+  assert.deepEqual(bater(), { ...semFila, abertas: [ENTREGA_DA_BATIDA] });
+  await esperarQue(() => e.ids().length === 1, 'a entrega da batida não terminou');
+  esperarEntregador(e);
+  assert.deepEqual(e.ids(), [espera.request_id]);
+  assert.deepEqual(guardou(e.orkmind), idsDosPedidos([nunca, falhou]).sort());
+  assert.deepEqual(e.orkmind.entradas().map(String).sort(), bytes);
+}));
+
+test('RM121F3-BATIDA nadavencido: fila vazia, item na espera, à espera do builder ou ilegível não abrem processo', () => comBatida(async (e, bater) => {
+  assert.deepEqual(bater().abertas, []);
+  assert.ok(!fs.existsSync(path.join(e.time, 'fila')));
+
+  const [espera, builder] = e.enfileirar(2);
+  gravarEstado(espera.request_id, comEstado({ proximaTentativaEm: daqui(60) }), e.env);
+  gravarEstado(builder.request_id, comEstado({ proximaTentativaEm: null, esperaBuilder: true }), e.env);
+  fs.writeFileSync(path.join(e.time, 'fila', `${randomUUID()}.json`), '{', { mode: 0o600 });
+  const antes = foto(e.time);
+  assert.deepEqual(bater().abertas, []);
+  assert.deepEqual(foto(e.time), antes);
+  assert.equal(e.orkmind.chamadas().length, 0);
+
+  // O par que passa: a hora do primeiro chega.
+  gravarEstado(espera.request_id, comEstado({ proximaTentativaEm: daqui(-1) }), e.env);
+  assert.deepEqual(bater().abertas, [ENTREGA_DA_BATIDA]);
+  await esperarQue(() => guardou(e.orkmind).length === 1 && e.ids().length === 2, 'a entrega da batida não terminou');
+  esperarEntregador(e);
+  assert.deepEqual(guardou(e.orkmind), [espera.request_id]);
+}));
+
+test('RM121F3-BATIDA desligada: com ORK_FILA_DO_TIME=0 nem o envio nem a batida abrem processo, e entregar continua funcionando', () => comBatida(async (e, bater) => {
+  // `enfileirar` já confere que o envio não abriu a entrega.
+  const [pedido] = e.enfileirar(1);
+  assert.equal(e.env.ORK_FILA_DO_TIME, '0');
+  assert.deepEqual(bater(e.env).abertas, []);
+  assert.deepEqual([e.ids(), e.orkmind.chamadas().length], [[pedido.request_id], 0]);
+
+  const r = spawnSync(process.execPath, [require.resolve('../src/index'), 'memory', 'time', 'entregar', '--json'],
+    { cwd: e.pasta, env: e.env, encoding: 'utf8', timeout: 60_000, killSignal: 'SIGKILL' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout).tentativas.map((t: Valor) => [t.requestId, t.resultado]), [[pedido.request_id, 'recebido']]);
+  assert.deepEqual(e.ids(), []);
+
+  // O par que passa: a mesma batida, sem o desligamento.
+  e.enfileirar(1);
+  assert.deepEqual(bater().abertas, [ENTREGA_DA_BATIDA]);
+  await esperarQue(() => e.ids().length === 0, 'a entrega da batida não terminou');
+  esperarEntregador(e);
+}));
+
+test('RM121F3-PRIVADO semcomando: nenhuma das nove ações nem ferramenta MCP cria pedido numa fila vazia', async () => {
+  const repositorio = 'repos/empresa-exemplo/rede', conta = { id: 42, login: 'login-exemplo' };
+  const url = 'https://github.com/empresa-exemplo/rede/issues/5#issuecomment-1001';
+  for (const comPasta of [false, true]) {
+    await comEntrega((e) => {
+      const fila = path.join(e.time, 'fila');
+      if (comPasta) { const [p] = e.enfileirar(1); removerItem(p.request_id, e.env); }
+      let corpo = '';
+      const comentario = () => http(200, { id: 1001, body: corpo, user: conta, created_at: '2026-12-28T12:00:00Z', updated_at: '2026-12-28T12:00:00Z' });
+      const { rodar } = cliFalsa([
+        { quando: login, responde: ok('') }, { quando: api('user'), responde: http(200, conta) },
+        { quando: api(repositorio), responde: http(200, { full_name: 'empresa-exemplo/rede', clone_url: 'https://github.com/empresa-exemplo/rede.git', visibility: 'private' }) },
+        { quando: api(`${repositorio}/issues/5/comments`), responde: (c) => { corpo = JSON.parse(c.entrada!).body; return comentario(); } },
+        { quando: api(`${repositorio}/issues/comments/1001`), responde: comentario },
+      ]);
+      const terminal = { interativo: true, perguntar: () => 'publicar' };
+      const id = randomUUID(), semItem = 'memory.queue.item-missing';
+      const acoes: [acao: string, posicionais: string[], opcoes: Record<string, string | boolean>, motivo?: string][] = [
+        ['configurar', [], { inscricao: 'inscricao-exemplo', tenant: 'empresa-exemplo', time: 'time-exemplo', segredo: 'time-exemplo', orkmind: e.orkmind.caminho }],
+        ['declarar', [], {}], ['declarar', [], { issue: '5' }], ['cadastro', [], { comentario: url }], ['conferir', [], {}], ['fila', [], {}],
+        ['reenviar', [], { todos: true }], ['reenviar', [id], {}, semItem], ['refazer', [id], {}, semItem],
+        ['descartar', [id], { confirmar: true }, semItem], ['entregar', [], {}],
+      ];
+      assert.deepEqual([...new Set(acoes.map(([acao]) => acao))].sort(), [...ACOES_DO_TIME].sort());
+      for (const [acao, posicionais, opcoes, motivo] of acoes) {
+        const r = executarCliDoTime(acao, posicionais, { ...opcoes, json: true }, 'pt-BR', comInicio(e),
+          { relogio: e.agora, terminal, forja: { rodar, logins: new Map() } });
+        // Cada ação chega ao fim: uma recusa antes da hora não provaria nada.
+        assert.deepEqual([r.codigo, JSON.parse(r.stdout).motivo], motivo ? [1, motivo] : [0, undefined], `${acao}: ${r.stdout}`);
+        assert.deepEqual(fs.existsSync(fila) ? fs.readdirSync(fila) : [], [], acao);
+      }
+      assert.deepEqual(e.orkmind.entradas().map((b) => JSON.parse(String(b)).operation), ['identity.check']);
+      // O par: com um pedido na fila, a mesma leitura o vê.
+      const [pedido] = e.enfileirar(1);
+      assert.deepEqual(fs.readdirSync(fila), [`${pedido.request_id}.json`]);
+    });
+  }
+
+  // Só o módulo da entrega usa quem grava pedido, e ninguém ainda usa a função que a F4 vai chamar.
+  const fontes = (fs.readdirSync(path.join(raiz, 'core/src'), { recursive: true }) as string[]).filter((f) => f.endsWith('.ts'));
+  const quemImporta = (funcao: string, modulo: string) => fontes.filter((f) =>
+    new RegExp(`import [^;]*\\b${funcao}\\b[^;]*/${modulo}'`).test(fs.readFileSync(path.join(raiz, 'core/src', f), 'utf8')));
+  assert.deepEqual([quemImporta('gravarPedido', 'team-queue'), quemImporta('enfileirarMemoria', 'team-delivery')], [['team-delivery.ts'], []]);
+  const projeto = projetoTemporario('rm121f3-mcp');
+  const servidor = criarServidorMcp({ projeto: projeto.dir, host: 'claude-code' }), cliente = new Client({ name: 'rm121f3', version: '1' });
+  try {
+    const [doCliente, doServidor] = InMemoryTransport.createLinkedPair();
+    await servidor.connect(doServidor);
+    await cliente.connect(doCliente);
+    const { tools } = await cliente.listTools();
+    assert.ok(tools.some((t) => t.name === 'ork_brain_status'));
+    for (const t of tools) assert.doesNotMatch(JSON.stringify(t), /memory[ ._]time|memory\.submit|time-destinos|fila do time|enfileirarMemoria/i, t.name);
+  } finally { await cliente.close(); await servidor.close(); projeto.limpar(); }
+});
