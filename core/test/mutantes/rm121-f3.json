@@ -1,0 +1,230 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "autor-de-outro",
+      "descricao": "registro de outra pessoa, máquina, time ou tenant é assinado",
+      "modulo": "team-identity-contract",
+      "de": "if (!autorConfere(conferido))",
+      "para": "if (false)",
+      "teste": "rm121-f3-identidade",
+      "nome": "^RM121F3-PEDIDO autor:"
+    },
+    {
+      "id": "chave-refeita",
+      "descricao": "chave danificada ou insegura é trocada por outra em vez de recusada",
+      "modulo": "team-identity-machine",
+      "de": "if (e.message !== 'memory.identity.key-missing')\n            throw e;",
+      "para": "if (e.message !== 'memory.identity.key-missing')\n            return trocarChaveDaMaquina(env, injecao);",
+      "teste": "rm121-f3-identidade",
+      "nome": "^RM121F3-MAQUINA danificada:"
+    },
+    {
+      "id": "comentario-editado",
+      "descricao": "o cadastro aceita comentário editado depois de criado",
+      "modulo": "team-identity-registration",
+      "de": "if (artefato.updatedAt !== artefato.createdAt)",
+      "para": "if (false)",
+      "teste": "rm121-f3-identidade",
+      "nome": "^RM121F3-CADASTRO editado:"
+    },
+    {
+      "id": "publica-sem-confirmar",
+      "descricao": "a declaração é publicada com qualquer resposta à pergunta",
+      "modulo": "team-identity-publication",
+      "de": "if (resposta?.trim() !== exports.CONFIRMACAO_DA_PUBLICACAO)",
+      "para": "if (false)",
+      "teste": "rm121-f3-identidade",
+      "nome": "^RM121F3-PUBLICAR confirma:"
+    },
+    {
+      "id": "epipe-descarta",
+      "descricao": "a resposta completa é descartada quando a escrita da entrada dá EPIPE",
+      "modulo": "team-transport",
+      "de": "if ((r.error && erro !== 'EPIPE') || r.signal)",
+      "para": "if (r.error || r.signal)",
+      "teste": "rm121-f3-fila",
+      "nome": "^RM121F3-TRANSPORTE semler:"
+    },
+    {
+      "id": "saida-sem-hash",
+      "descricao": "o aceite vale sem comparar o hash, e o item sai da fila",
+      "modulo": "team-transport",
+      "de": "if (resposta.request_id !== pedido.request_id || resposta.request_hash !== (0, team_identity_contract_1.hashDoPedido)(pedido)) {",
+      "para": "if (resposta.request_id !== pedido.request_id) {",
+      "teste": "rm121-f3-fila",
+      "nome": "^RM121F3-REENVIO outropedido:"
+    },
+    {
+      "id": "desconhecido-repete",
+      "descricao": "motivo que o ork não conhece é tentado de novo em vez de esperar o builder",
+      "modulo": "team-identity-contract",
+      "de": "exports.RECUSA_DESCONHECIDA = { fila: 'espera-o-builder',",
+      "para": "exports.RECUSA_DESCONHECIDA = { fila: 'tenta-de-novo',",
+      "teste": "rm121-f3-fila",
+      "nome": "^RM121F3-FILA desconhecido:"
+    },
+    {
+      "id": "incerta-depois",
+      "descricao": "a marca de entrega incerta só é gravada depois da resposta",
+      "modulo": "team-delivery",
+      "de": "(0, team_queue_1.gravarEstado)(requestId, marcado, o.env, o.injecao);\n    const resposta = o.enviar(item.bytes, destino, { env: o.env });",
+      "para": "const resposta = o.enviar(item.bytes, destino, { env: o.env });\n    (0, team_queue_1.gravarEstado)(requestId, marcado, o.env, o.injecao);",
+      "teste": "rm121-f3-fila",
+      "nome": "^RM121F3-ENTREGA incerta:"
+    },
+    {
+      "id": "bytes-trocados",
+      "descricao": "o orkmind de teste grava uma quebra de linha a mais do que recebeu",
+      "arquivo": "core/dist-test/test/apoio-orkmind-do-time.js",
+      "de": "guardarEntrada(path.join(pasta, 'entradas'), bytes);",
+      "para": "guardarEntrada(path.join(pasta, 'entradas'), Buffer.concat([bytes, Buffer.from('\\n')]));",
+      "teste": "rm121-f3-fila",
+      "nome": "^RM121F3-REENVIO volta:"
+    },
+    {
+      "id": "login-no-id",
+      "descricao": "o person_id é montado com o login em vez do número da conta",
+      "modulo": "team-destination",
+      "de": "return `${daRede}/${maestroRef.accountId}`;",
+      "para": "return `${daRede}/${adesao.loginAtual}`;",
+      "teste": "rm121-f3-identidade",
+      "nome": "^RM121F3-PESSOA login:"
+    },
+    {
+      "id": "inscricao-inativa",
+      "descricao": "inscrição que não está ativa é aceita",
+      "modulo": "team-destination",
+      "de": "if (adesao?.estado !== 'ativa')",
+      "para": "if (!adesao)",
+      "teste": "rm121-f3-identidade",
+      "nome": "^RM121F3-PESSOA seminscricao:"
+    },
+    {
+      "id": "envio-espera",
+      "descricao": "quem envia espera a entrega terminar",
+      "modulo": "team-delivery",
+      "de": "const filho = (0, node_child_process_1.spawn)(process.execPath, [cli, 'memory', 'time', 'entregar', '--silencioso'], { cwd: (0, maquina_1.pastaDoUsuario)(env), detached: true, stdio: 'ignore', env });\n        // Sem ouvinte, a falha ao abrir derrubaria quem enfileirou.\n        filho.on('error', () => undefined);\n        filho.unref();",
+      "para": "const filho = (0, node_child_process_1.spawnSync)(process.execPath, [cli, 'memory', 'time', 'entregar', '--silencioso'], { cwd: (0, maquina_1.pastaDoUsuario)(env), stdio: 'ignore', env });",
+      "teste": "rm121-f3-fila",
+      "nome": "^RM121F3-FILA semespera:"
+    },
+    {
+      "id": "grava-direto",
+      "descricao": "o pedido é escrito direto com o nome final, antes do fsync",
+      "modulo": "team-queue",
+      "de": "gravarInteiro(fila, nome, bytes, (temporario) => {",
+      "para": "(fila.criarArquivoExclusivo(nome, 0o600, (arquivo) => arquivo.escreverArquivo(bytes)), gravarInteiro)(fila, nome, bytes, (temporario) => {\n        return;",
+      "teste": "rm121-f3-fila",
+      "nome": "^RM121F3-FILA queda:"
+    },
+    {
+      "id": "doctor-grava",
+      "descricao": "o doctor grava um arquivo na pasta da fila",
+      "modulo": "doctor-fila-do-time",
+      "de": "const ilegiveis = itens.filter((item) => !item.pedido).length;",
+      "para": "if (itens.length)\n        require('node:fs').writeFileSync(require('node:path').join(require('./maquina').pastaDoUsuario(env), 'time', 'fila', '.doctor'), '');\n    const ilegiveis = itens.filter((item) => !item.pedido).length;",
+      "teste": "rm121-f3-doctor",
+      "nome": "^RM121F3-DOCTOR leitura:"
+    },
+    {
+      "id": "doctor-titulo",
+      "descricao": "o doctor mostra o título do envio mais antigo",
+      "modulo": "doctor-fila-do-time",
+      "de": "t.itens(itens.length), t.maisAntigo(",
+      "para": "`${t.itens(itens.length)} (${itens[0].pedido.payload.title})`, t.maisAntigo(",
+      "teste": "rm121-f3-doctor",
+      "nome": "^RM121F3-DOCTOR semconteudo:"
+    },
+    {
+      "id": "segredo-no-log",
+      "descricao": "o log da fila leva a conexão quando a entrega falha",
+      "modulo": "team-delivery",
+      "de": "registrar(acao, item, motivo, o);",
+      "para": "registrar(acao, item, motivo, o, { conexao: destino && require('./dsn-da-memoria').resolverDsn({ database_url_file: `~/.orkastery/segredos/${destino.segredo}` }, { env: o.env }).dsn });",
+      "teste": "rm121-f3-identidade",
+      "nome": "^RM121F3-PRIVADO segredos:"
+    },
+    {
+      "id": "comando-cria",
+      "descricao": "conferir grava um pedido de memória na fila",
+      "modulo": "team-cli",
+      "de": "return { dados: { identidade: r }, saida: [",
+      "para": "const doTime = { kind: 'team', id: r.timeId };\n    (0, team_delivery_1.enfileirarMemoria)({\n        destino: (0, team_destination_1.escolherDestino)({ tenantId: r.tenantId, timeId: r.timeId }, env),\n        catalogo: [{ schema: 'orkmind.team-memory-catalog-item/v1', tenant_id: r.tenantId, ...doTime, title: r.timeId }],\n        registro: { schema: 'orkmind.team-memory-record/v1', tenant_id: r.tenantId, id: 'memoria-do-comando', title: 'título', content: 'texto', importance: 'important',\n            context: doTime, layer_tags: [{ layer: 'engineering', context: doTime }], team_id: r.timeId,\n            author: { person_id: r.personId, machine_id: r.machineId, profile: r.perfil } },\n    }, { ...daEntrega, iniciar: false });\n    return { dados: { identidade: r }, saida: [",
+      "teste": "rm121-f3-fila",
+      "nome": "^RM121F3-PRIVADO semcomando:"
+    },
+    {
+      "id": "recusado-encerra",
+      "descricao": "a recusa da ordem 11, máquina não cadastrada, encerra a rodada do destino",
+      "modulo": "team-identity-contract",
+      "de": "recusa(11, 'memory.identity.machine-unknown', 'tenta-de-novo', 'volta', 'segue')",
+      "para": "recusa(11, 'memory.identity.machine-unknown', 'tenta-de-novo', 'volta', 'termina')",
+      "teste": "rm121-f3-fila",
+      "nome": "^RM121F3-ENTREGA recusado:"
+    },
+    {
+      "id": "falha-encerra",
+      "descricao": "a primeira falha que conta já encerra a rodada do destino",
+      "modulo": "team-delivery",
+      "de": "const FALHAS_SEGUIDAS = 2;",
+      "para": "const FALHAS_SEGUIDAS = 1;",
+      "teste": "rm121-f3-fila",
+      "nome": "^RM121F3-ENTREGA recusado:"
+    },
+    {
+      "id": "antigo-primeiro",
+      "descricao": "o item que já falhou vai antes do nunca tentado",
+      "modulo": "team-delivery",
+      "de": "[estado ? '1' : '0',",
+      "para": "[estado ? '0' : '1',",
+      "teste": "rm121-f3-fila",
+      "nome": "^RM121F3-ENTREGA recusado:"
+    },
+    {
+      "id": "sem-limite",
+      "descricao": "a rodada continua depois de duas falhas seguidas no mesmo destino",
+      "modulo": "team-delivery",
+      "de": "if (rodada === 'termina' || falhas >= FALHAS_SEGUIDAS)",
+      "para": "if (rodada === 'termina')",
+      "teste": "rm121-f3-fila",
+      "nome": "^RM121F3-ENTREGA limite:"
+    },
+    {
+      "id": "refaz-sem-anotar",
+      "descricao": "o estado do pedido antigo não guarda o request_id do substituto",
+      "modulo": "team-delivery",
+      "de": "(requestId, { ...estado, substituto }, o.env, o.injecao);",
+      "para": "(requestId, { ...estado, substituto: null }, o.env, o.injecao);",
+      "teste": "rm121-f3-fila",
+      "nome": "^RM121F3-ENTREGA refazerqueda:"
+    },
+    {
+      "id": "troca-pela-metade",
+      "descricao": "o pedido antigo de uma troca interrompida nunca sai da fila",
+      "modulo": "team-queue",
+      "de": "for (const [antigo] of trocas)\n        removerItem(antigo, env, injecao);\n    ",
+      "para": "",
+      "teste": "rm121-f3-fila",
+      "nome": "^RM121F3-ENTREGA refazerqueda:"
+    },
+    {
+      "id": "estado-antes",
+      "descricao": "a remoção apaga o estado antes do pedido",
+      "modulo": "team-queue",
+      "de": "const estava = removerSeExistir(fila, nome);\n        removerSeExistir(estado, nome);",
+      "para": "removerSeExistir(estado, nome);\n        const estava = removerSeExistir(fila, nome);",
+      "teste": "rm121-f3-fila",
+      "nome": "^RM121F3-ENTREGA refazerqueda:"
+    },
+    {
+      "id": "ajuda-em-portugues",
+      "descricao": "a linha de memory time fila fica em português na ajuda em inglês",
+      "modulo": "locale-ajuda",
+      "de": "Lists the waiting submissions, without title or content",
+      "para": "Lista os envios que esperam, sem título nem conteúdo",
+      "teste": "locale-ajuda",
+      "nome": "^locale en F2a ajuda: --help"
+    }
+  ]
+}
