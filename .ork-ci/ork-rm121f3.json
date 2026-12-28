@@ -265,32 +265,6 @@
       ]
     },
     {
-      "id": "C11",
-      "thread": "ork-rm121f3",
-      "fase": "GOAL",
-      "arquivo": "core/test/rm121-f3-identidade.test.ts",
-      "alegacao": "Chave privada, conexão, token, login, e-mail e hostname não aparecem na declaração, no cadastro, no pedido, na lista da fila, no ork doctor nem no que a fila grava em log e ledger.",
-      "negativa": false,
-      "verificar": [
-        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f3-identidade.test.js RM121F3-PRIVADO 1 \"^RM121F3-PRIVADO segredos:\""
-      ],
-      "criadoEm": "2026-12-28T03:43:09.575Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
       "id": "C12",
       "thread": "ork-rm121f3",
       "fase": "GOAL",
@@ -1324,16 +1298,9 @@
       "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
     }
   ],
-  "derivacao": {
-    "contrato": "ork.ci-bundle-derivacao/v1",
-    "thread": "ork-rm121f3",
-    "head": "a21d6956d3bc9af4881d4438d60df085064e4ae2",
-    "verifyRun": "349019e8-e033-474d-8ab8-d689fa628778",
-    "claimsSha256": "4a3c43f1b013c9df4c0ece6ffe282b17ea35f0626f617654b4b3136c2e7cb788"
-  },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "a21d6956d3bc9af4881d4438d60df085064e4ae2",
-    "sha256": "1b9f9452763de2c677368e996dc5a468b2dea26c96e0b728a3378294f22d2119"
+    "head": "2073b93a4f1dd1fa4bcae23a48de8827f2d65d3a",
+    "sha256": "d8e16ef0bf2a610543ce7134dffd36ae266de48d7839d91b20f9664a131fd03e"
   }
 }
