@@ -6,13 +6,17 @@ import { dirTemporario } from './apoio';
 import { DespachoCodexPedido, despachar } from '../src/adapters/codex';
 import { controleDoController, encerrarController, lerEstadoController } from '../src/adapters/codex-controller';
 import { estadoProcesso, identidadeProcesso, IdentidadeProcesso } from '../src/adapters/codex-runner';
+import { dirThreads } from '../src/thread';
 
 export function controllerSimulado(raiz?: string,
   opcoes: { launcherExec?: boolean; cenario?: string; capturarEnv?: { arquivo: string; nomes: string[] };
     duracaoMaximaMs?: number;
     /** I-33 (D12): linha real de rollout que o cenario `sem-credito` grava como fim do turno; `sem-credito-commit`
      * (N1) antes faz `git commit` pelo shell na worktree, sem passar pelo ledger. */
-    fixture?: string } = {}) {
+    fixture?: string;
+    /** RM-131 (R18): o turno de `FINALIZAR-SIMULADO` só termina depois que um evento da própria sessão, com a fonte
+     * `ork sessions event`, está no ledger de uma thread da `raiz`, ou em `limiteMs`. Sem a opção, termina em 30 ms. */
+    esperarEvidencia?: { limiteMs: number } } = {}) {
   const dir = raiz ?? dirTemporario('controller');
   // Modos explícitos: o sensor recusa fonte com escrita alheia, e o umask de quem roda (002 em
   // muitas contas Linux) não pode decidir se o teste passa.
@@ -27,6 +31,9 @@ const roll=cenario==='stop-codex'?process.env.CODEX_HOME+'/sessions/'+sid+'.json
 if(cenario==='stop-codex')fs.mkdirSync(process.env.CODEX_HOME+'/sessions',{recursive:true});
 const wroll=(v,nl)=>fs.appendFileSync(roll,JSON.stringify(v)+(nl===false?'':'\\n'));
 const fechar=()=>{if(cenario==='exit-nao-zero')process.exit(23);if(cenario==='close-signal')process.kill(process.pid,'SIGTERM');};
+const threads=${JSON.stringify(opcoes.esperarEvidencia ? dirThreads(dir) : null)};
+const evidenciaNoLedger=()=>{let ids=[];try{ids=fs.readdirSync(threads);}catch{}return ids.some(id=>{let texto='';try{texto=fs.readFileSync(threads+'/'+id+'/ledger.jsonl','utf8');}catch{}return texto.split('\\n').some(l=>{try{const e=JSON.parse(l);return e.sessionId===sid&&e.fonte==='ork sessions event';}catch{return false;}});});};
+const aposEvidencia=fim=>{const espera=opcoesCenario.esperarEvidencia;if(!espera)return setTimeout(fim,30);const limite=Date.now()+espera.limiteMs;const conferir=()=>evidenciaNoLedger()||Date.now()>=limite?fim():setTimeout(conferir,50);setTimeout(conferir,30);};
 const block=()=>{if(cenario==='never')return;const q={id:'marcador',question:'Marcador SIMULADO?',...(cenario==='long-options'?{options:[{label:'A',description:'D'.repeat(201)}]}:{})};const params={threadId:sid,turnId:turn,itemId:'item-'+request,isBlocking:cenario!=='nonblocking',questions:cenario==='multiple'?[q,{...q,id:'q2'}]:[cenario==='secret'?{...q,isSecret:true,question:'SEGREDO-NATIVO-SIMULADO'}:q]};if(cenario==='uncorrelated')delete params.threadId;out({method:cenario==='approval'?'item/commandExecution/requestApproval':'item/tool/requestUserInput',id:request,params});};
 rl.createInterface({input:process.stdin}).on('line',line=>{const r=JSON.parse(line);
 if(r.method==='turn/interrupt')fs.writeFileSync(process.env.CODEX_HOME+'/interrompido.json',JSON.stringify(r));
@@ -45,7 +52,7 @@ if(r.method==='turn/start'){result={turn:{id:turn}};out({method:'turn/started',p
 wroll({type:'event_msg',timestamp:new Date().toISOString(),payload:{type:'turn.started',turn_id:turn}});
 if(cenario==='crash-parcial'){wroll({type:'event_msg',timestamp:new Date().toISOString(),payload:{type:'item.completed',item:{type:'agent_message',text:'Concluido SIMULADO.'}}});fs.appendFileSync(roll,'{"type":"event_msg","payload":{"type":"turn.compl');process.exit(23);}
 if(cenario==='sem-credito'||cenario==='sem-credito-commit')setTimeout(()=>{if(cenario==='sem-credito-commit'){const cp=require('child_process');fs.writeFileSync(cwd+'/produto-da-sessao.txt','fatia da sessao');cp.execFileSync('git',['-C',cwd,'add','--','produto-da-sessao.txt']);cp.execFileSync('git',['-C',cwd,'commit','-q','-m','commit da sessao pelo shell antes da cota']);}const l=JSON.parse(fs.readFileSync(opcoesCenario.fixture,'utf8').split('\\n')[0]);l.timestamp=new Date().toISOString();l.payload.turn_id=turn;wroll(l);out({method:'turn/completed',params:{threadId:sid,turn:{id:turn,status:'failed',error:{message:l.payload.error.message,codexErrorInfo:'usageLimitExceeded',additionalDetails:null}}}});setTimeout(fechar,60);},30);else
-if(r.params.input[0].text.includes('FINALIZAR-SIMULADO'))setTimeout(()=>{wroll({type:'event_msg',timestamp:new Date().toISOString(),payload:{type:'item.completed',item:{type:'agent_message',text:'Concluido SIMULADO.'}}});wroll({type:'token_usage_record',payload:{turn_id:turn,turn_token_usage:{input_tokens:20,cached_input_tokens:10,output_tokens:4}}});wroll({type:'event_msg',timestamp:new Date().toISOString(),payload:{type:'turn.completed',turn_id:turn,usage:{input_tokens:20,cached_input_tokens:10,output_tokens:4}}});out({method:'turn/completed',params:{threadId:sid,turn:{id:turn,status:'completed'}}});setTimeout(fechar,60);},30);else setTimeout(block,30);}
+if(r.params.input[0].text.includes('FINALIZAR-SIMULADO'))aposEvidencia(()=>{wroll({type:'event_msg',timestamp:new Date().toISOString(),payload:{type:'item.completed',item:{type:'agent_message',text:'Concluido SIMULADO.'}}});wroll({type:'token_usage_record',payload:{turn_id:turn,turn_token_usage:{input_tokens:20,cached_input_tokens:10,output_tokens:4}}});wroll({type:'event_msg',timestamp:new Date().toISOString(),payload:{type:'turn.completed',turn_id:turn,usage:{input_tokens:20,cached_input_tokens:10,output_tokens:4}}});out({method:'turn/completed',params:{threadId:sid,turn:{id:turn,status:'completed'}}});setTimeout(fechar,60);});else setTimeout(block,30);}
 if(r.method==='review/start'){result={reviewThreadId:sid,turn:{id:turn}};out({method:'turn/started',params:{threadId:sid,turn:{id:turn}}});setTimeout(block,30);}
 if(r.id!==undefined)out({id:r.id,result});
 if(r.method==='turn/interrupt'){if(cenario==='stop-codex')wroll({type:'event_msg',timestamp:new Date().toISOString(),payload:{type:'turn_aborted',reason:'interrupted',turn_id:turn}});out({method:'turn/completed',params:{threadId:sid,turn:{id:turn,status:'interrupted'}}});}

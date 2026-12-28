@@ -14,9 +14,11 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { consultarContas, contasDeSessoes } from './sessoes-contas';
 import { raizDoEstado } from './estado-thread';
-import { TIPOS_DE_EVENTO } from './ledger';
+import { lerLedger, TIPOS_DE_EVENTO } from './ledger';
 import { formatarHora } from './horario';
 import { ROADMAP_PT_BR } from './locale-roadmap';
+import { atividade } from './session-watcher-claude';
+import { dirThread } from './thread';
 import { EventoLedger, Thread } from './types';
 
 /** Uma sessao como o runtime a ve agora. `atividadeEm`: a ultima escrita no rollout (so codex), em ms. */
@@ -201,12 +203,26 @@ export function textoDaParada(thread: string, v: Pick<VidaDaThread, 'desdeEm' | 
 }
 
 /**
+ * RM-131 (R17): a sessao ja tem o resultado da fase e nao trabalhou depois dele? A chamada de mod e a notificacao de
+ * ociosidade nao sao trabalho (`atividade`). O resultado do executor de pedido leva o id da sessao, mas nao e o fim dela.
+ */
+function terminouAFase(eventos: readonly EventoLedger[], sessionId: string): boolean {
+  const daSessao = eventos.filter((e) => e.sessionId === sessionId);
+  const resultado = daSessao.map((e) => e.tipo === 'phase_result' &&
+    (e.pedidoConducao as { executor?: { tipo?: unknown } } | undefined)?.executor?.tipo !== 'nucleo').lastIndexOf(true);
+  return resultado >= 0 && !daSessao.slice(resultado + 1).some(atividade);
+}
+
+/**
  * RM-063 (F3, GO-FIX): ha sessao viva trabalhando na thread? Pelo sessionId conhecido ou pela worktree dela (o
  * adaptador que falha ou lanca depois de abrir a sessao nao devolve o id). E a prova que o `ork retry run` pede antes
  * de redespachar: sem ela, a fase pode ganhar uma segunda sessao na mesma worktree. `respondeu: false` quando o
  * runtime nao respondeu: sem prova, nada e redespachado.
+ *
+ * RM-131 (R17): a sessao claude-bg que terminou a fase fica aberta no prompt (`working/idle`) e nao trabalha; ela nao
+ * segura o retry. `busy`, `blocked` ou atividade depois do resultado continuam segurando.
  */
-export function sessaoVivaNaThread(raiz: string, thread: Pick<Thread, 'worktree'>, ids: readonly string[],
+export function sessaoVivaNaThread(raiz: string, thread: Pick<Thread, 'id' | 'worktree'>, ids: readonly string[],
   consultar: () => ReturnType<typeof consultarContas> = () => consultarContas(raizDoEstado(raiz), { todas: false, prazoMs: PRAZO_DA_LEITURA_MS })):
   { respondeu: boolean; sessionId: string | null; detalhe: string | null } {
   let r: ReturnType<typeof consultarContas>;
@@ -217,7 +233,15 @@ export function sessaoVivaNaThread(raiz: string, thread: Pick<Thread, 'worktree'
   const worktree = thread.worktree ? real(thread.worktree) : null;
   const naWorktree = (cwd: unknown): boolean => typeof cwd === 'string' && !!worktree &&
     (real(cwd) === worktree || real(cwd).startsWith(worktree + path.sep));
-  const viva = r.sessoes.find((s) => s.viva && (ids.some((id) => id && (s.sessionId === id || s.sessionId.startsWith(id))) || naWorktree(s.cwd)));
+  // O ledger so e lido quando ha sessao ociosa a conferir, e uma vez por consulta.
+  let lidos: EventoLedger[] | null = null;
+  const eventos = (): EventoLedger[] => {
+    try { return lidos ??= lerLedger(dirThread(raiz, thread.id)); } catch { return lidos = []; }
+  };
+  const terminada = (s: (typeof r.sessoes)[number]): boolean => s.runtime === 'claude-bg' && s.state === 'working' &&
+    s.status === 'idle' && terminouAFase(eventos(), s.sessionId);
+  const viva = r.sessoes.find((s) => s.viva && (ids.some((id) => id && (s.sessionId === id || s.sessionId.startsWith(id))) || naWorktree(s.cwd)) &&
+    !terminada(s));
   return { respondeu: true, sessionId: viva?.sessionId ?? null, detalhe: null };
 }
 

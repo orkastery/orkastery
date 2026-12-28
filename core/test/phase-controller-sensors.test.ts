@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test, mock } from 'node:test';
 import { EventEmitter } from 'node:events';
+import { setTimeout as esperar } from 'node:timers/promises';
 import { iniciarWatcher } from '../src/session-watcher';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -18,7 +19,8 @@ const PROMPT = 'FINALIZAR-SIMULADO: fatia governada do teste';
 
 function cenario(nome: string) {
   const p = projetoTemporario(nome);
-  const f = controllerSimulado(p.dir);
+  // O turno simulado espera a evidência da sessão: sem isso, ele termina antes do registro em máquina lenta (RM-131).
+  const f = controllerSimulado(p.dir, { esperarEvidencia: { limiteMs: 60_000 } });
   const t = novaThread(p.carregado, { nome: 'sensores', modo: 'auto' }).thread;
   t.faseAtual = 'GO'; gravarThread(p.dir, t);
   return { p, f, t, dir: dirThread(p.dir, t.id), eventos: () => lerLedger(dirThread(p.dir, t.id)),
@@ -71,6 +73,34 @@ for (const operacao of ['phase', 'retry']) {
       console.log(JSON.stringify({ operacao, watcherPid: arranque.pid, exitCodeFonte: resultado.exitCodeFonte,
         registros: c.eventos().filter(e => e.tipo === 'session_sensor_registered').length }));
       encerrar(String(registro.controlador));
+    } finally { c.limpar(); }
+  });
+}
+
+for (const operacao of ['phase', 'retry']) {
+  test(`RM131-EVIDENCIA ${operacao}: o turno simulado só termina depois da evidência da sessão no ledger`, async () => {
+    const c = cenario('evidencia-' + operacao);
+    try {
+      const prompt = path.join(c.dir, 'prompt.md'); fs.writeFileSync(prompt, PROMPT);
+      const sha = createHash('sha256').update(PROMPT).digest('hex');
+      const r = operacao === 'phase' ? rodarFase(c.p.carregado, c.t.id, { fase: 'GO', runtime: 'codex', model: 'modelo-SIMULADO', prompt: PROMPT })
+        : redespachar(c.p.carregado, c.t, 'GO', prompt, sha, { runtime: 'codex', model: 'modelo-SIMULADO' });
+      assert.ok(r.sessionId, 'despacho sem sessão');
+      const registro = c.eventos().find(e => e.tipo === 'session_sensor_registered')!;
+      assert.ok(registro, 'registro de sensor ausente');
+      // O atraso conta da primeira leitura do observador, para valer igual em máquina rápida e lenta.
+      esperarCondicao(() => c.eventos().some(e => e.tipo === 'runtime_heartbeat' && e.sessionId === r.sessionId), 40000);
+      await esperar(1500);
+      const terminou = fs.readFileSync(c.f.rollout, 'utf8').includes('"turn.completed"') ||
+        c.eventos().some(e => e.tipo === 'phase_result');
+      assert.equal(terminou, false, 'o turno simulado terminou antes da evidência');
+      registrar(c.dir, c.t.id, 'claim_added', { claim: 'evidencia-atrasada', fase: 'GO', sessionId: r.sessionId, fonte: 'ork sessions event', arquivo: 'fixture', alegacao: 'trabalho sintetico' });
+      esperarCondicao(() => c.eventos().some(e => e.tipo === 'phase_result'), 40000);
+      encerrar(String(registro.controlador));
+      const resultados = c.eventos().filter(e => e.tipo === 'phase_result');
+      assert.equal(resultados.length, 1);
+      assert.equal(resultados[0].sessionId, r.sessionId);
+      assert.equal(resultados[0].classificacao, 'fase_concluida');
     } finally { c.limpar(); }
   });
 }

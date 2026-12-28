@@ -10,6 +10,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 - **`thread new --json` e `thread eventos --json`:** `ork thread new ... --json` imprime o contrato `ork.thread-nova/v1` (id, slug, modo, fases, blocos na forma do `thread status --json` e worktree; `"simulacao":true` com `--dry-run`), com o stdout só com o JSON e os avisos no stderr, inclusive o do assunto encurtado e a falha do preparo de `worktree.dependencias`. Com `--roadmap`, o JSON traz a reserva do item em `reserva` (`ork.roadmap-reserva/v1`) e, com a máquina inscrita na rede coletiva, a cobertura em `coberturaColetiva`. `ork thread eventos <thread> --json` devolve o ledger inteiro da thread, na ordem e sem corte, no contrato `ork.thread-eventos/v1`; sem `--json` sai 2.
 
+### Corrigido
+
+- **Condução reconhece o fim e a vida da sessão (RM-131):** o fim de fase provado vale mesmo quando uma ferramenta de mod roda depois do Stop, quando o Stop não chega ou quando outra sessão é despachada antes do prazo, e o próximo despacho segue sem `ork conducao assumir`. Sessão Codex viva não é mais declarada morta, e a que terminou com trabalho registrado não é despachada de novo. O sensor do Codex aceita escrita de grupo só dentro de uma pasta 0700 do próprio usuário e diz a causa quando recusa, e a batida roda com umask 0022 ou mais restrito. `ork conducao assumir` consulta a conta do perfil da sessão.
+
 ## [0.6.28] - 2026-12-22
 
 A 0.6.28 inclui correções no lint de claims, no watcher de sessão do macOS e no Git do MCP em repositórios grandes (RM-125, RM-129 e RM-130).

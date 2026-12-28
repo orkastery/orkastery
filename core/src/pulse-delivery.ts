@@ -26,6 +26,7 @@ import { baterConducao, BatidaDaConducao, OpcoesDaBatida } from './conducao-bati
 import { ARQUIVO_DO_TRANSPORTE, TentativaDoTransporte } from './doctor-pulse-cron';
 import { hostDoTransporte, TransportePulse, transporteValido } from './transporte-do-canal';
 import { registrar, TIPOS_DE_EVENTO } from './ledger';
+import { endurecerUmask } from './preflight';
 
 // O lock dos monitores mudou de modulo (I-41, GO-FIX 1); quem o importava daqui continua importando.
 export { adquirirLockMonitor } from './monitor-lock';
@@ -379,6 +380,8 @@ export function varrerEDepoisPublicarNaRede<T>(varrer: () => T, publicar: () => 
 }
 
 if(require.main===module) {
+  // RM-131 (R3): o cron chama esta entrada sem o main do CLI, com o umask da conta. Vem antes de qualquer outra instrução.
+  endurecerUmask();
   try {
     const raiz=process.argv[2]??process.cwd();
     const carregado=exigirManifesto(raiz);

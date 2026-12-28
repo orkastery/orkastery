@@ -52,9 +52,41 @@ export interface SnapshotController {
   estadoController: 'vivo' | 'ausente' | 'desconhecido';
   estadoRuntime: 'vivo' | 'ausente' | 'desconhecido';
 }
+/** RM-131: a fonte e o estado do controller sem o rollout, para quando a permissão dele impede a leitura. */
+export type FonteSemRollout = Omit<FonteController, 'rollout' | 'rolloutIno' | 'rolloutDev'>;
+export type SnapshotSemRollout = Omit<SnapshotController, 'fonte' | 'rollout'> & { fonte: FonteSemRollout };
 
-const recusar = (motivo: string): never => { throw new Error('runtime.unavailable: ' + motivo); };
+/** RM-131 (R2): motivo de cada recusa deste sensor. Só texto literal do núcleo entra aqui: nem caminho, nem conteúdo lido. */
+const motivosDasRecusas = new WeakMap<Error, string>();
+const recusar = (motivo: string): never => {
+  const erro = new Error('runtime.unavailable: ' + motivo);
+  motivosDasRecusas.set(erro, motivo);
+  throw erro;
+};
+/** Motivo da recusa quando o erro saiu deste sensor; `null` para qualquer outro erro. */
+export function motivoDaFonteRecusada(erro: unknown): string | null {
+  return erro instanceof Error ? motivosDasRecusas.get(erro) ?? null : null;
+}
 const uidAtual = (): number => process.getuid?.() ?? -1;
+
+/** Os dois motivos de permissão do rollout, que `chmod` ou uma pasta privada corrigem. */
+export const MOTIVO_PASTA_ALHEIA = 'diretório do rollout do controller com permissão alheia';
+export const MOTIVO_ROLLOUT_ALHEIO = 'rollout do controller com permissão de escrita alheia';
+
+/**
+ * RM-131 (R1): alguém além do dono pode escrever num item de `pasta` com este modo? Escrita de outros recusa sempre. Escrita
+ * de grupo só passa quando a pasta, ou uma acima dela, é diretório real do mesmo uid sem acesso de grupo nem de outros:
+ * ninguém mais chega ao item. O runtime cria com o umask de quem o iniciou, e 0002 é o padrão de muitas contas Linux.
+ */
+export function escritaAlheia(modo: number, pasta: string, uid: number): boolean {
+  if ((modo & 0o002) !== 0) return true;
+  if ((modo & 0o020) === 0) return false;
+  for (let atual = pasta; ; atual = path.dirname(atual)) {
+    const st = fs.lstatSync(atual);
+    if (st.isDirectory() && st.uid === uid && (st.mode & 0o077) === 0) return false;
+    if (atual === path.dirname(atual)) return true;
+  }
+}
 
 /** Diretório canônico, ancestrais sem link nem escrita alheia, fonte 0700 do uid autenticado. */
 function conferirDiretorioDaFonte(dir: string, dirSessoes: string, uid: number): string {
@@ -198,13 +230,13 @@ function comRolloutConferido<T>(rollout: unknown, uid: number, sessionId: string
   if (!antes.isFile() || antes.isSymbolicLink()) recusar('rollout do controller não é arquivo regular');
   if (fs.realpathSync(file) !== file) recusar('rollout do controller acessado por ancestral link');
   const pai = fs.lstatSync(path.dirname(file));
-  if (!pai.isDirectory() || pai.uid !== uid || (pai.mode & 0o022) !== 0) recusar('diretório do rollout do controller com permissão alheia');
+  if (!pai.isDirectory() || pai.uid !== uid || escritaAlheia(pai.mode, path.dirname(file), uid)) recusar(MOTIVO_PASTA_ALHEIA);
   const fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
   try {
     const st = fs.fstatSync(fd);
     if (!st.isFile() || st.ino !== antes.ino || st.dev !== antes.dev) recusar('descritor de rollout divergente do inode conferido');
     if (st.uid !== uid) recusar('rollout do controller de outro uid');
-    if ((st.mode & 0o022) !== 0) recusar('rollout do controller com permissão de escrita alheia');
+    if (escritaAlheia(st.mode, path.dirname(file), uid)) recusar(MOTIVO_ROLLOUT_ALHEIO);
     // Rotação não é permitida neste transporte: sem regra de vínculo com a fonte anterior, recusa.
     if (fixado && (st.ino !== fixado.ino || st.dev !== fixado.dev)) recusar('rollout do controller rotacionado sem vínculo provado com a fonte fixada');
     conferirSessionMeta(fd, st.size, sessionId, cwd);
@@ -274,7 +306,7 @@ export function consumirRolloutControllerFixado<T>(fonte: FonteController,
  * Espera humana so suspende o prazo com o tuple nativo completo: thread, turno, `requestId`
  * inclusive o numero `0`, item e hash iguais aos da pergunta projetada.
  */
-function esperaAutenticada(estado: EstadoController, fonte: FonteController): boolean {
+function esperaAutenticada(estado: EstadoController, fonte: FonteSemRollout): boolean {
   if (estado.estado !== 'blocked' || typeof estado.bloqueio !== 'string') return false;
   const pergunta = estado.perguntaNativa as { sha256?: unknown } | undefined;
   if (!pergunta || typeof pergunta.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(pergunta.sha256)) return false;
@@ -302,22 +334,19 @@ function conferirEstado(bruto: Record<string, any>, esperado: {
   return s;
 }
 
-/**
- * Registra a fonte de um despacho já concluído, ANTES de qualquer efeito de observação.
- * Fixa identidades e rollout; toda leitura posterior reconfere os mesmos valores.
- */
-export function registrarFonteController(dir: string, esperado: EsperadoController): FonteController {
+/** Carimbo do despacho, relógio e diretório: o que se confere antes de ler qualquer metadado. */
+function conferirDespacho(dir: string, esperado: EsperadoController): { real: string; uid: number; agora: number; despachoMs: number } {
   const uid = esperado.uid ?? uidAtual();
   const agora = esperado.agoraMs ?? Date.now();
   const despachoMs = Date.parse(esperado.despachoEm);
   if (!Number.isFinite(despachoMs)) recusar('despacho sem carimbo de tempo válido');
-  const real = conferirDiretorioDaFonte(dir, esperado.dirSessoes, uid);
-  // Fonte já fixada: poll e restart reconferem a mesma fixação, sem redescoberta.
-  const fixada = esperado.fixacao ? lerFonteFixada(esperado.fixacao, esperado, uid) : null;
-  if (fixada) {
-    if (fixada.dir !== real) recusar('fonte de controller divergente da fixada');
-    return fixada;
-  }
+  return { real: conferirDiretorioDaFonte(dir, esperado.dirSessoes, uid), uid, agora, despachoMs };
+}
+
+/** Launch, process-launch e estado do despacho, com os vínculos e as identidades conferidos. O rollout fica com quem chama. */
+function lerLancamento({ real, uid, agora, despachoMs }: ReturnType<typeof conferirDespacho>, esperado: EsperadoController): {
+  fonte: FonteSemRollout; estado: EstadoController;
+} {
   const launch = lerMetadado(real, 'launch.json', uid)!;
   if (launch.contrato !== 'ork.controller-launch/v1') recusar('contrato de launch do controller divergente');
   if (typeof launch.instancia !== 'string' || !UUID.test(launch.instancia)) recusar('instância de launch do controller inválida');
@@ -345,11 +374,26 @@ export function registrarFonteController(dir: string, esperado: EsperadoControll
   if (processoRuntime!.cwd !== esperado.cwd) recusar('cwd do runtime divergente do despacho');
   conferirIdentidadeViva(processoController, 'controller');
   conferirIdentidadeViva(processoRuntime, 'runtime');
-  const rollout = conferirFonteDeRollout(estado.rollout, uid, esperado.sessionId, esperado.cwd);
-  const fonte: FonteController = { contrato: 'ork.controller-launch/v1', dir: real, instancia: launch.instancia,
-    vinculo: esperado.vinculo, cwd: esperado.cwd, sessionId: esperado.sessionId, rollout: rollout.file,
-    rolloutIno: rollout.ino, rolloutDev: rollout.dev, criadoEm: new Date(criadoMs).toISOString(),
-    processoController, processoRuntime, uid };
+  return { estado, fonte: { contrato: 'ork.controller-launch/v1', dir: real, instancia: launch.instancia,
+    vinculo: esperado.vinculo, cwd: esperado.cwd, sessionId: esperado.sessionId, criadoEm: new Date(criadoMs).toISOString(),
+    processoController, processoRuntime, uid } };
+}
+
+/**
+ * Registra a fonte de um despacho já concluído, ANTES de qualquer efeito de observação.
+ * Fixa identidades e rollout; toda leitura posterior reconfere os mesmos valores.
+ */
+export function registrarFonteController(dir: string, esperado: EsperadoController): FonteController {
+  const despacho = conferirDespacho(dir, esperado);
+  // Fonte já fixada: poll e restart reconferem a mesma fixação, sem redescoberta.
+  const fixada = esperado.fixacao ? lerFonteFixada(esperado.fixacao, esperado, despacho.uid) : null;
+  if (fixada) {
+    if (fixada.dir !== despacho.real) recusar('fonte de controller divergente da fixada');
+    return fixada;
+  }
+  const { fonte: lancamento, estado } = lerLancamento(despacho, esperado);
+  const rollout = conferirFonteDeRollout(estado.rollout, despacho.uid, esperado.sessionId, esperado.cwd);
+  const fonte: FonteController = { ...lancamento, rollout: rollout.file, rolloutIno: rollout.ino, rolloutDev: rollout.dev };
   // Fixação persistida ANTES de devolver a fonte, logo antes de qualquer efeito de observação.
   if (esperado.fixacao) persistirFonte(esperado.fixacao, fonte);
   return fonte;
@@ -369,6 +413,21 @@ export function lerSnapshotController(fonte: FonteController, opcoes: { agoraMs?
   const rollout = conferirFonteDeRollout(estado.rollout, fonte.uid, fonte.sessionId, fonte.cwd,
     { file: fonte.rollout, ino: fonte.rolloutIno, dev: fonte.rolloutDev });
   if (rollout.file !== fonte.rollout) recusar('rollout do controller divergente do registrado');
+  return { ...situacaoDoEstado(estado, fonte, agora), fonte, rollout: fonte.rollout };
+}
+
+/**
+ * RM-131 (R4): o mesmo estado sem o rollout, para o despacho cuja fonte foi recusada. Confere diretório, metadados, vínculo
+ * e identidade dos processos como as duas leituras acima, e não grava fixação. Nunca prova o que o rollout prova.
+ */
+export function lerControllerSemRollout(dir: string, esperado: EsperadoController): SnapshotSemRollout {
+  const { fonte, estado } = lerLancamento(conferirDespacho(dir, esperado), esperado);
+  // Como em `lerSnapshotController`: o relógio de referência é o do fim da leitura do estado.
+  return { ...situacaoDoEstado(estado, fonte, esperado.agoraMs ?? Date.now()), fonte };
+}
+
+/** Fechamento, terminal, erro e vida dos processos que o estado já conferido declara. */
+function situacaoDoEstado(estado: EstadoController, fonte: FonteSemRollout, agora: number): Omit<SnapshotSemRollout, 'fonte'> {
   let fechamento: FechamentoController | null = null;
   const close = estado.processoEncerrado;
   if (close !== undefined) {
@@ -395,7 +454,7 @@ export function lerSnapshotController(fonte: FonteController, opcoes: { agoraMs?
   if (estado.limitacao !== undefined && (typeof estado.limitacao !== 'object' || estado.limitacao === null ||
       estado.limitacao.motivo !== 'runtime.unavailable' || typeof estado.limitacao.codigo !== 'string' ||
       typeof estado.limitacao.metodo !== 'string')) recusar('limitacao do controller invalida');
-  return { fonte, estado: estado.estado, turno: estado.turno ?? null, rollout: fonte.rollout, terminalNativo,
+  return { estado: estado.estado, turno: estado.turno ?? null, terminalNativo,
     erro: estado.erro ?? null, limitacao: estado.limitacao ?? null,
     esperaHumana: esperaAutenticada(estado, fonte) &&
       !fechamento && estadoRuntime === 'vivo' && estadoController === 'vivo',

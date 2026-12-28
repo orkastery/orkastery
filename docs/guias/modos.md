@@ -319,14 +319,20 @@ A linha é a mesma em todas as telas e em todos os hosts:
   humano assinado do HITL.
 - **A condução de um despacho é da sessão.** O `ork phase run` termina em segundos, mas a sessão
   despachada continua executando. O lease passa para ela e só sai quando a fase termina (o
-  resultado da fase no ledger) ou com prova de que a sessão acabou no runtime.
+  resultado da fase no ledger) ou com prova de que a sessão acabou no runtime. Se a sessão terminou
+  a fase com prova e o resultado ainda não está no ledger, o próximo despacho
+  grava o resultado e segue, sem `ork conducao assumir` (RM-131). Sessão em turno, ou com pergunta,
+  tarefa em segundo plano ou despertar pendente, continua com a condução.
 - **Assumir não mata por fora.** O handoff encerra a sessão pelo controle do próprio runtime,
+  na conta do perfil em que ela foi despachada. Se o perfil saiu do cadastro ou a parada não se
+  confirma, o handoff recusa e a condução continua com a sessão (RM-131). Quando assume, ele
   registra no ledger quem assumiu, de qual canal e por que, e reserva a vez para esse canal por
   15 minutos. Processo local vivo (um `ork verify` rodando) não recebe sinal: o handoff recusa e
   diz como esperar.
 - **Condução órfã sai sozinha.** Dono morto (trava do kernel livre) ou sessão encerrada no
   runtime liberam o lease com o evento `conducao_orfa_liberada` e a prova, na próxima tomada ou
-  na batida do pulse. Liberar a condução nunca conclui fase.
+  na batida do pulse. Liberar a condução nunca conclui fase: o resultado só é gravado com a prova da
+  fase.
 
 ## Como escolher, sem pensar demais
 

@@ -13,18 +13,20 @@ import { dirThread, lerThread } from './thread';
 import { resolverSessao, exigirSessaoDespachada, comLockDeSessao } from './session-events';
 import { lerLedger, registrar, registrarSeExiste, threadPresente } from './ledger';
 import { exigirManifesto, ManifestoCarregado } from './manifest';
-import { FonteController, SnapshotController, lerSnapshotController, registrarFonteController } from './adapters/codex-controller-sensor';
+import { escritaAlheia, FonteController, lerSnapshotController, motivoDaFonteRecusada, MOTIVO_PASTA_ALHEIA, MOTIVO_ROLLOUT_ALHEIO,
+  registrarFonteController, SnapshotController } from './adapters/codex-controller-sensor';
 import { politicaDoMotivo } from './retry';
 import { marcarContaDaFalha } from './ratelimit';
 import { EventoLedger, SinalDeFalhaDeConta } from './types';
 import { ConsultaAgentesNativos } from './adapters/claude-bg';
-import { garantirFonteClaude, INTERVALO_WATCH_CLAUDE_MS, observarClaudeSobLock, THREAD_REMOVIDA, validarFonteClaude } from './session-watcher-claude';
+import { encerrarClaudeProvada, garantirFonteClaude, INTERVALO_WATCH_CLAUDE_MS, observarClaudeSobLock, THREAD_REMOVIDA, validarFonteClaude } from './session-watcher-claude';
 import {EvidenciaDeTrabalhoDaSessao,evidenciaDeTrabalhoDaSessao,eventosDoIntervalo} from './phase-result-evidence';
 import { observarGrokSobLock, validarFonteGrok } from './session-watcher-grok';
 import { reconciliarContaEsgotada } from './conta-esgotada';
 import { caminhoDoTrabalho, gravarRespostaFinalDaSessao } from './trabalho-thread';
 import { MOTIVOS_DE_PEDIDO_A_CONDUCAO, MotivoDoPedidoAConducao } from './pedido-conducao';
-import { TaskCompleteFixado, taskCompleteFixadoDaFonte, taskCompleteFixadoDaSessao } from './codex-task-complete';
+import { FimPeloController, situacaoDaSessaoCodex, TaskCompleteFixado, taskCompleteFixadoDaFonte,
+  taskCompleteFixadoDaSessao } from './codex-task-complete';
 import type { EfeitoDoPedido } from './executor-pedido-conducao';
 import type { FormaAutomaticaDoPedido, PedidoAbertoDeConducao } from './pedido-conducao';
 import { paradaPedida } from './sessoes';
@@ -223,9 +225,9 @@ function lerFonte(file: string, anterior: FonteCursor | undefined, agoraMs: numb
       // Os bytes precisam vir do próprio descritor vinculado à identidade fixada.
       const pai = fs.statSync(path.dirname(file));
       if (file !== fixada.rollout || !stat.isFile() || stat.ino !== fixada.rolloutIno ||
-          stat.dev !== fixada.rolloutDev || stat.uid !== fixada.uid || (stat.mode & 0o022) !== 0 ||
+          stat.dev !== fixada.rolloutDev || stat.uid !== fixada.uid || escritaAlheia(stat.mode, path.dirname(file), fixada.uid) ||
           fs.realpathSync(file) !== file || !pai.isDirectory() || pai.uid !== fixada.uid ||
-          (pai.mode & 0o022) !== 0) {
+          escritaAlheia(pai.mode, path.dirname(file), fixada.uid)) {
         throw new Error('runtime.unavailable: descritor consumidor de rollout divergente da fonte fixada');
       }
     }
@@ -335,6 +337,8 @@ interface OpcoesObservacao {
   telaClaude?: () => { ok: boolean; texto: string };
   /** RM-075: prova pré-lida que autoriza atravessar somente o SESSION_STATE_SPLIT deste despacho. */
   taskCompleteFixado?: TaskCompleteFixado;
+  /** RM-131 (R5): a batida não encerra por silêncio a sessão Codex cujo controller ou runtime continua vivo. */
+  preservarViva?: boolean;
   /** Porta interna de teste; a produção usa a forma central real. */
   executorDoPedido?: (forma: FormaAutomaticaDoPedido, pedido: PedidoAbertoDeConducao) => EfeitoDoPedido;
 }
@@ -373,6 +377,9 @@ function diagnosticoWatcher(e: unknown): { erro: string; transitorio: boolean; c
     'rollout do controller ausente', 'rollout do controller divergente do registrado',
     'rollout do controller rotacionado sem vínculo provado com a fonte fixada',
     'descritor consumidor de rollout divergente da fonte fixada'];
+  const permissao = [MOTIVO_PASTA_ALHEIA, MOTIVO_ROLLOUT_ALHEIO].find(m => mensagem === `runtime.unavailable: ${m}`);
+  // RM-131 (R2): a permissão do rollout tem correção certa, e o diagnóstico diz a causa no lugar do texto genérico.
+  if (permissao) return { ...base, categoria: mensagem, erro: permissao, transitorio: false };
   const metadado = /^runtime\.unavailable: metadado (state\.json|launch\.json|process-launch\.json) de controller (inválido|ausente)$/.test(mensagem);
   const categoria = metadado || motivos.some(m => mensagem === `runtime.unavailable: ${m}`) ? mensagem
     : mensagem === 'controlador registrado divergente do despacho' ? 'controller.registro-divergente'
@@ -392,6 +399,18 @@ function diagnosticoWatcher(e: unknown): { erro: string; transitorio: boolean; c
   if (/^(ingestão ocupada|creation\.busy:)/.test(erro?.message ?? ''))
     return { ...base, categoria: 'observacao.ocupada', erro: 'observação ocupada; nova tentativa agendada', transitorio: true };
   return { ...base, categoria, erro: 'falha permanente na observação; confira vínculo e fonte do sensor', transitorio: false };
+}
+
+/**
+ * RM-131 (R2): causa e correção do `session_watcher_error` do despacho. O motivo é o texto literal do sensor, sem caminho nem
+ * conteúdo lido; erro que não saiu dele mantém o texto genérico.
+ */
+export function recusaDaFonteNoDespacho(e: unknown): { erro: string; correcao?: string } {
+  const motivo = motivoDaFonteRecusada(e);
+  if (motivo === null) return { erro: 'fonte ou prontidao do watcher invalida' };
+  return { erro: motivo, correcao: [MOTIVO_PASTA_ALHEIA, MOTIVO_ROLLOUT_ALHEIO].includes(motivo)
+    ? 'rode `chmod go-w` na pasta do rollout e no arquivo dele; escrita só de grupo também é aceita com o CODEX_HOME em 0700'
+    : 'rode `ork doctor` e confira a sessão com `ork thread status`; a próxima batida lê a fonte de novo' };
 }
 const errosRegistrados = new WeakSet<object>();
 interface SerieErroWatcher {
@@ -445,6 +464,91 @@ export function observarSessao(carregado: ManifestoCarregado, sessionId: string,
   }
 }
 
+type SessaoObservada = Pick<ReturnType<typeof exigirSessaoDespachada>, 'sessionId' | 'despachadaEm'>;
+const doDespacho = (e: EventoLedger, sessao: SessaoObservada): boolean =>
+  e.sessionId === sessao.sessionId && e.despachoEm === sessao.despachadaEm;
+
+/** O último observador iniciado para este despacho continua vivo pela identidade do processo. */
+export function observadorVivo(eventos: readonly EventoLedger[], sessao: SessaoObservada): boolean {
+  const iniciado = eventos.filter(e => e.tipo === 'session_watcher_started' && doDespacho(e, sessao)).at(-1);
+  const identidade = iniciado?.identidade as IdentidadeProcesso | undefined;
+  return !!identidade && iniciado?.pid === identidade.pid && estadoProcesso(identidade) === 'vivo';
+}
+
+/** RM-131 (R2): com a fonte recusada no despacho, o HEAD do GO ficou no erro dele, e não no registro da fonte. */
+function headDoDespacho(eventos: readonly EventoLedger[], sessao: SessaoObservada): string | null {
+  const guardado = eventos.filter(e => ['session_sensor_registered', 'session_watcher_error'].includes(e.tipo) &&
+    doDespacho(e, sessao) && typeof e.head === 'string').at(-1)?.head;
+  return typeof guardado === 'string' ? guardado : null;
+}
+
+/**
+ * RM-131 (R7): grava o fim da sessão Codex sem observador, provado pelo estado do controller. A conclusão exige trabalho
+ * vinculado ao despacho; o pedido tipado da sessão à condução prevalece; resultado que já existe é devolvido como está. O
+ * controller não é o rollout, então o resultado nunca declara conclusão nativa. Não chamar com `comLockDeSessao` já tomada.
+ */
+export function gravarFimPeloController(raiz: string, threadId: string, sessao: ReturnType<typeof exigirSessaoDespachada>,
+    fim: FimPeloController, origem: string): EventoLedger | null {
+  const dir = dirThread(raiz, threadId), sessionId = sessao.sessionId;
+  return comLockDeSessao(dir, () => {
+    const atuais = lerLedger(dir);
+    const pronto = atuais.find(e => e.tipo === 'phase_result' && e.sessionId === sessionId &&
+      (e.despachoEm === undefined || e.despachoEm === sessao.despachadaEm));
+    if (pronto) return pronto;
+    if (paradaPedida(dir, atuais, sessionId, sessao.despachadaEm)) return null;
+    const pedido = pedidoDaConducao(atuais, sessionId, sessao.despachadaEm);
+    const trabalho = evidenciaDeTrabalhoDaSessao(atuais, sessao, { cwd: fim.fonte.cwd, headNoDespacho: headDoDespacho(atuais, sessao) });
+    const motivo = pedido?.motivo ?? (trabalho.trabalho ? null : 'phase.no-work-evidence');
+    const classificacao = motivo === null ? 'fase_concluida' : 'gate_blocked';
+    let perfil: ReturnType<typeof perfilDoRegistro> = null;
+    try { perfil = perfilDoRegistro(atuais, sessao); } catch { /* perfil inválido não impede registrar o fim provado */ }
+    const dados = { fase: sessao.fase, sessionId, despachoEm: sessao.despachadaEm,
+      sensorResultId: `codex:${createHash('sha256').update(sessionId + '|' + sessao.despachadaEm).digest('hex')}`,
+      classificacao, motivo, runtime: 'codex',
+      fonte: pedido ? `mcp.request_conduction: ${pedido.detalhe}` : 'controller: turno completed e processo encerrado com saída 0',
+      fonteVencedora: null, turnId: fim.terminalNativo.turnId, exitCode: fim.fechamento.exitCode, exitCodeFonte: fim.fechamento.fonte,
+      signal: fim.fechamento.signal, duracaoMs: fim.fechamento.duracaoMs, duracaoFonte: fim.fechamento.fonte,
+      ok: motivo === null, conclusaoNativa: false, conclusaoNativaAusente: 'sem observador do rollout',
+      estado: motivo === null ? 'concluida' : 'bloqueada', observadoEm: fim.fechamento.em, gate: 'phase.dispatch', origem,
+      trabalhoDaSessao: trabalho, ...(perfil ? { perfil } : {}),
+      ...(pedido ? { detalhe: pedido.detalhe, correcao: pedido.comando, comando: pedido.comando,
+        pedidoConducao: { contrato: 'ork.pedido-conducao/v1', despacho: pedido.despacho, estado: 'aberto' } } : {}) };
+    registrar(dir, threadId, classificacao, dados);
+    return registrar(dir, threadId, 'phase_result', dados);
+  });
+}
+
+/** O que o chamador de `encerrarFaseProvada` já tem, e as leituras do runtime injetáveis em teste. */
+export interface OpcoesDoEncerramento extends Pick<OpcoesObservacao, 'agoraMs' | 'consultaClaude' | 'telaClaude'> {
+  /** O ledger que o chamador acabou de ler: com ele, o encerramento sem prova não lê o ledger de novo. */
+  eventos?: readonly EventoLedger[];
+}
+
+/**
+ * RM-131 (R13): grava o fim da sessão que terminou a fase e ficou sem resultado. `true` quando o resultado dela está no
+ * ledger, gravado agora ou antes. Sem prova do fim, nada é gravado. Não chamar com `comLockDeSessao` já tomada.
+ */
+export function encerrarFaseProvada(raiz: string, threadId: string, sessionId: string, opcoes: OpcoesDoEncerramento = {}): boolean {
+  const thread = lerThread(raiz, threadId), dir = dirThread(raiz, threadId);
+  const registrada = thread.sessoes.filter(s => s.sessionId === sessionId).at(-1);
+  if (!registrada || registrada.origem === 'adocao' || typeof registrada.despachadaEm !== 'string') return false;
+  const sessao = exigirSessaoDespachada(registrada, sessionId);
+  const eventos = opcoes.eventos ?? lerLedger(dir);
+  if (eventos.some(e => e.tipo === 'phase_result' && e.sessionId === sessionId &&
+      (e.despachoEm === undefined || e.despachoEm === sessao.despachadaEm))) return true;
+  if (paradaPedida(dir, eventos, sessionId, sessao.despachadaEm)) return false;
+  if (sessao.runtime === 'codex') {
+    // O observador vivo lê o rollout, que diz mais que o controller: o fim é dele.
+    if (observadorVivo(eventos, sessao)) return false;
+    const situacao = situacaoDaSessaoCodex(raiz, thread, sessao, eventos);
+    return situacao.estado === 'concluida' && gravarFimPeloController(raiz, threadId, sessao, situacao.fim, 'sessions.watch') !== null;
+  }
+  if (sessao.runtime !== 'claude-bg') return false;
+  const chave = createHash('sha256').update(sessionId + '|' + sessao.despachadaEm).digest('hex');
+  return encerrarClaudeProvada({ raiz, thread, sessao, dir, chave, eventos, agoraMs: opcoes.agoraMs ?? Date.now(),
+    consulta: opcoes.consultaClaude, tela: opcoes.telaClaude })?.concluido === true;
+}
+
 /**
  * RM-064 T9: a batida não depende do processo watcher ter nascido. Para a última sessão
  * despachada e verificada, recompõe a fonte do próprio despacho, observa o runtime diretamente
@@ -466,10 +570,7 @@ export function reconciliarSessaoSemWatcher(carregado: ManifestoCarregado, threa
   if (eventos.some(e => e.tipo === 'phase_result' && e.sessionId === sessao.sessionId &&
       (e.despachoEm === undefined || e.despachoEm === sessao.despachadaEm)))
     return ignorada('sessão já possui phase_result');
-  const iniciado = eventos.filter(e => e.tipo === 'session_watcher_started' && e.sessionId === sessao.sessionId &&
-    e.despachoEm === sessao.despachadaEm).at(-1);
-  const identidade = iniciado?.identidade as IdentidadeProcesso | undefined;
-  if (identidade && iniciado?.pid === identidade.pid && estadoProcesso(identidade) === 'vivo')
+  if (observadorVivo(eventos, exigirSessaoDespachada(sessao, sessao.sessionId)))
     return ignorada('watcher verificado continua vivo');
 
   try {
@@ -488,14 +589,15 @@ export function reconciliarSessaoSemWatcher(carregado: ManifestoCarregado, threa
           const atuais = lerLedger(dir);
           if (!atuais.some(e => e.tipo === 'session_sensor_registered' && e.sessionId === sessao.sessionId &&
               e.despachoEm === sessao.despachadaEm)) {
+            const head = headDoDespacho(atuais, exigirSessaoDespachada(sessao, sessao.sessionId));
             registrar(dir, threadId, 'session_sensor_registered', { fase: sessao.fase, sessionId: sessao.sessionId,
-              despachoEm: sessao.despachadaEm, ...fonte, origem: 'conducao.batida',
+              despachoEm: sessao.despachadaEm, ...fonte, origem: 'conducao.batida', ...(head ? { head } : {}),
               ...(despacho?.perfil ? { perfil: despacho.perfil } : {}) });
           }
         });
       }
     }
-    const observado = observarSessao(carregado, sessao.sessionId, { threadId, agoraMs });
+    const observado = observarSessao(carregado, sessao.sessionId, { threadId, agoraMs, preservarViva: true });
     if (!observado.ocupado) {
       const observadoEm = new Date(agoraMs).toISOString();
       comLockDeSessao(dir, () => {
@@ -519,7 +621,17 @@ export function reconciliarSessaoSemWatcher(carregado: ManifestoCarregado, threa
     // recibo. Só depois do limite a batida transforma a ausência persistente em parada.
     tentarRegistrarErroWatcher(carregado.raiz, threadId, sessao.sessionId, erro);
     eventos = lerLedger(dir);
-    const doIntervalo = eventosDoIntervalo(eventos, exigirSessaoDespachada(sessao, sessao.sessionId));
+    const despachada = exigirSessaoDespachada(sessao, sessao.sessionId);
+    // RM-131 (R5): sem a fonte, o estado do controller diz se a sessão vive ou se já terminou, antes de contar o prazo.
+    const situacao = situacaoDaSessaoCodex(carregado.raiz, thread, despachada, eventos);
+    if (situacao.estado === 'viva') return { thread: threadId, sessionId: sessao.sessionId,
+      estado: 'acompanhada', detalhe: 'fonte indisponível; o processo da sessão continua vivo' };
+    if (situacao.estado === 'concluida') {
+      const fim = gravarFimPeloController(carregado.raiz, threadId, despachada, situacao.fim, 'conducao.batida');
+      return { thread: threadId, sessionId: sessao.sessionId, estado: fim?.classificacao === 'fase_concluida' ? 'concluida' : 'parada',
+        detalhe: fim ? `fim pelo controller: ${String(fim.motivo ?? fim.classificacao)}` : 'parada pedida por sessions.stop' };
+    }
+    const doIntervalo = eventosDoIntervalo(eventos, despachada);
     const uteis = doIntervalo.filter(e =>
       ['runtime_heartbeat', 'runtime_event', 'runtime_stop', 'runtime_subagent_stop', 'commit',
         'mcp_git_committed', 'sessao_bloqueada', 'sessao_destravada'].includes(e.tipo));
@@ -755,7 +867,9 @@ function observarSessaoResolvida(carregado: ManifestoCarregado, sessionId: strin
         (supervisionado && estado === 'desconhecido')))));
     const morte = estado === 'ausente' && estavel && !temMais;
     // Fechamento supervisionado precisa existir antes de associar o código de saída ao turno.
-    const podeTerminar = taskCompleteAutenticado || !esperaHumana && (incompleto || (!temMais && !aberto &&
+    const vivaSemTerminal = opcoes.preservarViva === true && !!snapshot && !terminal && !snapshot.terminalNativo && !fechamento &&
+      (snapshot.estadoController === 'vivo' || snapshot.estadoRuntime === 'vivo');
+    const podeTerminar = taskCompleteAutenticado || !esperaHumana && !vivaSemTerminal && (incompleto || (!temMais && !aberto &&
       ((terminal && (fechamento || !supervisionado)) || morte)));
     const conta = falhaDeContaDoTerminal(terminal, taskCompleteAutenticado || !invalido && !aberto, snapshot, now);
     gravarAtomico(file, cursor);
@@ -1112,10 +1226,10 @@ async function acompanhar(): Promise<void> {
   }
 }
 
-/** Mesmo laço do processo destacado, com relógio e espera injetáveis para regressões. */
+/** Mesmo laço do processo destacado, com relógio, espera e leituras do runtime injetáveis para regressões. */
 export async function acompanharSessao(carregado: ManifestoCarregado, sessionId: string, opcoes: {
   threadId: string; agora?: () => number; esperar?: (ms: number) => Promise<void>;
-}): Promise<void> {
+} & Pick<OpcoesObservacao, 'consultaClaude' | 'telaClaude'>): Promise<void> {
   const dir = dirThread(carregado.raiz, opcoes.threadId);
   const esperar = opcoes.esperar ?? ((ms: number) => new Promise<void>(r => setTimeout(r, ms)));
   const agora = opcoes.agora ?? Date.now;
@@ -1126,9 +1240,15 @@ export async function acompanharSessao(carregado: ManifestoCarregado, sessionId:
     let atual: ReturnType<typeof lerThread> | undefined;
     try {
       atual = lerThread(carregado.raiz, opcoes.threadId);
-      if (atual.status !== 'aberta' || atual.sessoes.at(-1)?.sessionId !== sessionId) return;
+      if (atual.status !== 'aberta') return;
+      const leituras = { agoraMs: opcoes.agora?.(), consultaClaude: opcoes.consultaClaude, telaClaude: opcoes.telaClaude };
+      if (atual.sessoes.at(-1)?.sessionId !== sessionId) {
+        // RM-131 (R13): outra sessão foi despachada. O fim já provado desta é gravado uma vez, e o observador sai.
+        encerrarFaseProvada(carregado.raiz, opcoes.threadId, sessionId, leituras);
+        return;
+      }
       // O laço agrega sua série de erros; a API de observação avulsa diagnostica separadamente.
-      const r = observarSemDiagnostico(carregado, sessionId, { threadId: opcoes.threadId, agoraMs: opcoes.agora?.() });
+      const r = observarSemDiagnostico(carregado, sessionId, { threadId: opcoes.threadId, ...leituras });
       if (r.ocupado) throw new Error('ingestão ocupada; tente novamente');
       if (!r.ocupado) {
         if (falhas) tentarRegistrarErroWatcher(carregado.raiz, opcoes.threadId, sessionId, ultimoErro,

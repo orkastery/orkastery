@@ -1,0 +1,1035 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-conducao2212",
+  "branch": "ork/ork-conducao2212-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/test/phase-controller-sensors.test.ts",
+      "alegacao": "No despacho por controller, o runtime simulado só encerra o turno depois que a evidência da sessão está no ledger: com atraso entre o retorno do despacho e a evidência, os casos phase e retry continuam terminando em fase_concluida.",
+      "negativa": false,
+      "verificar": [
+        "for c in phase retry; do node core/scripts/conferir-casos.cjs core/dist-test/test/phase-controller-sensors.test.js RM131-EVIDENCIA 1 \"^RM131-EVIDENCIA $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-22T19:16:11.721Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/test/controller-simulado.ts",
+      "alegacao": "Os dois casos originais, despacho phase e despacho retry por controller, passam com o mesmo nome, sem pulo, e a asserção de fase_concluida continua no texto do teste.",
+      "negativa": false,
+      "verificar": [
+        "node --test --test-reporter=tap --test-name-pattern='^despacho (phase|retry) por controller registra a fonte' core/dist-test/test/phase-controller-sensors.test.js | awk '/^ *not ok/{f=1} /^ *ok [0-9]+ - despacho (phase|retry) por controller registra a fonte/ && !/# (SKIP|TODO)/{n++} END{exit !(n==2 && !f)}'",
+        "grep -qF \"assert.equal(resultado.classificacao, 'fase_concluida');\" core/test/phase-controller-sensors.test.ts"
+      ],
+      "criadoEm": "2026-12-22T19:16:14.205Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/src/adapters/codex-controller-sensor.ts",
+      "alegacao": "Com CODEX_HOME 0700 do próprio usuário, pasta do dia 0775 e rollout 0664, o despacho do Codex registra o sensor e o observador, sem session_watcher_error, e a fase termina em fase_concluida.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-codex-vivo.test.js RM131-FONTE 1 '^RM131-FONTE privada:'"
+      ],
+      "criadoEm": "2026-12-22T19:16:16.014Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/test/rm131-codex-vivo.test.ts",
+      "alegacao": "A fonte do Codex continua recusada com escrita de grupo sem pasta privada acima dela e com escrita para todos em qualquer caso.",
+      "negativa": true,
+      "verificar": [
+        "for c in exposta aberta; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-codex-vivo.test.js RM131-FONTE 1 \"^RM131-FONTE $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-22T19:16:17.734Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/src/phase.ts",
+      "alegacao": "Quando a fonte do Codex é recusada no despacho, o session_watcher_error diz a causa real e a correção, sem caminho absoluto.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-codex-vivo.test.js RM131-FONTE 1 '^RM131-FONTE motivo:'"
+      ],
+      "criadoEm": "2026-12-22T19:16:19.318Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/src/session-watcher.ts",
+      "alegacao": "Com o controller ou o runtime do Codex vivo pela identidade do processo, a batida não grava sessao_morta, gate_blocked nem phase_result, o retry não é automático e a reserva continua com a sessão; com os dois processos ausentes e sem terminal, a morte continua registrada depois do limite.",
+      "negativa": false,
+      "verificar": [
+        "for c in viva morta; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-codex-vivo.test.js RM131-VIDA 1 \"^RM131-VIDA $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-22T19:16:21.329Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/src/retry.ts",
+      "alegacao": "Com terminal completed e saída 0 no estado do controller, a batida grava o fim da fase pela evidência do ork, mesmo com o rollout recusado, e nenhum retry redespacha a fase; sem trabalho vinculado ao despacho, o motivo é phase.no-work-evidence.",
+      "negativa": true,
+      "verificar": [
+        "for c in concluida semtrabalho; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-codex-vivo.test.js RM131-VIDA 1 \"^RM131-VIDA $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-22T19:16:23.284Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/src/session-watcher-claude.ts",
+      "alegacao": "Chamada de ferramenta feita por mod depois do Stop limpo não cancela o fim do turno: a fase conclui pela prova, com a sessão ociosa ou parada de fora. Chamada do modelo depois do Stop continua cancelando.",
+      "negativa": false,
+      "verificar": [
+        "for c in ociosa parada modelo; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-fim-de-turno-claude.test.js RM131-MOD 1 \"^RM131-MOD $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-22T19:16:25.248Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/test/rm131-fim-de-turno-claude.test.ts",
+      "alegacao": "Sessão Claude com fim de turno e artefato provados tem um único phase_result fase_concluida mesmo quando outra sessão é despachada antes do prazo de ociosidade; a superada sem fim de turno provado não ganha conclusão.",
+      "negativa": false,
+      "verificar": [
+        "for c in comfim semfim; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-fim-de-turno-claude.test.js RM131-SUPERADA 1 \"^RM131-SUPERADA $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-22T19:16:27.259Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/src/session-watcher-claude.ts",
+      "alegacao": "Sem evento Stop no ledger, a fase Claude conclui quando o runtime dá o fim do turno e a prova da fase existe: terminal done, ou working/idle com fim de turno na transcrição durante o prazo de ociosidade. Sem a prova, continua sem conclusão.",
+      "negativa": false,
+      "verificar": [
+        "for c in done ociosa semprova; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-fim-de-turno-claude.test.js RM131-SEMSTOP 1 \"^RM131-SEMSTOP $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-22T19:16:29.319Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/src/session-watcher-claude.ts",
+      "alegacao": "Sessão ausente da lista do runtime com Stop limpo e prova da fase conclui pela prova; ausente sem Stop e sem fim de turno na transcrição continua em runtime.unavailable.",
+      "negativa": false,
+      "verificar": [
+        "for c in comstop semstop; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-fim-de-turno-claude.test.js RM131-AUSENTE 1 \"^RM131-AUSENTE $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-22T19:16:31.187Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C12",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/src/session-watcher-claude.ts",
+      "alegacao": "Nenhuma conclusão sem Stop sai com trabalho pendente: despertar agendado, tarefa em segundo plano, pergunta ou permissão pendente e turno em andamento mantêm a espera.",
+      "negativa": true,
+      "verificar": [
+        "for c in despertar tarefa pergunta turno; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-fim-de-turno-claude.test.js RM131-PENDENTE 1 \"^RM131-PENDENTE $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-22T19:16:33.143Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C13",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/src/conducao.ts",
+      "alegacao": "Depois de uma fase terminada com prova, o próximo despacho é aceito sem ork conducao assumir, e o phase_result da fase anterior entra no ledger antes do novo phase_dispatch, com Stop e sem Stop.",
+      "negativa": false,
+      "verificar": [
+        "for c in comstop semstop; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-reserva-de-conducao.test.js RM131-RESERVA 1 \"^RM131-RESERVA $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-22T19:16:35.016Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C14",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/test/rm131-reserva-de-conducao.test.ts",
+      "alegacao": "Sessão em turno, ou com tarefa ou despertar pendente, continua segurando a reserva: o despacho é recusado com conducao.em-andamento.",
+      "negativa": false,
+      "verificar": [
+        "for c in trabalhando pendente; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-reserva-de-conducao.test.js RM131-RESERVA 1 \"^RM131-RESERVA $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-22T19:16:36.829Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/src/hitl-sessions.ts",
+      "alegacao": "ork conducao assumir consulta e para a sessão na conta do perfil dela; com a sessão viva nessa conta e sem parada confirmada, não apaga a reserva nem registra sessão ausente.",
+      "negativa": false,
+      "verificar": [
+        "for c in perfil viva; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-reserva-de-conducao.test.js RM131-ASSUMIR 1 \"^RM131-ASSUMIR $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-22T19:16:38.685Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C16",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/src/vida-da-thread.ts",
+      "alegacao": "Sessão com phase_result gravado e ociosa no runtime não impede o retry da thread; a que voltou a trabalhar impede.",
+      "negativa": false,
+      "verificar": [
+        "for c in terminada ocupada; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-reserva-de-conducao.test.js RM131-RETRY 1 \"^RM131-RETRY $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-22T19:16:40.420Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C17",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/test/mutantes/rm131-conducao.json",
+      "alegacao": "Os mutantes do teste instável e do Codex morrem: runtime simulado sem espera, caso sem evidência, recusa do bit de grupo de volta, fonte exposta aceita, causa genérica de volta, batida sem consulta ao processo vivo, sem consulta ao terminal e sem registro de morte.",
+      "negativa": false,
+      "verificar": [
+        "for id in teste-espera teste-sem-evidencia fonte-grupo fonte-exposta fonte-motivo vida-viva vida-concluida vida-morta; do node core/scripts/mutante.cjs core/test/mutantes/rm131-conducao.json \"$id\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-22T19:16:42.559Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C18",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/test/mutantes/rm131-conducao.json",
+      "alegacao": "Os mutantes do fim de turno e da reserva morrem: chamada de mod cancelando o Stop, chamada do modelo ignorada, sessão superada sem fim, done e ociosa sem Stop sem conclusão, ausente com Stop sem leitura da prova, trabalho pendente ignorado, reserva presa, assumir na conta do processo, reserva apagada com a sessão viva e sessão terminada segurando o retry.",
+      "negativa": false,
+      "verificar": [
+        "for id in mod-depois-do-stop modelo-depois-do-stop superada semstop-done semstop-ociosa ausente pendente reserva assumir-perfil assumir-viva retry-terminada; do node core/scripts/mutante.cjs core/test/mutantes/rm131-conducao.json \"$id\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-22T19:16:45.044Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-131-conducao-reconhece-fim-e-vida-da-sessao.md",
+      "alegacao": "O roadmap tem a página RM-131 com o id e a thread corretos, e as tabelas de estado dela são iguais às que o docs sincronizar gera do frontmatter.",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^id: RM-131$' docs/roadmap/RM-131-conducao-reconhece-fim-e-vida-da-sessao.md && grep -q '^  thread: ork-conducao2212$' docs/roadmap/RM-131-conducao-reconhece-fim-e-vida-da-sessao.md && grep -q '^| Código | ' docs/roadmap/RM-131-conducao-reconhece-fim-e-vida-da-sessao.md",
+        "node core/dist/index.js docs verificar --json | node -e 'const fs=require(\"fs\"),p=\"docs/roadmap/RM-131-conducao-reconhece-fim-e-vida-da-sessao.md\",j=JSON.parse(fs.readFileSync(0,\"utf8\"));process.exit(fs.existsSync(p)&&!j.achados.some(a=>a.arquivo===p&&a.gravidade===\"erro\"&&/^docs[.](frontmatter|paridade[.]estado)/.test(a.regra))?0:1)'"
+      ],
+      "criadoEm": "2026-12-22T19:16:48.598Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C20",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice do roadmap tem a linha do RM-131 com o link da página.",
+      "negativa": false,
+      "verificar": [
+        "grep -q '^| \\[RM-131\\](RM-131-conducao-reconhece-fim-e-vida-da-sessao.md) |' docs/roadmap/README.md"
+      ],
+      "criadoEm": "2026-12-22T19:16:49.987Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A entrada do RM-131 está na subseção Corrigido da seção Não publicado do CHANGELOG.",
+      "negativa": false,
+      "verificar": [
+        "awk '/^## /{p=($0==\"## Não publicado\");c=0;next} /^### /{c=(p&&$0==\"### Corrigido\");next} p&&c&&/^- .*RM-131[^0-9]/{a=1} END{exit !a}' CHANGELOG.md"
+      ],
+      "criadoEm": "2026-12-22T19:16:51.659Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-131-conducao-reconhece-fim-e-vida-da-sessao.md",
+      "alegacao": "Os arquivos novos desta entrega não têm caminho pessoal, e-mail nem travessão.",
+      "negativa": false,
+      "verificar": [
+        "for f in docs/roadmap/RM-131-conducao-reconhece-fim-e-vida-da-sessao.md core/test/rm131-codex-vivo.test.ts core/test/rm131-fim-de-turno-claude.test.ts core/test/rm131-reserva-de-conducao.test.ts core/test/mutantes/rm131-conducao.json; do test -f \"$f\" || exit 1; if grep -nE '/(home|Users)/[A-Za-z0-9_.-]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+[.][A-Za-z]{2,}|—' \"$f\"; then exit 1; fi; done",
+        "grep -nE \"/(home|Users)/[A-Za-z0-9_.-]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+[.][A-Za-z]{2,}|$(printf '\\342\\200\\224')\" core/src/fim-de-turno-claude.ts; test $? -eq 1"
+      ],
+      "criadoEm": "2026-12-22T19:16:54.194Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/src/pulse-delivery.ts",
+      "alegacao": "Com umask 0002 no processo pai, como no cron, a batida passa a 0022 antes de consultar ou despachar runtime e antes de gravar arquivo; com 0077 no processo pai, continua em 0077.",
+      "negativa": false,
+      "verificar": [
+        "for c in batida restrito; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-codex-vivo.test.js RM131-UMASK 1 \"^RM131-UMASK $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-22T19:21:56.551Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-conducao2212",
+      "fase": "GOAL",
+      "arquivo": "core/test/mutantes/rm131-conducao.json",
+      "alegacao": "O mutante que tira o endurecimento do umask da entrada da batida morre.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm131-conducao.json umask-batida"
+      ],
+      "criadoEm": "2026-12-22T19:21:57.699Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-conducao2212",
+      "fase": "PLAN",
+      "arquivo": "core/src/codex-task-complete.ts",
+      "alegacao": "O controller só prova o fim da sessão Codex com turno completed e saída 0. Com outra saída, a fase não conclui, mesmo com trabalho registrado.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-codex-vivo.test.js RM131-VIDA 1 \"^RM131-VIDA falha:\"",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm131-conducao.json vida-falha"
+      ],
+      "criadoEm": "2026-12-23T13:12:38.648Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-conducao2212",
+      "fase": "PLAN",
+      "arquivo": "core/src/session-watcher.ts",
+      "alegacao": "Sem batida e sem observador, o próximo despacho grava uma vez o fim da fase Codex terminada e segue.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-codex-vivo.test.js RM131-VIDA 1 \"^RM131-VIDA proximo:\"",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm131-conducao.json reserva-codex"
+      ],
+      "criadoEm": "2026-12-23T13:12:42.450Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-conducao2212",
+      "fase": "PLAN",
+      "arquivo": "core/src/fim-de-turno-claude.ts",
+      "alegacao": "A transcrição não prova o fim do turno com tarefa em segundo plano aberta nem com turno interrompido. Ela só é lida de novo quando o arquivo muda e, com o turno aberto, só o fim dela é lido.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm131-conducao.json transcricao-tarefa",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm131-conducao.json transcricao-turno",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm131-conducao.json transcricao-releitura",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm131-conducao.json transcricao-cauda"
+      ],
+      "criadoEm": "2026-12-23T13:12:55.162Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-conducao2212",
+      "fase": "PLAN",
+      "arquivo": "core/src/parado-no-condutor.ts",
+      "alegacao": "Chamada de mod depois do phase_result não esconde o fim do turno de quem conduz; chamada do modelo retoma o turno.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-fim-de-turno-claude.test.js RM131-MOD 1 \"^RM131-MOD condutor:\"",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm131-conducao.json mod-condutor"
+      ],
+      "criadoEm": "2026-12-23T13:12:58.831Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-conducao2212",
+      "fase": "PLAN",
+      "arquivo": "core/src/mcp-server.ts",
+      "alegacao": "Na sessão parada sem Stop, o ork_observe lê o mesmo resultado que o observador grava.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-fim-de-turno-claude.test.js RM131-SEMSTOP 1 \"^RM131-SEMSTOP observe:\"",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm131-conducao.json observe"
+      ],
+      "criadoEm": "2026-12-23T13:13:02.495Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-conducao2212",
+      "fase": "PLAN",
+      "arquivo": "core/src/preflight.ts",
+      "alegacao": "O umask endurecido continua negando escrita de grupo e de outros, e o comentário dele diz onde o sensor aceita a de grupo.",
+      "negativa": false,
+      "verificar": [
+        "grep -qF 'e a de grupo fora de uma pasta 0700 do dono' core/src/preflight.ts",
+        "node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/umask-endurecido.test.js"
+      ],
+      "criadoEm": "2026-12-23T13:13:10.055Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C31",
+      "thread": "ork-conducao2212",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale.ts",
+      "alegacao": "O aviso de umask aberto diz, em pt-BR e em inglês, que o sensor recusa fora de uma pasta 0700 do próprio usuário.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const l=require(\"./core/dist/locale.js\"),t=[l.msg(\"pt-BR\"),l.msg(\"en\")].map(m=>m.doctor.umaskAberto(\"0002\"));process.exit(/fora de uma pasta sua com modo 0700, o sensor recusa/.test(t[0])&&/outside a folder of yours with mode 0700, the sensor refuses/.test(t[1])?0:1)'"
+      ],
+      "criadoEm": "2026-12-23T13:13:18.438Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-conducao2212",
+      "fase": "PLAN",
+      "arquivo": "core/test/fixtures/locale-f2a-pt-BR.json",
+      "alegacao": "O retrato pt-BR das sondas de ambiente traz o mesmo aviso de umask do catálogo.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const t=require(\"./core/dist/locale.js\").msg(\"pt-BR\").doctor.umaskAberto(\"0002\"),f=JSON.parse(require(\"fs\").readFileSync(\"core/test/fixtures/locale-f2a-pt-BR.json\",\"utf8\"));process.exit(/modo 0700/.test(t)&&f[\"doctor: sondas de ambiente\"].includes(t)?0:1)'"
+      ],
+      "criadoEm": "2026-12-23T13:13:27.856Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-conducao2212",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/verificacao.md",
+      "alegacao": "O guia de verificação descreve o fim de turno pela transcrição, a sessão superada e a sessão Codex sem observador, e não manda mais bloquear toda sessão parada sem Stop.",
+      "negativa": false,
+      "verificar": [
+        "for t in 'Fim de turno pela transcrição (RM-131)' 'Outra sessão despachada (RM-131)' 'Sessão Codex sem observador (RM-131)'; do grep -qF \"$t\" docs/guias/verificacao.md || exit 1; done",
+        "! grep -qF '| `failed` ou `stopped` sem Stop correlacionado |' docs/guias/verificacao.md"
+      ],
+      "criadoEm": "2026-12-23T13:13:33.098Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-conducao2212",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/sincronismo-hitl.md",
+      "alegacao": "O guia de sincronismo diz que, sem o plugin, a sessão claude-bg conclui pelo fim de turno da transcrição, com a prova da fase.",
+      "negativa": false,
+      "verificar": [
+        "grep -qF 'só conclui pelo fim de turno da transcrição' docs/guias/sincronismo-hitl.md",
+        "! grep -qF 'nenhuma sessão claude-bg conclui com sucesso' docs/guias/sincronismo-hitl.md"
+      ],
+      "criadoEm": "2026-12-23T13:13:37.275Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C35",
+      "thread": "ork-conducao2212",
+      "fase": "PLAN",
+      "arquivo": "docs/guias/modos.md",
+      "alegacao": "O guia de modos diz que o próximo despacho encerra a fase provada sem assumir e que assumir usa a conta do perfil da sessão.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const t=require(\"fs\").readFileSync(\"docs/guias/modos.md\",\"utf8\").replace(/\\s+/g,\" \");process.exit(t.includes(\"grava o resultado e segue, sem `ork conducao assumir` (RM-131)\")&&t.includes(\"na conta do perfil em que ela foi despachada\")?0:1)'"
+      ],
+      "criadoEm": "2026-12-23T13:13:42.554Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C36",
+      "thread": "ork-conducao2212",
+      "fase": "PLAN",
+      "arquivo": "core/src/session-watcher-claude.ts",
+      "alegacao": "Na sessão ociosa sem Stop, a tela só é lida com a prova da fase pronta e, com pergunta nela, uma vez por mudança da transcrição. O prazo de 5 minutos recomeça no fim de um turno novo.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-fim-de-turno-claude.test.js RM131-SEMSTOP 1 \"^RM131-SEMSTOP tela:\"",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm131-conducao.json semstop-tela",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm131-conducao.json semstop-prazo"
+      ],
+      "criadoEm": "2026-12-23T13:13:46.890Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C37",
+      "thread": "ork-conducao2212",
+      "fase": "PLAN",
+      "arquivo": "core/src/conducao.ts",
+      "alegacao": "Cada tentativa de tomar a reserva de uma sessão em turno lê o ledger uma vez e não lê a transcrição inteira.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm131-reserva-de-conducao.test.js RM131-RESERVA 1 \"^RM131-RESERVA leitura:\"",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm131-conducao.json reserva-leitura"
+      ],
+      "criadoEm": "2026-12-23T13:13:50.717Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C38",
+      "thread": "ork-conducao2212",
+      "fase": "PLAN",
+      "arquivo": "core/src/session-watcher.ts",
+      "alegacao": "Os prazos não mudam: consulta a cada 5 s no Claude e 1 s no Codex, ociosidade de 5 min, limite de 10 min e reserva de 15 min.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const a=require(\"./core/dist/session-watcher-claude.js\"),b=require(\"./core/dist/session-watcher.js\"),c=require(\"./core/dist/conducao.js\");process.exit([a.INTERVALO_WATCH_CLAUDE_MS,b.INTERVALO_WATCH_MS,a.OCIOSA_DEPOIS_DO_STOP_MS,b.LIMITE_MORTE_MS,c.PRAZO_DA_RESERVA_MS].join()===\"5000,1000,300000,600000,900000\"?0:1)'"
+      ],
+      "criadoEm": "2026-12-23T13:13:55.407Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-conducao2212",
+    "head": "fcbe4f5f1f8b75fa0fd33b00b7cdeaf68487973a",
+    "verifyRun": "7cee6ad9-6f2f-4964-ab23-cdb559881db9",
+    "claimsSha256": "444cfbc6a07733a79d2d84a1f1129da8f0d2c09e539c1da869d94ee2face5ac4"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "fcbe4f5f1f8b75fa0fd33b00b7cdeaf68487973a",
+    "sha256": "6b58f747072e758502d425e7c9a8d5d5892fd403f183cbf564add6f84b12cda5"
+  }
+}
