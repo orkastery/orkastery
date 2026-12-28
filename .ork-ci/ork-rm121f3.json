@@ -1174,6 +1174,138 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C48",
+      "thread": "ork-rm121f3",
+      "fase": "GO",
+      "arquivo": "core/src/team-identity-publication.ts",
+      "alegacao": "Antes de publicar, `declarar --issue` lê a issue na forja. Se ela não existe ou se as issues do repositório estão desligadas, recusa com motivo próprio, sem pedir a confirmação da publicação, sem escrever na forja e sem criar nem trocar a chave, no GitHub e no GitLab, com e sem `--nova-chave`.",
+      "negativa": true,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f3-identidade.test.js RM121F3-PUBLICAR 1 \"^RM121F3-PUBLICAR semissue:\"",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm121-f3.json issue-sem-conferir"
+      ],
+      "criadoEm": "2026-12-28T10:18:28.690Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C49",
+      "thread": "ork-rm121f3",
+      "fase": "GO",
+      "arquivo": "core/test/rm121-f3-fila.test.ts",
+      "alegacao": "Depois de uma entrega, o envio do mesmo destino que esperava a próxima tentativa fica gravado como vencido no arquivo de estado: a próxima tentativa passa a nula, e os outros campos não mudam. O teste falha se a liberação valer só durante a rodada.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f3-fila.test.js RM121F3-ENTREGA 1 \"^RM121F3-ENTREGA liberado:\"",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm121-f3.json so-na-rodada"
+      ],
+      "criadoEm": "2026-12-28T10:18:29.373Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C50",
+      "thread": "ork-rm121f3",
+      "fase": "GO",
+      "arquivo": "core/test/rm121-f3-identidade.test.ts",
+      "alegacao": "Chave privada, conexão, token, login, e-mail e hostname não aparecem na declaração, no cadastro, no pedido, na lista da fila, nos checks do ork doctor nem no que a fila grava em log e ledger. Os campos maquina e batida do ork doctor --json, anteriores a esta entrega, ficam fora da busca, e maquina pode trazer o hostname.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f3-identidade.test.js RM121F3-PRIVADO 1 \"^RM121F3-PRIVADO segredos:\""
+      ],
+      "criadoEm": "2026-12-28T10:18:30.031Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C51",
+      "thread": "ork-rm121f3",
+      "fase": "GO",
+      "arquivo": "docs/guias/memoria-e-handoff.md",
+      "alegacao": "O guia diz como ligar as issues do repositório da rede no GitHub e o motivo da recusa quando a issue falta, e explica o que fazer com o envio incerto depois da troca da chave, com a máquina antiga sem cadastro e com ela revogada.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const s=require(\"node:fs\").readFileSync(\"docs/guias/memoria-e-handoff.md\",\"utf8\").split(\"\\n### \").find(x=>x.startsWith(\"Envio de memória ao time (RM-121 F3)\\n\"))||\"\";const c=s.split(\"Se a chave foi trocada depois de uma tentativa com a instância fora do ar\")[1]||\"\";process.exit(s.includes(\"--enable-issues\")&&s.includes(\"memory.publication.issue-missing\")&&[\"memory.identity.machine-unknown\",\"memory.identity.machine-revoked\",\"descartar\",\"reenviar\"].every(t=>c.includes(t))?0:1)'"
+      ],
+      "criadoEm": "2026-12-28T10:18:30.693Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C52",
+      "thread": "ork-rm121f3",
+      "fase": "GO",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "Em português e em inglês, a linha de `ork memory time declarar` na referência diz que a falta da issue ou as issues desligadas são recusadas com `memory.publication.issue-missing`.",
+      "negativa": false,
+      "verificar": [
+        "for f in docs/referencia/cli.md docs/referencia/cli.en.md; do test \"$(grep '^| .ork memory time declarar ' \"$f\" | grep -cF 'memory.publication.issue-missing')\" = 1 || exit 1; done"
+      ],
+      "criadoEm": "2026-12-28T10:18:31.394Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [
@@ -1195,13 +1327,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm121f3",
-    "head": "9408ffd209bd1a3695d29f1e0543d4dbb2d708ab",
-    "verifyRun": "d24b13ed-cb37-4301-a70f-dbc0107fe976",
-    "claimsSha256": "0debeafcbd1b876340e3d1f46f09998f4fc27013fa4f7145c3fe68307c706432"
+    "head": "a21d6956d3bc9af4881d4438d60df085064e4ae2",
+    "verifyRun": "349019e8-e033-474d-8ab8-d689fa628778",
+    "claimsSha256": "4a3c43f1b013c9df4c0ece6ffe282b17ea35f0626f617654b4b3136c2e7cb788"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "9408ffd209bd1a3695d29f1e0543d4dbb2d708ab",
-    "sha256": "5fa16907f648e3677a89812fa11dfbeec5c0d2a8499e3bb55aa84b906f204cc9"
+    "head": "a21d6956d3bc9af4881d4438d60df085064e4ae2",
+    "sha256": "1b9f9452763de2c677368e996dc5a468b2dea26c96e0b728a3378294f22d2119"
   }
 }
