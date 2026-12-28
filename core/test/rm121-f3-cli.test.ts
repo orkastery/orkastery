@@ -221,6 +221,7 @@ test('RM121F3-CLI chave: trocar a chave e publicar pedem a palavra no terminal, 
     { quando: login, responde: ok('') },
     { quando: api(repositorio), responde: http(200, { full_name: 'empresa-exemplo/rede', clone_url: 'https://github.com/empresa-exemplo/rede.git', visibility: 'private' }) },
     { quando: api('user'), responde: http(200, { id: 42, login: 'login-exemplo' }) },
+    { quando: api(`${repositorio}/issues/5`), responde: http(200, { number: 5 }) },
     { quando: api(`${repositorio}/issues/5/comments`), responde: (x) => { corpo = JSON.parse(x.entrada!).body; return http(201, comentario()); } },
     { quando: api(`${repositorio}/issues/comments/1001`), responde: () => http(200, comentario()) },
   ];
@@ -236,6 +237,15 @@ test('RM121F3-CLI chave: trocar a chave e publicar pedem a palavra no terminal, 
   for (const texto of ['github.com/empresa-exemplo/rede', 'issue 5', 'login-exemplo (42)', corpo, 'Digite publicar']) {
     assert.ok(daPublicacao.perguntas[0].includes(texto), texto);
   }
+
+  // As issues desligadas são recusadas antes da troca: a chave continua a mesma, e o builder lê o que fazer.
+  const semIssues: Regra[] = [{ quando: api(`${repositorio}/issues/5`), responde: http(410, { message: 'erro' }) }, ...regras];
+  const daRecusa = terminalCom('trocar'), chaveAntes = lerChaveDaMaquina(c.env).machineId;
+  const recusada = c.rodar('declarar', [], { issue: '5', 'nova-chave': true },
+    { dependencias: { terminal: daRecusa, forja: { rodar: cliFalsa(semIssues).rodar, logins: new Map() } } });
+  assert.deepEqual([recusada.codigo, recusada.stdout, daRecusa.perguntas.length], [1, '', 1]);
+  assert.match(recusada.stderr, /^memory\.publication\.issue-missing: .*issues dele estão desligadas\nAção: .*a chave não mudou$/m);
+  assert.equal(lerChaveDaMaquina(c.env).machineId, chaveAntes);
 
   const cadastrar = (comentarioUrl: string) =>
     c.rodar('cadastro', [], { comentario: comentarioUrl }, { dependencias: { forja: forja() } });
@@ -376,7 +386,7 @@ test('RM121F3-CLI reenviar: manda os bytes do arquivo, e --todos envia cada um u
   assert.match(c.rodar('reenviar', [outro.request_id], {}, semEsperar).stderr, /^memory\.queue\.busy: /);
   assert.deepEqual(c.rodar('entregar', [], {}, semEsperar), { codigo: 0, stdout: 'Outra entrega está em andamento. Nada foi feito.\n', stderr: '' });
   trava.liberar();
-  // `entregar` termina com 0 mesmo com falha no item, e calado não escreve nada.
+  // `entregar` termina com 0 mesmo com falha no item, e com `--silencioso` não escreve nada.
   c.orkmind.reagir({ padrao: recusaCom('memory.instance.unavailable') });
   assert.deepEqual(c.rodar('entregar', [], { silencioso: true }), { codigo: 0, stdout: '', stderr: '' });
   assert.equal(lerItem(outro.request_id, c.env)!.estado!.ultimoMotivo, 'memory.instance.unavailable');

@@ -642,7 +642,7 @@ function cenarioDaPublicacao(forja: ForjaDoCadastro, env: NodeJS.ProcessEnv, pas
   const doBuilder = (mudancas: Partial<AdesaoRedeEmpresa> = {}) =>
     inscricao({ empresa, rede: empresa, projetos: [empresa], maestroRef: { forja, host: f.host, accountId: 42 }, ...mudancas });
   gravarAdesaoRedeEmpresa(doBuilder(), env);
-  const escrita = `${f.repositorio}/issues/5/${forja === 'github' ? 'comments' : 'notes'}`;
+  const daIssue = `${f.repositorio}/issues/5`, escrita = `${daIssue}/${forja === 'github' ? 'comments' : 'notes'}`;
   const conta = (id: number, login = 'login-exemplo') => ({ id, login, username: login });
   const repositorio = (visibility: string) => forja === 'github'
     ? { full_name: f.caminho, clone_url: `https://${f.host}/${f.caminho}.git`, visibility }
@@ -651,13 +651,14 @@ function cenarioDaPublicacao(forja: ForjaDoCadastro, env: NodeJS.ProcessEnv, pas
 
   const pedir = (trocas: {
     digitado?: string | null; interativo?: boolean; ambiente?: NodeJS.ProcessEnv; conta?: Valor; visibility?: string;
-    issue?: number; regras?: Regra[]; naResposta?: Valor;
+    issue?: number; novaChave?: boolean; regras?: Regra[]; naResposta?: Valor;
   } = {}) => {
     const cli = cliFalsa([
       ...(trocas.regras ?? []),
       { quando: login, responde: ok('') },
       { quando: api(f.repositorio), responde: http(200, repositorio(trocas.visibility ?? 'private')) },
       { quando: api('user'), responde: http(200, trocas.conta ?? conta(42)) },
+      { quando: api(daIssue), responde: http(200, { [forja === 'github' ? 'number' : 'iid']: 5 }) },
       { quando: api(escrita), responde: (c) => http(201, {
         id: 1001, body: JSON.parse(c.entrada!).body, [forja === 'github' ? 'user' : 'author']: conta(42), ...trocas.naResposta,
       }) },
@@ -665,7 +666,7 @@ function cenarioDaPublicacao(forja: ForjaDoCadastro, env: NodeJS.ProcessEnv, pas
     const previas: PreviaDaPublicacao[] = [], perguntas: string[] = [];
     const escritas = () => cli.chamadas.filter((c) => c.args[0] === 'api' && metodoDe(c) !== 'GET');
     const rodar = () => publicarDeclaracao({
-      destino: destino(), issue: trocas.issue ?? 5, hora: new Date('2026-12-28T12:00:00Z'),
+      destino: destino(), issue: trocas.issue ?? 5, novaChave: trocas.novaChave, hora: new Date('2026-12-28T12:00:00Z'),
       textoDaPergunta: (previa) => { previas.push(previa); return `pergunta ${previas.length}`; },
     }, { ...env, ...trocas.ambiente }, {
       rodar: cli.rodar, logins: new Map(), esperar: () => assert.fail('a escrita não espera para repetir'),
@@ -701,7 +702,7 @@ function cenarioDaPublicacao(forja: ForjaDoCadastro, env: NodeJS.ProcessEnv, pas
     assert.deepEqual(JSON.parse(chamada.entrada!), { body: canonical(feito.declaracao) });
     return { ...p, feito };
   };
-  return { f, conta, escrita, doBuilder, pedir, recusado, semChave, aceito };
+  return { f, conta, daIssue, escrita, doBuilder, pedir, recusado, semChave, aceito };
 }
 
 const publicandoNasDuasForjas = (executar: (c: ReturnType<typeof cenarioDaPublicacao>, env: NodeJS.ProcessEnv) => void) => () => {
@@ -769,6 +770,31 @@ test('RM121F3-PUBLICAR conta: outra conta, repositório que não é privado ou i
   c.aceito();
   // A conta é a do número: com outro login, continua a mesma.
   assert.equal(c.pedir({ conta: c.conta(42, 'outro-login') }).rodar().url, c.f.url);
+}));
+
+test('RM121F3-PUBLICAR semissue: issue que não existe ou issues desligadas recusa sem pergunta, sem escrita e sem criar nem trocar a chave', publicandoNasDuasForjas((c, env) => {
+  const semIssue = 'memory.publication.issue-missing', naLeitura = (responde: Regra['responde']): Regra[] => [{ quando: api(c.daIssue), responde }];
+  const casos: [nome: string, motivo: string, responde: Regra['responde']][] = [
+    ['não existe', semIssue, http(404, { message: 'Not Found' })],
+    ['issues desligadas ou issue apagada', semIssue, http(410, { message: 'Issues has been disabled in this repository.' })],
+    ['transferida para outro repositório', semIssue, http(200, { number: 9, iid: 9 })],
+    ['sem permissão', 'forja.sem-permissao', http(403, { message: 'erro' })], ['fora do ar', 'forja.indisponivel', http(502, 'bad gateway')],
+  ];
+  const recusados = (novaChave: boolean) => {
+    for (const [nome, motivo, responde] of casos) {
+      const p = c.recusado(motivo, { novaChave, regras: naLeitura(responde) }, 0, `${nome}, nova chave: ${novaChave}`);
+      assert.equal(p.perguntas.length, 0, nome);
+      assert.ok(p.chamadas.at(-1)!.args.includes(c.daIssue), nome);
+    }
+  };
+  for (const novaChave of [false, true]) { recusados(novaChave); c.semChave(); }
+
+  // Com a chave já criada, a recusa não a troca. O par que passa troca.
+  c.aceito();
+  const antes = lerChaveDaMaquina(env).machineId;
+  for (const novaChave of [false, true]) { recusados(novaChave); assert.equal(lerChaveDaMaquina(env).machineId, antes); }
+  assert.equal(c.pedir({ novaChave: true }).rodar().url, c.f.url);
+  assert.notEqual(lerChaveDaMaquina(env).machineId, antes);
 }));
 
 test('RM121F3-PUBLICAR unica: resposta perdida ou fora do esperado é incerta e não repete a escrita; recusa da forja sai com o código dela', publicandoNasDuasForjas((c) => {
@@ -960,7 +986,7 @@ test('RM121F3-PEDIDO tabela: as recusas do código seguem a ordem e a ação da 
   }
 });
 
-test('RM121F3-PRIVADO segredos: chave, conexão, token, login, e-mail e hostname não saem em documento, lista, doctor, log nem ledger', (t: TestContext) => {
+test('RM121F3-PRIVADO segredos: chave, conexão, token, login, e-mail e hostname não saem em documento, lista, checks do doctor, log nem ledger', (t: TestContext) => {
   const c = cenario('segredos');
   try {
     // A criação da thread grava o hostname no ledger. Ela vem antes: daqui em diante, só a fila poderia pôr ali os valores do caso.
@@ -990,6 +1016,7 @@ test('RM121F3-PRIVADO segredos: chave, conexão, token, login, e-mail e hostname
     const { rodar } = cliFalsa([
       { quando: login, responde: ok(`Logged in to github.com account ${loginDaConta} (${token})\n`) }, { quando: api('user'), responde: http(200, conta) },
       { quando: api(repositorio), responde: http(200, { full_name: 'empresa-exemplo/rede', clone_url: 'https://github.com/empresa-exemplo/rede.git', visibility: 'private' }) },
+      ...[5, 6].map((number) => ({ quando: api(`${repositorio}/issues/${number}`), responde: http(200, { number }) })),
       { quando: api(`${repositorio}/issues/5/comments`), responde: (x) => { corpo = JSON.parse(x.entrada!).body; return comentario(); } },
       { quando: api(`${repositorio}/issues/comments/1001`), responde: comentario },
       { quando: api(`${repositorio}/issues/6/comments`), responde: falhou(`authentication failed: ${token} ${email} ${host}`) },

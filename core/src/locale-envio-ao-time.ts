@@ -58,12 +58,14 @@ const MOTIVOS_PT: Record<MotivoLocal | MotivoComAcaoPropria, TextoDoMotivo> = {
   'memory.queue.item-missing': { mensagem: 'não há envio com este `request_id` na fila', acao: 'veja os que estão nela com `ork memory time fila`' },
   'memory.queue.item-unreadable': { mensagem: 'este envio não pode ser lido', acao: 'ele só sai com `ork memory time descartar <request_id> --confirmar`' },
   'memory.queue.item-uncertain': { mensagem: 'a instância pode já ter recebido este envio',
-    acao: 'use `ork memory time reenviar`, que manda os mesmos bytes e não duplica a memória, ou `descartar`' },
+    acao: 'use `ork memory time reenviar`, que manda os mesmos bytes e não duplica a memória, ou `descartar`; se a chave foi trocada depois da tentativa, a instância ainda precisa do cadastro da máquina antiga' },
   'memory.queue.item-not-refused': { mensagem: 'a última resposta deste envio não foi uma recusa da instância', acao: 'mande os mesmos bytes de novo com `ork memory time reenviar`' },
   'memory.publication.dispatched-session': { mensagem: 'uma sessão despachada não publica a declaração nem troca a chave', acao: 'rode o comando você mesmo, num terminal' },
   'memory.publication.terminal-required': { mensagem: 'este comando pede confirmação, e a entrada não é um terminal', acao: 'rode o comando num terminal, sem redirecionar a entrada' },
   'memory.publication.unconfirmed': { mensagem: 'a confirmação não foi digitada', acao: 'repita o comando e digite a palavra pedida' },
   'memory.publication.account-mismatch': { mensagem: 'a conta com login na forja não é a da inscrição', acao: 'entre na forja com a conta da inscrição e repita; nada foi publicado' },
+  'memory.publication.issue-missing': { mensagem: 'a issue não existe no repositório da rede, ou as issues dele estão desligadas',
+    acao: 'confira o número. No GitHub, `ork network empresa criar` cria o repositório com as issues desligadas: peça a quem administra a rede que as ligue e abra uma issue para as declarações. Nada foi publicado, e a chave não mudou' },
   'memory.publication.uncertain': { mensagem: 'a forja não confirmou o comentário', acao: 'olhe a issue antes de repetir: o comentário pode já estar lá' },
   'memory.registration.repository-mismatch': { mensagem: 'a URL não é de um comentário de issue no repositório da rede', acao: 'peça a URL do comentário que `ork memory time declarar --issue` escreveu' },
   'memory.registration.repository-public': { mensagem: 'o repositório da rede não é privado', acao: 'torne o repositório privado na forja e repita' },
@@ -108,7 +110,8 @@ const PT = {
     colarDeclaracao: 'Cole o texto acima, sozinho e sem mudanças, num comentário de issue do repositório privado da rede, ou publique com `--issue N`.',
     declaracaoPublicada: 'Passe o endereço acima ao operador do time. Ele roda `ork memory time cadastro --comentario URL`.',
     perguntaDaTroca: (palavra: string) => 'A chave desta máquina será trocada. Cada instância do time vai precisar de outro cadastro. Se a chave ' +
-      `atual ainda não foi cadastrada, os envios já assinados só saem depois de \`ork memory time refazer\`.\nDigite ${palavra} para trocar: `,
+      `atual ainda não foi cadastrada, os envios já assinados só saem depois de \`ork memory time refazer\`. ` +
+      `O envio que a instância pode já ter recebido não aceita \`refazer\`: ele precisa do cadastro da chave atual.\nDigite ${palavra} para trocar: `,
     perguntaDaPublicacao: (p: Omit<PreviaDaPublicacao, 'forja'>, palavra: string) => `Este comentário será publicado em ${p.host}/${p.repositorio}, ` +
       `na issue ${p.issue}, com a conta ${p.conta.login} (${p.conta.id}):\n\n${p.corpo}\n\nDigite ${palavra} para publicar: `,
     identidade: (timeId: string, tenantId: string) => `A instância do time ${timeId} (tenant ${tenantId}) reconhece esta máquina.`,
@@ -189,12 +192,14 @@ const MOTIVOS_EN: TextosDoEnvio['motivos'] = {
   'memory.queue.item-missing': { mensagem: 'the queue has no submission with this `request_id`', acao: 'list the ones it has with `ork memory time fila`' },
   'memory.queue.item-unreadable': { mensagem: 'this submission cannot be read', acao: 'it only leaves with `ork memory time descartar <request_id> --confirmar`' },
   'memory.queue.item-uncertain': { mensagem: 'the instance may already have this submission',
-    acao: 'use `ork memory time reenviar`, which sends the same bytes and does not duplicate the memory, or `descartar`' },
+    acao: 'use `ork memory time reenviar`, which sends the same bytes and does not duplicate the memory, or `descartar`; if the key was replaced after the attempt, the instance still needs the registration of the old machine' },
   'memory.queue.item-not-refused': { mensagem: 'the last answer to this submission was not a refusal by the instance', acao: 'send the same bytes again with `ork memory time reenviar`' },
   'memory.publication.dispatched-session': { mensagem: 'a dispatched session does not publish the declaration or replace the key', acao: 'run the command yourself, in a terminal' },
   'memory.publication.terminal-required': { mensagem: 'this command asks for confirmation, and the input is not a terminal', acao: 'run the command in a terminal, without redirecting the input' },
   'memory.publication.unconfirmed': { mensagem: 'the confirmation was not typed', acao: 'run the command again and type the requested word' },
   'memory.publication.account-mismatch': { mensagem: 'the account logged in to the forge is not the enrollment account', acao: 'log in to the forge with the enrollment account and try again; nothing was published' },
+  'memory.publication.issue-missing': { mensagem: 'the issue does not exist in the network repository, or issues are turned off there',
+    acao: 'check the number. On GitHub, `ork network empresa criar` creates the repository with issues turned off: ask whoever administers the network to turn them on and open an issue for the declarations. Nothing was published, and the key did not change' },
   'memory.publication.uncertain': { mensagem: 'the forge did not confirm the comment', acao: 'look at the issue before trying again: the comment may already be there' },
   'memory.registration.repository-mismatch': { mensagem: 'the URL is not of an issue comment in the network repository', acao: 'ask for the URL of the comment that `ork memory time declarar --issue` wrote' },
   'memory.registration.repository-public': { mensagem: 'the network repository is not private', acao: 'make the repository private on the forge and try again' },
@@ -238,7 +243,8 @@ const EN: TextosDoEnvio = {
     colarDeclaracao: 'Paste the text above, alone and unchanged, in an issue comment of the private network repository, or publish it with `--issue N`.',
     declaracaoPublicada: 'Give the address above to the team operator, who runs `ork memory time cadastro --comentario URL`.',
     perguntaDaTroca: (palavra) => 'The key of this machine will be replaced. Every team instance will need a new registration. If the current ' +
-      `key was not registered yet, the submissions already signed only leave after \`ork memory time refazer\`.\nType ${palavra} to replace it: `,
+      `key was not registered yet, the submissions already signed only leave after \`ork memory time refazer\`. ` +
+      `A submission the instance may already have does not accept \`refazer\`: it needs the registration of the current key.\nType ${palavra} to replace it: `,
     perguntaDaPublicacao: (p, palavra) => `This comment will be published on ${p.host}/${p.repositorio}, ` +
       `issue ${p.issue}, with the account ${p.conta.login} (${p.conta.id}):\n\n${p.corpo}\n\nType ${palavra} to publish it: `,
     identidade: (timeId, tenantId) => `The instance of team ${timeId} (tenant ${tenantId}) recognizes this machine.`,

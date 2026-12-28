@@ -167,7 +167,7 @@ test('RM121F3-DOCTOR leitura: a pasta da fila é a mesma antes e depois, e nenhu
   // O pedido já substituído não é contado, nem o motivo dele.
   assert.match(check.detalhe, /: 2 envios na fila; o mais antigo é de 2026-12-28T12:02:00Z .*; nenhum espera o builder; nenhuma falha registrada$/);
 
-  // O par: a entrega muda a pasta e abre o orkmind, então a foto e a contagem enxergam as duas coisas.
+  // O par: a entrega muda a pasta e abre o orkmind, então a comparação da pasta e a contagem de processos acusam as duas mudanças.
   assert.equal(entregarFila({ env: c.env, relogio: () => hora(180) }).tentativas.length, 2);
   assert.notDeepEqual(foto(c.usuario), antes);
   assert.deepEqual([abertos.includes('spawnSync'), c.orkmind.chamadas().length, listarFila(c.env).length], [true, 2, 0]);

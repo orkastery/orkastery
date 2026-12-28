@@ -728,7 +728,7 @@ test('RM121F3-FILA desconhecido: motivo que o ork não conhece espera o builder,
   e.orkmind.reagir({ padrao: atende });
   e.andar(30 * 24 * 60 * MINUTO);
   assert.deepEqual(entregarFila(e.opcoes).tentativas, []);
-  // Nem a entrega de outro item o acorda.
+  // Nem a entrega de outro item o torna vencido.
   const [outro] = e.enfileirar(1);
   assert.deepEqual(entregarFila(e.opcoes).tentativas.map((t) => t.requestId), [outro.request_id]);
   assert.deepEqual(e.ids(), [pedido.request_id]);
@@ -980,6 +980,26 @@ test('RM121F3-ENTREGA recusado: item que sempre falha não segura os envios novo
   }
 });
 
+test('RM121F3-ENTREGA liberado: depois de uma entrega, o envio que esperava a próxima tentativa fica gravado como vencido', () => comEntrega((e) => {
+  e.orkmind.reagir({ padrao: foraDoAr });
+  // Cada um é tentado logo depois de criado, então o último tem a tentativa mais recente e fica no fim da rodada.
+  const [ruim1, ruim2, emEspera] = [1, 2, 3].map(() => { const [p] = e.enfileirar(1); reenviarItem(p.request_id, e.opcoes); return p; });
+  const antes = e.estado(emEspera)!;
+  assert.ok(Date.parse(antes.proximaTentativaEm!) > e.agora().getTime());
+  const [novo] = e.enfileirar(1);
+  e.orkmind.reagir({ padrao: atende, porPedido: { [ruim1.request_id]: foraDoAr, [ruim2.request_id]: foraDoAr } });
+
+  // A entrega do novo libera os outros, e as duas falhas seguidas param a rodada antes do que esperava.
+  const { tentativas, semEnvio } = entregarFila(e.opcoes);
+  assert.deepEqual([tentativas.map((t) => t.requestId), semEnvio], [idsDosPedidos([novo, ruim1, ruim2]), 1]);
+  assert.deepEqual(e.estado(emEspera), { ...antes, proximaTentativaEm: null });
+  assert.ok([ruim1, ruim2].every((p) => Date.parse(e.estado(p)!.proximaTentativaEm!) > e.agora().getTime()));
+
+  // Outra rodada, sem o relógio andar, começa por ele.
+  const [primeira] = entregarFila(e.opcoes).tentativas;
+  assert.deepEqual([primeira.requestId, primeira.resultado], [emEspera.request_id, 'recebido']);
+}));
+
 test('RM121F3-ENTREGA limite: fora do ar, a rodada abre dois processos e para; recusa do destino, um só; na volta, todos saem', () => comEntrega((e) => {
   const abre = (reacao: { faz: 'recusa'; motivo: string }, processos: number) => {
     const pedidos = e.enfileirar(5), antes = e.orkmind.chamadas().length;
@@ -1222,6 +1242,7 @@ test('RM121F3-PRIVADO semcomando: nenhuma das nove ações nem ferramenta MCP cr
       const { rodar } = cliFalsa([
         { quando: login, responde: ok('') }, { quando: api('user'), responde: http(200, conta) },
         { quando: api(repositorio), responde: http(200, { full_name: 'empresa-exemplo/rede', clone_url: 'https://github.com/empresa-exemplo/rede.git', visibility: 'private' }) },
+        { quando: api(`${repositorio}/issues/5`), responde: http(200, { number: 5 }) },
         { quando: api(`${repositorio}/issues/5/comments`), responde: (c) => { corpo = JSON.parse(c.entrada!).body; return comentario(); } },
         { quando: api(`${repositorio}/issues/comments/1001`), responde: comentario },
       ]);

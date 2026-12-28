@@ -37,7 +37,7 @@ export interface OrkmindDeTeste {
   chamadas(): Chamada[];
   /** Os bytes de cada entrada lida, na ordem. */
   entradas(): Buffer[];
-  /** O pid de cada processo que leu o pedido e ficou calado, já com o SIGTERM ignorado. */
+  /** O pid de cada processo que leu o pedido e não respondeu, já com o SIGTERM ignorado. */
   calados(): number[];
   /** O que a instância guardou: o hash de cada pedido, por `request_id`. */
   guardados(): Record<string, string>;

@@ -27,6 +27,7 @@ export type MotivoDaPublicacao =
   | 'memory.publication.terminal-required'
   | 'memory.publication.unconfirmed'
   | 'memory.publication.account-mismatch'
+  | 'memory.publication.issue-missing'
   | 'memory.publication.uncertain'
   | 'memory.registration.repository-public';
 
@@ -104,6 +105,17 @@ const SEM_RESPOSTA_CLARA: ReadonlySet<CodigoDeErroDaForja> = new Set(['forja.ind
 const campo = (v: unknown, nome: string): unknown =>
   (v !== null && typeof v === 'object' ? (v as Record<string, unknown>)[nome] : undefined);
 
+/** O GitHub responde 404 quando a issue não existe e 410 quando ela foi apagada ou as issues do repositório estão desligadas. */
+const SEM_ISSUE: ReadonlySet<CodigoDeErroDaForja> = new Set(['forja.nao-achei', 'forja.pedido-recusado']);
+
+function exigirIssue(rede: ReferenciaDaForja, issue: number, api: ChamadorDaApi): void {
+  const github = rede.forja === 'github';
+  const r = api({ metodo: 'GET', caminho: github ? `repos/${rede.caminho}/issues/${issue}` : `projects/${encodeURIComponent(rede.caminho)}/issues/${issue}` });
+  if (!r.ok) recusar(SEM_ISSUE.has(r.erro.codigo) ? 'memory.publication.issue-missing' : r.erro.codigo);
+  // Uma issue transferida responde com o número que tem no outro repositório.
+  else if (campo(r.valor.corpo, github ? 'number' : 'iid') !== issue) recusar('memory.publication.issue-missing');
+}
+
 /** Escreve o comentário uma vez e devolve o endereço dele, na forma que `cadastro --comentario` lê. */
 function escreverComentario(previa: PreviaDaPublicacao, api: ChamadorDaApi): string {
   const { forja, host, repositorio, issue, conta, corpo } = previa;
@@ -141,6 +153,7 @@ export function publicarDeclaracao(pedido: PedidoDePublicacao, env: NodeJS.Proce
   if (!repositorio) recusar('forja.nao-achei');
   const conta = valorDe(exigirCapacidade(adaptadorDaForja(rede.forja), 'contaAtual')({ api }));
   if (`${rede.forja}:${rede.host}/${conta.accountId}` !== personId) recusar('memory.publication.account-mismatch');
+  exigirIssue(rede, issue, api);
 
   const declaracao = declararMaquina(destino, { hora: pedido.hora, novaChave: pedido.novaChave }, env);
   const previa: PreviaDaPublicacao = {

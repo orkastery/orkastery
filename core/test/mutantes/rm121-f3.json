@@ -225,6 +225,24 @@
       "para": "Lista os envios que esperam, sem título nem conteúdo",
       "teste": "locale-ajuda",
       "nome": "^locale en F2a ajuda: --help"
+    },
+    {
+      "id": "so-na-rodada",
+      "descricao": "o envio em espera fica liberado só durante a rodada, sem gravar no estado",
+      "modulo": "team-delivery",
+      "de": "(todos || estaVencido(item, o.relogio())))\n        .sort((a, b) => (vezDoItem(a) < vezDoItem(b) ? -1 : 1));\n    for (;;) {\n        const item = naVez().find((i) => !parados.has(destinoDe(i)));\n        if (!item)\n            return { ocupada: false, tentativas, semEnvio: naVez().length };\n        tentados.add(item.requestId);\n        const destino = destinoDe(item), { tentativa, rodada } = tentar(item, acao, o);\n        tentativas.push(tentativa);\n        const falhas = rodada === 'conta' ? (seguidas.get(destino) ?? 0) + 1 : 0;\n        seguidas.set(destino, falhas);\n        if (rodada === 'termina' || falhas >= FALHAS_SEGUIDAS)\n            parados.add(destino);\n        // A instância respondeu: o que esperava a próxima tentativa neste destino pode ir agora.\n        if (tentativa.motivo === null) {\n            for (const outro of (0, team_queue_1.listarFila)(o.env)) {\n                if (!outro.pedido || !outro.estado || outro.estado.esperaBuilder || destinoDe(outro) !== destino ||\n                    tentados.has(outro.requestId) || estaVencido(outro, o.relogio()))\n                    continue;\n                (0, team_queue_1.gravarEstado)(outro.requestId, { ...outro.estado, proximaTentativaEm: null }, o.env, o.injecao);",
+      "para": "(todos || (tentados.soltos ??= new Set()).has(item.requestId) || estaVencido(item, o.relogio())))\n        .sort((a, b) => (vezDoItem(a) < vezDoItem(b) ? -1 : 1));\n    for (;;) {\n        const item = naVez().find((i) => !parados.has(destinoDe(i)));\n        if (!item)\n            return { ocupada: false, tentativas, semEnvio: naVez().length };\n        tentados.add(item.requestId);\n        const destino = destinoDe(item), { tentativa, rodada } = tentar(item, acao, o);\n        tentativas.push(tentativa);\n        const falhas = rodada === 'conta' ? (seguidas.get(destino) ?? 0) + 1 : 0;\n        seguidas.set(destino, falhas);\n        if (rodada === 'termina' || falhas >= FALHAS_SEGUIDAS)\n            parados.add(destino);\n        // A instância respondeu: o que esperava a próxima tentativa neste destino pode ir agora.\n        if (tentativa.motivo === null) {\n            for (const outro of (0, team_queue_1.listarFila)(o.env)) {\n                if (!outro.pedido || !outro.estado || outro.estado.esperaBuilder || destinoDe(outro) !== destino ||\n                    tentados.has(outro.requestId) || estaVencido(outro, o.relogio()))\n                    continue;\n                (tentados.soltos ??= new Set()).add(outro.requestId);",
+      "teste": "rm121-f3-fila",
+      "nome": "^RM121F3-ENTREGA liberado:"
+    },
+    {
+      "id": "issue-sem-conferir",
+      "descricao": "a declaração é preparada sem conferir se a issue existe",
+      "modulo": "team-identity-publication",
+      "de": "exigirIssue(rede, issue, api);\n",
+      "para": "\n",
+      "teste": "rm121-f3-identidade",
+      "nome": "^RM121F3-PUBLICAR semissue:"
     }
   ]
 }

@@ -564,7 +564,17 @@ conexão com o seu login. Grave a conexão num arquivo da pasta de segredos, com
    nome do segredo, nunca a conexão.
 
 2. Declare a máquina. O comando cria a chave dela, se faltar, e publica a declaração assinada numa
-   issue do repositório privado da rede:
+   issue do repositório privado da rede.
+
+   A issue precisa existir. No GitHub, `ork network empresa criar` cria o repositório com as issues
+   desligadas. Quem administra a rede liga as issues e abre uma para as declarações, uma vez só:
+
+   ```bash
+   gh repo edit <dono>/<rede> --enable-issues
+   gh issue create --repo <dono>/<rede> --title "Declarações de máquina" --body ""
+   ```
+
+   No GitLab, basta abrir a issue, se o projeto não as desligou. Com o número dela, rode:
 
    ```bash
    ork memory time declarar --issue 12
@@ -573,6 +583,10 @@ conexão com o seu login. Grave a conexão num arquivo da pasta de segredos, com
    Ele mostra o repositório, a issue, a conta e o texto, e só publica depois que você digita
    `publicar`. Sem `--issue`, escreve a declaração na tela, para você colar sozinha num comentário.
    Não edite o comentário: o cadastro recusa comentário editado.
+
+   O `ork` confere a issue antes de publicar e antes de criar ou trocar a chave. Se ela não existe ou
+   se as issues do repositório estão desligadas, ele recusa com `memory.publication.issue-missing`:
+   nada é publicado, e a chave não muda.
 
 3. Passe a URL do comentário ao operador e, depois do cadastro, confira:
 
@@ -645,6 +659,16 @@ só sai da fila com a entrega confirmada ou por um comando seu.
 
 `refazer` é recusado com `memory.queue.item-uncertain` quando a instância pode já ter recebido o
 envio. Nesse caso, use `reenviar`: a instância reconhece o `request_id` e não grava outra vez.
+
+Se a chave foi trocada depois de uma tentativa com a instância fora do ar, o envio continua assinado
+pela máquina antiga, e `refazer` continua recusado. O que fazer depende da resposta da instância:
+
+- `memory.identity.machine-unknown`: a máquina antiga não tem cadastro. Peça ao operador que a cadastre
+  pela declaração que você já publicou, porque uma pessoa pode ter várias máquinas. Depois disso, o
+  `ork` entrega o envio sozinho, ou na hora com `reenviar`. Se você não publicou a declaração antes da
+  troca, a máquina antiga não pode mais ser cadastrada, e resta `descartar`.
+- `memory.identity.machine-revoked`: a máquina antiga foi revogada, e o envio não será aceito. Resta
+  `descartar`. Antes, confira com o operador se a memória já está na instância.
 
 #### Desligar
 
