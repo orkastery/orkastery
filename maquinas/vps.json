@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.28",
-  "publicadoEm": "2026-12-28T16:15:04.016Z",
+  "publicadoEm": "2026-12-28T16:30:03.895Z",
   "threads": [
     {
       "id": "ork-rm121f3",
@@ -42,7 +42,7 @@
       "esforco": "max",
       "sessao": {
         "viva": false,
-        "desdeEm": "2026-12-28T16:14:41.032Z",
+        "desdeEm": "2026-12-28T16:15:36.140Z",
         "motivo": "sessão 768da644 encerrada (done)"
       }
     },
