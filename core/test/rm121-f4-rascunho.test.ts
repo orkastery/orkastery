@@ -8,18 +8,28 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { lerListaLocal } from '../src/dado-privado';
+import { registrarDecisao } from '../src/decisao-autonoma';
+import { exportarHandoff } from '../src/handoff';
 import { definirFusoDoDono } from '../src/horario';
+import { registrar } from '../src/ledger';
 import { Locale, comLocale } from '../src/locale';
 import { textosDaMarcacao } from '../src/locale-marcacao-ao-time';
+import { exigirManifesto } from '../src/manifest';
+import { registrarMaster } from '../src/master';
+import { abrirMemoria } from '../src/memoria';
+import { DriverEmMemoria } from '../src/orkmind';
+import { fonteDaCandidata, fonteDoHandoff, lerCandidatas } from '../src/team-candidates';
 import { perfilGuardado } from '../src/team-delivery';
 import {
-  CamposDaMarcacao, RecusaDaMarcacao, SegredoNoTexto, apagarRascunho, criarRascunho, lerRascunho, listarRascunhos, montarRegistro,
+  CamposDaMarcacao, FonteDoRascunho, RecusaDaMarcacao, SegredoNoTexto, apagarRascunho, criarRascunho, lerRascunho, listarRascunhos, montarRegistro,
   mudarRascunho,
 } from '../src/team-draft';
 import { DadosDaPrevia, textoDaPrevia } from '../src/team-preview';
 import { IDADE_DO_TEMPORARIO_MS, listarFila } from '../src/team-queue';
 import { enviarAoOrkmind } from '../src/team-transport';
+import { dirThread, gravarThread, lerThread, novaThread } from '../src/thread';
 import { adquirirTravaPortatil } from '../src/trava-portatil';
+import { projetoTemporario } from './apoio';
 import { CATALOGO, CasaDaMarcacao, arquivoDoCatalogo, comCasaDaMarcacao, foto, itemDoCatalogo, marcacao, recusa } from './apoio-marcacao-ao-time';
 
 const recusaCom = (motivo: string, causa: string | undefined) => (e: unknown) => e instanceof Error && e.message === motivo &&
@@ -264,6 +274,82 @@ test('RM121F4-RASCUNHO guarda: arquivo 0600 em pasta 0700 na pasta do usuário, 
   assert.deepEqual(lerRascunho(segundo.id, env), segundo);
   assert.deepEqual(fs.readdirSync(time).filter((nome) => nome.endsWith('.tmp')), []);
 }));
+
+for (const regime of ['files', 'orkmind'] as const) {
+  test(`RM121F4-RASCUNHO origem: texto novo, decisão, lição e handoff viram rascunho com a memória em ${regime}`, () => comCasaDaMarcacao((casa) => {
+    const { env, relogio } = casa, opcoes = { env, relogio };
+    casa.guardarCatalogo();
+    const p = projetoTemporario(`rm121f4-origem-${regime}`);
+    try {
+      if (regime === 'orkmind') {
+        const manifesto = path.join(p.dir, 'orkastery.yaml');
+        fs.writeFileSync(manifesto, fs.readFileSync(manifesto, 'utf8').replace(/^  mode: files$/m, '  mode: orkmind')
+          .replace(/^  database_url_env: ""$/m, '  database_url_env: "ORKASTERY_TESTE_DSN"'));
+      }
+      const carregado = exigirManifesto(p.dir), memoria = abrirMemoria(carregado, regime === 'orkmind' ? { driver: new DriverEmMemoria() } : {});
+      assert.deepEqual([memoria.estado.pedido, memoria.regime], [regime, regime]);
+
+      const { thread } = novaThread(carregado, { nome: 'origem', modo: 'auto' }), dir = dirThread(p.dir, thread.id);
+      const decidir = (decidido: string) => registrarDecisao(p.dir, thread.id, { decidido, porque: 'a fila já grava em disco',
+        comoMudar: 'trocar uma função', custoDeReverter: { agora: 'uma linha', depois: 'uma linha' },
+        criterio: { tipo: 'manifesto', referencia: 'project.name' }, quemDecidiu: 'sessão de teste', evidencia: 'medição do teste' }).pedido.id;
+      // Com 196 caracteres, o corte em 160 cai no meio de uma palavra.
+      const longa = Array.from({ length: 28 }, () => 'palavra').join(' ').slice(0, 196);
+      const curta = decidir('Usar a fila em disco'), comprida = decidir(longa);
+      registrar(dir, thread.id, 'phase_result', { fase: 'GOAL', classificacao: 'fase_concluida', ok: true });
+      const aberta = lerThread(p.dir, thread.id);
+      aberta.decisoes.push({ id: 'D1', texto: 'Uma confirmação por memória\nCada uma tem a própria prévia.', locked: true,
+        decididaEm: aberta.criadaEm, decididaPor: 'pessoa' });
+      gravarThread(p.dir, aberta);
+      exportarHandoff(carregado, thread.id, { memoria });
+      registrar(dir, thread.id, 'ship_done', { mergeSha: 'a'.repeat(40), pushVerificado: true });
+      registrarMaster(p.dir, thread.id, { score: 4, justificativa: 'Testar a queda antes.\nEla apareceu tarde.', classes: ['processo'], por: 'pessoa-exemplo' });
+
+      const campos = marcacao({ titulo: undefined, conteudo: undefined });
+      const candidatas = lerCandidatas(p.dir, { env, thread: thread.id });
+      const daCandidata = (referencia: string) => fonteDaCandidata(p.dir, candidatas.find((c) => c.referencia === referencia)!.id, env);
+      const marcar = (fonte: FonteDoRascunho, mais: CamposDaMarcacao = {}) => {
+        const criado = criarRascunho({ ...campos, ...mais }, opcoes, fonte);
+        assert.deepEqual(lerRascunho(criado.id, env), criado);
+        return [criado.origem.tipo, criado.origem.thread, criado.origem.referencia, criado.titulo, criado.conteudo];
+      };
+      const resto = '\n\nPor quê: a fila já grava em disco\nComo mudar: trocar uma função';
+      const doLongo = daCandidata(comprida);
+      assert.deepEqual(marcar(daCandidata(curta)), ['decisao', thread.id, curta, 'Usar a fila em disco', `Usar a fila em disco${resto}`]);
+      const cortado = `${Array.from({ length: 19 }, () => 'palavra').join(' ')}...`;
+      assert.deepEqual(marcar(doLongo), ['decisao', thread.id, comprida, cortado, `${longa}${resto}`]);
+      assert.ok(cortado.length <= 160 && longa.length > 160);
+      assert.deepEqual(marcar(daCandidata('D1')), ['decisao-fechada', thread.id, 'D1', 'Uma confirmação por memória',
+        'Uma confirmação por memória\nCada uma tem a própria prévia.']);
+      // O que o builder escreve troca a sugestão, e a origem continua.
+      assert.deepEqual(marcar(daCandidata('MASTER'), { titulo: 'Queda primeiro' }), ['licao', thread.id, 'MASTER', 'Queda primeiro',
+        'Testar a queda antes.\nEla apareceu tarde.']);
+
+      // O handoff real tem mais de um item: sem escolher, a recusa lista todos.
+      const { inline } = JSON.parse(fs.readFileSync(path.join(dir, 'handoff.json'), 'utf8')) as { inline: { id: string; titulo: string; conteudo: string }[] };
+      assert.ok(inline.length > 1);
+      assert.throws(() => fonteDoHandoff(p.dir, thread.id), (e) => e instanceof RecusaDaMarcacao && e.message === 'memory.draft.source-ambiguous' &&
+        JSON.stringify(e.detalhes.itens) === JSON.stringify(inline.map(({ id, titulo }) => ({ id, titulo }))));
+      const item = inline.find(({ titulo }) => titulo.includes('D1'))!;
+      assert.deepEqual(marcar(fonteDoHandoff(p.dir, thread.id, item.id)), ['handoff', thread.id, item.id, item.titulo, item.conteudo]);
+      fs.writeFileSync(path.join(dir, 'handoff.json'), JSON.stringify({ inline: [item] }));
+      assert.equal(fonteDoHandoff(p.dir, thread.id).conteudo, item.conteudo);
+
+      // Fonte que não existe, com a parte que falta.
+      const antes = foto(casa.time);
+      for (const [acao, causa] of [[() => fonteDoHandoff(p.dir, thread.id, 'inline-99'), 'item'], [() => fonteDoHandoff(p.dir, 'ork-outra'), 'handoff'],
+        [() => fonteDaCandidata(p.dir, '0'.repeat(12), env), 'candidata']] as const) assert.throws(acao, recusaCom('memory.draft.source-missing', causa));
+      assert.deepEqual(foto(casa.time), antes);
+
+      // Texto novo não tem fonte. A mudança que traz uma troca o texto e a origem, e outra mudança os conserva.
+      const novo = criarRascunho(marcacao(), opcoes);
+      assert.deepEqual(novo.origem, { tipo: 'texto', thread: null, referencia: null, candidata: null });
+      const trocado = mudarRascunho(novo.id, { conteudo: 'Outro conteúdo' }, opcoes, doLongo);
+      assert.deepEqual([trocado.titulo, trocado.conteudo, trocado.origem], [cortado, 'Outro conteúdo', doLongo.origem]);
+      assert.deepEqual(mudarRascunho(novo.id, { titulo: 'Título meu' }, opcoes).origem, doLongo.origem);
+    } finally { p.limpar(); }
+  }));
+}
 
 /* ---------------------------------------------------------------- prévia */
 

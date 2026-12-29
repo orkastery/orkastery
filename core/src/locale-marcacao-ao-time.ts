@@ -16,6 +16,9 @@ const TIPOS_DE_DADO_PT: Record<Padrao, string> = {
 };
 
 const PT = {
+  /** O conteúdo que uma decisão registrada sugere. O builder pode mudá-lo antes de confirmar. */
+  conteudoDaDecisao: (decidido: string, porque: string, comoMudar: string) =>
+    `${decidido}\n\nPor quê: ${porque}\nComo mudar: ${comoMudar}`,
   /** O texto que o builder lê antes de confirmar, no terminal e no diálogo. */
   previa: {
     posicao: (atual: number, total: number) => `Memória ${atual} de ${total}`,
@@ -48,6 +51,7 @@ const PT = {
 export type TextosDaMarcacao = typeof PT;
 
 const EN: TextosDaMarcacao = {
+  conteudoDaDecisao: (decidido, porque, comoMudar) => `${decidido}\n\nWhy: ${porque}\nHow to change it: ${comoMudar}`,
   previa: {
     posicao: (atual, total) => `Memory ${atual} of ${total}`,
     instancia: (time, tenant) => `Goes to the instance of team ${time}, in tenant ${tenant}`,

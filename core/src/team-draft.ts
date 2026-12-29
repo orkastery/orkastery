@@ -3,7 +3,8 @@
  *
  * O rascunho fica em `time/rascunhos/<id>.json`, na pasta do usuário, e guarda só o que o builder escolheu. Pessoa,
  * máquina e perfil são lidos a cada conferência. `criarRascunho` e `mudarRascunho` montam o registro inteiro e o conferem
- * antes de gravar: uma recusa não grava nada.
+ * antes de gravar: uma recusa não grava nada. O texto pode vir de uma fonte da thread, que `team-candidates.ts` lê e
+ * entrega como dados.
  *
  * Depois do envio, o recibo da confirmação fica no lugar do rascunho, no mesmo arquivo, sem título nem conteúdo.
  *
@@ -45,6 +46,8 @@ export type MotivoDoRascunho =
 export interface OrigemDoRascunho {
   tipo: typeof TIPOS_DE_ORIGEM[number]; thread: string | null; referencia: string | null; candidata: string | null;
 }
+/** O texto sugerido por uma decisão, uma lição ou um handoff. O que o builder escreve troca a sugestão. */
+export interface FonteDoRascunho { origem: OrigemDoRascunho; titulo: string; conteudo: string }
 /** O pedido guardado antes de entrar na fila, para que a repetição depois de uma queda leve os mesmos bytes. */
 export interface EnvioDoRascunho { requestId: string; criadoEm: string; registroSha256: string }
 
@@ -74,9 +77,16 @@ type CampoDeTexto = 'title' | 'content';
 /** Onde está o segredo e de que tipo é. O valor nunca entra aqui. */
 export interface SegredoNoTexto { campo: CampoDeTexto; tipo: string; linha: number }
 
-/** Recusa que diz mais que o motivo: `causa` é o campo errado ou o motivo da falha de baixo, e `memoria`, o id num lote. */
+/** Um item de handoff que pode ser escolhido. */
+export interface ItemDaFonte { id: string; titulo: string }
+
+/**
+ * Recusa que diz mais que o motivo: `causa` é o campo errado, o que falta ou o motivo da falha de baixo; `memoria`, o id
+ * num lote; e `itens`, os que o handoff tem.
+ */
 export class RecusaDaMarcacao extends Error {
-  constructor(motivo: string, readonly detalhes: { causa?: string; segredos?: SegredoNoTexto[]; memoria?: string }) { super(motivo); }
+  constructor(motivo: string,
+    readonly detalhes: { causa?: string; segredos?: SegredoNoTexto[]; memoria?: string; itens?: ItemDaFonte[] }) { super(motivo); }
 }
 
 type MotivoUsadoAqui = MotivoDoRascunho | 'memory.confirmation.busy' | 'memory.queue.insecure' | 'memory.identity.profile-missing';
@@ -260,22 +270,32 @@ export function comTravaDosRascunhos<T>(opcoes: OpcoesDaMarcacao, executar: () =
 
 /* ------------------------------------------------------------------ ações */
 
-/** Confere a memória e a grava como rascunho. Não envia. */
-export function criarRascunho(campos: CamposDaMarcacao, opcoes: OpcoesDaMarcacao = {}): Rascunho {
-  const id = randomUUID(), conferidos = conferir({ ...campos, id }, opcoes);
+const ORIGEM_DE_TEXTO: OrigemDoRascunho = { tipo: 'texto', thread: null, referencia: null, candidata: null };
+
+/** A sugestão da fonte, com os campos que o builder deu por cima. */
+const camposDados = (campos: CamposDaMarcacao, fonte?: FonteDoRascunho): CamposDaMarcacao => ({
+  ...(fonte ? { titulo: fonte.titulo, conteudo: fonte.conteudo } : {}),
+  ...Object.fromEntries(Object.entries(campos).filter(([, valor]) => valor !== undefined)),
+});
+
+/** Confere a memória e a grava como rascunho. Sem `fonte`, o texto é novo. Não envia. */
+export function criarRascunho(campos: CamposDaMarcacao, opcoes: OpcoesDaMarcacao = {}, fonte?: FonteDoRascunho): Rascunho {
+  const id = randomUUID(), conferidos = conferir({ ...camposDados(campos, fonte), id }, opcoes);
   const agora = (opcoes.relogio ?? (() => new Date()))(), em = agora.toISOString();
-  return gravar({ id, criadoEm: em, mudadoEm: em, ...conferidos,
-    origem: { tipo: 'texto', thread: null, referencia: null, candidata: null }, envio: null }, opcoes, agora);
+  return gravar({ id, criadoEm: em, mudadoEm: em, ...conferidos, origem: fonte?.origem ?? ORIGEM_DE_TEXTO, envio: null }, opcoes, agora);
 }
 
-/** Troca só os campos dados e confere tudo de novo. Rascunho que já foi confirmado uma vez não muda. */
-export function mudarRascunho(id: string, campos: CamposDaMarcacao, opcoes: OpcoesDaMarcacao = {}): Rascunho {
+/**
+ * Troca só os campos dados e confere tudo de novo. Com `fonte`, troca também o texto e a origem. Rascunho que já foi
+ * confirmado uma vez não muda.
+ */
+export function mudarRascunho(id: string, campos: CamposDaMarcacao, opcoes: OpcoesDaMarcacao = {}, fonte?: FonteDoRascunho): Rascunho {
   const { env = process.env, relogio = () => new Date() } = opcoes;
-  const dados = Object.fromEntries(Object.entries(campos).filter(([, valor]) => valor !== undefined));
+  const dados = camposDados(campos, fonte);
   const mudado = (): Rascunho => {
     const atual = lerRascunho(id, env);
     if (atual.envio) recusar('memory.draft.uncertain');
-    return { ...atual, ...conferir({ ...atual, ...dados, id }, opcoes) };
+    return { ...atual, ...conferir({ ...atual, ...dados, id }, opcoes), origem: fonte?.origem ?? atual.origem };
   };
   // A primeira conferência pode esperar a instância. A segunda, já com a trava, lê o que está gravado agora.
   mudado();
@@ -287,14 +307,15 @@ export function mudarRascunho(id: string, campos: CamposDaMarcacao, opcoes: Opco
 
 /**
  * Apaga o rascunho, legível ou não, e devolve o que ele tinha, ou `null` quando não podia ser lido. Com `envio`
- * preenchido, a memória pode já ter saído.
+ * preenchido, a memória pode já ter saído. `antes` roda com a trava e com o rascunho ainda no disco.
  */
-export function apagarRascunho(id: string, opcoes: OpcoesDaMarcacao = {}): Rascunho | null {
+export function apagarRascunho(id: string, opcoes: OpcoesDaMarcacao = {}, antes?: (rascunho: Rascunho | null) => void): Rascunho | null {
   const { env = process.env } = opcoes;
   // Sem o rascunho, a recusa sai antes de a trava criar a pasta dela.
   lerSeLegivel(id, env);
   return comTravaDosRascunhos(opcoes, () => {
     const rascunho = lerSeLegivel(id, env);
+    antes?.(rascunho);
     removerArquivoDoRascunho(id, env);
     return rascunho;
   });
