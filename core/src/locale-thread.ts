@@ -200,6 +200,7 @@ export const THREAD_PT_BR = {
   // ork thread status
   naoEncontrada: (id: string, dir: string) => `thread "${id}" nao encontrada em ${dir}`,
   usoStatus: 'uso: ork thread status <thread-id>',
+  usoEventos: 'uso: ork thread eventos <thread-id> --json',
   /** D14: erros de argumento de `thread new` que nascem no escopo pt-BR da gravacao (`ErroDoCatalogo`). */
   slugInvalido: (slug: string, regex: string) => `slug invalido: "${slug}" (regex canonica: ${regex})`,
   roadmapItemInvalido: (item: string) => `roadmap.item: "${item}" nao e um item do roadmap (esperado RM-NNN)`,
@@ -424,6 +425,7 @@ export const THREAD_EN: typeof THREAD_PT_BR = {
   },
   naoEncontrada: (id, dir) => `thread "${id}" not found in ${dir}`,
   usoStatus: 'usage: ork thread status <thread-id>',
+  usoEventos: 'usage: ork thread eventos <thread-id> --json',
   slugInvalido: (slug, regex) => `invalid slug: "${slug}" (canonical regex: ${regex})`,
   roadmapItemInvalido: (item) => `roadmap.item: "${item}" is not a roadmap item (expected RM-NNN)`,
   roadmapItemInexistente: (id) => `roadmap.item: ${id} does not exist in \`docs/roadmap\``,
