@@ -555,7 +555,7 @@ test('RM121F4-PREVIA linguas: os textos têm as mesmas chaves, e a prévia traz 
       'O catálogo é o guardado nesta máquina, lido em 27/12 12:30 (horário de Brasília).',
       'O perfil é o guardado nesta máquina, conferido em 31/12/2025 09:00 (horário de Brasília).',
       '',
-      'Digite `enviar` para aprovar esta memória ou `tirar` para deixá-la fora. Outra resposta para o lote, e nenhuma memória é enviada.',
+      'Digite `enviar` para aprovar esta memória ou `tirar` para deixá-la fora. Qualquer outra resposta interrompe o lote, e nenhuma memória é enviada.',
     ]);
     const ingles = na('en');
     assert.deepEqual(ingles, [

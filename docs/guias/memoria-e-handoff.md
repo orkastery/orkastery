@@ -769,6 +769,10 @@ A prévia com mais de 30 linhas, com caractere invisível ou com texto que o hos
 abre diálogo. A recusa traz o comando pronto para você confirmar no terminal. As três ferramentas são
 recusadas em sessão despachada.
 
+Sem contar o conteúdo, a prévia ocupa ao menos 19 linhas com uma tag, 20 com duas e 21 com três: das
+3.892 decisões registradas no projeto do Orkastery até 29/12/2026, cabem no diálogo 86%, 65% e 44%,
+nessa ordem.
+
 #### O que a confirmação não garante
 
 - Quem controla o terminal ou o cliente MCP controla a resposta. O `ork` não distingue você de um agente

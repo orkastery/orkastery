@@ -29,9 +29,9 @@ import {
   Candidata, apagarMemoria, dispensarCandidata, exigirProjeto, fonteDaCandidata, fonteDoHandoff, lerCandidatas,
 } from './team-candidates';
 import { catalogoGuardado, lerCatalogoDoTime } from './team-catalog';
-import { MemoriaRespondida, confirmarNoTerminal } from './team-confirmation';
+import { MemoriaRespondida, confirmarNoTerminal, perfilConferidoEm } from './team-confirmation';
 import {
-  ARQUIVO_DOS_PERFIS, OpcoesDaEntrega, OpcoesDoInicio, Rodada, Tentativa, conferirIdentidade, descartarItem, entregarFila, refazerItem, reenviarItem,
+  OpcoesDaEntrega, OpcoesDoInicio, Rodada, Tentativa, conferirIdentidade, descartarItem, entregarFila, refazerItem, reenviarItem,
   reenviarTodos,
 } from './team-delivery';
 import { DestinoDoTime, escolherDestino, gravarDestino, lerDestinos, personIdDaInscricao } from './team-destination';
@@ -45,7 +45,7 @@ import { CONFIRMACAO_DA_PUBLICACAO, TerminalDoBuilder, publicarDeclaracao, termi
 import { cadastrarMaquina } from './team-identity-registration';
 import { CAMADAS, IMPORTANCIAS, TIPOS_DO_CATALOGO } from './team-memory-contract';
 import { textoDaPrevia } from './team-preview';
-import { ItemDaFila, lerDaPastaDoTime, lerItem, listarFila } from './team-queue';
+import { ItemDaFila, lerItem, listarFila } from './team-queue';
 import { listarIds } from './thread';
 import { FASES, Fase } from './types';
 import { noPath } from './util';
@@ -392,14 +392,6 @@ function rascunhos(pedido: Pedido): Feito {
   return { dados: { itens }, saida: itens.length ? [m.cli.memorias(itens.length), ...linhas] : [m.cli.semRascunhos] };
 }
 
-/** Quando a instância devolveu o perfil guardado deste destino, ou `null`. */
-function perfilConferidoEm({ tenantId, timeId }: DestinoDoTime, env: NodeJS.ProcessEnv): string | null {
-  try {
-    const { perfis } = JSON.parse(lerDaPastaDoTime(ARQUIVO_DOS_PERFIS, 1024 * 1024, env)!) as { perfis: Record<string, string>[] };
-    return new Date(perfis.find((p) => p.tenantId === tenantId && p.timeId === timeId)!.conferidoEm).toISOString();
-  } catch { return null; }
-}
-
 /** A prévia é o resultado deste comando, então sai na saída padrão. Ela usa só o que está nesta máquina. */
 function previa(pedido: Pedido): Feito {
   const { id, env, agora } = pedido, rascunho = lerRascunho(id(), env), destino = escolherDestino(rascunho, env);
@@ -407,9 +399,9 @@ function previa(pedido: Pedido): Feito {
   if (!guardado) throw new Recusa('memory.catalog.missing');
   const registro = montarRegistro(rascunho, destino, guardado.itens, env), perfilEm = perfilConferidoEm(destino, env);
   const { tenantId, timeId } = destino, { lidoEm } = guardado;
-  return { dados: { registro, destinos: [{ tenantId, timeId }], catalogoLidoEm: lidoEm, perfilConferidoEm: perfilEm }, saida: [textoDaPrevia({
+  return { dados: { registro, destinos: [{ tenantId, timeId }], catalogoLidoEm: lidoEm, perfilConferidoEm: perfilEm ?? null }, saida: [textoDaPrevia({
     registro, destinos: [destino], catalogo: guardado.itens, lista: listaDaPrevia(pedido), agora, largura: process.stdout.columns,
-    guardados: { catalogo: lidoEm, perfil: perfilEm ?? undefined },
+    guardados: { catalogo: lidoEm, perfil: perfilEm },
   })] };
 }
 

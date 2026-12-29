@@ -27,6 +27,7 @@ import {
   FERRAMENTAS_DA_MEMORIA_DO_TIME, LINHAS_DO_DIALOGO, OpcoesDaMemoriaDoTimeNoMcp, registrarFerramentasDaMemoriaDoTime,
 } from '../src/mcp-team-memory';
 import { PRAZO_DO_DIALOGO_MS } from '../src/team-confirmation';
+import { gravarDestino } from '../src/team-destination';
 import { criarRascunho, listarRascunhos, lerRascunho, montarRegistro } from '../src/team-draft';
 import type { ItemDoCatalogo } from '../src/team-memory-contract';
 import { DadosDaPrevia, textoDaPrevia } from '../src/team-preview';
@@ -219,6 +220,36 @@ test('RM121F4-MCP listas: catálogo, rascunhos e candidatas saem com busca, limi
     for (const [mais, causa] of [[{ lista: 'rascunhos', atualizar: true }, 'atualizar'], [{ lista: 'catalogo', threadId: 'x' }, 'threadId'],
       [{ lista: 'candidatas', threadId: 'nao-existe' }, 'threadId']] as [Valor, string][]) {
       const recusada = await listar(mais.lista, mais);
+      assert.deepEqual([recusada.motivo, recusada.causa], ['memory.usage.invalid', causa]);
+    }
+  });
+}));
+
+test('RM121F4-MCP destinos: com dois destinos, a lista e o rascunho pedem tenantId e timeId, e o catálogo sai do destino escolhido', () => comCasaDaMarcacao(async (casa) => {
+  casa.guardarCatalogo();
+  const outro = { ...casa.destino, timeId: 'outro-time' };
+  gravarDestino(outro, casa.env);
+  casa.orkmind.reagir({ padrao: { faz: 'atende' }, perfil: 'builder', catalogo: [itemDoCatalogo('team', 'outro-time')] });
+  for (const lingua of ['pt-BR', 'en'] as const) {
+    await comConexao(casa, { lingua }, async ({ chamar }) => {
+      const { titulo, conteudo, importancia, contexto, tags } = marcacao();
+      for (const [nome, args] of [['ork_team_memory_list', { lista: 'catalogo' }], ['ork_team_memory_list', { lista: 'catalogo', tenantId: 'empresa-exemplo' }],
+        ['ork_team_memory_draft', { titulo, conteudo, importancia, contexto, tags }]] as [string, Valor][]) {
+        const { motivo, mensagem, acao } = await chamar(nome, args);
+        assert.deepEqual([motivo, mensagem], ['memory.destination.ambiguous', textosDoEnvio(lingua).motivos['memory.destination.ambiguous'].mensagem]);
+        assert.ok(acao.includes('`tenantId`') && acao.includes('`timeId`') && !acao.includes('--'), acao);
+      }
+    });
+  }
+  await comConexao(casa, {}, async ({ chamar }) => {
+    const ids = async (mais: Valor): Promise<string[]> => (await chamar('ork_team_memory_list', { lista: 'catalogo', ...mais })).itens.map((i: Valor) => i.id);
+    assert.deepEqual(await ids({ timeId: 'time-exemplo' }), CATALOGO.map((i) => i.id));
+    assert.deepEqual(await ids({ tenantId: 'empresa-exemplo', timeId: 'outro-time', atualizar: true }), ['outro-time']);
+    assert.deepEqual(await ids({ timeId: 'outro-time' }), ['outro-time']);
+    assert.deepEqual(await ids({ timeId: 'time-exemplo' }), CATALOGO.map((i) => i.id));
+    assert.equal((await chamar('ork_team_memory_list', { lista: 'catalogo', timeId: 'nao-existe' })).motivo, 'memory.destination.missing');
+    for (const lista of ['rascunhos', 'candidatas']) for (const causa of ['tenantId', 'timeId']) {
+      const recusada = await chamar('ork_team_memory_list', { lista, [causa]: 'time-exemplo' });
       assert.deepEqual([recusada.motivo, recusada.causa], ['memory.usage.invalid', causa]);
     }
   });

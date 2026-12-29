@@ -50,12 +50,14 @@ const PT = {
     catalogoGuardado: (quando: string) => `O catálogo é o guardado nesta máquina, lido em ${quando}.`,
     perfilGuardado: (quando: string) => `O perfil é o guardado nesta máquina, conferido em ${quando}.`,
     perguntaNoTerminal: (enviar: string, tirar: string) => `Digite \`${enviar}\` para aprovar esta memória ou \`${tirar}\` para deixá-la fora. ` +
-      'Outra resposta para o lote, e nenhuma memória é enviada.',
+      'Qualquer outra resposta interrompe o lote, e nenhuma memória é enviada.',
     perguntaNoDialogo: (enviar: string, tirar: string) => `\`${enviar}\` aprova e \`${tirar}\` deixa fora. ` +
       'Se recusar ou cancelar, nada é enviado.',
   },
   /** O diálogo do host. A mensagem dele é a prévia. */
   dialogo: { campo: 'O que fazer com esta memória' },
+  /** As próximas ações que mudam quando a recusa sai de uma ferramenta MCP. */
+  mcp: { escolherDestino: 'diga qual com os campos `tenantId` e `timeId`' },
   /** As respostas de `ork memory time` para a marcação. */
   cli: {
     catalogo: (n: number, destino: string, quando: string) => `${n} ${n === 1 ? 'item' : 'itens'} no catálogo do ${destino}, lido em ${quando}`,
@@ -113,6 +115,7 @@ const EN: TextosDaMarcacao = {
       'Decline or cancel, and nothing is sent.',
   },
   dialogo: { campo: 'What to do with this memory' },
+  mcp: { escolherDestino: 'pick one with the fields `tenantId` and `timeId`' },
   cli: {
     catalogo: (n, destino, quando) => `${n} ${n === 1 ? 'item' : 'items'} in the catalog of ${destino}, read on ${quando}`,
     candidatas: (n) => `${n} ${n === 1 ? 'candidate' : 'candidates'}. To mark one, use \`ork memory time marcar --candidata ID\`; to take it off the list, \`ork memory time candidatas --dispensar ID\`.`,

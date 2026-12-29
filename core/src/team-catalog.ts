@@ -57,8 +57,9 @@ export function lerCatalogoDoTime(destino: DestinoDoTime,
   const recebidoEm = relogio();
   const catalogo = { tenantId, timeId, lidoEm: recebidoEm.toISOString(), itens: itensDoDestino(resposta.catalogo!, destino) };
   // Sem recuo: com ele, uma resposta perto do limite passaria do que `catalogoGuardado` lê.
-  gravarNaPastaDoTime(arquivoDoCatalogo(destino), `${JSON.stringify({ contrato: CONTRATO_DO_CATALOGO_GUARDADO, ...catalogo })}\n`, env);
-  guardarPerfil(destino, resposta.perfil!, recebidoEm, env);
+  // O perfil é gravado com o catálogo já num temporário: se um dos dois não pode ser escrito, nenhum muda.
+  gravarNaPastaDoTime(arquivoDoCatalogo(destino), `${JSON.stringify({ contrato: CONTRATO_DO_CATALOGO_GUARDADO, ...catalogo })}\n`, env,
+    () => guardarPerfil(destino, resposta.perfil!, recebidoEm, env));
   return catalogo;
 }
 

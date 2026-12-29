@@ -314,9 +314,15 @@ export function limparFila(agora: Date, env: NodeJS.ProcessEnv = process.env): v
   });
 }
 
-/** Troca um arquivo da pasta do time, inteiro e em 0600. */
-export function gravarNaPastaDoTime(nome: string, texto: string, env: NodeJS.ProcessEnv = process.env): void {
-  comPastas(env, {}, true, ({ time }) => gravarInteiro(time!, nome, texto, (temporario) => time!.renomear(temporario, nome)));
+/**
+ * Troca um arquivo da pasta do time, inteiro e em 0600. `antes` roda com o texto novo já no disco, num temporário, e um
+ * erro dele deixa o arquivo como estava.
+ */
+export function gravarNaPastaDoTime(nome: string, texto: string, env: NodeJS.ProcessEnv = process.env, antes?: () => void): void {
+  comPastas(env, {}, true, ({ time }) => gravarInteiro(time!, nome, texto, (temporario) => {
+    antes?.();
+    time!.renomear(temporario, nome);
+  }));
 }
 
 /** O texto de um arquivo da pasta do time, ou `null` sem ele. Inseguro ou acima do limite é erro. */

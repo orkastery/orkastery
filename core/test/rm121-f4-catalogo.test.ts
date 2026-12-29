@@ -181,6 +181,30 @@ test('RM121F4-CATALOGO resposta: cada resposta do corpus sai com o motivo dela, 
   assert.deepEqual(catalogoGuardado(destino, env), ultimo);
 }));
 
+test('RM121F4-CATALOGO perfil: se o perfil não pode ser gravado, o catálogo guardado também não muda', () => comTime((t) => {
+  const { env, time, orkmind, destino } = t, itens = respostaDaPagina.catalog;
+  orkmind.reagir({ padrao: atende, perfil: 'maintainer', catalogo: itens.slice(1) });
+  const lido = t.ler(), antes = t.guardado(), nomes = fs.readdirSync(time).sort();
+  assert.equal(Object.keys(antes).length, 2);
+
+  // A trava dos perfis aberta a outros usuários é recusada, e o perfil não é gravado.
+  const trava = path.join(time, 'perfis.json.ork-lock'), modo = fs.statSync(trava).mode & 0o7777;
+  fs.chmodSync(trava, 0o777);
+  t.andar(60_000);
+  orkmind.reagir({ padrao: atende, perfil: 'builder', catalogo: itens });
+  assert.throws(() => t.ler());
+  assert.deepEqual(t.guardado(), antes);
+  assert.deepEqual(catalogoGuardado(destino, env), lido);
+  assert.equal(perfilGuardado(destino, env), 'maintainer');
+  assert.deepEqual(fs.readdirSync(time).sort(), nomes, 'nenhum temporário fica');
+
+  // O par que passa: com a trava certa, a mesma resposta troca os dois.
+  fs.chmodSync(trava, modo);
+  assert.deepEqual(t.ler().itens, itens);
+  assert.deepEqual(catalogoGuardado(destino, env)!.itens, itens);
+  assert.equal(perfilGuardado(destino, env), 'builder');
+}));
+
 test('RM121F4-CATALOGO antigo: o orkmind sem a operação é recusado com o motivo dele, e o que está guardado não muda', () => comTime((t) => {
   t.orkmind.reagir({ padrao: atende, perfil: 'maintainer', catalogo: respostaDaPagina.catalog });
   const lido = t.ler(), antes = t.guardado();
