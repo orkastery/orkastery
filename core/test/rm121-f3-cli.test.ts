@@ -8,11 +8,12 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { canonical } from '../src/company-brain-contract';
+import { canonical, digest } from '../src/company-brain-contract';
 import type { Locale } from '../src/locale';
 import { textosDoEnvio } from '../src/locale-envio-ao-time';
 import { AdesaoRedeEmpresa, gravarAdesaoRedeEmpresa } from '../src/rede-empresa-config';
 import { ACOES_DO_TIME, DependenciasCliDoTime, SaidaCliDoTime, executarCliDoTime } from '../src/team-cli';
+import { emitirProva } from '../src/team-confirmation-proof';
 import { enfileirarMemoria } from '../src/team-delivery';
 import { DestinoDoTime, gravarDestino, lerDestinos } from '../src/team-destination';
 import { conferirCadastro, conferirDeclaracao } from '../src/team-identity-contract';
@@ -82,7 +83,10 @@ function comCasa(executar: (c: Casa) => void, pronta = true): void {
         agora += 1000;
         const registro = { ...corpus.examples.memory_submit.payload, id: `memoria-${agora}`, title: TITULO, content: CONTEUDO,
           author: { person_id: 'github:github.com/42', machine_id: lerChaveDaMaquina(env).machineId, profile: 'builder' } };
-        return lerItem(enfileirarMemoria({ registro, catalogo, destino }, { env, relogio }).requestId, env)!.pedido!;
+        const prova = emitirProva({ registroSha256: digest(registro), tenantId: destino.tenantId, timeId: destino.timeId });
+        const { requestId } = enfileirarMemoria({ registro, catalogo, destino, requestId: randomUUID(), criadoEm: relogio().toISOString(), prova },
+          { env, relogio });
+        return lerItem(requestId, env)!.pedido!;
       }),
       bytes: (requestId) => fs.readFileSync(path.join(usuario, 'time', 'fila', `${requestId}.json`)),
     });
