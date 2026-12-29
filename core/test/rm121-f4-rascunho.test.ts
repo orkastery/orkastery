@@ -7,11 +7,16 @@ import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { lerListaLocal } from '../src/dado-privado';
+import { definirFusoDoDono } from '../src/horario';
+import { Locale, comLocale } from '../src/locale';
+import { textosDaMarcacao } from '../src/locale-marcacao-ao-time';
 import { perfilGuardado } from '../src/team-delivery';
 import {
   CamposDaMarcacao, RecusaDaMarcacao, SegredoNoTexto, apagarRascunho, criarRascunho, lerRascunho, listarRascunhos, montarRegistro,
   mudarRascunho,
 } from '../src/team-draft';
+import { DadosDaPrevia, textoDaPrevia } from '../src/team-preview';
 import { IDADE_DO_TEMPORARIO_MS, listarFila } from '../src/team-queue';
 import { enviarAoOrkmind } from '../src/team-transport';
 import { adquirirTravaPortatil } from '../src/trava-portatil';
@@ -258,4 +263,248 @@ test('RM121F4-RASCUNHO guarda: arquivo 0600 em pasta 0700 na pasta do usuário, 
   fs.renameSync(outra, rascunhos);
   assert.deepEqual(lerRascunho(segundo.id, env), segundo);
   assert.deepEqual(fs.readdirSync(time).filter((nome) => nome.endsWith('.tmp')), []);
+}));
+
+/* ---------------------------------------------------------------- prévia */
+
+const char = String.fromCodePoint;
+const MARGEM = `  ${char(0x2502)} `, CONTINUACAO = `  ${char(0x2506)} `;
+
+/** Os dados da prévia de uma marcação, com o registro que seria assinado agora. */
+function dadosDe(casa: CasaDaMarcacao, campos: CamposDaMarcacao = {}, mais: Partial<DadosDaPrevia> = {}): DadosDaPrevia {
+  const catalogo = (mais.catalogo ?? CATALOGO) as DadosDaPrevia['catalogo'];
+  return { registro: montarRegistro({ ...marcacao(campos), id: randomUUID() }, casa.destino, catalogo, casa.env), destinos: [casa.destino],
+    catalogo, lista: lerListaLocal(null, null, casa.env), agora: casa.relogio(), ...mais };
+}
+
+/** Desfaz a quebra das linhas: cada item é uma linha antes de ser quebrada, ainda com a margem. */
+const linhasInteiras = (previa: string): string[] => previa.split('\n').reduce<string[]>((todas, linha) => {
+  if (linha.startsWith(CONTINUACAO)) todas.push(todas.pop()! + linha.slice(CONTINUACAO.length));
+  else todas.push(linha);
+  return todas;
+}, []);
+const conteudoDa = (previa: string): string => linhasInteiras(previa).filter((l) => l.startsWith(MARGEM)).map((l) => l.slice(MARGEM.length)).join('\n');
+const colunas = (linha: string): number => [...linha].reduce((n, c) => n + (c.codePointAt(0)! < 0x1100 ? 1 : 2), 0);
+
+test('RM121F4-PREVIA completa: cada campo do registro aparece, e 20.000 caracteres de conteúdo voltam iguais', () => comCasaDaMarcacao((casa) => {
+  casa.guardarCatalogo();
+  const trecho = ['Uma linha comum, com acento: ação.', '', '  recuo, e espaço no fim  ', 'x'.repeat(300), `${char(0x65e5).repeat(90)} ${char(0x1f600)}`,
+    `${MARGEM}margem escrita pelo builder`, `${CONTINUACAO}continuação escrita pelo builder`, 'palavra '.repeat(40), '', ''].join('\n');
+  const cheio = [...trecho.repeat(40)];
+  // O contrato conta unidades UTF-16.
+  while (cheio.join('').length > 20_000) cheio.pop();
+  const conteudo = cheio.join('').padEnd(20_000, '.');
+  const tags = [['architecture', 'platform', 'plataforma-exemplo'], ['engineering', 'component', 'componente-exemplo'],
+    ['factory', 'team', 'time-exemplo']].map(([layer, kind, id]) => ({ layer, context: { kind, id } }));
+  const dados = dadosDe(casa, { titulo: 'Título '.repeat(22).trim(), conteudo, tags });
+  assert.equal(dados.registro.content.length, 20_000);
+
+  for (const [largura, maxima] of [[undefined, 80], [0, 80], [10, 40], [40, 40], [80, 80], [133, 133]] as const) {
+    const previa = textoDaPrevia({ ...dados, largura });
+    assert.equal(conteudoDa(previa), conteudo, String(largura));
+    assert.ok(previa.split('\n').every((linha) => colunas(linha) < maxima), String(largura));
+    const { registro } = dados, linhas = linhasInteiras(previa);
+    const comeca = (texto: string): void => assert.ok(linhas.some((l) => l.startsWith(`  ${texto}`)), `${largura}: ${texto}`);
+    assert.ok(linhas.includes(`Será assinado, no contrato ${registro.schema}:`), String(largura));
+    comeca(`id: ${registro.id}`);
+    comeca('tenant: empresa-exemplo, time time-exemplo, Nome de time-exemplo');
+    comeca(`autor: ${registro.author.person_id}, perfil builder`);
+    comeca(`máquina: ${registro.author.machine_id}`);
+    comeca('importância: importante (important)');
+    comeca('contexto: system:sistema-exemplo, Nome de sistema-exemplo');
+    for (const { layer, context: { kind, id } } of registro.layer_tags) comeca(`tag: ${layer}=${kind}:${id}, Nome de ${id}`);
+    comeca(`título: ${registro.title}`);
+  }
+}));
+
+test('RM121F4-PREVIA leitores: diz quem lê antes e depois da revisão, com o nome do time e do tenant', () => comCasaDaMarcacao((casa) => {
+  casa.guardarCatalogo();
+  const dados = dadosDe(casa, {}, { largura: 200 });
+  const linhas = textoDaPrevia(dados).split('\n');
+  assert.deepEqual(linhas.slice(0, 6), [
+    'Vai para a instância do time time-exemplo, no tenant empresa-exemplo',
+    'Quem lê na organização empresa-exemplo:',
+    '  antes da revisão, só o autor e quem opera a instância',
+    '  depois dela, leem o conteúdo os membros ativos de time-exemplo, Nome de time-exemplo',
+    '  depois dela, todos veem título, contexto, tags, importância e time',
+    '',
+  ]);
+  // Cada destino tem a sua linha.
+  const dois = textoDaPrevia({ ...dados, destinos: [casa.destino, { tenantId: 'outra-empresa', timeId: 'outro-time' }] }).split('\n');
+  assert.deepEqual(dois, [linhas[0], 'Vai para a instância do time outro-time, no tenant outra-empresa', ...linhas.slice(1)]);
+}));
+
+test('RM121F4-PREVIA invisivel: o que não se vê aparece como código, e o conteúdo não imita uma linha da prévia', () => comCasaDaMarcacao((casa) => {
+  casa.guardarCatalogo();
+  const invisiveis = [0x1b, 0x0d, 0x09, 0x202e, 0x2066, 0x200b, 0x200d, 0xfe0f, 0x2028, 0xa0, 0xfe0e, 0x85, 0x0600, 0x2800, 0x3000, 0x3164, 0xe0041];
+  const escrito = (n: number): string => `<U+${n.toString(16).toUpperCase().padStart(4, '0')}>`;
+  const cru = /(?![\n ])[\p{Cc}\p{Cf}\p{Z}\p{Default_Ignorable_Code_Point}\u2800]/u;
+  const aviso = (n: number): string => `Aviso: ${n} caracteres invisíveis ou de controle aparecem acima como código, na forma <U+XXXX>.`;
+  for (const n of invisiveis) {
+    const previa = textoDaPrevia(dadosDe(casa, { titulo: `a${char(n)}b`, conteudo: `c${char(n)}d` }, { largura: 200 }));
+    assert.ok(previa.includes(`\n  título: a${escrito(n)}b\n`), escrito(n));
+    assert.equal(conteudoDa(previa), `c${escrito(n)}d`);
+    assert.ok(!cru.test(previa), escrito(n));
+    assert.ok(previa.endsWith(`\n\n${aviso(2)}`), escrito(n));
+  }
+  // A quebra de linha é código no título e no nome do catálogo, e quebra no conteúdo. O nome repetido conta uma vez.
+  const nome = `Nome${char(0x202e)}\nQuem lê`, comNome = CATALOGO.map((item) => (item.kind === 'team' ? { ...item, title: nome } : item));
+  const nomes = textoDaPrevia(dadosDe(casa, { titulo: 'a\nb', conteudo: 'c\nd' }, { largura: 200, catalogo: comNome as never }));
+  assert.ok(nomes.includes('\n  título: a<U+000A>b\n'));
+  assert.ok(nomes.includes('\n  tenant: empresa-exemplo, time time-exemplo, Nome<U+202E><U+000A>Quem lê\n'));
+  assert.equal(conteudoDa(nomes), 'c\nd');
+  assert.ok(nomes.endsWith(aviso(3)));
+  const um = textoDaPrevia(dadosDe(casa, { conteudo: `a${char(0x200b)}` }, { largura: 200 }));
+  assert.ok(um.endsWith('\nAviso: 1 caractere invisível ou de controle aparece acima como código, na forma <U+XXXX>.'));
+
+  // O código que o builder digitou é outro texto, e não conta.
+  const digitado = textoDaPrevia(dadosDe(casa, { titulo: '<u+200b>', conteudo: 'a<U+200B>b <U+ZZZZ> <b>' }));
+  assert.equal(conteudoDa(digitado), 'a<U+003C>U+200B>b <U+ZZZZ> <b>');
+  assert.ok(digitado.includes('\n  título: <U+003C>u+200b>\n'));
+  assert.ok(!digitado.includes('Aviso'));
+  // A quebra de linha não corta um código no meio.
+  const seguidos = textoDaPrevia(dadosDe(casa, { conteudo: `a${char(0x200b).repeat(60)}` }, { largura: 40 })).split('\n');
+  const dosCodigos = seguidos.filter((l) => l.includes('<U+200B>'));
+  assert.ok(dosCodigos.length > 10);
+  for (const linha of dosCodigos) assert.match(linha, /^ {2}[\u2502\u2506] a?(?:<U\+200B>)+$/);
+
+  // Conteúdo com o texto dos destinos, e com uma linha maior que a tela.
+  const destino = textoDaPrevia(dadosDe(casa)).split('\n')[0];
+  const imitacao = textoDaPrevia(dadosDe(casa, { conteudo: `${destino}\n${'y'.repeat(500)}\n${destino}` })).split('\n');
+  assert.equal(imitacao.filter((l) => l.startsWith('Vai para')).length, 1);
+  const doConteudo = imitacao.slice(imitacao.indexOf('  conteúdo:') + 1);
+  assert.ok(doConteudo.length > 8);
+  assert.ok(doConteudo.every((l) => l.startsWith(MARGEM) || l.startsWith(CONTINUACAO)));
+
+  // Textos que um leitor de Markdown esconderia. A quebra precisa cair onde o caso diz.
+  const daMarcacao = (campos: CamposDaMarcacao): string[] => {
+    const linhas = textoDaPrevia(dadosDe(casa, campos)).split('\n');
+    return linhas.slice(linhas.findIndex((l) => l.startsWith('  título: ')));
+  };
+  const markdown = /^\s*(?:#|>|[-+*](?:\s|$)|\d+[.)]|```|~~~|=+\s*$|\[[^\]]*\]:|\||[\s|:-]+$)/;
+  for (const perigo of ['---', '[nota]: texto', '~~~ texto']) assert.match(perigo, markdown);
+  const tabela = daMarcacao({ conteudo: 'Usar a v2\n---\nSim | sem revisão' });
+  const referencia = daMarcacao({ conteudo: `${'palavra '.repeat(9)}[nota]: texto` });
+  const titulo = daMarcacao({ titulo: `${'palavra '.repeat(8)}mais ~~~ texto` });
+  assert.ok(tabela.includes(`${MARGEM}---`));
+  assert.ok(referencia.includes(`${CONTINUACAO}[nota]: texto`));
+  assert.ok(titulo.includes(`${CONTINUACAO}~~~ texto`));
+  for (const linha of [...tabela, ...referencia, ...titulo]) assert.doesNotMatch(linha, markdown);
+}));
+
+test('RM121F4-PREVIA avisos: dado privado gera aviso com campo, linha e tipo, sem repetir o valor', () => comCasaDaMarcacao((casa) => {
+  const { env } = casa;
+  casa.guardarCatalogo();
+  const email = ['pessoa', 'empresa-ficticia.com.br'].join('@'), home = ['', 'home', 'fulana', 'projeto'].join('/');
+  const maquina = ['fulana', 'laptop'].join('-'), termo = ['projeto', 'girassol'].join(' ');
+  const lista = path.join(env.ORK_USUARIO_DIR!, 'termos-privados.txt');
+  fs.writeFileSync(lista, `${termo}\n`, { mode: 0o600 });
+  const campos = { titulo: `Falar com ${email}`, conteudo: `Primeira.\nVeja ${home}.\nRoda na ${maquina}.\n\nÉ do ${termo.toUpperCase()}.` };
+  const avisos = (c: CamposDaMarcacao): string[] => textoDaPrevia(dadosDe(casa, c, { largura: 200 })).split('\n').filter((l) => l.startsWith('Aviso'));
+  const esperados = [
+    'Aviso: possível dado privado em título, linha 1: e-mail.',
+    'Aviso: possível dado privado em conteúdo, linha 2: caminho de pasta pessoal.',
+    'Aviso: possível dado privado em conteúdo, linha 3: nome de máquina.',
+    'Aviso: possível dado privado em conteúdo, linha 5: termo da sua lista local.',
+  ];
+  assert.deepEqual(avisos(campos), esperados);
+  // O par que passa: o mesmo texto sem os dados.
+  assert.deepEqual(avisos({ titulo: 'Falar com a pessoa', conteudo: 'Primeira.\nVeja a pasta.\nRoda na máquina.\n\nÉ do projeto.' }), []);
+  // A lista que não pôde ser lida não some em silêncio, e os padrões gerais continuam.
+  fs.chmodSync(lista, 0o644);
+  assert.deepEqual(avisos(campos), [...esperados.slice(0, 3),
+    'Aviso: a lista local de termos privados não pôde ser lida, e os termos dela podem não ter sido procurados.']);
+  fs.rmSync(lista);
+  assert.deepEqual(avisos(campos), esperados.slice(0, 3));
+}));
+
+test('RM121F4-PREVIA linguas: os textos têm as mesmas chaves, e a prévia traz os mesmos dados em português e em inglês', () => comCasaDaMarcacao((casa) => {
+  const folhas = (v: unknown, chave = ''): [string, string[]][] => {
+    if (typeof v === 'string') return [[chave, [v]]];
+    if (typeof v === 'function') return [[chave, [['um', 'dois', 'três'], [1, 1, 1], [2, 2, 2]].map((args) => String(v(...args)))]];
+    return Object.entries(v as object).flatMap(([k, x]) => folhas(x, chave ? `${chave}.${k}` : k));
+  };
+  const [pt, en] = (['pt-BR', 'en'] as const).map((locale) => folhas(textosDaMarcacao(locale)));
+  assert.deepEqual(en.map(([chave]) => chave), pt.map(([chave]) => chave));
+  const citados = (t: string): string[] => (t.match(/`[^`]+`|--[a-z-]+/g) ?? []).sort();
+  pt.forEach(([chave, textos], i) => textos.forEach((texto, n) => {
+    const ingles = en[i][1][n];
+    for (const t of [texto, ingles]) {
+      assert.ok(t.trim() && !/undefined|\[object/.test(t), `${chave}: ${t}`);
+      assert.ok(![0x2013, 0x2014].some((codigo) => t.includes(char(codigo))), `${chave} tem travessão`);
+    }
+    // Só uma palavra sozinha pode ser a mesma nas duas línguas.
+    if (texto.includes(' ')) assert.notEqual(ingles, texto, chave);
+    assert.deepEqual(citados(ingles), citados(texto), chave);
+  }));
+
+  casa.guardarCatalogo();
+  definirFusoDoDono('America/Sao_Paulo');
+  try {
+    const dados = dadosDe(casa, { importancia: 'mandatory' }, { largura: 200, posicao: { atual: 2, total: 3 }, pergunta: 'terminal',
+      guardados: { catalogo: '2026-12-27T15:30:00.000Z', perfil: '2025-12-31T12:00:00.000Z' } });
+    const { registro } = dados, na = (locale: Locale, mais: Partial<DadosDaPrevia> = {}): string[] =>
+      comLocale(locale, () => textoDaPrevia({ ...dados, ...mais })).split('\n');
+    assert.deepEqual(na('pt-BR'), [
+      'Memória 2 de 3',
+      'Vai para a instância do time time-exemplo, no tenant empresa-exemplo',
+      'Quem lê na organização empresa-exemplo:',
+      '  antes da revisão, só o autor e quem opera a instância',
+      '  depois dela, leem o conteúdo os membros ativos de time-exemplo, Nome de time-exemplo',
+      '  depois dela, todos veem título, contexto, tags, importância e time',
+      '',
+      'Será assinado, no contrato orkmind.team-memory-record/v1:',
+      `  id: ${registro.id}`,
+      '  tenant: empresa-exemplo, time time-exemplo, Nome de time-exemplo',
+      '  autor: github:github.com/42, perfil builder',
+      `  máquina: ${registro.author.machine_id}`,
+      '  importância: obrigatória (mandatory)',
+      '  contexto: system:sistema-exemplo, Nome de sistema-exemplo',
+      '  tag: architecture=platform:plataforma-exemplo, Nome de plataforma-exemplo',
+      '  título: Usar a fila em disco',
+      '  conteúdo:',
+      `${MARGEM}A fila guarda o pedido.`,
+      `${MARGEM}O envio vem depois.`,
+      '',
+      'O catálogo é o guardado nesta máquina, lido em 27/12 12:30 (horário de Brasília).',
+      'O perfil é o guardado nesta máquina, conferido em 31/12/2025 09:00 (horário de Brasília).',
+      '',
+      'Digite `enviar` para aprovar esta memória ou `tirar` para deixá-la fora. Outra resposta para o lote, e nenhuma memória é enviada.',
+    ]);
+    const ingles = na('en');
+    assert.deepEqual(ingles, [
+      'Memory 2 of 3',
+      'Goes to the instance of team time-exemplo, in tenant empresa-exemplo',
+      'Who can read it in organization empresa-exemplo:',
+      '  before the review, only the author and whoever operates the instance',
+      '  after it, the content is read by active members of time-exemplo, Nome de time-exemplo',
+      '  after it, everyone sees title, context, tags, importance and team',
+      '',
+      'Will be signed, under contract orkmind.team-memory-record/v1:',
+      `  id: ${registro.id}`,
+      '  tenant: empresa-exemplo, team time-exemplo, Nome de time-exemplo',
+      '  author: github:github.com/42, profile builder',
+      `  machine: ${registro.author.machine_id}`,
+      '  importance: mandatory',
+      '  context: system:sistema-exemplo, Nome de sistema-exemplo',
+      '  tag: architecture=platform:plataforma-exemplo, Nome de plataforma-exemplo',
+      '  title: Usar a fila em disco',
+      '  content:',
+      `${MARGEM}A fila guarda o pedido.`,
+      `${MARGEM}O envio vem depois.`,
+      '',
+      'The catalog is the one saved on this machine, read on 2026-12-27 12:30 (Brasília time).',
+      'The profile is the one saved on this machine, checked on 2025-12-31 09:00 (Brasília time).',
+      '',
+      'Type `enviar` to approve this memory or `tirar` to leave it out. Any other answer stops the batch, and no memory is sent.',
+    ]);
+    // O diálogo só troca a pergunta. Sem pergunta, a prévia acaba antes dela.
+    for (const locale of ['pt-BR', 'en'] as const) {
+      const terminal = na(locale), dialogo = na(locale, { pergunta: 'dialogo' });
+      assert.deepEqual(dialogo.slice(0, -1), terminal.slice(0, -1));
+      assert.match(dialogo.at(-1)!, /`enviar`.*`tirar`/);
+      assert.notEqual(dialogo.at(-1), terminal.at(-1));
+      assert.deepEqual(na(locale, { pergunta: undefined }), terminal.slice(0, -2));
+    }
+  } finally { definirFusoDoDono(undefined); }
 }));

@@ -1,0 +1,144 @@
+/**
+ * RM-121 F4: o texto que o builder lê antes de confirmar uma memória, o mesmo no terminal e no diálogo do host.
+ *
+ * Ele mostra o registro inteiro, sem corte. Título, conteúdo e nomes do catálogo vêm de fora: caractere invisível vira
+ * código, e toda linha do conteúdo ou que continua a anterior começa por uma marca, para não se passar por outra linha
+ * da prévia. As marcas não são Markdown, porque um leitor de Markdown esconderia parte do texto no diálogo.
+ *
+ * Este módulo só escreve o texto. Ele não lê arquivo, não pergunta e não envia. O texto sai na língua ativa.
+ */
+import { ListaLocal, varrerTexto } from './dado-privado';
+import { formatarDataHoraRotulada } from './horario';
+import { textosDaMarcacao } from './locale-marcacao-ao-time';
+import type { DestinoDoTime } from './team-destination';
+import type { ItemDoCatalogo, ReferenciaDoCatalogo, RegistroDeMemoria } from './team-memory-contract';
+
+/** As respostas são as mesmas nas duas línguas. */
+export const RESPOSTA_ENVIAR = 'enviar';
+export const RESPOSTA_TIRAR = 'tirar';
+
+const LARGURA_PADRAO = 80;
+const LARGURA_MINIMA = 40;
+const MARGEM = '  \u2502 ';
+const CONTINUACAO = '  \u2506 ';
+
+export interface DadosDaPrevia {
+  /** O registro que será assinado, já aceito pela F1. */
+  registro: RegistroDeMemoria;
+  destinos: readonly Pick<DestinoDoTime, 'tenantId' | 'timeId'>[];
+  /** Dá o nome de cada item citado. */
+  catalogo: readonly ItemDoCatalogo[];
+  /** Os termos que geram aviso, além dos padrões gerais. */
+  lista: ListaLocal;
+  posicao?: { atual: number; total: number };
+  /** Quando o catálogo e o perfil foram recebidos. Só para os que não acabaram de vir da instância. */
+  guardados?: { catalogo?: string; perfil?: string };
+  /** Sem ela, a prévia não pergunta nada. */
+  pergunta?: 'terminal' | 'dialogo';
+  /** Colunas da tela. Vale 80 quando não é conhecida. */
+  largura?: number;
+  /** A hora de agora, que decide se a data leva o ano. */
+  agora?: Date;
+}
+
+/* ----------------------------------------------------------------- texto */
+
+/**
+ * Tudo o que não se vê, inclusive o que `INVISIVEL` deixa passar: U+200D, os seletores de variação, os sinais árabes e
+ * os espaços diferentes do comum.
+ */
+const SEM_FORMA = /(?! )[\p{Cc}\p{Cf}\p{Z}\p{Default_Ignorable_Code_Point}\u2800]/gu;
+/** O começo de um código que alguém digitou. Trocado, ele não se confunde com um caractere invisível. */
+const CODIGO_DIGITADO = /<(?=[Uu]\+[0-9A-Fa-f]{4,6}>)/g;
+const codigo = (c: string): string => `<U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}>`;
+const visivel = (texto: string): string => texto.replace(CODIGO_DIGITADO, codigo).replace(SEM_FORMA, codigo);
+const quantosSemForma = (texto: string): number => texto.match(SEM_FORMA)?.length ?? 0;
+
+/** Conta a mais quando há dúvida: a partir de U+1100, muitos caracteres ocupam duas colunas. */
+const larguraDe = (texto: string): number => [...texto].reduce((n, c) => n + (c.codePointAt(0)! >= 0x1100 ? 2 : 1), 0);
+
+/** O texto em linhas de até `limite` colunas, sem perder nada. Quebra depois de um espaço, quando dá, e nunca num código. */
+function quebrar(prefixo: string, texto: string, limite: number): string[] {
+  const linhas: string[] = [];
+  let atual = prefixo, largura = larguraDe(prefixo), espaco = 0;
+  for (const parte of texto.match(/<U\+[0-9A-F]{4,6}>|./gsu) ?? []) {
+    const daParte = larguraDe(parte);
+    if (largura + daParte > limite) {
+      const palavra = espaco > 0 ? CONTINUACAO + atual.slice(espaco) : '';
+      const cabe = palavra !== '' && larguraDe(palavra) + daParte <= limite;
+      linhas.push(cabe ? atual.slice(0, espaco) : atual);
+      atual = cabe ? palavra : CONTINUACAO;
+      largura = larguraDe(atual);
+      espaco = 0;
+    }
+    atual += parte;
+    largura += daParte;
+    if (parte === ' ') espaco = atual.length;
+  }
+  return [...linhas, atual];
+}
+
+/* ---------------------------------------------------------------- prévia */
+
+/** Onde há dado que parece privado. As exceções do repositório não valem: elas não autorizam mandar o dado para fora. */
+function dadosPrivados(registro: RegistroDeMemoria, lista: ListaLocal) {
+  const contexto = { raiz: '', excecoes: { presente: false, emailsPermitidos: [], excecoes: [] }, lista };
+  return ([['titulo', registro.title], ['conteudo', registro.content]] as const).flatMap(([campo, texto]) =>
+    varrerTexto(contexto, campo, texto).achados.flatMap(({ linha, padrao }) => (linha === null ? [] : [{ campo, linha, padrao }])));
+}
+
+/** A prévia inteira, sem quebra de linha no fim. */
+export function textoDaPrevia(dados: DadosDaPrevia): string {
+  const { registro, destinos, catalogo, lista, posicao, guardados = {}, pergunta, agora } = dados;
+  const t = textosDaMarcacao().previa, { campos } = t;
+  // Uma coluna fica livre: há terminal que pula uma linha quando o texto chega à última.
+  const limite = Math.max(LARGURA_MINIMA, dados.largura || LARGURA_PADRAO) - 1;
+  const linhas: string[] = [];
+  const escrever = (texto: string, prefixo = ''): void => { linhas.push(...quebrar(prefixo, visivel(texto), limite)); };
+  const campo = (rotulo: string, valor: string): void => escrever(valor, `  ${rotulo}: `);
+
+  const nomes = new Set<string>();
+  const comNome = (texto: string, { kind, id }: ReferenciaDoCatalogo): string => {
+    const nome = catalogo.find((item) => item.kind === kind && item.id === id)?.title;
+    if (nome === undefined) return texto;
+    nomes.add(nome);
+    return `${texto}, ${nome}`;
+  };
+  const doTime = (id: string): string => comNome(id, { kind: 'team', id });
+  const doItem = (item: ReferenciaDoCatalogo, antes = ''): string => comNome(`${antes}${item.kind}:${item.id}`, item);
+  const comValor = (nome: string, valor: string): string => (nome === valor ? valor : `${nome} (${valor})`);
+
+  if (posicao) escrever(t.posicao(posicao.atual, posicao.total));
+  for (const { tenantId, timeId } of destinos) escrever(t.instancia(timeId, tenantId));
+  escrever(t.quemLe(registro.tenant_id));
+  for (const quem of [t.antesDaRevisao, t.conteudoDepois(doTime(registro.team_id)), t.indiceDepois]) escrever(quem, '  ');
+
+  linhas.push('');
+  escrever(t.seraAssinado(registro.schema));
+  campo(campos.id, registro.id);
+  campo(campos.tenant, `${registro.tenant_id}, ${campos.time} ${doTime(registro.team_id)}`);
+  campo(campos.autor, `${registro.author.person_id}, ${campos.perfil} ${comValor(t.perfis[registro.author.profile], registro.author.profile)}`);
+  campo(campos.maquina, registro.author.machine_id);
+  campo(campos.importancia, comValor(t.importancias[registro.importance], registro.importance));
+  campo(campos.contexto, doItem(registro.context));
+  for (const { layer, context } of registro.layer_tags) campo(campos.tag, doItem(context, `${layer}=`));
+  campo(campos.titulo, registro.title);
+  escrever(`${campos.conteudo}:`, '  ');
+  for (const linha of registro.content.split('\n')) escrever(linha, MARGEM);
+
+  const avisos = dadosPrivados(registro, lista).map((d) => t.dadoPrivado(campos[d.campo], d.linha, t.tiposDeDado[d.padrao]));
+  if (lista.recusada) avisos.push(t.listaRecusada);
+  // Cada texto conta uma vez, mesmo o nome que aparece em mais de uma linha. No conteúdo, a quebra de linha é quebra.
+  const invisiveis = [registro.title, ...registro.content.split('\n'), ...nomes].reduce((n, texto) => n + quantosSemForma(texto), 0);
+  if (invisiveis > 0) avisos.push(t.invisiveis(invisiveis));
+  if (guardados.catalogo) avisos.push(t.catalogoGuardado(formatarDataHoraRotulada(guardados.catalogo, { agora })));
+  if (guardados.perfil) avisos.push(t.perfilGuardado(formatarDataHoraRotulada(guardados.perfil, { agora })));
+  if (avisos.length > 0) linhas.push('');
+  for (const aviso of avisos) escrever(aviso);
+
+  if (pergunta) {
+    linhas.push('');
+    escrever((pergunta === 'terminal' ? t.perguntaNoTerminal : t.perguntaNoDialogo)(RESPOSTA_ENVIAR, RESPOSTA_TIRAR));
+  }
+  return linhas.join('\n');
+}
