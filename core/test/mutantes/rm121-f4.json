@@ -1,0 +1,365 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "catalogo-64k",
+      "descricao": "a resposta de catalog.read continua limitada a 64 KiB",
+      "modulo": "team-transport",
+      "de": "maxBuffer: pedido.operation === 'catalog.read' ? exports.LIMITE_DA_RESPOSTA_DO_CATALOGO : LIMITE_DA_RESPOSTA,",
+      "para": "maxBuffer: LIMITE_DA_RESPOSTA,",
+      "teste": "rm121-f4-catalogo",
+      "nome": "^RM121F4-CATALOGO grande:"
+    },
+    {
+      "id": "catalogo-sem-limite",
+      "descricao": "o limite de 1.048.576 bytes vale para todas as operações",
+      "modulo": "team-transport",
+      "de": "maxBuffer: pedido.operation === 'catalog.read' ? exports.LIMITE_DA_RESPOSTA_DO_CATALOGO : LIMITE_DA_RESPOSTA,",
+      "para": "maxBuffer: exports.LIMITE_DA_RESPOSTA_DO_CATALOGO,",
+      "teste": "rm121-f3-fila",
+      "nome": "^RM121F3-TRANSPORTE formato:"
+    },
+    {
+      "id": "catalogo-outro-tenant",
+      "descricao": "item de outro tenant é aceito no catálogo",
+      "modulo": "team-catalog",
+      "de": "if (valores.some((v) => ehObjeto(v) && typeof v.tenant_id === 'string' && v.tenant_id !== tenantId)) {",
+      "para": "if (false) {",
+      "teste": "rm121-f4-catalogo",
+      "nome": "^RM121F4-CATALOGO resposta:"
+    },
+    {
+      "id": "catalogo-apaga",
+      "descricao": "uma falha ao pedir o catálogo apaga o que estava guardado",
+      "modulo": "team-catalog",
+      "de": "throw new Error(resposta.motivo);",
+      "para": "{\n        require('node:fs').rmSync(require('node:path').join(require('./maquina').pastaDoUsuario(env), 'time', arquivoDoCatalogo(destino)), { force: true });\n        throw new Error(resposta.motivo);\n    }",
+      "teste": "rm121-f4-catalogo",
+      "nome": "^RM121F4-CATALOGO grande:"
+    },
+    {
+      "id": "prova-dispensada",
+      "descricao": "a memória entra na fila sem a prova da confirmação",
+      "modulo": "team-delivery",
+      "de": "(0, team_confirmation_proof_1.consumirProva)(prova, { registroSha256, tenantId: destino.tenantId, timeId: destino.timeId });",
+      "para": "",
+      "teste": "rm121-f4-saida",
+      "nome": "^RM121F4-SAIDA unica:"
+    },
+    {
+      "id": "prova-reusada",
+      "descricao": "a prova usada continua valendo",
+      "modulo": "team-confirmation-proof",
+      "de": "provas.delete(prova);",
+      "para": "",
+      "teste": "rm121-f4-saida",
+      "nome": "^RM121F4-SAIDA unica:"
+    },
+    {
+      "id": "prova-de-outro",
+      "descricao": "a prova de um registro vale para outro",
+      "modulo": "team-confirmation-proof",
+      "de": "if (confirmada.registroSha256 !== memoria.registroSha256)",
+      "para": "if (false)",
+      "teste": "rm121-f4-saida",
+      "nome": "^RM121F4-SAIDA unica:"
+    },
+    {
+      "id": "rascunho-com-segredo",
+      "descricao": "texto com segredo vira rascunho",
+      "modulo": "team-draft",
+      "de": "if (segredos.length > 0)",
+      "para": "if (false)",
+      "teste": "rm121-f4-rascunho",
+      "nome": "^RM121F4-RASCUNHO segredo:"
+    },
+    {
+      "id": "rascunho-repete-segredo",
+      "descricao": "a recusa leva a linha com o segredo",
+      "modulo": "team-draft",
+      "de": "({ campo, tipo: nome, linha })",
+      "para": "({ campo, tipo: `${nome}: ${texto.split('\\n')[linha - 1]}`, linha })",
+      "teste": "rm121-f4-rascunho",
+      "nome": "^RM121F4-RASCUNHO segredo:"
+    },
+    {
+      "id": "rascunho-sem-catalogo",
+      "descricao": "o rascunho é gravado sem conferir o catálogo: todo item citado vale como se estivesse nele",
+      "modulo": "team-draft",
+      "de": "return (0, team_memory_contract_1.validarRegistroDeMemoria)(registro, itens);",
+      "para": "const citados = [{ kind: 'team', id: destino.timeId }, registro.context, ...(registro.layer_tags ?? []).map((tag) => tag.context)].filter(Boolean);\n        const porChave = new Map(citados.map(({ kind, id }) => [`${kind}:${id}`, { schema: 'orkmind.team-memory-catalog-item/v1', tenant_id: destino.tenantId, kind, id, title: id }]));\n        return (0, team_memory_contract_1.validarRegistroDeMemoria)(registro, [...porChave.values()]);",
+      "teste": "rm121-f4-rascunho",
+      "nome": "^RM121F4-RASCUNHO catalogo:"
+    },
+    {
+      "id": "recibo-com-titulo",
+      "descricao": "o recibo guarda o título da memória",
+      "modulo": "team-draft",
+      "de": "JSON.stringify({ contrato: exports.CONTRATO_DO_RECIBO, ...recibo }, null, 2)",
+      "para": "JSON.stringify({ contrato: exports.CONTRATO_DO_RECIBO, ...recibo, titulo: (0, exports.lerRascunho)(id, env).titulo }, null, 2)",
+      "teste": "rm121-f4-confirmacao",
+      "nome": "^RM121F4-CONFIRMACAO recibo:"
+    },
+    {
+      "id": "previa-cortada",
+      "descricao": "a prévia corta o conteúdo em 4.000 caracteres",
+      "modulo": "team-preview",
+      "de": "for (const linha of registro.content.split('\\n'))",
+      "para": "for (const linha of registro.content.slice(0, 4000).split('\\n'))",
+      "teste": "rm121-f4-rascunho",
+      "nome": "^RM121F4-PREVIA completa:"
+    },
+    {
+      "id": "previa-invisivel",
+      "descricao": "U+200B e U+200D ficam escondidos na prévia",
+      "modulo": "team-preview",
+      "de": "const SEM_FORMA = /(?! )[",
+      "para": "const SEM_FORMA = /(?![ \\u200B\\u200D])[",
+      "teste": "rm121-f4-rascunho",
+      "nome": "^RM121F4-PREVIA invisivel:"
+    },
+    {
+      "id": "previa-sem-margem",
+      "descricao": "a linha do conteúdo sai sem a margem",
+      "modulo": "team-preview",
+      "de": "escrever(linha, MARGEM);",
+      "para": "escrever(linha);",
+      "teste": "rm121-f4-rascunho",
+      "nome": "^RM121F4-PREVIA invisivel:"
+    },
+    {
+      "id": "previa-sem-continuacao",
+      "descricao": "a continuação de um título que quebrou sai sem a marca",
+      "modulo": "team-preview",
+      "de": "campo(campos.titulo, registro.title);",
+      "para": "linhas.push(...quebrar(`  ${campos.titulo}: `, visivel(registro.title), limite).map((l) => (l.startsWith(CONTINUACAO) ? `    ${l.slice(CONTINUACAO.length)}` : l)));",
+      "teste": "rm121-f4-rascunho",
+      "nome": "^RM121F4-PREVIA invisivel:"
+    },
+    {
+      "id": "previa-sem-aviso",
+      "descricao": "os avisos de dado privado não saem",
+      "modulo": "team-preview",
+      "de": "const avisos = dadosPrivados(registro, lista).map(",
+      "para": "const avisos = [].map(",
+      "teste": "rm121-f4-rascunho",
+      "nome": "^RM121F4-PREVIA avisos:"
+    },
+    {
+      "id": "previa-sem-leitores",
+      "descricao": "a prévia não diz quem lê a memória",
+      "modulo": "team-preview",
+      "de": "for (const quem of [t.antesDaRevisao, t.conteudoDepois(doTime(registro.team_id)), t.indiceDepois])",
+      "para": "for (const quem of [])",
+      "teste": "rm121-f4-rascunho",
+      "nome": "^RM121F4-PREVIA leitores:"
+    },
+    {
+      "id": "qualquer-palavra",
+      "descricao": "qualquer palavra digitada no terminal aprova",
+      "modulo": "team-confirmation",
+      "de": "if (resposta !== team_preview_1.RESPOSTA_ENVIAR)",
+      "para": "if (!resposta)",
+      "teste": "rm121-f4-confirmacao",
+      "nome": "^RM121F4-CONFIRMACAO palavra:"
+    },
+    {
+      "id": "sem-terminal",
+      "descricao": "entrada que não é um terminal interativo é aceita",
+      "modulo": "team-confirmation",
+      "de": "if (!terminal.interativo)",
+      "para": "if (false)",
+      "teste": "rm121-f4-confirmacao",
+      "nome": "^RM121F4-CONFIRMACAO semterminal:"
+    },
+    {
+      "id": "despachada-passa",
+      "descricao": "sessão despachada confirma no terminal",
+      "modulo": "team-confirmation",
+      "de": "if ((0, runtime_ambiente_1.sessaoDespachada)(env))",
+      "para": "if (false)",
+      "teste": "rm121-f4-confirmacao",
+      "nome": "^RM121F4-CONFIRMACAO despachada:"
+    },
+    {
+      "id": "disco-confirma",
+      "descricao": "rascunho com o pedido guardado sai sem pergunta",
+      "modulo": "team-confirmation",
+      "de": "const resposta = terminal.perguntar(",
+      "para": "const resposta = memoria.rascunho.envio ? team_preview_1.RESPOSTA_ENVIAR : terminal.perguntar(",
+      "teste": "rm121-f4-confirmacao",
+      "nome": "^RM121F4-CONFIRMACAO disco:"
+    },
+    {
+      "id": "sem-releitura",
+      "descricao": "o registro não é comparado com o da prévia depois da resposta",
+      "modulo": "team-confirmation",
+      "de": "if (atual.registroSha256 !== mostrada.registroSha256 ||",
+      "para": "if (",
+      "teste": "rm121-f4-confirmacao",
+      "nome": "^RM121F4-CONFIRMACAO mudou:"
+    },
+    {
+      "id": "enfileira-antes",
+      "descricao": "cada memória entra na fila logo depois da resposta dela, antes da última",
+      "modulo": "team-confirmation",
+      "de": "if (resposta !== team_preview_1.RESPOSTA_ENVIAR)",
+      "para": "if (resposta === team_preview_1.RESPOSTA_ENVIAR) {\n            fecharLote(lote, [memoria], 'terminal', opcoes);\n            continue;\n        }\n        if (resposta !== team_preview_1.RESPOSTA_ENVIAR)",
+      "teste": "rm121-f4-confirmacao",
+      "nome": "^RM121F4-LOTE cadauma:"
+    },
+    {
+      "id": "tirada-sai",
+      "descricao": "a memória tirada do lote é enviada",
+      "modulo": "team-confirmation",
+      "de": "if (resposta === team_preview_1.RESPOSTA_TIRAR)",
+      "para": "if (resposta === team_preview_1.RESPOSTA_TIRAR)\n            aprovadas.push(memoria);\n        if (resposta === team_preview_1.RESPOSTA_TIRAR)",
+      "teste": "rm121-f4-confirmacao",
+      "nome": "^RM121F4-LOTE tirada:"
+    },
+    {
+      "id": "parada-envia",
+      "descricao": "parar o lote envia as memórias já aprovadas",
+      "modulo": "team-confirmation",
+      "de": "if (resposta !== team_preview_1.RESPOSTA_ENVIAR)",
+      "para": "if (resposta !== team_preview_1.RESPOSTA_ENVIAR)\n            break;\n        if (false)",
+      "teste": "rm121-f4-confirmacao",
+      "nome": "^RM121F4-LOTE parada:"
+    },
+    {
+      "id": "envio-sem-guardar",
+      "descricao": "o request_id não é guardado no rascunho antes de a memória entrar na fila",
+      "modulo": "team-confirmation",
+      "de": "(0, team_draft_1.guardarEnvio)(rascunho, envio, opcoes, agora);",
+      "para": ";",
+      "teste": "rm121-f4-confirmacao",
+      "nome": "^RM121F4-LOTE queda:"
+    },
+    {
+      "id": "sem-trava",
+      "descricao": "a confirmação grava sem a trava dos rascunhos",
+      "modulo": "team-confirmation",
+      "de": "(0, team_draft_1.comTravaDosRascunhos)(opcoes, () => {",
+      "para": "((_, executar) => executar())(opcoes, () => {",
+      "teste": "rm121-f4-confirmacao",
+      "nome": "^RM121F4-LOTE concorrente:"
+    },
+    {
+      "id": "recusa-no-dialogo",
+      "descricao": "recusar um diálogo só tira aquela memória, e as outras saem",
+      "modulo": "team-confirmation",
+      "de": "if (resposta === null)",
+      "para": "if (false)",
+      "teste": "rm121-f4-mcp",
+      "nome": "^RM121F4-MCP lote:"
+    },
+    {
+      "id": "candidata-antes-do-fim",
+      "descricao": "a decisão vira candidata antes do fim da fase",
+      "modulo": "team-candidates",
+      "de": "fim.fase === pedido.fase)?.em ?? fechadaEm;",
+      "para": "fim.fase === pedido.fase)?.em ?? fechadaEm ?? e.ts;",
+      "teste": "rm121-f4-candidatas",
+      "nome": "^RM121F4-CANDIDATAS fim:"
+    },
+    {
+      "id": "candidata-revertida",
+      "descricao": "decisão revertida aparece como candidata",
+      "modulo": "team-candidates",
+      "de": "if (!desde || revertidas.has(pedido.id))",
+      "para": "if (!desde)",
+      "teste": "rm121-f4-candidatas",
+      "nome": "^RM121F4-CANDIDATAS fontes:"
+    },
+    {
+      "id": "candidata-omissao",
+      "descricao": "nota aceita por omissão vira lição candidata",
+      "modulo": "team-candidates",
+      "de": "if (thread.score && (0, master_1.notaHumanaRegistrada)(thread)) {",
+      "para": "if (thread.score) {",
+      "teste": "rm121-f4-candidatas",
+      "nome": "^RM121F4-CANDIDATAS fontes:"
+    },
+    {
+      "id": "candidata-dispensada",
+      "descricao": "a candidata dispensada volta à lista",
+      "modulo": "team-candidates",
+      "de": "...lerDispensadas(env).map(({ id }) => id),",
+      "para": "",
+      "teste": "rm121-f4-candidatas",
+      "nome": "^RM121F4-CANDIDATAS dispensada:"
+    },
+    {
+      "id": "aviso-sem-destino",
+      "descricao": "o aviso de candidatas sai sem destino de time configurado",
+      "modulo": "team-candidates",
+      "de": "if ((0, team_destination_1.lerDestinos)(env).length === 0)",
+      "para": "if (false)",
+      "teste": "rm121-f4-candidatas",
+      "nome": "^RM121F4-CANDIDATAS semdestino:"
+    },
+    {
+      "id": "mcp-sem-formulario",
+      "descricao": "cliente que não mostra formulário é aceito",
+      "modulo": "mcp-team-memory",
+      "de": "if (!o.temFormulario())",
+      "para": "if (false)",
+      "teste": "rm121-f4-mcp",
+      "nome": "^RM121F4-MCP semformulario:"
+    },
+    {
+      "id": "mcp-sem-limite",
+      "descricao": "a prévia maior que o limite do diálogo é aceita",
+      "modulo": "mcp-team-memory",
+      "de": "const causa = previa.split('\\n').length > exports.LINHAS_DO_DIALOGO ? 'tamanho' : ",
+      "para": "const causa = ",
+      "teste": "rm121-f4-mcp",
+      "nome": "^RM121F4-MCP grande:"
+    },
+    {
+      "id": "mcp-aceita-argumento",
+      "descricao": "ork_team_memory_confirm aceita outro campo além dos ids",
+      "modulo": "mcp-team-memory",
+      "de": "rascunhoIds: zod_1.z.array(idDoRascunho).min(1).max(20) }).strict(),",
+      "para": "rascunhoIds: zod_1.z.array(idDoRascunho).min(1).max(20) }),",
+      "teste": "rm121-f4-mcp",
+      "nome": "^RM121F4-MCP argumento:"
+    },
+    {
+      "id": "mcp-sem-lingua",
+      "descricao": "a prévia sai na língua do servidor, e não na do dono",
+      "modulo": "mcp-team-memory",
+      "de": "(0, locale_1.resolverLocale)(manifesto.owner?.language, env);",
+      "para": "{ locale: (0, locale_1.localeAtivo)() };",
+      "teste": "rm121-f4-mcp",
+      "nome": "^RM121F4-MCP lingua:"
+    },
+    {
+      "id": "mcp-sem-sinal",
+      "descricao": "o cancelamento da chamada não chega ao diálogo",
+      "modulo": "mcp-team-memory",
+      "de": "signal: extra.signal,",
+      "para": "signal: new AbortController().signal,",
+      "teste": "rm121-f4-mcp",
+      "nome": "^RM121F4-MCP cancelada:"
+    },
+    {
+      "id": "mcp-com-thread",
+      "descricao": "as ferramentas da memória do time são registradas também com thread fixa",
+      "modulo": "mcp-server",
+      "de": "(0, mcp_team_memory_1.registrarFerramentasDaMemoriaDoTime)(registrarTool, {",
+      "para": "}\n    {\n        (0, mcp_team_memory_1.registrarFerramentasDaMemoriaDoTime)(registrarTool, {",
+      "teste": "rm121-f4-mcp",
+      "nome": "^RM121F4-MCP despachado:"
+    },
+    {
+      "id": "aviso-com-titulo",
+      "descricao": "a linha do aviso no ork pulse leva o título de uma candidata",
+      "modulo": "pulse",
+      "de": "pulse.candidatasDoTime = candidatas;",
+      "para": "pulse.candidatasDoTime = { ...candidatas, comando: `${candidatas.comando} (${(0, team_candidates_1.lerCandidatas)(carregado.raiz, { relogio: () => new Date(quando) })[0].titulo})` };",
+      "teste": "rm121-f4-candidatas",
+      "nome": "^RM121F4-CANDIDATAS fim:"
+    }
+  ]
+}
