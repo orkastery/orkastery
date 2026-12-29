@@ -162,33 +162,6 @@
       ]
     },
     {
-      "id": "C7",
-      "thread": "ork-rm121f4",
-      "fase": "GOAL",
-      "arquivo": "core/test/rm121-f4-saida.test.ts",
-      "alegacao": "Só um módulo do ork chama a função que põe memória na fila do time, e essa função recusa a chamada sem a prova da confirmação. As ações da F3 continuam sem criar pedido.",
-      "negativa": false,
-      "verificar": [
-        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f4-saida.test.js RM121F4-SAIDA 1 \"^RM121F4-SAIDA unica:\"",
-        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f3-fila.test.js RM121F3-PRIVADO 1 \"^RM121F3-PRIVADO semcomando:\""
-      ],
-      "criadoEm": "2026-12-28T13:40:15.561Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
       "id": "C8",
       "thread": "ork-rm121f4",
       "fase": "GOAL",
@@ -294,32 +267,6 @@
       ]
     },
     {
-      "id": "C12",
-      "thread": "ork-rm121f4",
-      "fase": "GOAL",
-      "arquivo": "core/test/rm121-f4-candidatas.test.ts",
-      "alegacao": "Depois do fim da fase, as decisões registradas nela, as decisões fechadas e a lição justificada por uma pessoa aparecem como candidatas, e o ork pulse e o ork_observe trazem só a contagem e o comando. Decisão revertida, nota aceita por omissão e candidata dispensada não aparecem. Nada é gravado no fim da fase e, sem destino de time configurado, as duas saídas são iguais às de hoje.",
-      "negativa": false,
-      "verificar": [
-        "for c in fim fontes dispensada semescrita semdestino; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f4-candidatas.test.js RM121F4-CANDIDATAS 1 \"^RM121F4-CANDIDATAS $c:\" || exit 1; done"
-      ],
-      "criadoEm": "2026-12-28T13:40:27.609Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
       "id": "C13",
       "thread": "ork-rm121f4",
       "fase": "GOAL",
@@ -330,32 +277,6 @@
         "for c in pedido resposta foradoar antigo grande; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f4-catalogo.test.js RM121F4-CATALOGO 1 \"^RM121F4-CATALOGO $c:\" || exit 1; done"
       ],
       "criadoEm": "2026-12-28T13:40:30.029Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
-      "id": "C14",
-      "thread": "ork-rm121f4",
-      "fase": "GOAL",
-      "arquivo": "core/test/rm121-f4-saida.test.ts",
-      "alegacao": "Título e conteúdo de rascunho e de memória confirmada não aparecem no ledger, no log e na lista da fila, no ork pulse, no resumo enviado ao dono nem no ork doctor. A mesma varredura acha o texto no rascunho e no item da fila, para provar que ela procura.",
-      "negativa": false,
-      "verificar": [
-        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f4-saida.test.js RM121F4-PRIVADO 1 \"^RM121F4-PRIVADO semrastro:\""
-      ],
-      "criadoEm": "2026-12-28T13:40:32.021Z",
       "estado": "verificado",
       "lint": [],
       "regrasDoLint": [
@@ -1310,32 +1231,6 @@
       ]
     },
     {
-      "id": "C52",
-      "thread": "ork-rm121f4",
-      "fase": "PLAN",
-      "arquivo": "core/test/mutantes/rm121-f4.json",
-      "alegacao": "A especificação dos mutantes da F4 tem os 37 do plano, sem id repetido, cada um com módulo, troca, teste e nome do caso.",
-      "negativa": false,
-      "verificar": [
-        "node -e 'const e=require(\"./core/test/mutantes/rm121-f4.json\"),q=\"catalogo-64k catalogo-sem-limite catalogo-outro-tenant catalogo-apaga prova-dispensada rascunho-com-segredo rascunho-repete-segredo rascunho-sem-catalogo recibo-com-titulo previa-cortada previa-invisivel previa-sem-margem previa-sem-aviso previa-sem-leitores prova-reusada prova-de-outro qualquer-palavra sem-terminal despachada-passa disco-confirma sem-releitura enfileira-antes tirada-sai parada-envia envio-sem-guardar sem-trava recusa-no-dialogo candidata-antes-do-fim candidata-revertida candidata-omissao candidata-dispensada aviso-sem-destino mcp-sem-formulario mcp-sem-limite mcp-aceita-argumento mcp-com-thread aviso-com-titulo\".split(\" \"),i=e.mutantes.map(m=>m.id);const ok=e.contrato===\"ork.mutantes/v1\"&&new Set(i).size===i.length&&q.every(x=>i.includes(x))&&e.mutantes.every(m=>m.descricao&&m.modulo&&m.de&&m.de!==m.para&&/^rm121-f[34]-/.test(m.teste)&&/^\\^RM121F[34]-[A-Z]+ [a-z]+:$/.test(m.nome));process.exit(ok?0:1)'"
-      ],
-      "criadoEm": "2026-12-28T14:20:38.686Z",
-      "estado": "verificado",
-      "lint": [],
-      "regrasDoLint": [
-        "suite-inteira",
-        "sha-intermediario",
-        "contagem-de-commits",
-        "binario-rg",
-        "ork-fora-do-path",
-        "estado-local",
-        "aspas-escapadas",
-        "contexto-artificial",
-        "artefato-de-fechamento",
-        "ref-local-do-ramo-base"
-      ]
-    },
-    {
       "id": "C53",
       "thread": "ork-rm121f4",
       "fase": "PLAN",
@@ -1536,16 +1431,9 @@
       "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
     }
   ],
-  "derivacao": {
-    "contrato": "ork.ci-bundle-derivacao/v1",
-    "thread": "ork-rm121f4",
-    "head": "c12d5a98fe2dd283526bdfa50bdcaf33d93de07d",
-    "verifyRun": "fc54d4c9-4afb-4445-9f77-6bd318cd67d0",
-    "claimsSha256": "98bd0ad98ba396aacfea575f56d3213c492509ae52a1f806e64f180d9a43e9a9"
-  },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "c12d5a98fe2dd283526bdfa50bdcaf33d93de07d",
-    "sha256": "1770199e60796cb7e9491d45382722f9e434ca5449bbc3f51156ba8240aab762"
+    "head": "27a18cc317aa159fec23f574889b85740db8f683",
+    "sha256": "8270a5bd49f639af277ecf03529a394a1480a71a90c3ef78c10cc73a6a8414c0"
   }
 }
