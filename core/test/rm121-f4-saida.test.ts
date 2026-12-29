@@ -7,11 +7,18 @@ import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { operacoesDeArquivoNoNode } from '../src/acesso-diretorio-validado';
 import { digest } from '../src/company-brain-contract';
 import { registrarDecisao } from '../src/decisao-autonoma';
-import { registrar } from '../src/ledger';
+import { caminhoLedger, registrar } from '../src/ledger';
 import { Locale, localeAtivo } from '../src/locale';
+import { exigirManifesto } from '../src/manifest';
+import { criarServidorMcp } from '../src/mcp-server';
+import { montarPulse } from '../src/pulse';
+import { varrerPulse } from '../src/pulse-delivery';
 import { AcaoDoTime, DependenciasCliDoTime, SaidaCliDoTime, executarCliDoTime } from '../src/team-cli';
 import { confirmarNoTerminal } from '../src/team-confirmation';
 import { ProvaDaConfirmacao, emitirProva } from '../src/team-confirmation-proof';
@@ -23,6 +30,7 @@ import { listarFila } from '../src/team-queue';
 import { dirThread, gravarThread, lerThread, novaThread } from '../src/thread';
 import { ProjetoDeTeste, projetoTemporario } from './apoio';
 import { CATALOGO, CasaDaMarcacao, comCasaDaMarcacao, foto, itemDoCatalogo, marcacao, recusa } from './apoio-marcacao-ao-time';
+import { EN, PT, cenario, orkEm } from './locale-apoio';
 
 const FONTES = path.resolve(__dirname, '../../src');
 
@@ -111,28 +119,46 @@ const comando = ({ env, relogio }: CasaDaMarcacao, mais: DependenciasCliDoTime =
   (acao: string, posicionais: string[] = [], opcoes: Opcoes = {}, locale: Locale = 'pt-BR'): SaidaCliDoTime =>
     executarCliDoTime(acao, posicionais, opcoes, locale, env, { relogio, ...mais });
 
+/** Cria uma thread que terminou o GOAL com esta decisão registrada, e devolve o id. */
+function threadComDecisao(carregado: ProjetoDeTeste['carregado'], nome: string, decidido: string): string {
+  const { id } = novaThread(carregado, { nome, modo: 'auto' }).thread;
+  registrarDecisao(carregado.raiz, id, { decidido, porque: 'o porquê', comoMudar: 'como mudar', custoDeReverter: { agora: 'pouco', depois: 'pouco' },
+    criterio: { tipo: 'manifesto', referencia: 'project.name' }, quemDecidiu: 'sessão de teste', evidencia: 'medição do teste' });
+  registrar(dirThread(carregado.raiz, id), id, 'phase_result', { fase: 'GOAL', classificacao: 'fase_concluida', ok: true });
+  return id;
+}
+
 /** Um projeto com uma thread que terminou o GOAL com uma decisão registrada. */
 function comDecisao(nome: string, executar: (p: ProjetoDeTeste, thread: string, dir: string) => void): void {
   const p = projetoTemporario(`rm121f4-${nome}`);
   try {
-    const { id } = novaThread(p.carregado, { nome, modo: 'auto' }).thread, dir = dirThread(p.dir, id);
-    registrarDecisao(p.dir, id, { decidido: TITULO, porque: 'o porquê', comoMudar: 'como mudar', custoDeReverter: { agora: 'pouco', depois: 'pouco' },
-      criterio: { tipo: 'manifesto', referencia: 'project.name' }, quemDecidiu: 'sessão de teste', evidencia: 'medição do teste' });
-    registrar(dir, id, 'phase_result', { fase: 'GOAL', classificacao: 'fase_concluida', ok: true });
-    executar(p, id, dir);
+    const id = threadComDecisao(p.carregado, nome, TITULO);
+    executar(p, id, dirThread(p.dir, id));
   } finally { p.limpar(); }
+}
+
+/** Confere que, até agora, a fila está vazia e a instância só recebeu pedidos de catálogo, sem nenhum destes textos. */
+function conferirQueNadaSaiu({ env, orkmind }: CasaDaMarcacao, textos: readonly string[]): void {
+  assert.deepEqual(listarFila(env), []);
+  const entradas = orkmind.entradas().map(String);
+  assert.ok(entradas.length > 0 && entradas.every((e) => JSON.parse(e).operation === 'catalog.read'));
+  for (const texto of textos) assert.ok(!entradas.some((e) => e.includes(texto)), texto);
+}
+
+/** Confere que a fila só tem o registro da prévia e que a instância recebe um pedido só, com ele. */
+function conferirEntrega({ env, orkmind }: CasaDaMarcacao, registro: Valor, rodar: ReturnType<typeof comando>): void {
+  const [item, ...outros] = listarFila(env);
+  assert.deepEqual([outros, item.pedido!.operation, item.pedido!.payload], [[], 'memory.submit', registro]);
+  assert.equal(rodar('entregar').codigo, 0);
+  const envios = orkmind.entradas().map((b) => JSON.parse(String(b)) as Valor).filter((p) => p.operation !== 'catalog.read');
+  assert.deepEqual(envios.map((p) => [p.request_id, p.operation, p.payload]), [[item.requestId, 'memory.submit', registro]]);
+  assert.deepEqual(listarFila(env), []);
 }
 
 /** Confere que nada saiu até a resposta e que, depois dela, a instância recebe só o registro da prévia. */
 function confirmarEEntregar(casa: CasaDaMarcacao, id: string, textos: readonly string[], mais: DependenciasCliDoTime = {}): void {
-  const { env, orkmind } = casa, rodar = comando(casa, mais);
+  const rodar = comando(casa, mais), nadaSaiu = () => conferirQueNadaSaiu(casa, [id, ...textos]);
   const { registro } = JSON.parse(rodar('previa', [id], { json: true }).stdout) as Valor;
-  const nadaSaiu = (): void => {
-    assert.deepEqual(listarFila(env), []);
-    const entradas = orkmind.entradas().map(String);
-    assert.ok(entradas.length > 0 && entradas.every((e) => JSON.parse(e).operation === 'catalog.read'));
-    for (const texto of [id, ...textos]) assert.ok(!entradas.some((e) => e.includes(texto)), texto);
-  };
   nadaSaiu();
   const perguntas: string[] = [];
   const terminal = { interativo: true, perguntar: (texto: string) => { perguntas.push(texto); nadaSaiu(); return 'enviar'; } };
@@ -141,13 +167,7 @@ function confirmarEEntregar(casa: CasaDaMarcacao, id: string, textos: readonly s
   assert.equal(perguntas.length, 1);
   for (const texto of [id, ...textos]) assert.ok(perguntas[0].includes(texto), texto);
   assert.match(feito.stdout, new RegExp(`^Na fila: ${id} \\(envio [0-9a-f-]{36}\\)\\.\n`));
-
-  const [item, ...outros] = listarFila(env);
-  assert.deepEqual([outros, item.pedido!.operation, item.pedido!.payload], [[], 'memory.submit', registro]);
-  assert.equal(rodar('entregar').codigo, 0);
-  const envios = orkmind.entradas().map((b) => JSON.parse(String(b)) as Valor).filter((p) => p.operation !== 'catalog.read');
-  assert.deepEqual(envios.map((p) => [p.request_id, p.operation, p.payload]), [[item.requestId, 'memory.submit', registro]]);
-  assert.deepEqual(listarFila(env), []);
+  conferirEntrega(casa, registro, rodar);
 }
 
 test('RM121F4-SAIDA terminal: do comando à instância, nada sai antes da resposta, e depois sai o registro da prévia', () => comCasaDaMarcacao((casa) => {
@@ -184,6 +204,60 @@ test('RM121F4-SAIDA terminal: do comando à instância, nada sai antes da respos
   assert.equal(JSON.parse(rodar('previa', [outra.id], { json: true }).stdout).registro.content, CONTEUDO);
   const todos = comando(casa, { terminal: { interativo: true, perguntar: () => 'tirar' } })('confirmar', [], { todos: true });
   assert.deepEqual([todos.codigo, todos.stdout], [0, `Fora do envio: ${outra.id}. Ela continua rascunho.\n`]);
+}));
+
+/** Roda com estas variáveis no ambiente do processo, que é de onde o servidor MCP e o `ork pulse` leem a pasta do usuário. */
+async function comAmbiente<T>(env: NodeJS.ProcessEnv, executar: () => T | Promise<T>): Promise<T> {
+  const mudar = (de: NodeJS.ProcessEnv): void => {
+    for (const [nome, valor] of Object.entries(de)) if (valor === undefined) delete process.env[nome]; else process.env[nome] = valor;
+  };
+  const anterior = Object.fromEntries(Object.keys(env).map((nome) => [nome, process.env[nome]]));
+  mudar(env);
+  try { return await executar(); } finally { mudar(anterior); }
+}
+
+test('RM121F4-SAIDA mcp: das ferramentas do servidor do dono à instância, nada sai antes da resposta do diálogo', () => comCasaDaMarcacao(async (casa) => {
+  casa.orkmind.reagir({ padrao: { faz: 'atende' }, catalogo: CATALOGO });
+  const p = projetoTemporario('rm121f4-mcp'), textos = [TITULO, ...CONTEUDO.split('\n')];
+  // O servidor usa o relógio da máquina, então a prévia e a entrega usam o mesmo.
+  const rodar = comando(casa, { relogio: () => new Date() });
+  try {
+    // Quem roda os testes pode ser uma sessão despachada. A marca dela não é a do caso.
+    await comAmbiente({ ...casa.env, ORK_DISPATCH_ID: undefined, ORK_DISPATCH_THREAD: undefined }, async () => {
+      const client = new Client({ name: 'cliente-de-teste', version: '1' }, { capabilities: { elicitation: { form: {} } } });
+      const dialogos: string[] = [], respostas = ['tirar', 'enviar'];
+      let id = '';
+      client.setRequestHandler(ElicitRequestSchema, ({ params }) => {
+        conferirQueNadaSaiu(casa, [id, ...textos]);
+        dialogos.push(params.message);
+        return { action: 'accept', content: { resposta: respostas[dialogos.length - 1] } };
+      });
+      const server = criarServidorMcp({ projeto: p.dir, host: 'claude-code' });
+      const [doCliente, doServidor] = InMemoryTransport.createLinkedPair();
+      await server.connect(doServidor);
+      await client.connect(doCliente);
+      try {
+        const chamar = async (name: string, args: Valor): Promise<Valor> => {
+          const [{ text }] = (await client.callTool({ name, arguments: args })).content as { text: string }[];
+          return JSON.parse(text) as Valor;
+        };
+        // Sem catálogo guardado, a ferramenta o pede à instância.
+        const { titulo: _, conteudo: __, ...campos } = marcacao();
+        const rascunho = await chamar('ork_team_memory_draft', { titulo: TITULO, conteudo: CONTEUDO, ...campos });
+        assert.deepEqual([rascunho.ok, rascunho.estado], [true, 'rascunho'], JSON.stringify(rascunho));
+        id = rascunho.id;
+        conferirQueNadaSaiu(casa, [id, ...textos]);
+        const { registro } = JSON.parse(rodar('previa', [id], { json: true }).stdout) as Valor;
+        const confirmar = async () => (await chamar('ork_team_memory_confirm', { rascunhoIds: [id] })).memorias.map((m: Valor) => m.estado);
+        assert.deepEqual(await confirmar(), ['tirada']);
+        conferirQueNadaSaiu(casa, [id, ...textos]);
+        assert.deepEqual(await confirmar(), ['enviada']);
+        assert.equal(dialogos.length, 2);
+        for (const mensagem of dialogos) for (const texto of [id, ...textos]) assert.ok(mensagem.includes(texto), texto);
+        conferirEntrega(casa, registro, rodar);
+      } finally { await client.close(); await server.close(); }
+    });
+  } finally { p.limpar(); }
 }));
 
 test('RM121F4-SAIDA candidata: a decisão da thread vira memória, e nada sai antes da resposta', () => comCasaDaMarcacao((casa) => comDecisao('candidata', (p, thread, dir) => {
@@ -414,3 +488,65 @@ test('RM121F4-CLI json: um resultado e uma recusa de cada ação são iguais nas
   gravarDestino({ ...casa.destino, timeId: 'outro-time' }, env);
   assert.deepEqual(nasDuas('catalogo', [], { guardado: true }), recusado('memory.destination.ambiguous'));
 })));
+
+test('RM121F4-PRIVADO semrastro: o título e o conteúdo não saem em ledger, log, fila, pulse, resumo, doctor nem recibo', () => comCasaDaMarcacao(async (casa) => {
+  const { env, orkmind, time } = casa, c = cenario('rm121f4-semrastro');
+  try {
+    casa.guardarCatalogo();
+    // A decisão da thread faz o aviso, o resumo ao dono e o ledger terem o que dizer.
+    const carregado = exigirManifesto(c.dir), thread = threadComDecisao(carregado, 'semrastro', 'Decisão que não é a memória');
+    const ledger = caminhoLedger(dirThread(c.dir, thread)), ledgerAntes = fs.readFileSync(ledger, 'utf8');
+    const [titulo, ...linhas] = ['titulo', 'primeira', 'segunda'].map((nome) => `${nome}-${randomUUID()}`), textos = [titulo, ...linhas];
+    const achados = (texto: string): string[] => textos.filter((t) => texto.includes(t));
+    const rodar = comando(casa, { terminal: { interativo: true, perguntar: () => 'enviar' } });
+
+    /** Confere que a saída tem `contem`, para a busca não passar numa saída vazia, e que não tem a memória. */
+    const semTexto = (nome: string, saida: string, contem: string): void => {
+      assert.ok(saida.includes(contem), `${nome}: ${saida}`);
+      assert.deepEqual(achados(saida), [], nome);
+    };
+    const procurar = async (quando: string, naFila: string, noDoctor: string): Promise<void> => {
+      for (const [lingua, vazia] of [[PT, 'Fila vazia.'], [EN, 'The queue is empty.']] as const) {
+        const cli = (contem: string, ...args: string[]): void => {
+          const { stdout, stderr } = orkEm(c, c.dir, { ...lingua, ORK_USUARIO_DIR: env.ORK_USUARIO_DIR!, ORK_FILA_DO_TIME: '0' }, false, ...args);
+          semTexto(`${quando}: ${args.join(' ')}`, stdout + stderr, contem);
+        };
+        cli('ork memory time candidatas', 'pulse');
+        cli('candidatasDoTime', 'pulse', '--json');
+        cli(noDoctor, 'doctor');
+        cli(noDoctor, 'doctor', '--json');
+        cli(naFila, 'memory', 'time', 'fila', '--json');
+        cli(naFila === '[]' ? vazia : naFila, 'memory', 'time', 'fila');
+      }
+      // O resumo ao dono, como a varredura do pulse o monta. A pasta nova faz a decisão ser novidade nas duas vezes.
+      const mensagens: string[] = [], estadoDir = path.join(casa.pasta, `resumo-${quando}`);
+      await comAmbiente({ ORK_USUARIO_DIR: env.ORK_USUARIO_DIR }, () => varrerPulse({ raiz: c.dir, estadoDir,
+        consultar: () => montarPulse(carregado, { semForja: true, consulta: { ok: true, sessoes: [], detalhe: '' } }),
+        enviar: (mensagem) => { mensagens.push(mensagem); return true; } }));
+      assert.equal(mensagens.length, 1);
+      semTexto(`${quando}: resumo ao dono`, mensagens[0], 'Decisão que não é a memória');
+      semTexto(`${quando}: ledger`, fs.readFileSync(ledger, 'utf8'), thread);
+      assert.equal(fs.readFileSync(ledger, 'utf8'), ledgerAntes, quando);
+    };
+
+    const { id } = JSON.parse(rodar('marcar', [], { ...MARCAR, titulo, conteudo: linhas.join('\n'), json: true }).stdout).rascunho as Valor;
+    const arquivo = path.join(casa.rascunhos, `${id}.json`), log = path.join(time, 'fila.log');
+    await procurar('marcada', '[]', 'time-exemplo');
+    // A mesma busca acha o texto no rascunho.
+    assert.deepEqual([achados(fs.readFileSync(arquivo, 'utf8')), fs.existsSync(log)], [textos, false]);
+
+    const confirmada = rodar('confirmar', [id], { json: true });
+    assert.equal(confirmada.codigo, 0, confirmada.stdout);
+    const [{ requestId }] = listarFila(env);
+    semTexto('confirmar --json', confirmada.stdout, requestId);
+    // A recusa da instância deixa a memória na fila e escreve no log.
+    orkmind.reagir({ padrao: { faz: 'recusa', motivo: 'memory.identity.machine-revoked' } });
+    rodar('entregar');
+    await procurar('confirmada', requestId, 'memory.identity.machine-revoked');
+    semTexto('log', fs.readFileSync(log, 'utf8'), requestId);
+    semTexto('recibo', fs.readFileSync(arquivo, 'utf8'), requestId);
+    semTexto('estado', fs.readFileSync(path.join(time, 'estado', `${requestId}.json`), 'utf8'), 'memory.identity.machine-revoked');
+    // A mesma busca acha o texto no item da fila.
+    assert.deepEqual(achados(fs.readFileSync(path.join(time, 'fila', `${requestId}.json`), 'utf8')), textos);
+  } finally { c.limpar(); }
+}));

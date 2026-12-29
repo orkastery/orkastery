@@ -57,6 +57,7 @@ import { registrarConsultasExperiencia } from './mcp-experiencia';
 import { grafoLigado, registrarConsultasDoGrafo } from './mcp-grafo';
 import { registrarConsultasDoConhecimento } from './mcp-conhecimento';
 import { registrarFerramentasDaMemoriaDoTime } from './mcp-team-memory';
+import { avisoDeCandidatas } from './team-candidates';
 import { PRAZO_DO_DIALOGO_MS } from './team-confirmation';
 import { comLocale, ErroDoCatalogo, resolverLocale } from './locale';
 import { MOTIVOS_DE_PEDIDO_A_CONDUCAO, registrarPedidoAConducao } from './pedido-conducao';
@@ -293,7 +294,11 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
           ...(sessao?{sessao}:{detalhe:'observacao nativa indisponivel: sessao nao confirmada pelo controller vinculado'})};
       } catch(e) {return {sessionId:s.sessionId,runtime:s.runtime,disponivel:false,detalhe:(e as Error).message};}
     });
-    return {thread:t,phases:fases(id),pendencias:pendencias(id),nativas};
+    // RM-121 (F4): só a contagem e o comando. A leitura que falha omite o campo e não para a observação.
+    let candidatas:ReturnType<typeof avisoDeCandidatas>=null;
+    try {candidatas=avisoDeCandidatas(raiz,{thread:id});} catch { /* o `ork pulse` diz a falha */ }
+    return {thread:t,phases:fases(id),pendencias:pendencias(id),nativas,
+      ...(candidatas?{candidatasDoTime:{quantas:candidatas.quantas,comando:candidatas.comando}}:{})};
   };
   const livre = (id?: string) => {
     const nomes = ['main-tree', ...(id ? ['worktree-write:'+id] : [])];

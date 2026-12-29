@@ -2,15 +2,20 @@
  * RM-121 F4: as candidatas a memória do time, lidas do que a thread já gravou. Nenhum caso fala com forja, banco ou
  * `orkmind` reais, nem usa a casa do usuário.
  */
-import { test } from 'node:test';
+import { TestContext, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { iniciarSupervisor } from '../src/adapters/codex-runner';
 import { registrarDecisao } from '../src/decisao-autonoma';
 import { caminhoLedger, lerLedger, registrar } from '../src/ledger';
+import { Locale, comLocale } from '../src/locale';
 import { aceitarPorOmissao, registrarMaster } from '../src/master';
+import { criarServidorMcp } from '../src/mcp-server';
+import { Pulse, montarPulse, textoDoPulse } from '../src/pulse';
 import { observarSessao } from '../src/session-watcher';
 import {
   Candidata, OpcoesDasCandidatas, apagarMemoria, avisoDeCandidatas, dispensarCandidata, exigirProjeto, fonteDaCandidata, lerCandidatas,
@@ -50,10 +55,21 @@ function threadDeTeste(p: ProjetoDeTeste, nome: string) {
 }
 
 /** Roda o caso com a casa da marcação e um projeto à parte. */
-const comProjeto = (nome: string, executar: (casa: CasaDaMarcacao, p: ProjetoDeTeste) => void): Promise<void> => comCasaDaMarcacao((casa) => {
+const comProjeto = (nome: string, executar: (casa: CasaDaMarcacao, p: ProjetoDeTeste) => void | Promise<void>): Promise<void> => comCasaDaMarcacao(async (casa) => {
   const p = projetoTemporario(`rm121f4-${nome}`);
-  try { executar(casa, p); } finally { p.limpar(); }
+  try { await executar(casa, p); } finally { p.limpar(); }
 });
+/** O `ork pulse` e o servidor MCP leem a pasta do usuário do ambiente do processo. */
+function comPastaDoUsuario<T>(dir: string, executar: () => T): T {
+  const anterior = process.env.ORK_USUARIO_DIR;
+  const voltar = (): void => { if (anterior === undefined) delete process.env.ORK_USUARIO_DIR; else process.env.ORK_USUARIO_DIR = anterior; };
+  process.env.ORK_USUARIO_DIR = dir;
+  let feito: T;
+  try { feito = executar(); } catch (e) { voltar(); throw e; }
+  if (feito instanceof Promise) return feito.finally(voltar) as T;
+  voltar();
+  return feito;
+}
 const resumo = (candidatas: Candidata[]) => candidatas.map((c) => [c.tipo, c.fase, c.referencia, c.titulo]);
 
 test('RM121F4-CANDIDATAS fontes: entram decisão registrada, decisão fechada e nota de uma pessoa, depois do fim da fase', () => comProjeto('fontes', ({ env }, p) => {
@@ -223,13 +239,9 @@ function terminarFase(p: ProjetoDeTeste, nome: string): { id: string; eventos: R
 }
 
 test('RM121F4-CANDIDATAS semescrita: ler não muda nenhum arquivo, e o fim da fase grava os mesmos eventos com e sem destino de time', () => comProjeto('semescrita', (casa, p) => {
-  const { env, pasta } = casa, usuario = process.env.ORK_USUARIO_DIR;
+  const { env, pasta } = casa;
   const semDestino = { ...env, ORK_USUARIO_DIR: path.join(pasta, 'sem-destino') };
-  const terminar = (nome: string, dir: string) => {
-    process.env.ORK_USUARIO_DIR = dir;
-    try { return terminarFase(p, nome); }
-    finally { if (usuario === undefined) delete process.env.ORK_USUARIO_DIR; else process.env.ORK_USUARIO_DIR = usuario; }
-  };
+  const terminar = (nome: string, dir: string) => comPastaDoUsuario(dir, () => terminarFase(p, nome));
   const com = terminar('comdestino', env.ORK_USUARIO_DIR!), sem = terminar('semdestino', semDestino.ORK_USUARIO_DIR);
   const forma = (eventos: Record<string, unknown>[]) => eventos.map((e) => [e.tipo, Object.keys(e).sort().join()]);
   assert.ok(com.eventos.some((e) => e.tipo === 'phase_result'));
@@ -253,4 +265,118 @@ test('RM121F4-CANDIDATAS semescrita: ler não muda nenhum arquivo, e o fim da fa
   // A pasta do usuário que não existe não é criada, e as candidatas saem do mesmo jeito.
   assert.deepEqual(lerCandidatas(p.dir, { env: semDestino }).map((c) => c.id), lidas.map((c) => c.id));
   assert.deepEqual([foto(threads), foto(pasta)], antes);
+}));
+
+/* ------------------------------------------------------------------ aviso */
+
+const LINGUAS: readonly Locale[] = ['pt-BR', 'en'];
+
+interface Saidas {
+  /** O objeto e o texto do `--json`, e o texto do `ork pulse` em português e em inglês. */
+  pulse: Pulse; json: string; textos: string[];
+  /** A resposta de `ork_observe` para a thread, lida e como chegou. */
+  observe: Record<string, unknown>; bruto: string;
+}
+
+/** As duas saídas que levam o aviso, com a pasta do usuário dada. O runtime e a forja não são consultados. */
+const lerSaidas = (p: ProjetoDeTeste, usuario: string, thread: string, quando = new Date().toISOString()): Promise<Saidas> =>
+  comPastaDoUsuario(usuario, async () => {
+    const pulse = montarPulse(p.carregado, { quando, semForja: true, consulta: { ok: true, sessoes: [], detalhe: '' } });
+    const textos = LINGUAS.map((locale) => comLocale(locale, () => textoDoPulse(pulse)));
+    const server = criarServidorMcp({ projeto: p.dir, host: 'claude-code' }), client = new Client({ name: 'cliente-de-teste', version: '1' });
+    const [doCliente, doServidor] = InMemoryTransport.createLinkedPair();
+    await server.connect(doServidor);
+    await client.connect(doCliente);
+    try {
+      const r = await client.callTool({ name: 'ork_observe', arguments: { threadId: thread } }), [{ text }] = r.content as { text: string }[];
+      assert.ok(!r.isError, text);
+      return { pulse, json: JSON.stringify(pulse, null, 2), textos, observe: JSON.parse(text) as Record<string, unknown>, bruto: text };
+    } finally { await client.close(); await server.close(); }
+  });
+
+/** As linhas do aviso, nas duas línguas. */
+const linhasDoAviso = ({ textos }: Saidas): string[] => textos.flatMap((t) => t.split('\n').filter((l) => /memory time|mem[óo]ria do time|team memory/i.test(l)));
+
+function conferirSemAviso(saidas: Saidas, nome: string): void {
+  assert.deepEqual(['candidatasDoTime' in saidas.pulse, 'candidatasDoTime' in saidas.observe, linhasDoAviso(saidas)], [false, false, []], nome);
+  assert.ok(![saidas.json, saidas.bruto, ...saidas.textos].some((t) => t.includes('candidatas')), nome);
+}
+
+/** Troca a leitura das candidatas nas duas saídas. A conferência do destino continua sendo a do produto. */
+function trocarLeitura(t: TestContext, ler: typeof lerCandidatas) {
+  const modulo = require('../src/team-candidates') as { avisoDeCandidatas: typeof avisoDeCandidatas }, original = modulo.avisoDeCandidatas;
+  return t.mock.method(modulo, 'avisoDeCandidatas', (raiz: string, opcoes: OpcoesDasCandidatas = {}) => original(raiz, { ...opcoes, ler })).mock;
+}
+
+test('RM121F4-CANDIDATAS fim: o aviso só sai depois do fim da fase, no ork pulse e no ork_observe, com a contagem e o comando', (t) => comProjeto('fim', async ({ env }, p) => {
+  const usuario = env.ORK_USUARIO_DIR!, titulo = 'Título que o aviso não leva', primeira = threadDeTeste(p, 'primeira');
+  const ler = (quando?: string) => lerSaidas(p, usuario, primeira.id, quando);
+  primeira.decidir(titulo);
+  conferirSemAviso(await ler(), 'sem phase_result');
+  primeira.fim('GOAL', 'gate_blocked');
+  conferirSemAviso(await ler(), 'com a fase bloqueada');
+  primeira.fim('GOAL');
+
+  const comando = 'ork memory time candidatas', daThread = { quantas: 1, comando: `${comando} ${primeira.id}` };
+  const uma = await ler();
+  assert.deepEqual(uma.pulse.candidatasDoTime, { quantas: 1, threads: 1, comando });
+  assert.deepEqual(uma.observe.candidatasDoTime, daThread);
+  assert.deepEqual(linhasDoAviso(uma), [`Candidatas a memória do time: 1, em 1 thread. Para ver: ${comando}`,
+    `Team memory candidates: 1, in 1 thread. To see them: ${comando}`]);
+  // A decisão está no ledger e no `--json` como antes da F4. O texto e a observação não têm o título dela.
+  assert.ok(uma.json.includes(titulo));
+  for (const texto of [...uma.textos, uma.bruto]) assert.ok(!texto.includes(titulo), texto);
+
+  // O pulse conta o projeto, e a observação só a thread pedida.
+  const segunda = threadDeTeste(p, 'segunda');
+  for (const decidido of ['Outra decisão', 'Mais uma']) segunda.decidir(decidido);
+  segunda.fim('GOAL');
+  const duas = await ler();
+  assert.deepEqual([duas.pulse.candidatasDoTime, duas.observe.candidatasDoTime], [{ quantas: 3, threads: 2, comando }, daThread]);
+  assert.deepEqual(linhasDoAviso(duas), [`Candidatas a memória do time: 3, em 2 threads. Para ver: ${comando}`,
+    `Team memory candidates: 3, in 2 threads. To see them: ${comando}`]);
+
+  // A janela de 7 dias do pulse conta da data da consulta. A da thread pedida não tem janela.
+  const depois = await ler(new Date(Date.now() + 8 * DIA_MS).toISOString());
+  assert.deepEqual([depois.pulse.candidatasDoTime, linhasDoAviso(depois), depois.observe.candidatasDoTime], [undefined, [], daThread]);
+
+  // O ledger que fica ilegível na leitura das candidatas vira diagnóstico, e as duas saídas continuam.
+  const ledger = caminhoLedger(primeira.dir), guardado = `${ledger}.guardado`;
+  const leitura = trocarLeitura(t, (...args) => {
+    fs.renameSync(ledger, guardado);
+    fs.mkdirSync(ledger);
+    try { return lerCandidatas(...args); } finally { fs.rmdirSync(ledger); fs.renameSync(guardado, ledger); }
+  });
+  const quando = new Date().toISOString(), ilegivel = await ler(quando);
+  assert.equal(leitura.callCount(), 2);
+  leitura.restore();
+  const legivel = await ler(quando), falha = 'candidatas.indisponiveis: EISDIR: illegal operation on a directory, read';
+  assert.equal(ilegivel.pulse.runtime.detalhe, falha);
+  assert.deepEqual(ilegivel.textos.map((x) => x.split('\n').filter((l) => l.includes(falha)).length), [1, 1]);
+  const { candidatasDoTime: doPulse, ...pulse } = legivel.pulse, { candidatasDoTime: daObservacao, ...observe } = legivel.observe;
+  assert.ok(doPulse && daObservacao);
+  assert.deepEqual([ilegivel.pulse, ilegivel.observe], [{ ...pulse, runtime: { ...pulse.runtime, detalhe: falha } }, observe]);
+}));
+
+test('RM121F4-CANDIDATAS semdestino: sem destino de time, as duas saídas não têm o aviso nem leem as candidatas', (t) => comProjeto('semdestino', async ({ env, pasta }, p) => {
+  const thread = threadDeTeste(p, 'candidata'), quando = new Date(Date.now() + 1000).toISOString();
+  thread.decidir('Decisão da thread');
+  thread.fim('GOAL');
+  const semDestino = () => lerSaidas(p, path.join(pasta, 'sem-destino'), thread.id, quando);
+  const comDestino = () => lerSaidas(p, env.ORK_USUARIO_DIR!, thread.id, quando);
+  const normal = await semDestino();
+  conferirSemAviso(normal, 'sem destino');
+  const leitura = trocarLeitura(t, () => { throw new Error('leitura das candidatas'); });
+  const trocada = await semDestino();
+  assert.deepEqual([trocada.json, trocada.textos, trocada.bruto], [normal.json, normal.textos, normal.bruto]);
+  // Com destino, a mesma troca vira diagnóstico no pulse e omite o campo na observação.
+  const comFalha = await comDestino();
+  assert.equal(leitura.callCount(), 4);
+  assert.equal(comFalha.pulse.runtime.detalhe, 'candidatas.indisponiveis: leitura das candidatas');
+  assert.deepEqual([comFalha.pulse.candidatasDoTime, comFalha.bruto], [undefined, normal.bruto]);
+  leitura.restore();
+  // O par que passa: com destino, o aviso é a única diferença.
+  const { pulse, observe } = await comDestino(), { candidatasDoTime: doPulse, ...restoDoPulse } = pulse, { candidatasDoTime: daObservacao, ...restoDaObservacao } = observe;
+  assert.deepEqual([doPulse?.quantas, (daObservacao as { quantas: number }).quantas], [1, 1]);
+  assert.deepEqual([restoDoPulse, restoDaObservacao], [normal.pulse, normal.observe]);
 }));

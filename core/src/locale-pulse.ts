@@ -185,6 +185,9 @@ export const PULSE_PT_BR = {
     sugerida: (item: string, onde: string, passo: string, comando: string) => `  ${item} (${onde}): ${passo}; ${comando}`,
     semThread: 'sem thread',
   },
+  /** RM-121 (F4): o aviso de candidatas a memória do time (`team-candidates.ts`), sem o título de nenhuma. */
+  candidatasDoTime: (quantas: number, threads: number, comando: string) =>
+    `Candidatas a memória do time: ${quantas}, em ${threads} ${threads === 1 ? 'thread' : 'threads'}. Para ver: ${comando}`,
   /**
    * RM-120 (D2, D6, D13): a saida que o nucleo aceita em cada estado, pela regra unica de `saidaAceita` (gates.ts).
    * O comando vai inteiro no texto; o `comandoResposta` do pulse leva so o comando.
@@ -372,6 +375,8 @@ export const PULSE_EN: typeof PULSE_PT_BR = {
     sugerida: (item, onde, passo, comando) => `  ${item} (${onde}): ${passo}; ${comando}`,
     semThread: 'no thread',
   },
+  candidatasDoTime: (quantas, threads, comando) =>
+    `Team memory candidates: ${quantas}, in ${threads} ${threads === 1 ? 'thread' : 'threads'}. To see them: ${comando}`,
   saida: {
     pausaPrevista: (comando) => `approve the planned block pause through the human request: ${comando}`,
     retryEscalado: (comando) =>
