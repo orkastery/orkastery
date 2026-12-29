@@ -45,9 +45,16 @@ const BLOCO_MEMORY_TIME = [
   '  memory time refazer <request_id> [--json]  Assina de novo um envio recusado, com outro request_id',
   '  memory time descartar <request_id> --confirmar [--json]  Tira o envio da fila',
   '  memory time entregar [--silencioso] [--json]  Roda uma rodada de entrega; ORK_FILA_DO_TIME=0 desliga só o início automático',
+  '  memory time catalogo [--tenant T] [--time ID] [--guardado] [--json]  Pede o catálogo do time à instância, guarda e lista; --guardado lista o último, sem usar a rede',
+  '  memory time marcar --titulo TEXTO --conteudo TEXTO|--arquivo CAMINHO --importancia NOME --contexto TIPO:ID --tags CAMADA=TIPO:ID,... [--tenant T] [--time ID] [--candidata ID|--handoff THREAD [--item ID]] [--rascunho ID] [--json]  Cria ou muda um rascunho de memória do time; não envia',
+  '  memory time candidatas [<thread>] [--fase FASE] [--dispensar ID] [--json]  Lista as decisões e lições que podem virar memória do time; --dispensar tira uma da lista',
+  '  memory time rascunhos [--json]            Lista rascunhos e memórias enviadas, com id, destino e estado',
+  '  memory time previa <id> [--json]          Mostra o registro que seria assinado; não envia',
+  '  memory time confirmar <id>... | --todos [--json]  Mostra cada prévia, espera a resposta no terminal e põe na fila as aprovadas',
+  '  memory time apagar <id> --confirmar [--json]  Apaga o rascunho e dispensa a candidata dele',
 ].map((linha) => `${linha}\n`).join('');
 
-/** A RM-121 F3 acrescenta `memory time`, com uma linha por ação; a base congelada da F2a continua sem elas. */
+/** A RM-121, nas fatias F3 e F4, acrescenta `memory time`, com uma linha por ação; a base congelada da F2a continua sem elas. */
 function semMemoryTime(texto: string): string {
   const partes = texto.split(BLOCO_MEMORY_TIME);
   assert.equal(partes.length, 2, 'ajuda de memory time existe uma vez, com os bytes esperados');

@@ -1,23 +1,33 @@
 /**
- * RM-121 F3: os textos do envio de memória ao time. O pt-BR é a fonte, e o inglês tem o mesmo tipo.
+ * RM-121 F3 e F4: os textos do envio de memória ao time, com o uso e os motivos de todas as ações de `ork memory time`.
+ * O pt-BR é a fonte, e o inglês tem o mesmo tipo.
  *
  * Tenant, time, motivo e nome de comando são dados e saem iguais nas duas línguas. Nenhum texto leva título, conteúdo
  * nem conexão.
  */
 import { Locale, localeAtivo } from './locale';
+import type { MotivoDaCandidata } from './team-candidates';
+import type { MotivoDoCatalogoDoTime } from './team-catalog';
+import type { MotivoDaConfirmacao } from './team-confirmation';
+import type { MotivoDaProva } from './team-confirmation-proof';
 import type { MotivoDaEntrega } from './team-delivery';
 import type { MotivoDoDestino } from './team-destination';
+import type { MotivoDoRascunho } from './team-draft';
 import type { MotivoDaChave } from './team-identity-machine';
 import type { MotivoDaPublicacao, PreviaDaPublicacao } from './team-identity-publication';
 import type { MotivoDoCadastro } from './team-identity-registration';
+import type { MotivoDoCatalogo, MotivoDoRegistro } from './team-memory-contract';
 import type { MotivoDaFila } from './team-queue';
 import type { MotivoDoTransporte } from './team-transport';
 
 /** Os motivos criados no `ork`. Um motivo novo num destes tipos sem texto aqui não compila. */
 export type MotivoLocal = MotivoDoDestino | MotivoDaChave | MotivoDaFila | MotivoDaEntrega | MotivoDaPublicacao |
-  MotivoDoCadastro | MotivoDoTransporte | 'memory.identity.text-invalid' | 'memory.usage.invalid';
+  MotivoDoCadastro | MotivoDoTransporte | MotivoDoCatalogoDoTime | MotivoDoRascunho | MotivoDaCandidata | MotivoDaProva |
+  MotivoDaConfirmacao | 'memory.identity.text-invalid' | 'memory.usage.invalid';
 /** Motivos da referência em que a próxima ação é conhecida. Os outros usam o texto de `daInstancia`. */
 type MotivoComAcaoPropria = 'memory.configuration.missing' | 'memory.query.invalid' | 'memory.identity.machine-unknown';
+/** Motivos com texto próprio só para quem marca. Num item da fila, valem os de `daInstancia`. */
+export type MotivoNaMarcacao = MotivoDoRegistro | MotivoDoCatalogo | 'memory.catalog.too-large' | 'memory.identity.operation-unsupported';
 
 export interface TextoDoMotivo { mensagem: string; acao: string }
 
@@ -28,14 +38,14 @@ export interface LinhaDoItem {
   proxima: string | null; esperaBuilder: boolean; incerta: boolean;
 }
 
-const CORRECAO_DA_FILA_PT = 'na pasta do usuário do `ork`, `time`, `time/fila` e `time/estado` precisam ser pastas suas, em 0700 e sem link simbólico';
-const CORRECAO_DA_FILA_EN = 'in the `ork` user folder, `time`, `time/fila` and `time/estado` must be folders you own, with mode 0700 and no symbolic link';
+const CORRECAO_DA_FILA_PT = 'na pasta do usuário do `ork`, `time`, `time/fila`, `time/estado` e `time/rascunhos` precisam ser pastas suas, em 0700 e sem link simbólico';
+const CORRECAO_DA_FILA_EN = 'in the `ork` user folder, `time`, `time/fila`, `time/estado` and `time/rascunhos` must be folders you own, with mode 0700 and no symbolic link';
 
 const MOTIVOS_PT: Record<MotivoLocal | MotivoComAcaoPropria, TextoDoMotivo> = {
   'memory.usage.invalid': { mensagem: 'os argumentos não são os deste comando', acao: 'confira o uso e repita; nada foi feito' },
   'memory.destination.missing': { mensagem: 'este time não tem destino configurado nesta máquina',
     acao: 'rode `ork memory time configurar` com a inscrição, o tenant, o time e o nome do segredo' },
-  'memory.destination.ambiguous': { mensagem: 'há mais de um destino configurado', acao: 'diga qual com `--tenant` e, no `conferir`, também com `--time`' },
+  'memory.destination.ambiguous': { mensagem: 'há mais de um destino configurado', acao: 'diga qual com `--tenant` e, quando o comando aceita, também com `--time`' },
   'memory.destination.invalid': { mensagem: 'o destino ou o arquivo `time-destinos.json` não está no formato aceito',
     acao: 'confira os identificadores e o nome do segredo; o `orkmind` precisa ser o caminho absoluto de um executável, e o arquivo, seu, em 0600 e sem link simbólico' },
   'memory.identity.enrollment-missing': { mensagem: 'a inscrição na rede da empresa não está ativa nesta máquina',
@@ -54,7 +64,7 @@ const MOTIVOS_PT: Record<MotivoLocal | MotivoComAcaoPropria, TextoDoMotivo> = {
   'memory.query.invalid': { mensagem: 'o `orkmind` desta máquina ainda não atende o pedido do time', acao: 'atualize o `orkmind` e repita' },
   'memory.queue.too-large': { mensagem: 'o pedido passa de 262.144 bytes', acao: 'reduza o conteúdo da memória e envie de novo' },
   'memory.queue.busy': { mensagem: 'outra entrega está em andamento', acao: 'espere ela terminar e repita; nada mudou' },
-  'memory.queue.insecure': { mensagem: 'a pasta da fila não é só sua', acao: CORRECAO_DA_FILA_PT },
+  'memory.queue.insecure': { mensagem: 'a pasta da fila ou a dos rascunhos não é só sua', acao: CORRECAO_DA_FILA_PT },
   'memory.queue.item-missing': { mensagem: 'não há envio com este `request_id` na fila', acao: 'veja os que estão nela com `ork memory time fila`' },
   'memory.queue.item-unreadable': { mensagem: 'este envio não pode ser lido', acao: 'ele só sai com `ork memory time descartar <request_id> --confirmar`' },
   'memory.queue.item-uncertain': { mensagem: 'a instância pode já ter recebido este envio',
@@ -79,12 +89,57 @@ const MOTIVOS_PT: Record<MotivoLocal | MotivoComAcaoPropria, TextoDoMotivo> = {
   'memory.transport.invalid': { mensagem: 'a resposta do `orkmind` está fora do formato', acao: 'atualize o `orkmind` desta máquina e repita' },
   'memory.transport.mismatch': { mensagem: 'a resposta do `orkmind` é de outro pedido', acao: 'atualize o `orkmind` desta máquina e repita' },
   'memory.transport.secret': { mensagem: 'a resposta do `orkmind` trazia parte da conexão e foi descartada', acao: 'atualize o `orkmind` e avise o operador do time' },
+  'memory.catalog.missing': { mensagem: 'esta máquina não tem o catálogo deste time guardado', acao: 'rode `ork memory time catalogo` e repita; se ele for recusado, a resposta diz o que corrigir' },
+  'memory.catalog.tenant-mismatch': { mensagem: 'a instância devolveu um catálogo com item de outro tenant, e ele foi descartado', acao: 'avise o operador do time; o catálogo guardado não mudou' },
+  'memory.draft.missing': { mensagem: 'não há rascunho com este id', acao: 'veja os que existem com `ork memory time rascunhos`' },
+  'memory.draft.unreadable': { mensagem: 'este rascunho está danificado, ou o arquivo tem outro dono ou outra permissão',
+    acao: 'o arquivo precisa ser seu, em 0600; se o conteúdo estiver danificado, apague com `ork memory time apagar <id> --confirmar` e marque de novo' },
+  'memory.draft.secret': { mensagem: 'o texto parece ter um segredo, e nada foi gravado nem enviado', acao: 'tire o segredo do título ou do conteúdo e repita; se ele for real, troque-o também onde é usado' },
+  'memory.draft.source-missing': { mensagem: 'a candidata, o handoff ou o item não existe, ou a candidata já foi usada ou dispensada',
+    acao: 'veja as candidatas com `ork memory time candidatas`; para um handoff, confira a thread e o `--item`' },
+  'memory.draft.source-ambiguous': { mensagem: 'este handoff tem mais de um item', acao: 'repita com `--item` e o id de um deles' },
+  'memory.draft.uncertain': { mensagem: 'esta memória já foi confirmada uma vez e pode já ter sido enviada',
+    acao: 'para enviar o mesmo pedido, use `ork memory time confirmar <id>`; se a pessoa, a chave ou o perfil mudou, ou para mudar o texto, apague com `ork memory time apagar <id> --confirmar` e marque de novo' },
+  'memory.draft.sent': { mensagem: 'esta memória já foi enviada', acao: 'veja o recibo com `ork memory time rascunhos`; para enviar outro texto, marque uma memória nova' },
+  'memory.candidate.missing': { mensagem: 'não há candidata com este id', acao: 'veja as que existem com `ork memory time candidatas`' },
+  'memory.candidate.project-missing': { mensagem: 'este comando lê as threads de um projeto, e aqui não há um', acao: 'rode o comando na pasta do projeto ou diga qual com `--projeto`' },
+  'memory.confirmation.required': { mensagem: 'uma memória só entra na fila depois que uma pessoa confirma a prévia', acao: 'confirme com `ork memory time confirmar <id>`' },
+  'memory.confirmation.dispatched-session': { mensagem: 'uma sessão despachada não confirma memória', acao: 'rode `ork memory time confirmar <id>` você mesmo, num terminal' },
+  'memory.confirmation.terminal-required': { mensagem: 'a confirmação precisa de um terminal na entrada e na saída de erro', acao: 'rode `ork memory time confirmar <id>` num terminal, sem redirecionar as duas' },
+  'memory.confirmation.unconfirmed': { mensagem: 'o lote parou antes da última resposta, e nenhuma memória foi enviada', acao: 'confirme de novo e responda `enviar` ou `tirar` depois de cada prévia' },
+  'memory.confirmation.changed': { mensagem: 'algo mudou entre a prévia e a resposta, e nenhuma memória foi enviada', acao: 'confirme de novo para ler a prévia atual' },
+  'memory.confirmation.busy': { mensagem: 'outro comando está usando os rascunhos', acao: 'espere ele terminar e repita; nada mudou' },
+  'memory.confirmation.form-unavailable': { mensagem: 'este cliente não abre o formulário da confirmação', acao: 'rode `ork memory time confirmar <id>` num terminal' },
+  'memory.confirmation.dialog-limit': { mensagem: 'a prévia não pode ser mostrada inteira no diálogo', acao: 'rode `ork memory time confirmar <id>` num terminal' },
+};
+
+/** Os motivos da F1 e da instância, para quem está marcando: o texto diz qual opção corrigir. */
+const DA_MARCACAO_PT: Record<MotivoNaMarcacao, TextoDoMotivo> = {
+  'memory.record.invalid': { mensagem: 'o título ou o conteúdo está vazio ou passa do limite, ou outro campo está fora do formato',
+    acao: 'corrija com `--titulo`, de até 160 caracteres, ou `--conteudo`, de até 20.000; se não for o texto, confira `--contexto` e `--tags`, que aceita até 30' },
+  'memory.record.importance-missing': { mensagem: 'falta a importância', acao: 'informe `--importancia`: baixa, media, importante ou obrigatoria' },
+  'memory.record.importance-invalid': { mensagem: 'esta importância não existe', acao: 'use `--importancia` com baixa, media, importante ou obrigatoria' },
+  'memory.record.context-missing': { mensagem: 'falta o contexto', acao: 'informe `--contexto` com um item de `ork memory time catalogo`' },
+  'memory.record.context-not-in-catalog': { mensagem: 'o contexto não está no catálogo do time', acao: 'use em `--contexto` um item de `ork memory time catalogo`' },
+  'memory.record.layer-tag-missing': { mensagem: 'falta a tag de camada', acao: 'informe `--tags` com pelo menos uma camada: arquitetura, engenharia ou fabrica' },
+  'memory.record.layer-tag-context-missing': { mensagem: 'há uma tag de camada sem contexto', acao: 'em `--tags`, dê a cada camada um item de `ork memory time catalogo`' },
+  'memory.record.layer-tag-context-not-in-catalog': { mensagem: 'o contexto de uma tag não está no catálogo do time', acao: 'use em `--tags` só itens de `ork memory time catalogo`' },
+  'memory.record.layer-tag-duplicate': { mensagem: 'há uma tag repetida', acao: 'tire a repetida de `--tags`' },
+  'memory.record.author-profile-invalid': { mensagem: 'o seu perfil guardado não é um dos perfis do time', acao: 'rode `ork memory time conferir` e repita' },
+  'memory.record.author-cannot-write': { mensagem: 'o seu perfil neste time é de leitor, e leitor não envia memória', acao: 'peça outro perfil ao operador do time; depois, rode `ork memory time conferir` e repita' },
+  'memory.record.team-not-in-catalog': { mensagem: 'o catálogo não tem o time do destino', acao: 'atualize com `ork memory time catalogo`; se continuar, peça ao operador que cadastre o time no catálogo' },
+  'memory.record.tenant-mismatch': { mensagem: 'o catálogo é de outro tenant', acao: 'atualize com `ork memory time catalogo` e confira o `--tenant`' },
+  'memory.catalog.invalid': { mensagem: 'a instância devolveu um catálogo fora do formato, e ele foi descartado', acao: 'avise o operador do time; o catálogo guardado não mudou' },
+  'memory.catalog.conflict': { mensagem: 'a instância devolveu um catálogo com item repetido, e ele foi descartado', acao: 'avise o operador do time; o catálogo guardado não mudou' },
+  'memory.catalog.too-large': { mensagem: 'o catálogo do time passa do tamanho que a instância pode enviar', acao: 'avise o operador do time; o catálogo guardado não mudou' },
+  'memory.identity.operation-unsupported': { mensagem: 'o `orkmind` desta máquina ou a instância ainda não atende este pedido', acao: 'atualize o `orkmind` e repita; se continuar, avise o operador do time' },
 };
 
 const PT = {
   acao: 'Ação',
   aviso: 'Aviso',
   motivos: MOTIVOS_PT,
+  daMarcacao: DA_MARCACAO_PT,
   /** Recusa da instância sem texto próprio. */
   daInstancia: {
     mensagem: 'a instância recusou o pedido',
@@ -103,6 +158,14 @@ const PT = {
     refazer: 'ork memory time refazer <request_id> [--json]',
     descartar: 'ork memory time descartar <request_id> --confirmar [--json]',
     entregar: 'ork memory time entregar [--silencioso] [--json]',
+    catalogo: 'ork memory time catalogo [--tenant T] [--time ID] [--guardado] [--json]',
+    marcar: 'ork memory time marcar --titulo TEXTO --conteudo TEXTO|--arquivo CAMINHO --importancia NOME --contexto TIPO:ID ' +
+      '--tags CAMADA=TIPO:ID,... [--tenant T] [--time ID] [--candidata ID|--handoff THREAD [--item ID]] [--rascunho ID] [--json]',
+    candidatas: 'ork memory time candidatas [<thread>] [--fase FASE] [--dispensar ID] [--json]',
+    rascunhos: 'ork memory time rascunhos [--json]',
+    previa: 'ork memory time previa <id> [--json]',
+    confirmar: 'ork memory time confirmar <id>... | --todos [--json]',
+    apagar: 'ork memory time apagar <id> --confirmar [--json]',
   },
   cli: {
     destinoGravado: (timeId: string, tenantId: string) => `Destino gravado: time ${timeId} (tenant ${tenantId}).`,
@@ -169,7 +232,7 @@ const MOTIVOS_EN: TextosDoEnvio['motivos'] = {
   'memory.usage.invalid': { mensagem: 'these are not the arguments of this command', acao: 'check the usage and try again; nothing was done' },
   'memory.destination.missing': { mensagem: 'this team has no destination configured on this machine',
     acao: 'run `ork memory time configurar` with the enrollment, the tenant, the team and the name of the secret' },
-  'memory.destination.ambiguous': { mensagem: 'there is more than one destination configured', acao: 'pick one with `--tenant` and, in `conferir`, also with `--time`' },
+  'memory.destination.ambiguous': { mensagem: 'there is more than one destination configured', acao: 'pick one with `--tenant` and, when the command accepts it, also with `--time`' },
   'memory.destination.invalid': { mensagem: 'the destination or the `time-destinos.json` file is not in the accepted format',
     acao: 'check the identifiers and the name of the secret; `orkmind` must be the absolute path of an executable, and the file must be yours, with mode 0600 and no symbolic link' },
   'memory.identity.enrollment-missing': { mensagem: 'the company network enrollment is not active on this machine',
@@ -188,7 +251,7 @@ const MOTIVOS_EN: TextosDoEnvio['motivos'] = {
   'memory.query.invalid': { mensagem: 'the `orkmind` on this machine does not handle the team request yet', acao: 'update `orkmind` and try again' },
   'memory.queue.too-large': { mensagem: 'the request is larger than 262,144 bytes', acao: 'shorten the memory content and send it again' },
   'memory.queue.busy': { mensagem: 'another delivery is in progress', acao: 'wait for it to finish and try again; nothing changed' },
-  'memory.queue.insecure': { mensagem: 'the queue folder is not only yours', acao: CORRECAO_DA_FILA_EN },
+  'memory.queue.insecure': { mensagem: 'the queue folder or the drafts folder is not only yours', acao: CORRECAO_DA_FILA_EN },
   'memory.queue.item-missing': { mensagem: 'the queue has no submission with this `request_id`', acao: 'list the ones it has with `ork memory time fila`' },
   'memory.queue.item-unreadable': { mensagem: 'this submission cannot be read', acao: 'it only leaves with `ork memory time descartar <request_id> --confirmar`' },
   'memory.queue.item-uncertain': { mensagem: 'the instance may already have this submission',
@@ -213,12 +276,56 @@ const MOTIVOS_EN: TextosDoEnvio['motivos'] = {
   'memory.transport.invalid': { mensagem: 'the answer from `orkmind` is not in the expected format', acao: 'update `orkmind` on this machine and try again' },
   'memory.transport.mismatch': { mensagem: 'the answer from `orkmind` belongs to another request', acao: 'update `orkmind` on this machine and try again' },
   'memory.transport.secret': { mensagem: 'the answer from `orkmind` carried part of the connection and was discarded', acao: 'update `orkmind` and tell the team operator' },
+  'memory.catalog.missing': { mensagem: 'this machine has no saved catalog for this team', acao: 'run `ork memory time catalogo` and try again; if it is refused, the answer says what to fix' },
+  'memory.catalog.tenant-mismatch': { mensagem: 'the instance returned a catalog with an item from another tenant, and it was discarded', acao: 'tell the team operator; the saved catalog did not change' },
+  'memory.draft.missing': { mensagem: 'there is no draft with this id', acao: 'list the ones you have with `ork memory time rascunhos`' },
+  'memory.draft.unreadable': { mensagem: 'this draft is damaged, or the file has another owner or mode',
+    acao: 'the file must be yours, with mode 0600; if the content is damaged, delete it with `ork memory time apagar <id> --confirmar` and mark the memory again' },
+  'memory.draft.secret': { mensagem: 'the text seems to have a secret, and nothing was saved or sent', acao: 'remove the secret from the title or the content and try again; if it is real, also replace it where it is used' },
+  'memory.draft.source-missing': { mensagem: 'the candidate, the handoff or the item does not exist, or the candidate was already used or dismissed',
+    acao: 'list the candidates with `ork memory time candidatas`; for a handoff, check the thread and `--item`' },
+  'memory.draft.source-ambiguous': { mensagem: 'this handoff has more than one item', acao: 'try again with `--item` and the id of one of them' },
+  'memory.draft.uncertain': { mensagem: 'this memory was already confirmed once and may have been sent',
+    acao: 'to send the same request, use `ork memory time confirmar <id>`; if the person, the key or the profile changed, or to change the text, delete it with `ork memory time apagar <id> --confirmar` and mark it again' },
+  'memory.draft.sent': { mensagem: 'this memory was already sent', acao: 'see the receipt with `ork memory time rascunhos`; to send another text, mark a new memory' },
+  'memory.candidate.missing': { mensagem: 'there is no candidate with this id', acao: 'list the ones you have with `ork memory time candidatas`' },
+  'memory.candidate.project-missing': { mensagem: 'this command reads the threads of a project, and there is none here', acao: 'run the command in the project folder or pick one with `--projeto`' },
+  'memory.confirmation.required': { mensagem: 'a memory only enters the queue after a person confirms the preview', acao: 'confirm it with `ork memory time confirmar <id>`' },
+  'memory.confirmation.dispatched-session': { mensagem: 'a dispatched session does not confirm a memory', acao: 'run `ork memory time confirmar <id>` yourself, in a terminal' },
+  'memory.confirmation.terminal-required': { mensagem: 'the confirmation needs a terminal for the input and for the error output', acao: 'run `ork memory time confirmar <id>` in a terminal, without redirecting either of them' },
+  'memory.confirmation.unconfirmed': { mensagem: 'the batch stopped before the last answer, and no memory was sent', acao: 'confirm again and answer `enviar` or `tirar` after each preview' },
+  'memory.confirmation.changed': { mensagem: 'something changed between the preview and the answer, and no memory was sent', acao: 'confirm again to read the current preview' },
+  'memory.confirmation.busy': { mensagem: 'another command is using the drafts', acao: 'wait for it to finish and try again; nothing changed' },
+  'memory.confirmation.form-unavailable': { mensagem: 'this client does not open the confirmation form', acao: 'run `ork memory time confirmar <id>` in a terminal' },
+  'memory.confirmation.dialog-limit': { mensagem: 'the preview cannot be shown whole in the dialog', acao: 'run `ork memory time confirmar <id>` in a terminal' },
+};
+
+const DA_MARCACAO_EN: TextosDoEnvio['daMarcacao'] = {
+  'memory.record.invalid': { mensagem: 'the title or the content is empty or over the limit, or another field is not in the accepted format',
+    acao: 'fix it with `--titulo`, up to 160 characters, or `--conteudo`, up to 20,000; if the text is fine, check `--contexto` and `--tags`, which accepts up to 30' },
+  'memory.record.importance-missing': { mensagem: 'the importance is missing', acao: 'give `--importancia`: low, medium, important or mandatory' },
+  'memory.record.importance-invalid': { mensagem: 'this importance does not exist', acao: 'use `--importancia` with low, medium, important or mandatory' },
+  'memory.record.context-missing': { mensagem: 'the context is missing', acao: 'give `--contexto` an item from `ork memory time catalogo`' },
+  'memory.record.context-not-in-catalog': { mensagem: 'the context is not in the team catalog', acao: 'use in `--contexto` an item from `ork memory time catalogo`' },
+  'memory.record.layer-tag-missing': { mensagem: 'the layer tag is missing', acao: 'give `--tags` at least one layer: architecture, engineering or factory' },
+  'memory.record.layer-tag-context-missing': { mensagem: 'there is a layer tag without a context', acao: 'in `--tags`, give each layer an item from `ork memory time catalogo`' },
+  'memory.record.layer-tag-context-not-in-catalog': { mensagem: 'the context of a tag is not in the team catalog', acao: 'use in `--tags` only items from `ork memory time catalogo`' },
+  'memory.record.layer-tag-duplicate': { mensagem: 'there is a repeated tag', acao: 'remove the repeated one from `--tags`' },
+  'memory.record.author-profile-invalid': { mensagem: 'your saved profile is not one of the team profiles', acao: 'run `ork memory time conferir` and try again' },
+  'memory.record.author-cannot-write': { mensagem: 'your profile in this team is reader, and a reader does not send memories', acao: 'ask the team operator for another profile; then run `ork memory time conferir` and try again' },
+  'memory.record.team-not-in-catalog': { mensagem: 'the catalog does not have the team of the destination', acao: 'update it with `ork memory time catalogo`; if it continues, ask the operator to add the team to the catalog' },
+  'memory.record.tenant-mismatch': { mensagem: 'the catalog belongs to another tenant', acao: 'update it with `ork memory time catalogo` and check `--tenant`' },
+  'memory.catalog.invalid': { mensagem: 'the instance returned a catalog that is not in the accepted format, and it was discarded', acao: 'tell the team operator; the saved catalog did not change' },
+  'memory.catalog.conflict': { mensagem: 'the instance returned a catalog with a repeated item, and it was discarded', acao: 'tell the team operator; the saved catalog did not change' },
+  'memory.catalog.too-large': { mensagem: 'the team catalog is larger than what the instance can send', acao: 'tell the team operator; the saved catalog did not change' },
+  'memory.identity.operation-unsupported': { mensagem: 'the `orkmind` on this machine or the instance does not handle this request yet', acao: 'update `orkmind` and try again; if it continues, tell the team operator' },
 };
 
 const EN: TextosDoEnvio = {
   acao: 'Action',
   aviso: 'Warning',
   motivos: MOTIVOS_EN,
+  daMarcacao: DA_MARCACAO_EN,
   daInstancia: {
     mensagem: 'the instance refused the request',
     tentaDeNovo: 'the submission stays in the queue and will be sent again; if the refusal continues, talk to the team operator',
@@ -236,6 +343,14 @@ const EN: TextosDoEnvio = {
     refazer: 'ork memory time refazer <request_id> [--json]',
     descartar: 'ork memory time descartar <request_id> --confirmar [--json]',
     entregar: 'ork memory time entregar [--silencioso] [--json]',
+    catalogo: 'ork memory time catalogo [--tenant T] [--time ID] [--guardado] [--json]',
+    marcar: 'ork memory time marcar --titulo TEXT --conteudo TEXT|--arquivo PATH --importancia NAME --contexto KIND:ID ' +
+      '--tags LAYER=KIND:ID,... [--tenant T] [--time ID] [--candidata ID|--handoff THREAD [--item ID]] [--rascunho ID] [--json]',
+    candidatas: 'ork memory time candidatas [<thread>] [--fase PHASE] [--dispensar ID] [--json]',
+    rascunhos: 'ork memory time rascunhos [--json]',
+    previa: 'ork memory time previa <id> [--json]',
+    confirmar: 'ork memory time confirmar <id>... | --todos [--json]',
+    apagar: 'ork memory time apagar <id> --confirmar [--json]',
   },
   cli: {
     destinoGravado: (timeId, tenantId) => `Destination saved: team ${timeId} (tenant ${tenantId}).`,

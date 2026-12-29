@@ -10,10 +10,11 @@ import * as path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { KeyObject, createHash, createPrivateKey, createPublicKey, generateKeyPairSync, randomUUID } from 'node:crypto';
 import { InjecaoDoAcessoRelativo, operacoesDeArquivoNoNode } from '../src/acesso-diretorio-validado';
-import { canonical, matchesSchema } from '../src/company-brain-contract';
+import { canonical, digest, matchesSchema } from '../src/company-brain-contract';
 import { exigirManifesto } from '../src/manifest';
 import { AdesaoRedeEmpresa, gravarAdesaoRedeEmpresa } from '../src/rede-empresa-config';
 import { executarCliDoTime } from '../src/team-cli';
+import { emitirProva } from '../src/team-confirmation-proof';
 import { enfileirarMemoria } from '../src/team-delivery';
 import { DestinoDoTime, escolherDestino, gravarDestino, lerDestinos, personIdDaInscricao } from '../src/team-destination';
 import {
@@ -1039,7 +1040,9 @@ test('RM121F3-PRIVADO segredos: chave, conexão, token, login, e-mail e hostname
 
     const { chave, machineId } = lerChaveDaMaquina(env);
     const registro = { ...submitDaPagina.payload, author: { person_id: 'github:github.com/42', machine_id: machineId, profile: 'builder' } };
-    const { requestId } = enfileirarMemoria({ registro, catalogo: catalogo(), destino: para }, { env });
+    const prova = emitirProva({ registroSha256: digest(registro), tenantId: para.tenantId, timeId: para.timeId });
+    const { requestId } = enfileirarMemoria({ registro, catalogo: catalogo(), destino: para, requestId: randomUUID(),
+      criadoEm: new Date().toISOString(), prova }, { env });
     const comConexao = JSON.stringify({ schema: 'orkmind.team-memory-operation/v1', state: 'refused', error: `memory.x ${conexao}` });
     orkmind.reagir({ padrao: { faz: 'responde', codigo: 1, texto: `${comConexao}\n`, erro: conexao } });
     acao('memory.transport.secret', 'reenviar', [requestId]);

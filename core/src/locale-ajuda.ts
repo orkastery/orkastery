@@ -253,6 +253,13 @@ Uso: ork [--projeto <nome|caminho>] <comando> [argumentos]
   memory time refazer <request_id> [--json]  Assina de novo um envio recusado, com outro request_id
   memory time descartar <request_id> --confirmar [--json]  Tira o envio da fila
   memory time entregar [--silencioso] [--json]  Roda uma rodada de entrega; ORK_FILA_DO_TIME=0 desliga só o início automático
+  memory time catalogo [--tenant T] [--time ID] [--guardado] [--json]  Pede o catálogo do time à instância, guarda e lista; --guardado lista o último, sem usar a rede
+  memory time marcar --titulo TEXTO --conteudo TEXTO|--arquivo CAMINHO --importancia NOME --contexto TIPO:ID --tags CAMADA=TIPO:ID,... [--tenant T] [--time ID] [--candidata ID|--handoff THREAD [--item ID]] [--rascunho ID] [--json]  Cria ou muda um rascunho de memória do time; não envia
+  memory time candidatas [<thread>] [--fase FASE] [--dispensar ID] [--json]  Lista as decisões e lições que podem virar memória do time; --dispensar tira uma da lista
+  memory time rascunhos [--json]            Lista rascunhos e memórias enviadas, com id, destino e estado
+  memory time previa <id> [--json]          Mostra o registro que seria assinado; não envia
+  memory time confirmar <id>... | --todos [--json]  Mostra cada prévia, espera a resposta no terminal e põe na fila as aprovadas
+  memory time apagar <id> --confirmar [--json]  Apaga o rascunho e dispensa a candidata dele
 
   grafo indexar [--verificar] [--forcar]    Indice do grafo de codigo do HEAD limpo (RM-031 KG3) no estado do projeto:
         [--json]                                 pastas 0700, chave por revisao e extrator, idempotente; incremental (KG4)
@@ -698,6 +705,13 @@ Usage: ork [--projeto <name|path>] <command> [arguments]
   memory time refazer <request_id> [--json]  Signs a refused submission again, with another request_id
   memory time descartar <request_id> --confirmar [--json]  Removes the submission from the queue
   memory time entregar [--silencioso] [--json]  Runs one delivery round; ORK_FILA_DO_TIME=0 turns off only the automatic start
+  memory time catalogo [--tenant T] [--time ID] [--guardado] [--json]  Asks the instance for the team catalog, stores it and lists it; --guardado lists the last one, without using the network
+  memory time marcar --titulo TEXT --conteudo TEXT|--arquivo PATH --importancia NAME --contexto KIND:ID --tags LAYER=KIND:ID,... [--tenant T] [--time ID] [--candidata ID|--handoff THREAD [--item ID]] [--rascunho ID] [--json]  Creates or changes a team memory draft; does not send it
+  memory time candidatas [<thread>] [--fase PHASE] [--dispensar ID] [--json]  Lists the decisions and lessons that can become team memory; --dispensar removes one from the list
+  memory time rascunhos [--json]            Lists drafts and sent memories, with id, destination and state
+  memory time previa <id> [--json]          Shows the record that would be signed; does not send it
+  memory time confirmar <id>... | --todos [--json]  Shows each preview, waits for the answer in the terminal and queues the approved ones
+  memory time apagar <id> --confirmar [--json]  Deletes the draft and dismisses its candidate
 
   grafo indexar [--verificar] [--forcar]    Code graph index of the clean HEAD (RM-031 KG3) in the project state:
         [--json]                                 folders 0700, key per revision and extractor, idempotent; incremental (KG4)

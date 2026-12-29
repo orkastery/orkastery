@@ -40,6 +40,7 @@ import { avisarForjaSemLeitura, EntregasDoProjeto, entregasDoProjeto, esquecerFo
   LeituraDePrs, lerPrsDaForja, ParadoNoCondutor, sessaoSemPergunta } from './parado-no-condutor';
 import { prepararPedidoGate } from './hitl-gates';
 import { pedidosAbertosDeConducao } from './pedido-conducao';
+import { AvisoDeCandidatas, avisoDeCandidatas } from './team-candidates';
 
 export const CONTRATO_PULSE = 'ork.pulse/v1';
 export interface ItemPulse {
@@ -96,6 +97,11 @@ export interface Pulse {
    * trabalhando, com as proximas threads sugeridas. Campo aditivo: so sai quando ela esta ociosa.
    */
   maquinaOciosa?: MaquinaOciosa;
+  /**
+   * RM-121 (F4): as candidatas a memória do time dos últimos 7 dias, só a contagem e o comando que as lista. Campo
+   * aditivo: só sai com destino de time configurado e com candidata.
+   */
+  candidatasDoTime?: AvisoDeCandidatas;
 }
 
 /** RM-063 (F5): a varredura que age, como o pulse a mostra. */
@@ -583,6 +589,11 @@ export function montarPulse(carregado: ManifestoCarregado, opcoes: {
     const ociosa = maquinaOciosa(carregado, { quando });
     if (ociosa) pulse.maquinaOciosa = ociosa;
   } catch (e) { diagnosticos.push(`ociosidade.indisponivel: ${(e as Error).message.slice(0, 120)}`); }
+  // RM-121 (F4): leitura pura. Sem destino de time, nenhum ledger é lido por causa do aviso.
+  try {
+    const candidatas = avisoDeCandidatas(carregado.raiz, { relogio: () => new Date(quando) });
+    if (candidatas) pulse.candidatasDoTime = candidatas;
+  } catch (e) { diagnosticos.push(`candidatas.indisponiveis: ${(e as Error).message.slice(0, 120)}`); }
   if (diagnosticos.length) pulse.runtime.detalhe = [pulse.runtime.detalhe, ...diagnosticos].filter(Boolean).join('; ');
   return pulse;
 }
@@ -618,7 +629,8 @@ export function textoDoPulse(p: Pulse): string {
   const detalhe = (texto: string) => localizarTexto(texto.split('; ').map(remontar).join('; '), { agora: p.consultadoEm });
   const linhas=[m.cabecalho(p.contrato, formatarDataHoraRotulada(p.consultadoEm, { agora: p.consultadoEm })),m.precisaDeHumano(p.resumo.humanos), m.semNota(p.resumo.scores)];
   // RM-037 (fatia 4): PR nao lido tambem e dito, para a falta de linha do condutor nao parecer "nada parado".
-  if(p.runtime.ok && ['liveness.snapshot.invalid', 'prs.nao-lidos', 'prs.sem-leitura', 'entregas.indisponiveis'].some(d => p.runtime.detalhe.includes(d))) {
+  if(p.runtime.ok && ['liveness.snapshot.invalid', 'prs.nao-lidos', 'prs.sem-leitura', 'entregas.indisponiveis',
+    'candidatas.indisponiveis'].some(d => p.runtime.detalhe.includes(d))) {
     linhas.push(m.diagnostico(detalhe(p.runtime.detalhe)));
   }
   if(!p.runtime.ok) linhas.push(m.consultaIncompleta(detalhe(p.runtime.detalhe)));
@@ -662,6 +674,11 @@ export function textoDoPulse(p: Pulse): string {
     linhas.push('', m.ociosa.linha(o.maquina, o.livres, o.limite, o.reservados));
     for (const s of o.sugeridas) linhas.push(m.ociosa.sugerida(s.item, s.thread ? `${s.thread}, ${s.fase}` : m.ociosa.semThread,
       remontar(s.passo), s.comando));
+  }
+  // RM-121 (F4): o título de uma candidata não sai aqui.
+  if (p.candidatasDoTime) {
+    const { quantas, threads, comando } = p.candidatasDoTime;
+    linhas.push('', m.candidatasDoTime(quantas, threads, comando));
   }
   return linhas.join('\n');
 }

@@ -5,15 +5,16 @@
  * um destino fora do ar para na segunda falha seguida. Antes de abrir o `orkmind`, o item é marcado como entrega
  * incerta: se o processo cair no meio, ninguém assina de novo um pedido que a instância pode ter guardado.
  *
- * `enfileirarMemoria` é a função que a marcação (F4) chama. Nenhum comando desta fatia cria pedido de memória.
+ * `enfileirarMemoria` é a função que a confirmação (F4) chama. Sem a prova de que uma pessoa confirmou, ela não grava.
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import type { InjecaoDoAcessoRelativo } from './acesso-diretorio-validado';
-import { canonical } from './company-brain-contract';
+import { canonical, digest } from './company-brain-contract';
 import { pastaDoUsuario } from './maquina';
+import { ProvaDaConfirmacao, consumirProva } from './team-confirmation-proof';
 import { DestinoDoTime, escolherDestino, personIdDaInscricao } from './team-destination';
 import { EfeitoDaRecusa, RECUSA_DESCONHECIDA, efeitoDaRecusa, hashDoPedido, montarPedido } from './team-identity-contract';
 import { PASTA_DO_TIME, lerChaveDaMaquina } from './team-identity-machine';
@@ -302,6 +303,16 @@ export function perfilGuardado(destino: DestinoDoTime, env: NodeJS.ProcessEnv = 
   return typeof perfil === 'string' ? perfil : null;
 }
 
+/** Troca o perfil deste destino pelo que a instância acabou de devolver. */
+export function guardarPerfil(destino: DestinoDoTime, perfil: string, conferidoEm: Date,
+  env: NodeJS.ProcessEnv = process.env): void {
+  comTravaPortatil(path.join(fs.realpathSync(pastaDoUsuario(env)), PASTA_DO_TIME, ARQUIVO_DOS_PERFIS), 'perfis do time', () => {
+    const perfis = [...lerPerfis(env).filter((p) => !perfilDoDestino(destino)(p)),
+      { tenantId: destino.tenantId, timeId: destino.timeId, perfil, conferidoEm: conferidoEm.toISOString() }];
+    gravarNaPastaDoTime(ARQUIVO_DOS_PERFIS, `${JSON.stringify({ contrato: CONTRATO_DOS_PERFIS, perfis }, null, 2)}\n`, env);
+  });
+}
+
 export interface IdentidadeConferida { tenantId: string; timeId: string; personId: string; machineId: string; perfil: string }
 
 /** Pergunta à instância quem ela reconhece, espera a resposta e guarda o perfil. Não passa pela fila. */
@@ -314,11 +325,7 @@ export function conferirIdentidade(destino: DestinoDoTime, opcoes: OpcoesDaEntre
   registrar('conferir', { requestId: pedido.request_id, pedido }, motivo, o);
   if (resposta.tipo !== 'ok') throw new Error(resposta.motivo);
   const perfil = resposta.perfil!;
-  comTravaPortatil(path.join(fs.realpathSync(pastaDoUsuario(o.env)), PASTA_DO_TIME, ARQUIVO_DOS_PERFIS), 'perfis do time', () => {
-    const perfis = [...lerPerfis(o.env).filter((p) => !perfilDoDestino(destino)(p)),
-      { tenantId, timeId, perfil, conferidoEm: o.relogio().toISOString() }];
-    gravarNaPastaDoTime(ARQUIVO_DOS_PERFIS, `${JSON.stringify({ contrato: CONTRATO_DOS_PERFIS, perfis }, null, 2)}\n`, o.env);
-  });
+  guardarPerfil(destino, perfil, o.relogio(), o.env);
   return { tenantId, timeId, personId, machineId: maquina.machineId, perfil };
 }
 
@@ -340,16 +347,25 @@ export function iniciarEntrega(opcoes: OpcoesDoInicio = {}): boolean {
   } catch { return false; }
 }
 
+export interface MemoriaParaAFila {
+  registro: unknown; catalogo: readonly unknown[]; destino: DestinoDoTime;
+  /** Guardados por quem confirma antes de chamar: repetir depois de uma queda leva os mesmos bytes. */
+  requestId: string; criadoEm: string;
+  prova: ProvaDaConfirmacao;
+}
+
 /**
- * Põe uma memória na fila do time. O registro passa pela F1 com o catálogo recebido, e autor, time ou tenant diferente
- * do destino é recusado antes de assinar. Não espera a instância. Num lote, `iniciar: false` deixa quem chama abrir
- * uma entrega só no fim, com `iniciarEntrega`.
+ * Põe uma memória na fila do time. A prova da confirmação deste registro, para este destino, é consumida antes de tudo.
+ * O registro passa pela F1 com o catálogo recebido, e autor, time ou tenant diferente do destino é recusado antes de
+ * assinar. Não espera a instância. Num lote, `iniciar: false` deixa quem chama abrir uma entrega só no fim, com
+ * `iniciarEntrega`.
  */
-export function enfileirarMemoria(memoria: { registro: unknown; catalogo: readonly unknown[]; destino: DestinoDoTime },
-  opcoes: OpcoesDoInicio & { iniciar?: boolean } = {}): Enfileirado {
-  const { env = process.env, relogio = () => new Date(), iniciar = true } = opcoes, { destino } = memoria;
+export function enfileirarMemoria(memoria: MemoriaParaAFila, opcoes: OpcoesDoInicio & { iniciar?: boolean } = {}): Enfileirado {
+  const { env = process.env, iniciar = true } = opcoes, { destino, requestId, criadoEm, prova } = memoria;
+  const registroSha256 = digest(memoria.registro ?? null);
+  consumirProva(prova, { registroSha256, tenantId: destino.tenantId, timeId: destino.timeId });
   const pedido = montarPedido({
-    requestId: randomUUID(), tenantId: destino.tenantId, teamId: destino.timeId, hora: relogio(),
+    requestId, tenantId: destino.tenantId, teamId: destino.timeId, hora: new Date(criadoEm),
     personId: personIdDaInscricao(destino.inscricaoId, env), maquina: lerChaveDaMaquina(env),
     operacao: 'memory.submit', registro: memoria.registro, catalogo: memoria.catalogo,
   });

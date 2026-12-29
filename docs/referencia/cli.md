@@ -558,11 +558,19 @@ o redespacho efetivo conta normalmente.
 | `ork memory time refazer <request_id> [--json]` | Assina de novo um envio recusado, com data, chave e perfil atuais e outro `request_id`. Recusa o envio que pode já ter chegado à instância |
 | `ork memory time descartar <request_id> --confirmar [--json]` | Tira o envio da fila e avisa quando ele pode já ter chegado à instância. Sem `--confirmar`, sai 2 e não muda nada |
 | `ork memory time entregar [--silencioso] [--json]` | Roda uma rodada de entrega. Falha de um envio fica registrada nele e o comando sai 0. `ORK_FILA_DO_TIME=0` desliga só o início automático da entrega |
+| `ork memory time catalogo [--tenant T] [--time ID] [--guardado] [--json]` | Pede o catálogo do time à instância, guarda na pasta do usuário e lista cada item como `TIPO:ID`, a forma que `--contexto` e `--tags` pedem. Com `--guardado`, lista o último catálogo guardado, sem usar a rede |
+| `ork memory time marcar --titulo TEXTO --conteudo TEXTO\|--arquivo CAMINHO --importancia NOME --contexto TIPO:ID --tags CAMADA=TIPO:ID,... [--tenant T] [--time ID] [--candidata ID\|--handoff THREAD [--item ID]] [--rascunho ID] [--json]` | Cria um rascunho de memória do time, ou muda o de `--rascunho`, e não envia nada. O texto pode vir de uma candidata ou de um item de handoff de thread; nesses casos e com `--rascunho`, título e conteúdo são opcionais. `--importancia` aceita `baixa`, `media`, `importante` e `obrigatoria`; a camada, `arquitetura`, `engenharia` e `fabrica`; o tipo, `sistema`, `plataforma`, `componente`, `ambiente` e `time`. Os valores do contrato, como `low`, `architecture` e `system`, também valem. `--arquivo` lê um arquivo UTF-8 de até 80.000 bytes. Se o título ou o conteúdo tem segredo, recusa com `memory.draft.secret`, sem mostrar o valor |
+| `ork memory time candidatas [<thread>] [--fase FASE] [--dispensar ID] [--json]` | Lista as decisões e lições do projeto que podem virar memória do time. Sem thread, só as dos últimos 7 dias; com a thread, todas as dela. `--fase` filtra pela fase e `--dispensar` tira uma da lista |
+| `ork memory time rascunhos [--json]` | Lista os rascunhos e as memórias já enviadas, com id, destino e estado. O título só sai nos rascunhos, e o conteúdo não sai |
+| `ork memory time previa <id> [--json]` | Mostra o registro que seria assinado, com os destinos, quem poderá ler e os avisos de dado privado e de caractere invisível. Não pergunta e não envia |
+| `ork memory time confirmar <id>... \| --todos [--json]` | Mostra cada prévia e espera a resposta no terminal: `enviar` aprova e `tirar` deixa a memória como rascunho. Qualquer outra resposta interrompe o lote, e nenhuma memória é enviada. Depois da última resposta, põe as aprovadas na fila e inicia a entrega. É recusado em sessão despachada e sem terminal |
+| `ork memory time apagar <id> --confirmar [--json]` | Apaga o rascunho e dispensa a candidata que deu origem a ele. Avisa quando a memória pode já ter sido enviada. Sem `--confirmar`, sai 2 e não muda nada |
 | `ork brain status\|inventory\|get\|query\|receipts\|context\|dossie\|sync\|reconcile\|apply\|rollback\|bind` | O Company Brain pelo CLI ([FEAT-024](../produto/FEAT-024-company-brain-no-cli.md)); sem configuração, responde `brain.configuration.missing` |
 | `ork brain dossie --thread T [--decisao ID]` | Dossiê de decisão: vínculo, contexto citável, alternativas, quem decidiu e evidência, com os ids do Brain. Só leitura ([FEAT-033](../produto/FEAT-033-dossie-de-decisao.md)) |
 
-`ork memory time` funciona fora de um projeto: o destino, a chave da máquina e a fila ficam na pasta
-do usuário do `ork`. Sai 0 quando faz, 1 quando recusa, com motivo tipado, e 2 no uso errado; o JSON
+`ork memory time` funciona fora de um projeto: o destino, a chave da máquina, o catálogo, os rascunhos e a
+fila ficam na pasta do usuário do `ork`. Só `candidatas`, `marcar --candidata` e `marcar --handoff` precisam
+de um projeto. Sai 0 quando faz, 1 quando recusa, com motivo tipado, e 2 no uso errado; o JSON
 não muda com a língua.
 
 `memory search --texto` também sai 1 quando a memória está desligada ou indisponível

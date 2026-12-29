@@ -539,12 +539,11 @@ máquina, com assinatura, e espera numa fila local quando a instância não resp
 em [Identidade do time](../referencia/contratos/identidade-do-time-rm121.md), e todas as opções, em
 [Referência do CLI](../referencia/cli.md).
 
-Dois limites desta versão:
+Esta seção prepara a máquina e cuida da fila. Para escolher o que enviar, veja
+[Marcar memória para o time](#marcar-memória-para-o-time-rm-121-f4).
 
-- nenhum comando nem ferramenta MCP cria envio de memória; a marcação, a prévia e a confirmação são
-  da F4 da [RM-121](../roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md);
-- o OrkMind 0.6.0 ainda não tem `add-machine` nem `request`. Com ele, `conferir` responde
-  `memory.query.invalid`, e o cadastro da máquina não pode ser concluído.
+O OrkMind 0.6.0 ainda não tem `add-machine` nem `request`. Com ele, `conferir` responde
+`memory.query.invalid`, e o cadastro da máquina não pode ser concluído.
 
 #### Preparar a máquina
 
@@ -677,6 +676,143 @@ envios continuam na fila, e `reenviar` e `entregar` continuam funcionando.
 
 A fila guarda o conteúdo das memórias sem cifra, em arquivos 0600 numa pasta 0700, fora do
 repositório.
+
+### Marcar memória para o time (RM-121 F4)
+
+Uma memória só vai para o time depois que você a marca, lê a prévia do registro e a confirma. Marcar
+grava um rascunho nesta máquina e não envia nada. Antes de começar, prepare a máquina como na seção
+anterior. Todas as opções dos comandos estão na [Referência do CLI](../referencia/cli.md).
+
+Esta parte depende de um `orkmind` com a operação `catalog.read`, que o 0.6.0 ainda não tem. Com ele,
+`catalogo` responde `memory.query.invalid` e, sem catálogo guardado, nenhuma memória pode ser marcada.
+
+#### Ver o catálogo
+
+```bash
+ork memory time catalogo
+```
+
+A lista mostra cada sistema, plataforma, componente, ambiente e time como `TIPO:ID`, a forma que
+`marcar` pede. O `ork` guarda o último catálogo recebido, e com ele você marca com a instância fora do
+ar. O contrato está em [Catálogo do time](../referencia/contratos/catalogo-do-time-rm121.md).
+
+#### Marcar
+
+```bash
+ork memory time marcar --titulo "Fila grava antes de responder" --arquivo memoria.md \
+  --importancia importante --contexto componente:componente-exemplo \
+  --tags arquitetura=componente:componente-exemplo
+```
+
+O `ork` confere o registro inteiro antes de gravar o rascunho e recusa título ou conteúdo em que
+encontra um segredo. Para corrigir um rascunho, repita `marcar` com `--rascunho <id>` e só as opções que
+mudam.
+
+O texto também pode vir do que a thread já gravou. `--handoff <thread>` usa um item do handoff, e
+`--candidata <id>`, uma das candidatas abaixo. Nos dois casos, o texto é só uma sugestão, e
+`--titulo`, `--conteudo` ou `--arquivo` o trocam.
+
+#### Candidatas
+
+Quando a fase termina, as decisões registradas nela viram candidatas a memória do time. As decisões
+fechadas da thread e a justificativa de uma nota dada por uma pessoa também viram.
+
+```bash
+ork memory time candidatas
+```
+
+Sem dizer a thread, a lista traz as dos últimos 7 dias. Com `ork memory time candidatas <thread>`, traz
+todas as dela. Para tirar uma da lista de vez, use `--dispensar <id>`.
+
+O `ork pulse` avisa quantas candidatas há. No JSON dele e no do `ork_observe`, o campo
+`candidatasDoTime` traz a contagem e o comando que as lista, sem o título de nenhuma. Sem destino
+configurado ou sem candidata, o aviso e o campo não aparecem.
+
+#### Ler a prévia e confirmar no terminal
+
+```bash
+ork memory time previa <id>
+ork memory time confirmar <id>
+```
+
+A prévia mostra o registro inteiro que será assinado, para onde ele vai e quem poderá ler cada parte.
+Ela avisa de possível dado privado e mostra como código, na forma `<U+XXXX>`, todo caractere invisível.
+O aviso de dado privado não impede o envio: quem decide é você. `previa` só mostra. `confirmar` mostra a
+prévia de novo e espera a resposta:
+
+| Resposta | O que acontece |
+| --- | --- |
+| `enviar` | A memória é aprovada |
+| `tirar` | A memória fica fora do envio e continua rascunho |
+| Qualquer outra, ou linha vazia | O lote para, e nenhuma memória é enviada |
+
+`confirmar` aceita vários ids, ou `--todos`. Cada memória tem a própria prévia e a própria resposta, e
+nenhuma entra na fila antes da última. Depois disso, as aprovadas seguem pela fila da seção anterior.
+
+`confirmar` pede um terminal e é recusado em sessão despachada pelo `ork`.
+
+#### Marcar e confirmar pela conversa
+
+No Claude Code ou no Codex, o servidor MCP do projeto tem três ferramentas:
+
+| Ferramenta | O que faz |
+| --- | --- |
+| `ork_team_memory_list` | Lista o catálogo, os rascunhos ou as candidatas |
+| `ork_team_memory_draft` | Cria ou muda um rascunho e devolve a prévia. Não envia |
+| `ork_team_memory_confirm` | Abre no host um diálogo por memória, com a prévia inteira e as opções `tirar` e `enviar` |
+
+O agente passa só os ids à confirmação, e a resposta vem do diálogo. Recusar, cancelar ou deixar passar
+5 minutos para o lote, e nenhuma memória é enviada. Cancelar a chamada da ferramenta antes da última
+resposta faz o mesmo.
+
+A prévia com mais de 30 linhas, com caractere invisível ou com texto que o host poderia esconder não
+abre diálogo. A recusa traz o comando pronto para você confirmar no terminal. As três ferramentas são
+recusadas em sessão despachada.
+
+Sem contar o conteúdo, a prévia ocupa ao menos 19 linhas com uma tag, 20 com duas e 21 com três: das
+3.892 decisões registradas no projeto do Orkastery até 29/12/2026, cabem no diálogo 86%, 65% e 44%,
+nessa ordem.
+
+#### O que a confirmação não garante
+
+- Quem controla o terminal ou o cliente MCP controla a resposta. O `ork` não distingue você de um agente
+  que digite no seu terminal ou responda ao diálogo no seu lugar.
+- `enviar` digitado antes de a prévia aparecer aprova a memória sem leitura. Espere a pergunta.
+
+#### O que cada recusa da marcação pede
+
+A resposta sempre diz o que fazer. Estas são as que mais mudam o seu próximo passo:
+
+| Motivo | O que fazer |
+| --- | --- |
+| `memory.catalog.missing` | Rodar `catalogo` e marcar de novo. Se ele for recusado, a resposta diz o que corrigir |
+| `memory.query.invalid` e `memory.identity.operation-unsupported` | Atualizar o `orkmind` desta máquina |
+| Outro `memory.catalog.*` | Avisar o operador do time. O catálogo guardado não mudou |
+| `memory.record.team-not-in-catalog` | Rodar `catalogo`. Se continuar, pedir ao operador que cadastre o time no catálogo |
+| `memory.record.author-cannot-write` | Pedir outro perfil ao operador, porque Leitor não envia memória. Depois, rodar `conferir` |
+| Outro `memory.record.*` | Fazer o que a resposta diz: quase sempre, corrigir uma opção de `marcar` |
+| `memory.draft.secret` | Tirar o segredo do texto. Se ele for real, trocá-lo também onde é usado |
+| `memory.draft.source-ambiguous` | Escolher um item do handoff com `--item` |
+| `memory.draft.uncertain` | Confirmar de novo, para enviar o mesmo pedido sem repetir a memória. Se a pessoa, a chave ou o perfil mudou, ou para mudar o texto, apagar o rascunho e marcar outra vez |
+| `memory.candidate.project-missing` | Rodar na pasta do projeto |
+| `memory.confirmation.changed` | Confirmar de novo e ler a prévia atual |
+| `memory.confirmation.unconfirmed` | Confirmar de novo, se ainda quiser enviar |
+| `memory.confirmation.dispatched-session`, `terminal-required`, `form-unavailable` e `dialog-limit` | Rodar `confirmar` você mesmo, num terminal |
+
+Se você apagar um rascunho em `memory.draft.uncertain` e marcar outra vez, o time pode receber a memória
+duas vezes, porque a primeira pode já ter chegado.
+
+#### O que fica no disco
+
+Rascunhos, recibos e catálogo ficam em `time/`, na pasta do usuário do `ork`, fora do repositório, em
+arquivos 0600. O rascunho tem título e conteúdo sem cifra. Depois do envio, um recibo sem título nem
+conteúdo toma o lugar dele, e o texto fica na fila até a entrega.
+
+`ork memory time rascunhos` lista os dois. Para apagar um rascunho, use
+`ork memory time apagar <id> --confirmar`; a candidata que deu origem a ele também sai da lista.
+
+A marcação não grava título nem conteúdo no ledger da thread. O texto de uma decisão que já estava lá
+continua lá.
 
 ---
 

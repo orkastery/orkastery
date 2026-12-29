@@ -56,6 +56,9 @@ import { consultaDoProjeto, ErroDeProjeto, FORA_DA_CONSULTA, PADRAO_DO_NOME_DE_P
 import { registrarConsultasExperiencia } from './mcp-experiencia';
 import { grafoLigado, registrarConsultasDoGrafo } from './mcp-grafo';
 import { registrarConsultasDoConhecimento } from './mcp-conhecimento';
+import { registrarFerramentasDaMemoriaDoTime } from './mcp-team-memory';
+import { avisoDeCandidatas } from './team-candidates';
+import { PRAZO_DO_DIALOGO_MS } from './team-confirmation';
 import { comLocale, ErroDoCatalogo, resolverLocale } from './locale';
 import { MOTIVOS_DE_PEDIDO_A_CONDUCAO, registrarPedidoAConducao } from './pedido-conducao';
 import { executarSagaDaThread, portaColetivaDoProjeto, portaLocalDoRoadmap, portaThreadOrfa } from './rede-empresa-operacao';
@@ -291,7 +294,11 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
           ...(sessao?{sessao}:{detalhe:'observacao nativa indisponivel: sessao nao confirmada pelo controller vinculado'})};
       } catch(e) {return {sessionId:s.sessionId,runtime:s.runtime,disponivel:false,detalhe:(e as Error).message};}
     });
-    return {thread:t,phases:fases(id),pendencias:pendencias(id),nativas};
+    // RM-121 (F4): só a contagem e o comando. A leitura que falha omite o campo e não para a observação.
+    let candidatas:ReturnType<typeof avisoDeCandidatas>=null;
+    try {candidatas=avisoDeCandidatas(raiz,{thread:id});} catch { /* o `ork pulse` diz a falha */ }
+    return {thread:t,phases:fases(id),pendencias:pendencias(id),nativas,
+      ...(candidatas?{candidatasDoTime:{quantas:candidatas.quantas,comando:candidatas.comando}}:{})};
   };
   const livre = (id?: string) => {
     const nomes = ['main-tree', ...(id ? ['worktree-write:'+id] : [])];
@@ -387,15 +394,22 @@ export function criarServidorMcp(opcoes: OpcoesServidorMcp): Server {
   registrarConsultasDoConhecimento(registrarTool, carregar);
   registerMaestro(registrarTool,{root:raiz,threadId:opcoes.threadId,load:carregar,checkThread:thread,tools:()=>[...ferramentas.keys()]});
   // RM-058 N6 (D12): o arco #Noctum no host do dono, com o dialogo nativo deste servidor; nunca na sessao de fase.
-  if(!opcoes.threadId) registrarFerramentasDoNoctum(registrarTool,{raiz,carregar,host:opcoes.host as 'claude-code'|'codex',conexao:conexaoLocal,
-    elicitar:async (a,signal) => {
-      // RM-057 (resposta curta, D7 da ork-rm057respost): a pergunta no contrato curto e o envelope inteiro abaixo dela.
-      const r = await server.elicitInput({ mode:'form', message:a.mensagem,
-        requestedSchema:{type:'object',properties:{opcao:{type:'string',title:'Sua decisão',oneOf:a.opcoes.map(x=>({const:x,title:x}))}},
-          required:['opcao']} },{signal,timeout:300000});
-      return r.action === 'accept' ? {action:'accept',content:r.content as {opcao:string}} : {action:r.action};
-    },
-    temFormulario:()=>Boolean(server.getClientCapabilities()?.elicitation?.form)});
+  if(!opcoes.threadId) {
+    registrarFerramentasDoNoctum(registrarTool,{raiz,carregar,host:opcoes.host as 'claude-code'|'codex',conexao:conexaoLocal,
+      elicitar:async (a,signal) => {
+        // RM-057 (resposta curta, D7 da ork-rm057respost): a pergunta no contrato curto e o envelope inteiro abaixo dela.
+        const r = await server.elicitInput({ mode:'form', message:a.mensagem,
+          requestedSchema:{type:'object',properties:{opcao:{type:'string',title:'Sua decisão',oneOf:a.opcoes.map(x=>({const:x,title:x}))}},
+            required:['opcao']} },{signal,timeout:300000});
+        return r.action === 'accept' ? {action:'accept',content:r.content as {opcao:string}} : {action:r.action};
+      },
+      temFormulario:()=>Boolean(server.getClientCapabilities()?.elicitation?.form)});
+    // RM-121 F4: marcar e confirmar memória do time. O texto do diálogo vem pronto do núcleo, na língua do dono.
+    registrarFerramentasDaMemoriaDoTime(registrarTool,{carregar,despachado:servidorDespachado,
+      elicitar:({mensagem,esquema},signal)=>server.elicitInput({mode:'form',message:mensagem,requestedSchema:esquema},
+        {signal,timeout:PRAZO_DO_DIALOGO_MS}),
+      temFormulario:()=>Boolean(server.getClientCapabilities()?.elicitation?.form)});
+  }
   registrarTool('ork_preflight',{description:'Preflight contextual por modo e bloco, sem inventário global/modelos. Não autoriza despacho nem comprova entrega.',
     inputSchema:z.object({modo:modoDeConducao}).strict(),annotations:{readOnlyHint:true}},async({modo})=>{
       carregar();return resposta(preflight(raiz,modo,opcoes.nomesProviderHerdados));

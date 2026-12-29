@@ -1,6 +1,7 @@
 /**
  * RM-121 F3: quem envia uma memória à instância do Time e de qual máquina, no contrato
- * `orkmind.team-identity/v1`. A referência é `docs/referencia/contratos/identidade-do-time-rm121.md`.
+ * `orkmind.team-identity/v1`. A referência é `docs/referencia/contratos/identidade-do-time-rm121.md`. A operação
+ * `catalog.read`, da F4, está em `docs/referencia/contratos/catalogo-do-time-rm121.md`.
  *
  * Este módulo confere forma, assinatura e evidência, monta o pedido e guarda a tabela das recusas.
  * Ele não lê a chave do disco, não fala com a forja e não chama o `orkmind`.
@@ -15,7 +16,7 @@ export const CONTRATO_DE_IDENTIDADE = 'orkmind.team-identity/v1';
 export const SCHEMA_DA_DECLARACAO = 'orkmind.team-identity-machine/v1';
 export const SCHEMA_DO_CADASTRO = 'orkmind.team-identity-registration/v1';
 export const SCHEMA_DO_PEDIDO = 'orkmind.team-identity-request/v1';
-export const OPERACOES_DO_PEDIDO = ['identity.check', 'memory.submit'] as const;
+export const OPERACOES_DO_PEDIDO = ['identity.check', 'memory.submit', 'catalog.read'] as const;
 /** Tamanho máximo do pedido em UTF-8, na entrada do `orkmind`. */
 export const LIMITE_DO_PEDIDO_EM_BYTES = 262_144;
 
@@ -37,6 +38,7 @@ interface CabecalhoDoPedido {
 }
 export type PedidoIdentificado = CabecalhoDoPedido & (
   | { operation: 'identity.check'; payload: null }
+  | { operation: 'catalog.read'; payload: null }
   | { operation: 'memory.submit'; payload: RegistroDeMemoria }
 );
 
@@ -62,6 +64,11 @@ const recusar = (motivo: MotivoDaIdentidade): never => { throw new Error(motivo)
 const ehObjeto = (v: unknown): v is Valor => v !== null && typeof v === 'object' && !Array.isArray(v);
 const ausente = (v: Valor, chave: string) => !Object.hasOwn(v, chave) || v[chave] === null || v[chave] === '';
 const confere = (def: string, v: unknown) => matchesSchema(schema, v, { $ref: `#/$defs/${def}` });
+
+/** A definição do schema que cada operação usa. */
+const FORMA_DO_PEDIDO: Record<OperacaoDoPedido, string> = {
+  'identity.check': 'IdentityCheck', 'memory.submit': 'MemorySubmit', 'catalog.read': 'CatalogRead',
+};
 
 /** U+0000 ou surrogate sem par, que o PostgreSQL recusa em `jsonb`. Com `u`, o par completo não casa. */
 const TEXTO_PROIBIDO = /[\0\p{Surrogate}]/u;
@@ -153,10 +160,9 @@ export function conferirFormaDoPedido(valor: unknown): PedidoIdentificado {
   if (ausente(valor, 'person_id')) recusar('memory.identity.person-missing');
   if (ausente(valor, 'machine_id')) recusar('memory.identity.machine-missing');
   if (ausente(valor, 'signature')) recusar('memory.identity.signature-missing');
-  if (typeof valor.operation === 'string' && !(OPERACOES_DO_PEDIDO as readonly string[]).includes(valor.operation)) {
-    recusar('memory.identity.operation-unsupported');
-  }
-  if (!confere(valor.operation === 'identity.check' ? 'IdentityCheck' : 'MemorySubmit', valor) ||
+  if (typeof valor.operation !== 'string') return recusar('memory.identity.request-invalid');
+  if (!(OPERACOES_DO_PEDIDO as readonly string[]).includes(valor.operation)) recusar('memory.identity.operation-unsupported');
+  if (!confere(FORMA_DO_PEDIDO[valor.operation as OperacaoDoPedido], valor) ||
     !textoPermitido(valor) || !contaValida(valor.person_id)) recusar('memory.identity.request-invalid');
   return structuredClone(valor) as PedidoIdentificado;
 }
@@ -183,7 +189,7 @@ export type DadosDoPedido = {
   requestId: string; tenantId: string; teamId: string; personId: string; hora: Date;
   maquina: { machineId: string; chave: KeyObject };
 } & (
-  | { operacao: 'identity.check' }
+  | { operacao: 'identity.check' | 'catalog.read' }
   | { operacao: 'memory.submit'; registro: unknown; catalogo: readonly unknown[] }
 );
 

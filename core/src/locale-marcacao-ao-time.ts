@@ -1,0 +1,147 @@
+/**
+ * RM-121 F4: os textos da marcação de memória do time. O pt-BR é a fonte, e o inglês tem o mesmo tipo.
+ *
+ * Id, tenant, time, valor do contrato e as respostas `enviar` e `tirar` são dados e saem iguais nas duas línguas.
+ */
+import type { Padrao } from './dado-privado';
+import { Locale, localeAtivo } from './locale';
+import type { Candidata } from './team-candidates';
+import type { Importancia, PerfilDoTime } from './team-memory-contract';
+
+const IMPORTANCIAS_PT: Record<Importancia, string> = { low: 'baixa', medium: 'média', important: 'importante', mandatory: 'obrigatória' };
+const PERFIS_PT: Record<PerfilDoTime, string> = {
+  reader: 'leitor', builder: 'builder', maintainer: 'mantenedor', architect: 'arquiteto', leadership: 'liderança',
+};
+const TIPOS_DE_DADO_PT: Record<Padrao, string> = {
+  home: 'caminho de pasta pessoal', email: 'e-mail', hostname: 'nome de máquina', 'lista-local': 'termo da sua lista local',
+};
+const TIPOS_DE_CANDIDATA_PT: Record<Candidata['tipo'], string> = { decisao: 'decisão', 'decisao-fechada': 'decisão fechada', licao: 'lição' };
+
+/** Uma memória da pasta de rascunhos: sem confirmação, confirmada sem recibo, enviada ou com o arquivo danificado. */
+export type EstadoDaMemoria = 'rascunho' | 'incerta' | 'enviada' | 'ilegivel';
+const ESTADOS_PT: Record<EstadoDaMemoria, string> = {
+  rascunho: 'rascunho', incerta: 'já confirmada, pode ter sido enviada', enviada: 'enviada', ilegivel: 'não pode ser lida',
+};
+
+const PT = {
+  /** O conteúdo que uma decisão registrada sugere. O builder pode mudá-lo antes de confirmar. */
+  conteudoDaDecisao: (decidido: string, porque: string, comoMudar: string) =>
+    `${decidido}\n\nPor quê: ${porque}\nComo mudar: ${comoMudar}`,
+  /** O texto que o builder lê antes de confirmar, no terminal e no diálogo. */
+  previa: {
+    posicao: (atual: number, total: number) => `Memória ${atual} de ${total}`,
+    instancia: (time: string, tenant: string) => `Vai para a instância do time ${time}, no tenant ${tenant}`,
+    quemLe: (tenant: string) => `Quem lê na organização ${tenant}:`,
+    antesDaRevisao: 'antes da revisão, só o autor e quem opera a instância',
+    conteudoDepois: (time: string) => `depois dela, leem o conteúdo os membros ativos de ${time}`,
+    indiceDepois: 'depois dela, todos veem título, contexto, tags, importância e time',
+    seraAssinado: (contrato: string) => `Será assinado, no contrato ${contrato}:`,
+    campos: {
+      id: 'id', tenant: 'tenant', time: 'time', autor: 'autor', perfil: 'perfil', maquina: 'máquina',
+      importancia: 'importância', contexto: 'contexto', tag: 'tag', titulo: 'título', conteudo: 'conteúdo',
+    },
+    importancias: IMPORTANCIAS_PT,
+    perfis: PERFIS_PT,
+    dadoPrivado: (campo: string, linha: number, tipo: string) => `Aviso: possível dado privado em ${campo}, linha ${linha}: ${tipo}.`,
+    tiposDeDado: TIPOS_DE_DADO_PT,
+    listaRecusada: 'Aviso: a lista local de termos privados não pôde ser lida, e os termos dela podem não ter sido procurados.',
+    invisiveis: (n: number) => `Aviso: ${n} ${n === 1 ? 'caractere invisível ou de controle aparece' : 'caracteres invisíveis ou de controle aparecem'} ` +
+      'acima como código, na forma <U+XXXX>.',
+    catalogoGuardado: (quando: string) => `O catálogo é o guardado nesta máquina, lido em ${quando}.`,
+    perfilGuardado: (quando: string) => `O perfil é o guardado nesta máquina, conferido em ${quando}.`,
+    perguntaNoTerminal: (enviar: string, tirar: string) => `Digite \`${enviar}\` para aprovar esta memória ou \`${tirar}\` para deixá-la fora. ` +
+      'Qualquer outra resposta interrompe o lote, e nenhuma memória é enviada.',
+    perguntaNoDialogo: (enviar: string, tirar: string) => `\`${enviar}\` aprova e \`${tirar}\` deixa fora. ` +
+      'Se recusar ou cancelar, nada é enviado.',
+  },
+  /** O diálogo do host. A mensagem dele é a prévia. */
+  dialogo: { campo: 'O que fazer com esta memória' },
+  /** As próximas ações que mudam quando a recusa sai de uma ferramenta MCP. */
+  mcp: { escolherDestino: 'diga qual com os campos `tenantId` e `timeId`' },
+  /** As respostas de `ork memory time` para a marcação. */
+  cli: {
+    catalogo: (n: number, destino: string, quando: string) => `${n} ${n === 1 ? 'item' : 'itens'} no catálogo do ${destino}, lido em ${quando}`,
+    candidatas: (n: number) => `${n} ${n === 1 ? 'candidata' : 'candidatas'}. Para marcar uma, use \`ork memory time marcar --candidata ID\`; para tirar da lista, \`ork memory time candidatas --dispensar ID\`.`,
+    semCandidatas: 'Nenhuma candidata. Sem dizer a thread, só entram as dos últimos 7 dias.',
+    tiposDeCandidata: TIPOS_DE_CANDIDATA_PT,
+    dispensada: (id: string) => `Dispensada: ${id}. Ela não volta à lista.`,
+    memorias: (n: number) => `${n} ${n === 1 ? 'memória' : 'memórias'}`,
+    semRascunhos: 'Nenhum rascunho.',
+    estados: ESTADOS_PT,
+    marcada: (id: string, destino: string) => `Rascunho gravado: ${id}, para o ${destino}.`,
+    depoisDeMarcar: (id: string) => `Nada foi enviado. Veja a prévia com \`ork memory time previa ${id}\` e envie com \`ork memory time confirmar ${id}\`.`,
+    naFila: (id: string, requestId: string) => `Na fila: ${id} (envio ${requestId}).`,
+    tirada: (id: string) => `Fora do envio: ${id}. Ela continua rascunho.`,
+    pendente: (id: string) => `Não entrou na fila: ${id}. Ela continua rascunho; confirme de novo para enviar.`,
+    loteInterrompido: (erro: string) => `a gravação parou no meio do lote: ${erro}`,
+    apagado: (id: string) => `Apagado: ${id}.`,
+    candidataNaoVolta: 'A candidata deste rascunho não volta à lista.',
+    apagarSemConfirmar: 'nada foi apagado; repita com `--confirmar` para apagar o rascunho',
+    apagarIncerto: 'esta memória pode já ter sido enviada, e apagar o rascunho não a tira da instância',
+    segredo: (campo: string, linha: number, tipo: string) => `${campo}, linha ${linha}: ${tipo}`,
+    memoria: (id: string) => `Memória: ${id}`,
+    itensDoHandoff: 'Itens do handoff:',
+  },
+};
+
+export type TextosDaMarcacao = typeof PT;
+
+const EN: TextosDaMarcacao = {
+  conteudoDaDecisao: (decidido, porque, comoMudar) => `${decidido}\n\nWhy: ${porque}\nHow to change it: ${comoMudar}`,
+  previa: {
+    posicao: (atual, total) => `Memory ${atual} of ${total}`,
+    instancia: (time, tenant) => `Goes to the instance of team ${time}, in tenant ${tenant}`,
+    quemLe: (tenant) => `Who can read it in organization ${tenant}:`,
+    antesDaRevisao: 'before the review, only the author and whoever operates the instance',
+    conteudoDepois: (time) => `after it, the content is read by active members of ${time}`,
+    indiceDepois: 'after it, everyone sees title, context, tags, importance and team',
+    seraAssinado: (contrato) => `Will be signed, under contract ${contrato}:`,
+    campos: {
+      id: 'id', tenant: 'tenant', time: 'team', autor: 'author', perfil: 'profile', maquina: 'machine',
+      importancia: 'importance', contexto: 'context', tag: 'tag', titulo: 'title', conteudo: 'content',
+    },
+    importancias: { low: 'low', medium: 'medium', important: 'important', mandatory: 'mandatory' },
+    perfis: { reader: 'reader', builder: 'builder', maintainer: 'maintainer', architect: 'architect', leadership: 'leadership' },
+    dadoPrivado: (campo, linha, tipo) => `Warning: possible private data in ${campo}, line ${linha}: ${tipo}.`,
+    tiposDeDado: { home: 'home folder path', email: 'email address', hostname: 'machine name', 'lista-local': 'term from your local list' },
+    listaRecusada: 'Warning: the local list of private terms could not be read, and its terms may not have been searched for.',
+    invisiveis: (n) => `Warning: ${n} ${n === 1 ? 'invisible or control character is' : 'invisible or control characters are'} ` +
+      'shown above as a code, in the form <U+XXXX>.',
+    catalogoGuardado: (quando) => `The catalog is the one saved on this machine, read on ${quando}.`,
+    perfilGuardado: (quando) => `The profile is the one saved on this machine, checked on ${quando}.`,
+    perguntaNoTerminal: (enviar, tirar) => `Type \`${enviar}\` to approve this memory or \`${tirar}\` to leave it out. ` +
+      'Any other answer stops the batch, and no memory is sent.',
+    perguntaNoDialogo: (enviar, tirar) => `\`${enviar}\` approves, \`${tirar}\` leaves out. ` +
+      'Decline or cancel, and nothing is sent.',
+  },
+  dialogo: { campo: 'What to do with this memory' },
+  mcp: { escolherDestino: 'pick one with the fields `tenantId` and `timeId`' },
+  cli: {
+    catalogo: (n, destino, quando) => `${n} ${n === 1 ? 'item' : 'items'} in the catalog of ${destino}, read on ${quando}`,
+    candidatas: (n) => `${n} ${n === 1 ? 'candidate' : 'candidates'}. To mark one, use \`ork memory time marcar --candidata ID\`; to take it off the list, \`ork memory time candidatas --dispensar ID\`.`,
+    semCandidatas: 'No candidates. Without a thread, only the ones from the last 7 days are listed.',
+    tiposDeCandidata: { decisao: 'decision', 'decisao-fechada': 'locked decision', licao: 'lesson' },
+    dispensada: (id) => `Dismissed: ${id}. It does not come back to the list.`,
+    memorias: (n) => `${n} ${n === 1 ? 'memory' : 'memories'}`,
+    semRascunhos: 'No drafts.',
+    estados: { rascunho: 'draft', incerta: 'already confirmed, may have been sent', enviada: 'sent', ilegivel: 'cannot be read' },
+    marcada: (id, destino) => `Draft saved: ${id}, for ${destino}.`,
+    depoisDeMarcar: (id) => `Nothing was sent. Read the preview with \`ork memory time previa ${id}\` and send it with \`ork memory time confirmar ${id}\`.`,
+    naFila: (id, requestId) => `In the queue: ${id} (submission ${requestId}).`,
+    tirada: (id) => `Left out: ${id}. It is still a draft.`,
+    pendente: (id) => `Did not enter the queue: ${id}. It is still a draft; confirm it again to send it.`,
+    loteInterrompido: (erro) => `writing stopped in the middle of the batch: ${erro}`,
+    apagado: (id) => `Deleted: ${id}.`,
+    candidataNaoVolta: 'The candidate of this draft does not come back to the list.',
+    apagarSemConfirmar: 'nothing was deleted; repeat with `--confirmar` to delete the draft',
+    apagarIncerto: 'this memory may have been sent already, and deleting the draft does not remove it from the instance',
+    segredo: (campo, linha, tipo) => `${campo}, line ${linha}: ${tipo}`,
+    memoria: (id) => `Memory: ${id}`,
+    itensDoHandoff: 'Handoff items:',
+  },
+};
+
+const TEXTOS: Readonly<Record<Locale, TextosDaMarcacao>> = { 'pt-BR': PT, en: EN };
+
+/** Os textos na língua pedida ou, sem ela, na língua ativa. */
+export const textosDaMarcacao = (locale: Locale = localeAtivo()): TextosDaMarcacao => TEXTOS[locale];

@@ -23,8 +23,10 @@ export type Reacao =
 /** A reação de um pedido vem do `request_id`; sem ela, da máquina; sem ela, do padrão. */
 export interface Comportamento {
   padrao: Reacao; porPedido?: Record<string, Reacao>; porMaquina?: Record<string, Reacao>;
-  /** O perfil do vínculo, que `identity.check` devolve. Sem ele, `builder`. */
+  /** O perfil do vínculo, que `identity.check` e `catalog.read` devolvem. Sem ele, `builder`. */
   perfil?: string;
+  /** Os itens que `catalog.read` devolve. Sem eles, lista vazia. */
+  catalogo?: unknown[];
 }
 
 export interface Chamada { pid: number; argv: string[]; cwd: string; env: Record<string, string> }
@@ -86,11 +88,12 @@ function guardarEntrada(pasta: string, bytes: Buffer): void {
 export function atender(pasta: string): void {
   fs.appendFileSync(path.join(pasta, 'chamadas.jsonl'),
     `${JSON.stringify({ pid: process.pid, argv: process.argv.slice(2), cwd: process.cwd(), env: process.env })}\n`);
-  const { padrao, porPedido = {}, porMaquina = {}, perfil = 'builder' } =
+  const { padrao, porPedido = {}, porMaquina = {}, perfil = 'builder', catalogo = [] } =
     JSON.parse(fs.readFileSync(path.join(pasta, 'comportamento.json'), 'utf8')) as Comportamento;
   const escrever = (r: Extract<Reacao, { faz: 'responde' }>): never => {
     if (r.erro) fs.writeSync(2, r.erro);
-    fs.writeSync(1, r.texto);
+    // `writeSync` pode escrever só uma parte de um texto grande.
+    fs.writeFileSync(1, r.texto);
     process.exit(r.codigo);
   };
   // Sem ler a entrada não há como saber de quem é o pedido, então só o padrão pode pedir isso.
@@ -111,6 +114,7 @@ export function atender(pasta: string): void {
 
   const aceito = { state: 'ok', request_id: pedido.request_id, request_hash: hashDoPedido(pedido) };
   if (pedido.operation === 'identity.check') responder({ ...aceito, result: 'identificado', profile: perfil }, 0);
+  if (pedido.operation === 'catalog.read') responder({ ...aceito, result: 'lido', profile: perfil, catalog: catalogo }, 0);
   const guardado = path.join(pasta, 'guardados', pedido.request_id);
   try { fs.writeFileSync(guardado, aceito.request_hash, { flag: 'wx' }); }
   catch (e) {

@@ -12,11 +12,12 @@ import { generateKeyPairSync, randomUUID } from 'node:crypto';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { InjecaoDoAcessoRelativo, operacoesDeArquivoNoNode } from '../src/acesso-diretorio-validado';
-import { canonical } from '../src/company-brain-contract';
+import { canonical, digest } from '../src/company-brain-contract';
 import { criarServidorMcp } from '../src/mcp-server';
 import { gravarConfigDaRede } from '../src/rede-adesao';
 import { AdesaoRedeEmpresa, gravarAdesaoRedeEmpresa } from '../src/rede-empresa-config';
 import { ACOES_DO_TIME, executarCliDoTime } from '../src/team-cli';
+import { emitirProva } from '../src/team-confirmation-proof';
 import {
   OpcoesDaEntrega, conferirIdentidade, descartarItem, enfileirarMemoria, entregarFila, perfilGuardado, reenviarItem, reenviarTodos,
   refazerItem,
@@ -612,7 +613,10 @@ const comEntrega = (executar: (entrega: Entrega) => void | Promise<void>) => com
     enfileirar: (quantos, para = destino) => Array.from({ length: quantos }, () => {
       agora += 1000;
       const itens = [...catalogo, { ...catalogo[2], id: 'outro-time' }];
-      const r = enfileirarMemoria({ registro: registroDe(para.timeId, criarChaveDaMaquina(env).machineId), catalogo: itens, destino: para }, { env, relogio });
+      const registro = registroDe(para.timeId, criarChaveDaMaquina(env).machineId);
+      const prova = emitirProva({ registroSha256: digest(registro), tenantId: para.tenantId, timeId: para.timeId });
+      const r = enfileirarMemoria({ registro, catalogo: itens, destino: para, requestId: randomUUID(), criadoEm: relogio().toISOString(), prova },
+        { env, relogio });
       const pedido = lido(r.requestId);
       assert.deepEqual(r, { requestId: pedido.request_id, requestHash: hashDoPedido(pedido), entregaIniciada: false });
       return pedido;
@@ -1101,9 +1105,13 @@ const esperarEntregador = (e: Entrega) => adquirirTravaPortatil(path.join(e.time
 
 test('RM121F3-FILA semespera: o envio volta com o pedido no disco enquanto o orkmind ainda está parado', () => comEntrega(async (e) => {
   e.orkmind.reagir({ padrao: { faz: 'cala' } });
-  const enviar = (id: string, iniciar?: boolean) => enfileirarMemoria({ catalogo, destino: e.destino, registro: { ...corpus.examples.memory_submit.payload, id,
-    author: { person_id: 'github:github.com/42', machine_id: criarChaveDaMaquina(e.env).machineId, profile: 'builder' } } },
-  { env: comInicio(e), relogio: e.agora, iniciar });
+  const enviar = (id: string, iniciar?: boolean) => {
+    const registro = { ...corpus.examples.memory_submit.payload, id,
+      author: { person_id: 'github:github.com/42', machine_id: criarChaveDaMaquina(e.env).machineId, profile: 'builder' } };
+    const prova = emitirProva({ registroSha256: digest(registro), tenantId: e.destino.tenantId, timeId: e.destino.timeId });
+    return enfileirarMemoria({ registro, catalogo, destino: e.destino, requestId: randomUUID(), criadoEm: e.agora().toISOString(), prova },
+      { env: comInicio(e), relogio: e.agora, iniciar });
+  };
   const r = enviar('memoria-a');
   assert.equal(r.entregaIniciada, true);
   assert.deepEqual(e.ids(), [r.requestId]);
@@ -1241,7 +1249,7 @@ test('RM121F3-BATIDA desligada: com ORK_FILA_DO_TIME=0 nem o envio nem a batida 
   esperarEntregador(e);
 }));
 
-test('RM121F3-PRIVADO semcomando: nenhuma das nove ações nem ferramenta MCP cria pedido numa fila vazia', async () => {
+test('RM121F3-PRIVADO semcomando: nenhuma das nove ações da F3 nem ferramenta MCP de fora da F4 cria pedido numa fila vazia', async () => {
   const repositorio = 'repos/empresa-exemplo/rede', conta = { id: 42, login: 'login-exemplo' };
   const url = 'https://github.com/empresa-exemplo/rede/issues/5#issuecomment-1001';
   for (const comPasta of [false, true]) {
@@ -1265,7 +1273,9 @@ test('RM121F3-PRIVADO semcomando: nenhuma das nove ações nem ferramenta MCP cr
         ['reenviar', [], { todos: true }], ['reenviar', [id], {}, semItem], ['refazer', [id], {}, semItem],
         ['descartar', [id], { confirmar: true }, semItem], ['entregar', [], {}],
       ];
-      assert.deepEqual([...new Set(acoes.map(([acao]) => acao))].sort(), [...ACOES_DO_TIME].sort());
+      const daF3 = ['cadastro', 'conferir', 'configurar', 'declarar', 'descartar', 'entregar', 'fila', 'reenviar', 'refazer'];
+      assert.deepEqual([...new Set(acoes.map(([acao]) => acao))].sort(), daF3);
+      assert.deepEqual(daF3.filter((acao) => !(ACOES_DO_TIME as readonly string[]).includes(acao)), []);
       for (const [acao, posicionais, opcoes, motivo] of acoes) {
         const r = executarCliDoTime(acao, posicionais, { ...opcoes, json: true }, 'pt-BR', comInicio(e),
           { relogio: e.agora, terminal, forja: { rodar, logins: new Map() } });
@@ -1280,11 +1290,12 @@ test('RM121F3-PRIVADO semcomando: nenhuma das nove ações nem ferramenta MCP cr
     });
   }
 
-  // Só o módulo da entrega usa quem grava pedido, e ninguém ainda usa a função que a F4 vai chamar.
+  // Só o módulo da entrega usa quem grava pedido, e só o da confirmação pode usar a função que põe memória na fila.
   const fontes = (fs.readdirSync(path.join(raiz, 'core/src'), { recursive: true }) as string[]).filter((f) => f.endsWith('.ts'));
   const quemImporta = (funcao: string, modulo: string) => fontes.filter((f) =>
     new RegExp(`import [^;]*\\b${funcao}\\b[^;]*/${modulo}'`).test(fs.readFileSync(path.join(raiz, 'core/src', f), 'utf8')));
-  assert.deepEqual([quemImporta('gravarPedido', 'team-queue'), quemImporta('enfileirarMemoria', 'team-delivery')], [['team-delivery.ts'], []]);
+  assert.deepEqual(quemImporta('gravarPedido', 'team-queue'), ['team-delivery.ts']);
+  assert.deepEqual(quemImporta('enfileirarMemoria', 'team-delivery').filter((f) => f !== 'team-confirmation.ts'), []);
   const projeto = projetoTemporario('rm121f3-mcp');
   const servidor = criarServidorMcp({ projeto: projeto.dir, host: 'claude-code' }), cliente = new Client({ name: 'rm121f3', version: '1' });
   try {
@@ -1293,6 +1304,7 @@ test('RM121F3-PRIVADO semcomando: nenhuma das nove ações nem ferramenta MCP cr
     await cliente.connect(doCliente);
     const { tools } = await cliente.listTools();
     assert.ok(tools.some((t) => t.name === 'ork_brain_status'));
-    for (const t of tools) assert.doesNotMatch(JSON.stringify(t), /memory[ ._]time|memory\.submit|time-destinos|fila do time|enfileirarMemoria/i, t.name);
+    // As da F4 criam rascunho e pedem a confirmação; os casos delas ficam nos testes da F4.
+    for (const t of tools.filter(({ name }) => !name.startsWith('ork_team_memory_'))) assert.doesNotMatch(JSON.stringify(t), /memory[ ._]time|memory\.submit|time-destinos|fila do time|enfileirarMemoria/i, t.name);
   } finally { await cliente.close(); await servidor.close(); projeto.limpar(); }
 });
