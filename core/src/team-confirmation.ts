@@ -1,9 +1,10 @@
 /**
  * RM-121 F4: a confirmação de memórias do time, da prévia até a fila.
  *
- * Só a palavra digitada por uma pessoa, depois da prévia, aprova. Nenhuma opção, variável ou arquivo substitui a
- * resposta. Cada memória do lote tem a própria prévia e a própria resposta, e nada entra na fila antes da última. Depois
- * dela, tudo é lido de novo, e o que vai para a fila são os registros que as prévias mostraram.
+ * Só a palavra digitada no terminal, ou escolhida no diálogo do host, aprova, e sempre depois da prévia. Nenhuma opção,
+ * variável, arquivo ou argumento de ferramenta substitui a resposta. Cada memória do lote tem a própria prévia e a própria
+ * resposta, e nada entra na fila antes da última. Depois dela, tudo é lido de novo, e o que vai para a fila são os
+ * registros que as prévias mostraram.
  *
  * O pedido de cada memória aprovada é guardado no rascunho antes de o primeiro entrar na fila. Depois de uma queda, uma
  * nova confirmação leva os mesmos bytes, e o que já estava na fila não entra de novo.
@@ -14,6 +15,7 @@
 import { randomUUID } from 'node:crypto';
 import { digest } from './company-brain-contract';
 import { ListaLocal, lerListaLocal } from './dado-privado';
+import { textosDaMarcacao } from './locale-marcacao-ao-time';
 import { sessaoDespachada } from './runtime-ambiente';
 import { catalogoGuardado, lerCatalogoDoTime } from './team-catalog';
 import { emitirProva } from './team-confirmation-proof';
@@ -45,7 +47,7 @@ export type OpcoesDaConfirmacao = OpcoesDaMarcacao & Pick<OpcoesDoInicio, 'cli'>
   terminal?: TerminalDoBuilder;
   /** Os termos privados do projeto e do usuário. Sem ela, vale a lista da pasta do usuário. */
   lista?: ListaLocal;
-  /** Colunas da tela. Sem ela, as do terminal deste processo. */
+  /** Colunas da tela. Sem ela, as do terminal deste processo ou, no diálogo, as 80 da prévia. */
   largura?: number;
 };
 
@@ -80,7 +82,7 @@ function daMemoria<T>(id: string, executar: () => T): T {
 /* ----------------------------------------------------------------- leitura */
 
 /** Quando a instância devolveu o perfil guardado deste destino. */
-function perfilConferidoEm({ tenantId, timeId }: DestinoDoTime, env: NodeJS.ProcessEnv): string | undefined {
+export function perfilConferidoEm({ tenantId, timeId }: DestinoDoTime, env: NodeJS.ProcessEnv): string | undefined {
   try {
     const { perfis } = JSON.parse(lerDaPastaDoTime(ARQUIVO_DOS_PERFIS, LIMITE_DOS_PERFIS, env)!) as { perfis: Record<string, string>[] };
     return new Date(perfis.find((p) => p.tenantId === tenantId && p.timeId === timeId)!.conferidoEm).toISOString();
@@ -214,6 +216,16 @@ function fecharLote(lote: readonly MemoriaMostrada[], aprovadas: readonly Memori
   return { memorias, falha, entregaIniciada: enviadas.size > 0 && iniciarEntrega(opcoes) };
 }
 
+/** A prévia da memória número `i` do lote, com a pergunta. */
+function previaDoLote(lote: readonly MemoriaMostrada[], i: number, pergunta: 'terminal' | 'dialogo', opcoes: OpcoesDaConfirmacao): string {
+  const { env = process.env, relogio = () => new Date(), lista = lerListaLocal(null, null, env), largura } = opcoes;
+  const { registro, destino, catalogo } = lote[i], total = lote.length;
+  return textoDaPrevia({
+    registro, destinos: [destino], catalogo: catalogo.itens, guardados: catalogo.guardados,
+    posicao: total > 1 ? { atual: i + 1, total } : undefined, pergunta, agora: relogio(), lista, largura,
+  });
+}
+
 /* ---------------------------------------------------------------- terminal */
 
 /**
@@ -221,21 +233,97 @@ function fecharLote(lote: readonly MemoriaMostrada[], aprovadas: readonly Memori
  * resposta para o lote, e nenhuma memória é enviada, nem as já aprovadas.
  */
 export function confirmarNoTerminal(quais: MemoriasDoLote, opcoes: OpcoesDaConfirmacao = {}): LoteRespondido {
-  const { env = process.env, relogio = () => new Date(), terminal = terminalDoProcesso() } = opcoes;
+  const { env = process.env, terminal = terminalDoProcesso() } = opcoes;
   if (sessaoDespachada(env)) recusar('memory.confirmation.dispatched-session');
   if (!terminal.interativo) recusar('memory.confirmation.terminal-required');
-  const lote = lerLote(quais, opcoes), total = lote.length;
-  const lista = opcoes.lista ?? lerListaLocal(null, null, env), largura = opcoes.largura ?? process.stderr.columns;
+  const lote = lerLote(quais, opcoes), daTela = { ...opcoes, largura: opcoes.largura ?? process.stderr.columns };
   const aprovadas: MemoriaMostrada[] = [];
   for (const [i, memoria] of lote.entries()) {
-    const previa = textoDaPrevia({
-      registro: memoria.registro, destinos: [memoria.destino], catalogo: memoria.catalogo.itens, guardados: memoria.catalogo.guardados,
-      posicao: total > 1 ? { atual: i + 1, total } : undefined, pergunta: 'terminal', agora: relogio(), lista, largura,
-    });
-    const resposta = terminal.perguntar(`${previa}\n> `)?.trim();
+    const resposta = terminal.perguntar(`${previaDoLote(lote, i, 'terminal', daTela)}\n> `)?.trim();
     if (resposta === RESPOSTA_TIRAR) continue;
     if (resposta !== RESPOSTA_ENVIAR) recusar('memory.confirmation.unconfirmed');
     aprovadas.push(memoria);
   }
   return fecharLote(lote, aprovadas, 'terminal', opcoes);
+}
+
+/* ----------------------------------------------------------------- diálogo */
+
+/** Quanto cada diálogo espera pela pessoa. */
+export const PRAZO_DO_DIALOGO_MS = 300_000;
+
+/** O formulário de uma memória: a prévia inteira e as duas respostas, sem valor padrão. */
+export interface FormularioDaConfirmacao {
+  mensagem: string;
+  esquema: {
+    type: 'object';
+    properties: { resposta: { type: 'string'; title: string; oneOf: { const: string; title: string }[] } };
+    required: ['resposta'];
+  };
+}
+export interface RespostaDoFormulario { action: 'accept' | 'decline' | 'cancel'; content?: unknown }
+
+/** O host que abre os diálogos. Vem do servidor MCP, nunca dos argumentos de uma ferramenta. */
+export interface DialogoDoHost {
+  abrir(formulario: FormularioDaConfirmacao, signal: AbortSignal): Promise<RespostaDoFormulario>;
+  /** Recusa a prévia que o host pode não mostrar inteira. Roda para todas antes do primeiro diálogo. */
+  conferir(previa: string, id: string): void;
+  /** O sinal da chamada: abortado quando o host a cancela ou fecha a conexão. */
+  signal: AbortSignal;
+}
+
+const formularioDe = (mensagem: string): FormularioDaConfirmacao => ({ mensagem, esquema: {
+  type: 'object',
+  properties: { resposta: { type: 'string', title: textosDaMarcacao().dialogo.campo,
+    oneOf: [RESPOSTA_TIRAR, RESPOSTA_ENVIAR].map((palavra) => ({ const: palavra, title: palavra })) } },
+  required: ['resposta'],
+} });
+
+/** A palavra escolhida num formulário aceito e no formato certo, ou `null`. */
+function palavraEscolhida({ action, content }: RespostaDoFormulario): string | null {
+  if (action !== 'accept' || !content || typeof content !== 'object' || Object.keys(content).join() !== 'resposta') return null;
+  const { resposta } = content as { resposta: unknown };
+  return resposta === RESPOSTA_ENVIAR || resposta === RESPOSTA_TIRAR ? resposta : null;
+}
+
+/** Abre um diálogo e espera a palavra. Recusa, prazo vencido, chamada cancelada e erro do host dão `null`. */
+async function perguntarNoDialogo(formulario: FormularioDaConfirmacao, { abrir, signal }: DialogoDoHost): Promise<string | null> {
+  const controle = new AbortController(), cancelar = (): void => controle.abort();
+  const cancelado = new Promise<null>((resolver) => { controle.signal.addEventListener('abort', () => resolver(null), { once: true }); });
+  signal.addEventListener('abort', cancelar, { once: true });
+  const prazo = setTimeout(cancelar, PRAZO_DO_DIALOGO_MS);
+  try {
+    const resposta = await Promise.race([abrir(formulario, controle.signal), cancelado]);
+    return resposta && palavraEscolhida(resposta);
+  } catch {
+    // A conexão fechou ou o host devolveu algo fora do formato: ninguém confirmou.
+    return null;
+  } finally {
+    clearTimeout(prazo);
+    signal.removeEventListener('abort', cancelar);
+  }
+}
+
+/**
+ * Mostra a prévia de cada memória num diálogo do host e espera a escolha, com as mesmas regras do terminal. Se a pessoa
+ * recusa ou cancela, se o prazo vence ou se o host cancela a chamada, o lote para, e nenhuma memória é enviada. O
+ * cancelamento vale até a última resposta: a gravação na fila, depois que começa, vai até o fim.
+ */
+export async function confirmarNoDialogo(quais: readonly string[], dialogo: DialogoDoHost,
+  opcoes: OpcoesDaConfirmacao = {}): Promise<LoteRespondido> {
+  const { signal } = dialogo;
+  if (sessaoDespachada(opcoes.env ?? process.env)) recusar('memory.confirmation.dispatched-session');
+  const lote = lerLote(quais, opcoes);
+  // Todo texto é montado antes da primeira espera. Depois dela, a língua ativa não é mais a de quem chamou.
+  const formularios = lote.map((_, i) => formularioDe(previaDoLote(lote, i, 'dialogo', opcoes)));
+  for (const [i, { mensagem }] of formularios.entries()) dialogo.conferir(mensagem, lote[i].rascunho.id);
+  const aprovadas: MemoriaMostrada[] = [];
+  for (const [i, memoria] of lote.entries()) {
+    if (signal.aborted) recusar('memory.confirmation.unconfirmed');
+    const resposta = await perguntarNoDialogo(formularios[i], dialogo);
+    if (resposta === null) recusar('memory.confirmation.unconfirmed');
+    if (resposta === RESPOSTA_ENVIAR) aprovadas.push(memoria);
+  }
+  if (signal.aborted) recusar('memory.confirmation.unconfirmed');
+  return fecharLote(lote, aprovadas, 'dialogo', opcoes);
 }
