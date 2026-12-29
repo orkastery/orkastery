@@ -302,6 +302,16 @@ export function perfilGuardado(destino: DestinoDoTime, env: NodeJS.ProcessEnv = 
   return typeof perfil === 'string' ? perfil : null;
 }
 
+/** Troca o perfil deste destino pelo que a instância acabou de devolver. */
+export function guardarPerfil(destino: DestinoDoTime, perfil: string, conferidoEm: Date,
+  env: NodeJS.ProcessEnv = process.env): void {
+  comTravaPortatil(path.join(fs.realpathSync(pastaDoUsuario(env)), PASTA_DO_TIME, ARQUIVO_DOS_PERFIS), 'perfis do time', () => {
+    const perfis = [...lerPerfis(env).filter((p) => !perfilDoDestino(destino)(p)),
+      { tenantId: destino.tenantId, timeId: destino.timeId, perfil, conferidoEm: conferidoEm.toISOString() }];
+    gravarNaPastaDoTime(ARQUIVO_DOS_PERFIS, `${JSON.stringify({ contrato: CONTRATO_DOS_PERFIS, perfis }, null, 2)}\n`, env);
+  });
+}
+
 export interface IdentidadeConferida { tenantId: string; timeId: string; personId: string; machineId: string; perfil: string }
 
 /** Pergunta à instância quem ela reconhece, espera a resposta e guarda o perfil. Não passa pela fila. */
@@ -314,11 +324,7 @@ export function conferirIdentidade(destino: DestinoDoTime, opcoes: OpcoesDaEntre
   registrar('conferir', { requestId: pedido.request_id, pedido }, motivo, o);
   if (resposta.tipo !== 'ok') throw new Error(resposta.motivo);
   const perfil = resposta.perfil!;
-  comTravaPortatil(path.join(fs.realpathSync(pastaDoUsuario(o.env)), PASTA_DO_TIME, ARQUIVO_DOS_PERFIS), 'perfis do time', () => {
-    const perfis = [...lerPerfis(o.env).filter((p) => !perfilDoDestino(destino)(p)),
-      { tenantId, timeId, perfil, conferidoEm: o.relogio().toISOString() }];
-    gravarNaPastaDoTime(ARQUIVO_DOS_PERFIS, `${JSON.stringify({ contrato: CONTRATO_DOS_PERFIS, perfis }, null, 2)}\n`, o.env);
-  });
+  guardarPerfil(destino, perfil, o.relogio(), o.env);
   return { tenantId, timeId, personId, machineId: maquina.machineId, perfil };
 }
 

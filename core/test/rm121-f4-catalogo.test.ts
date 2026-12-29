@@ -7,12 +7,19 @@ import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { createPrivateKey } from 'node:crypto';
+import { createHash, createPrivateKey, randomUUID } from 'node:crypto';
 import { canonical, matchesSchema } from '../src/company-brain-contract';
+import { gravarAdesaoRedeEmpresa } from '../src/rede-empresa-config';
+import { catalogoGuardado, lerCatalogoDoTime } from '../src/team-catalog';
+import { perfilGuardado } from '../src/team-delivery';
+import { DestinoDoTime, gravarDestino } from '../src/team-destination';
 import {
   chavePublicaDaMaquina, conferirPedido, hashDoPedido, machineIdDaChavePublica, montarPedido, textoAssinado,
 } from '../src/team-identity-contract';
-import { gravarPedido } from '../src/team-queue';
+import { criarChaveDaMaquina } from '../src/team-identity-machine';
+import { gravarPedido, listarFila } from '../src/team-queue';
+import { LIMITE_DA_RESPOSTA_DO_CATALOGO, enviarAoOrkmind } from '../src/team-transport';
+import { OrkmindDeTeste, criarOrkmindDeTeste } from './apoio-orkmind-do-time';
 
 type Valor = Record<string, any>;
 interface CasoDoCorpus { name: string; value: any; reason: string | null }
@@ -79,4 +86,179 @@ test('RM121F4-CATALOGO pedido: bytes iguais aos da página, corpus com o motivo 
   });
   gravarPedido(memoria, env);
   assert.deepEqual(fs.readdirSync(path.join(pasta, 'time', 'fila')), [`${memoria.request_id}.json`]);
+}));
+
+/** Uma casa completa: inscrição ativa, chave, conexão, destino e `orkmind` de teste. O relógio só anda quando o caso manda. */
+interface Time {
+  env: NodeJS.ProcessEnv; time: string; orkmind: OrkmindDeTeste; destino: DestinoDoTime;
+  andar(ms: number): void;
+  ler(destino?: DestinoDoTime): ReturnType<typeof lerCatalogoDoTime>;
+  /** Pede o catálogo e devolve esta resposta, já com o `request_id` e o hash do pedido. */
+  lerCom(resposta: (doPedido: Valor) => string): ReturnType<typeof lerCatalogoDoTime>;
+  /** Os bytes do catálogo e dos perfis guardados. */
+  guardado(): Record<string, string>;
+}
+
+const comTime = (executar: (time: Time) => void) => comPasta((_, pasta) => {
+  const usuario = path.join(pasta, '.orkastery'), time = path.join(usuario, 'time');
+  const env = { HOME: pasta, PATH: process.env.PATH, ORK_USUARIO_DIR: usuario, ORK_FILA_DO_TIME: '0' };
+  fs.mkdirSync(path.join(usuario, 'segredos'), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(path.join(usuario, 'segredos', 'time-exemplo'), `postgresql:${'//'}pessoa:s-${randomUUID()}@banco.invalid:5432/time\n`, { mode: 0o600 });
+  const rede = { forja: 'github' as const, host: 'github.com', caminho: 'empresa-exemplo/rede' };
+  gravarAdesaoRedeEmpresa({
+    inscricaoId: 'inscricao-exemplo', empresa: rede, rede, maestroRef: { forja: 'github', host: 'github.com', accountId: 42 },
+    loginAtual: 'login-exemplo', politicaVersao: 'v1', projetos: [rede], estado: 'ativa', ultimaPublicacao: null, pendencia: null,
+  }, env);
+  criarChaveDaMaquina(env);
+  const orkmind = criarOrkmindDeTeste(pasta);
+  const destino = { inscricaoId: 'inscricao-exemplo', tenantId: 'empresa-exemplo', timeId: 'time-exemplo', orkmind: orkmind.caminho, segredo: 'time-exemplo' };
+  gravarDestino(destino, env);
+  let agora = Date.UTC(2026, 11, 28, 12);
+  const relogio = () => new Date(agora);
+  executar({ env, time, orkmind, destino, andar: (ms) => { agora += ms; },
+    ler: (para = destino) => lerCatalogoDoTime(para, { env, relogio }),
+    lerCom: (resposta) => lerCatalogoDoTime(destino, { env, relogio, enviar: (bytes, para, opcoes) => {
+      const pedido = JSON.parse(bytes.toString('utf8')) as Valor;
+      orkmind.reagir({ padrao: { faz: 'responde', codigo: 0, texto: resposta({ request_id: pedido.request_id, request_hash: hashDoPedido(pedido) }) } });
+      return enviarAoOrkmind(bytes, para, opcoes);
+    } }),
+    guardado: () => Object.fromEntries(fs.readdirSync(time).filter((nome) => /^(catalogo-|perfis\.json$)/.test(nome) && !nome.endsWith('.ork-lock'))
+      .sort().map((nome) => [nome, fs.readFileSync(path.join(time, nome), 'base64')])) });
+});
+
+const linha = (resposta: Valor): string => `${JSON.stringify(resposta)}\n`;
+const arquivoDo = (time: string, d: DestinoDoTime): string => path.join(time,
+  `catalogo-${createHash('sha256').update(JSON.stringify([d.tenantId, d.timeId])).digest('hex').slice(0, 32)}.json`);
+const atende = { faz: 'atende' as const };
+
+test('RM121F4-CATALOGO resposta: cada resposta do corpus sai com o motivo dela, e só a aceita troca o catálogo e o perfil guardados', () => comTime((t) => {
+  const { env, orkmind, destino } = t, itens = respostaDaPagina.catalog;
+  assert.equal(catalogoGuardado(destino, env), null);
+  orkmind.reagir({ padrao: atende, perfil: 'maintainer', catalogo: itens.slice(1) });
+  const primeiro = t.ler();
+  assert.deepEqual(primeiro, { tenantId: 'empresa-exemplo', timeId: 'time-exemplo', lidoEm: '2026-12-28T12:00:00.000Z', itens: itens.slice(1) });
+  assert.equal(perfilGuardado(destino, env), 'maintainer');
+
+  const motivos = new Set<string | null>();
+  for (const c of corpus.responses) {
+    motivos.add(c.reason);
+    // Os bytes do corpus, para o pedido da página: o transporte recusa o que é de forma e entrega o resto sem conferir os itens.
+    orkmind.reagir({ padrao: { faz: 'responde', codigo: 0, texto: linha(c.value) } });
+    assert.deepEqual(enviarAoOrkmind(Buffer.from(canonical(pedidoDaPagina)), destino, { env }),
+      c.reason?.startsWith('memory.transport.') ? { tipo: 'falha', motivo: c.reason }
+        : { tipo: 'ok', resultado: 'lido', perfil: 'builder', catalogo: c.value.catalog }, c.name);
+
+    t.andar(60_000);
+    const antes = t.guardado();
+    const pedir = () => t.lerCom((doPedido) => linha({ ...c.value, ...doPedido }));
+    if (c.reason !== null) {
+      assert.throws(pedir, recusa(c.reason), c.name);
+      assert.deepEqual(t.guardado(), antes, c.name);
+      continue;
+    }
+    const lido = pedir();
+    assert.deepEqual(lido.itens, c.value.catalog, c.name);
+    assert.deepEqual(catalogoGuardado(destino, env), lido, c.name);
+    assert.equal(perfilGuardado(destino, env), 'builder', c.name);
+    assert.notDeepEqual(t.guardado(), antes, c.name);
+  }
+  assert.deepEqual([...motivos].sort(), [null, 'memory.catalog.conflict', 'memory.catalog.invalid', 'memory.catalog.tenant-mismatch',
+    'memory.transport.invalid'].sort());
+
+  t.andar(60_000);
+  orkmind.reagir({ padrao: atende, perfil: 'architect', catalogo: itens });
+  const ultimo = t.ler(), arquivo = arquivoDo(t.time, destino);
+  assert.deepEqual(JSON.parse(fs.readFileSync(arquivo, 'utf8')), { contrato: 'ork.time-catalogo/v1', ...ultimo });
+  assert.equal(ultimo.lidoEm, new Date(Date.UTC(2026, 11, 28, 12, corpus.responses.length + 1)).toISOString());
+  assert.equal(fs.statSync(arquivo).mode & 0o7777, 0o600);
+  assert.equal(perfilGuardado(destino, env), 'architect');
+  // O pedido do catálogo não passa pela fila, e a instância de teste não o conta como memória.
+  assert.deepEqual(listarFila(env), []);
+  assert.deepEqual(orkmind.guardados(), {});
+  assert.equal(JSON.parse(orkmind.entradas().at(-1)!.toString('utf8')).operation, 'catalog.read');
+
+  // Cada destino tem o próprio arquivo.
+  const outro = { ...destino, timeId: 'outro-time' };
+  assert.equal(catalogoGuardado(outro, env), null);
+  orkmind.reagir({ padrao: atende, catalogo: [] });
+  assert.deepEqual(t.ler(outro).itens, []);
+  assert.deepEqual(catalogoGuardado(destino, env), ultimo);
+
+  // Arquivo danificado, de outro par ou aberto a outros usuários vale como catálogo que falta. Inteiro, volta a valer.
+  const bytes = fs.readFileSync(arquivo, 'utf8'), v = JSON.parse(bytes) as Valor;
+  const danos: [string, string, number][] = [
+    ['cortado', bytes.slice(0, -10), 0o600], ['vazio', '', 0o600], ['outro contrato', linha({ ...v, contrato: 'ork.time-catalogo/v2' }), 0o600],
+    ['outro time', linha({ ...v, timeId: 'outro-time' }), 0o600], ['sem data', linha({ ...v, lidoEm: 'ontem' }), 0o600],
+    ['sem itens', linha({ ...v, itens: null }), 0o600], ['item repetido', linha({ ...v, itens: [...v.itens, v.itens[0]] }), 0o600],
+    ['item de outro tenant', linha({ ...v, itens: v.itens.map((i: Valor) => ({ ...i, tenant_id: 'outra-empresa' })) }), 0o600],
+    ['modo 0644', bytes, 0o644],
+  ];
+  for (const [nome, texto, modo] of danos) {
+    fs.writeFileSync(arquivo, texto);
+    fs.chmodSync(arquivo, modo);
+    assert.equal(catalogoGuardado(destino, env), null, nome);
+  }
+  fs.chmodSync(arquivo, 0o600);
+  assert.deepEqual(catalogoGuardado(destino, env), ultimo);
+}));
+
+test('RM121F4-CATALOGO antigo: o orkmind sem a operação é recusado com o motivo dele, e o que está guardado não muda', () => comTime((t) => {
+  t.orkmind.reagir({ padrao: atende, perfil: 'maintainer', catalogo: respostaDaPagina.catalog });
+  const lido = t.ler(), antes = t.guardado();
+  for (const motivo of ['memory.query.invalid', 'memory.identity.operation-unsupported']) {
+    t.andar(60_000);
+    t.orkmind.reagir({ padrao: { faz: 'recusa', motivo } });
+    assert.throws(() => t.ler(), recusa(motivo));
+    assert.deepEqual(t.guardado(), antes, motivo);
+  }
+  assert.deepEqual(catalogoGuardado(t.destino, t.env), lido);
+  // Com o `orkmind` atualizado, o mesmo pedido é aceito.
+  t.orkmind.reagir({ padrao: atende, catalogo: respostaDaPagina.catalog });
+  assert.equal(t.ler().lidoEm, '2026-12-28T12:02:00.000Z');
+  assert.equal(perfilGuardado(t.destino, t.env), 'builder');
+}));
+
+/** Uma resposta válida com exatamente este tamanho em bytes, contando a quebra de linha. */
+function respostaDoTamanho(doPedido: Valor, tamanho: number): string {
+  const resposta = { ...respostaDaPagina, ...doPedido,
+    catalog: Array.from({ length: 5_000 }, (_, i) => ({ ...respostaDaPagina.catalog[0], id: `componente-${i}`, title: 'Catálogo ' })) };
+  let falta = tamanho - Buffer.byteLength(linha(resposta));
+  for (const item of resposta.catalog) {
+    const mais = Math.min(falta, 100);
+    item.title += 'a'.repeat(mais);
+    falta -= mais;
+  }
+  const texto = linha(resposta);
+  assert.equal(Buffer.byteLength(texto), tamanho);
+  return texto;
+}
+
+test('RM121F4-CATALOGO grande: 1.048.576 bytes são aceitos, um a mais não, e o limite das outras operações continua em 64 KiB', () => comTime((t) => {
+  const { env, orkmind, destino } = t;
+  assert.equal(LIMITE_DA_RESPOSTA_DO_CATALOGO, 1_048_576);
+  const lido = t.lerCom((doPedido) => respostaDoTamanho(doPedido, 1_048_576));
+  assert.equal(lido.itens.length, 5_000);
+  assert.deepEqual(catalogoGuardado(destino, env), lido);
+
+  const antes = t.guardado();
+  t.andar(60_000);
+  assert.throws(() => t.lerCom((doPedido) => respostaDoTamanho(doPedido, 1_048_577)), recusa('memory.transport.invalid'));
+  assert.deepEqual(t.guardado(), antes);
+  orkmind.reagir({ padrao: { faz: 'recusa', motivo: 'memory.catalog.too-large' } });
+  assert.throws(() => t.ler(), recusa('memory.catalog.too-large'));
+  assert.deepEqual(t.guardado(), antes);
+  assert.deepEqual(catalogoGuardado(destino, env), lido);
+
+  const conferir = montarPedido({ requestId: randomUUID(), tenantId: destino.tenantId, teamId: destino.timeId, personId: 'github:github.com/42',
+    maquina: criarChaveDaMaquina(env), hora: new Date('2026-12-28T12:00:00Z'), operacao: 'identity.check' });
+  const comTamanho = (tamanho: number) => {
+    const resposta = { schema: respostaDaPagina.schema, state: 'ok', result: 'identificado', request_id: conferir.request_id,
+      request_hash: hashDoPedido(conferir), profile: 'builder', extra: '' };
+    resposta.extra = 'a'.repeat(tamanho - Buffer.byteLength(linha(resposta)));
+    orkmind.reagir({ padrao: { faz: 'responde', texto: linha(resposta), codigo: 0 } });
+    return enviarAoOrkmind(Buffer.from(canonical(conferir)), destino, { env });
+  };
+  // Os campos são os de antes: `catalogo` não aparece fora de `catalog.read`.
+  assert.deepEqual(comTamanho(64 * 1024), { tipo: 'ok', resultado: 'identificado', perfil: 'builder' });
+  assert.deepEqual(comTamanho(64 * 1024 + 1), { tipo: 'falha', motivo: 'memory.transport.invalid' });
 }));

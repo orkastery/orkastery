@@ -17,6 +17,8 @@ export const SCHEMA_DA_RESPOSTA = 'orkmind.team-memory-operation/v1';
 /** Quanto o `ork` espera a resposta antes de encerrar o processo. */
 export const PRAZO_DO_ORKMIND_MS = 15_000;
 const LIMITE_DA_RESPOSTA = 64 * 1024;
+/** Só a resposta de `catalog.read` pode ser maior, com a quebra de linha incluída na conta. */
+export const LIMITE_DA_RESPOSTA_DO_CATALOGO = 1_048_576;
 const MOTIVO_DA_INSTANCIA = /^memory\.[a-z0-9.-]{1,190}$/;
 const PERFIL = /^[a-z][a-z0-9-]{0,63}$/;
 
@@ -33,8 +35,11 @@ export type MotivoDoTransporte =
   | 'memory.transport.secret';
 
 export type RespostaDoOrkmind =
-  /** A instância aceitou este pedido. `perfil` só vem em `identity.check`. */
-  | { tipo: 'ok'; resultado: string; perfil: string | null }
+  /**
+   * A instância aceitou este pedido. `perfil` só vem em `identity.check` e em `catalog.read`, e `catalogo`, só na
+   * segunda. Os itens dele ainda não foram conferidos.
+   */
+  | { tipo: 'ok'; resultado: string; perfil: string | null; catalogo?: unknown[] }
   /** Recusa da instância, ou `memory.configuration.missing` quando a conexão não pôde ser lida aqui. */
   | { tipo: 'recusa'; motivo: string }
   | { tipo: 'falha'; motivo: MotivoDoTransporte };
@@ -67,7 +72,8 @@ export function enviarAoOrkmind(bytes: Buffer, destino: DestinoDoTime, opcoes: O
   // descartado porque pode trazer a conexão.
   const r = executar(destino.orkmind, ['team-memory', 'request'], {
     cwd: (env.HOME ?? '').trim() || os.homedir(), input: bytes, stdio: ['pipe', 'pipe', 'ignore'], shell: false,
-    timeout: prazoMs, killSignal: 'SIGKILL', maxBuffer: LIMITE_DA_RESPOSTA,
+    timeout: prazoMs, killSignal: 'SIGKILL',
+    maxBuffer: pedido.operation === 'catalog.read' ? LIMITE_DA_RESPOSTA_DO_CATALOGO : LIMITE_DA_RESPOSTA,
     env: { PATH: env.PATH ?? '/usr/bin:/bin', PYTHONDONTWRITEBYTECODE: '1',
       ORKMIND_TEAM_DATABASE_URL: dsn, ORKMIND_TEAM_TENANT: destino.tenantId },
   });
@@ -90,7 +96,10 @@ export function enviarAoOrkmind(bytes: Buffer, destino: DestinoDoTime, opcoes: O
   if (resposta.request_id !== pedido.request_id || resposta.request_hash !== hashDoPedido(pedido)) {
     return falha('memory.transport.mismatch');
   }
-  if (pedido.operation !== 'identity.check') return { tipo: 'ok', resultado: resposta.result, perfil: null };
-  return typeof resposta.profile === 'string' && PERFIL.test(resposta.profile)
-    ? { tipo: 'ok', resultado: resposta.result, perfil: resposta.profile } : falha('memory.transport.invalid');
+  if (pedido.operation === 'memory.submit') return { tipo: 'ok', resultado: resposta.result, perfil: null };
+  if (typeof resposta.profile !== 'string' || !PERFIL.test(resposta.profile)) return falha('memory.transport.invalid');
+  const aceite = { tipo: 'ok' as const, resultado: resposta.result, perfil: resposta.profile };
+  if (pedido.operation === 'identity.check') return aceite;
+  return resposta.result === 'lido' && Array.isArray(resposta.catalog)
+    ? { ...aceite, catalogo: resposta.catalog } : falha('memory.transport.invalid');
 }
