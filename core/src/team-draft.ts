@@ -5,6 +5,8 @@
  * máquina e perfil são lidos a cada conferência. `criarRascunho` e `mudarRascunho` montam o registro inteiro e o conferem
  * antes de gravar: uma recusa não grava nada.
  *
+ * Depois do envio, o recibo da confirmação fica no lugar do rascunho, no mesmo arquivo, sem título nem conteúdo.
+ *
  * Nada aqui põe memória na fila, e nenhum campo do arquivo vale como confirmação.
  */
 import * as fs from 'node:fs';
@@ -24,6 +26,9 @@ import { gravarArquivoDoRascunho, idsDosRascunhos, lerArquivoDoRascunho, remover
 import { ErroDaTravaPortatil, adquirirTravaPortatil } from './trava-portatil';
 
 export const CONTRATO_DO_RASCUNHO = 'ork.time-rascunho/v1' as const;
+export const CONTRATO_DO_RECIBO = 'ork.time-confirmacao/v1' as const;
+/** Por onde a pessoa respondeu. */
+export const ROTAS_DA_CONFIRMACAO = ['terminal', 'dialogo'] as const;
 export const TIPOS_DE_ORIGEM = ['texto', 'decisao', 'decisao-fechada', 'licao', 'handoff'] as const;
 const ESPERA_DA_TRAVA_MS = 20_000;
 
@@ -49,6 +54,13 @@ export interface Rascunho {
   criadoEm: string; mudadoEm: string; tenantId: string; timeId: string;
   titulo: string; conteudo: string; importancia: Importancia; contexto: ReferenciaDoCatalogo; tags: TagDeCamada[];
   origem: OrigemDoRascunho; envio: EnvioDoRascunho | null;
+}
+
+/** O registro do que foi confirmado e posto na fila. O id da memória é o nome do arquivo. */
+export interface ReciboDaConfirmacao {
+  requestId: string; requestHash: string; registroSha256: string;
+  destinos: Pick<DestinoDoTime, 'tenantId' | 'timeId'>[];
+  rota: typeof ROTAS_DA_CONFIRMACAO[number]; confirmadoEm: string; origem: OrigemDoRascunho;
 }
 
 /** O que o builder escolhe. Os valores chegam sem conferência, e o contrato da F1 diz qual está errado ou falta. */
@@ -152,34 +164,51 @@ const ehReferencia = (v: unknown): boolean =>
 const ehTag = (v: unknown): boolean => comEstasChaves(v, ['layer', 'context']) && umDe(CAMADAS, v.layer) && ehReferencia(v.context);
 const ehOrigem = (v: unknown): boolean => comEstasChaves(v, ['tipo', 'thread', 'referencia', 'candidata']) &&
   umDe(TIPOS_DE_ORIGEM, v.tipo) && [v.thread, v.referencia, v.candidata].every(v.tipo === 'texto' ? (c) => c === null : textoOuNulo);
+const ehSha256 = (v: unknown): boolean => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v);
 const ehEnvio = (v: unknown): boolean => v === null || (comEstasChaves(v, ['requestId', 'criadoEm', 'registroSha256']) &&
-  typeof v.requestId === 'string' && ehData(v.criadoEm) && typeof v.registroSha256 === 'string' && /^[0-9a-f]{64}$/.test(v.registroSha256));
+  typeof v.requestId === 'string' && ehData(v.criadoEm) && ehSha256(v.registroSha256));
+const ehDestinoDoRecibo = (v: unknown): boolean =>
+  comEstasChaves(v, ['tenantId', 'timeId']) && typeof v.tenantId === 'string' && typeof v.timeId === 'string';
 
 const CHAVES_DO_RASCUNHO = ['id', 'criadoEm', 'mudadoEm', 'tenantId', 'timeId', 'titulo', 'conteudo', 'importancia', 'contexto',
   'tags', 'origem', 'envio'];
 
+const CHAVES_DO_RECIBO = ['requestId', 'requestHash', 'registroSha256', 'destinos', 'rota', 'confirmadoEm', 'origem'];
+
+const ehRecibo = (v: unknown): boolean => comEstasChaves(v, CHAVES_DO_RECIBO) && typeof v.requestId === 'string' &&
+  ehSha256(v.requestHash) && ehSha256(v.registroSha256) && Array.isArray(v.destinos) && v.destinos.length > 0 &&
+  v.destinos.every(ehDestinoDoRecibo) && umDe(ROTAS_DA_CONFIRMACAO, v.rota) && ehData(v.confirmadoEm) && ehOrigem(v.origem);
+
+/** O que há no arquivo: o rascunho ou, depois do envio, o recibo. */
+type ConteudoDoArquivo = { rascunho: Rascunho; recibo?: undefined } | { rascunho?: undefined; recibo: ReciboDaConfirmacao };
+
 /** Só a forma. As regras da F1 são conferidas quando o registro é montado. */
-function rascunhoDoTexto(texto: string, id: string): Rascunho {
+function conteudoDoTexto(texto: string, id: string): ConteudoDoArquivo {
   const { contrato, ...v } = JSON.parse(texto) as Record<string, unknown>;
+  if (contrato === CONTRATO_DO_RECIBO && ehRecibo(v)) return { recibo: v as unknown as ReciboDaConfirmacao };
   if (contrato !== CONTRATO_DO_RASCUNHO || !comEstasChaves(v, CHAVES_DO_RASCUNHO) || v.id !== id || !ehData(v.criadoEm) ||
     !ehData(v.mudadoEm) || ![v.tenantId, v.timeId, v.titulo, v.conteudo].every((c) => typeof c === 'string') ||
     !umDe(IMPORTANCIAS, v.importancia) || !ehReferencia(v.contexto) || !Array.isArray(v.tags) || !v.tags.every(ehTag) ||
     !ehOrigem(v.origem) || !ehEnvio(v.envio)) return recusar('memory.draft.unreadable');
-  return v as unknown as Rascunho;
+  return { rascunho: v as unknown as Rascunho };
 }
 
-/** O rascunho com este id. Sem ele, `missing`; danificado, com outro dono ou com outro modo, `unreadable`. */
-export function lerRascunho(id: string, env: NodeJS.ProcessEnv = process.env): Rascunho {
-  let rascunho: Rascunho | null;
+/** O arquivo com este id. Sem ele, `missing`; danificado, com outro dono ou com outro modo, `unreadable`. */
+function lerConteudo(id: string, env: NodeJS.ProcessEnv): ConteudoDoArquivo {
+  let conteudo: ConteudoDoArquivo | null;
   try {
     const texto = lerArquivoDoRascunho(id, env);
-    rascunho = texto === null ? null : rascunhoDoTexto(texto, id);
+    conteudo = texto === null ? null : conteudoDoTexto(texto, id);
   } catch (e) {
     // A pasta insegura não é um defeito deste rascunho.
     return recusar(mensagemDe(e) === 'memory.queue.insecure' ? 'memory.queue.insecure' : 'memory.draft.unreadable');
   }
-  return rascunho ?? recusar('memory.draft.missing');
+  return conteudo ?? recusar('memory.draft.missing');
 }
+
+/** O rascunho com este id. A memória que já virou recibo é recusada com `sent`. */
+export const lerRascunho = (id: string, env: NodeJS.ProcessEnv = process.env): Rascunho =>
+  lerConteudo(id, env).rascunho ?? recusar('memory.draft.sent');
 
 /** O rascunho, ou `null` quando ele não pode ser lido. O que não existe continua recusado. */
 function lerSeLegivel(id: string, env: NodeJS.ProcessEnv): Rascunho | null {
@@ -187,16 +216,25 @@ function lerSeLegivel(id: string, env: NodeJS.ProcessEnv): Rascunho | null {
   catch (e) { if (mensagemDe(e) === 'memory.draft.unreadable') return null; throw e; }
 }
 
-/** `rascunho` nulo é arquivo que não pode ser lido. */
-export interface ItemDosRascunhos { id: string; rascunho: Rascunho | null }
+/** `rascunho` nulo é memória já enviada, com o `recibo`, ou arquivo que não pode ser lido, sem ele. */
+export interface ItemDosRascunhos { id: string; rascunho: Rascunho | null; recibo?: ReciboDaConfirmacao }
 
-/** Os rascunhos, do mais antigo ao mais novo, com os ilegíveis no fim. */
+/** Os rascunhos e os recibos, do mais antigo ao mais novo, com os ilegíveis no fim. */
 export function listarRascunhos(env: NodeJS.ProcessEnv = process.env): ItemDosRascunhos[] {
-  const chave = ({ id, rascunho }: ItemDosRascunhos): string => [rascunho ? 0 : 1, rascunho?.criadoEm, id].join(' ');
+  const chave = ({ id, rascunho, recibo }: ItemDosRascunhos): string => {
+    const em = rascunho?.criadoEm ?? recibo?.confirmadoEm;
+    return [em ? 0 : 1, em, id].join(' ');
+  };
   return idsDosRascunhos(env).flatMap((id): ItemDosRascunhos[] => {
-    try { return [{ id, rascunho: lerSeLegivel(id, env) }]; }
-    // Apagado entre a listagem e a leitura.
-    catch (e) { if (mensagemDe(e) === 'memory.draft.missing') return []; throw e; }
+    try {
+      const { rascunho, recibo } = lerConteudo(id, env);
+      return [recibo ? { id, rascunho: null, recibo } : { id, rascunho }];
+    } catch (e) {
+      // Apagado entre a listagem e a leitura.
+      if (mensagemDe(e) === 'memory.draft.missing') return [];
+      if (mensagemDe(e) === 'memory.draft.unreadable') return [{ id, rascunho: null }];
+      throw e;
+    }
   }).sort((a, b) => (chave(a) < chave(b) ? -1 : 1));
 }
 
@@ -260,4 +298,14 @@ export function apagarRascunho(id: string, opcoes: OpcoesDaMarcacao = {}): Rascu
     removerArquivoDoRascunho(id, env);
     return rascunho;
   });
+}
+
+/** Guarda o pedido no rascunho antes de ele entrar na fila. Quem chama segura a trava. */
+export const guardarEnvio = (rascunho: Rascunho, envio: EnvioDoRascunho, opcoes: OpcoesDaMarcacao, agora: Date): Rascunho =>
+  gravar({ ...rascunho, envio }, opcoes, agora);
+
+/** Põe o recibo no lugar do rascunho, numa troca só. Quem chama segura a trava e já pôs a memória na fila. */
+export function trocarPeloRecibo(id: string, recibo: ReciboDaConfirmacao, { env = process.env, injecao }: OpcoesDaMarcacao,
+  agora: Date): void {
+  gravarArquivoDoRascunho(id, `${JSON.stringify({ contrato: CONTRATO_DO_RECIBO, ...recibo }, null, 2)}\n`, agora, env, injecao);
 }
