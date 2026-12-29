@@ -131,12 +131,12 @@ export function lerRespostaDaNota(content: unknown): { score: number; justificat
  */
 export function criarIngressoDaNota(
   raiz: string,
-  origem: { host: 'claude-code' | 'codex'; connectionId: string },
+  origem: { host: 'claude-code' | 'codex' | 'orkview'; connectionId: string },
   elicitar: (apresentacao: ApresentacaoDaNota, signal: AbortSignal) => Promise<RespostaDaNota>,
   temFormulario: () => boolean,
   opcoes: { esperaDaTravaMs?: number } = {},
 ): { solicitar: (threadId: string, signal?: AbortSignal) => Promise<ResultadoDaNotaLocal>; fechar: () => void } {
-  if (!['claude-code', 'codex'].includes(origem.host) || !ID.test(origem.connectionId)) throw new Error('master.nota.origem-invalida');
+  if (!['claude-code', 'codex', 'orkview'].includes(origem.host) || !ID.test(origem.connectionId)) throw new Error('master.nota.origem-invalida');
   const conexao = { ...origem }, ativos = new Map<string, AbortController>();
   let fechada = false;
   const pendente = (threadId: string): ResultadoDaNotaLocal => ({ ok: false, threadId, estado: 'pendente', repetida: false });

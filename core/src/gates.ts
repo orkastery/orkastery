@@ -130,7 +130,7 @@ function formaDeAprovacao(e: EventoLedger): boolean {
     ehContratoDePedido(e.contrato) && typeof e.pedidoId === 'string' && typeof e.recibo === 'string' &&
     ((e.origem === 'telegram' || e.origem === 'native') && typeof e.mensagem === 'string' ||
       e.origem === 'mcp-local' && e.proveniencia === 'ork.mcp-elicitation/v1' && e.source === 'human' &&
-      ['mcp-local:codex', 'mcp-local:claude-code'].includes(String(e.autorizadoPor)) &&
+      ['mcp-local:codex', 'mcp-local:claude-code', 'mcp-local:orkview'].includes(String(e.autorizadoPor)) &&
       typeof e.conexao === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(e.conexao) &&
       typeof e.solicitacao === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(e.solicitacao) &&
       /^[a-f0-9]{64}$/.test(e.recibo));

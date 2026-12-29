@@ -16,11 +16,11 @@ test('filtro ausente, vazio ou misto reprova em vez de emitir verde sem prova', 
   assert.equal(valido.resultados.length, 3);
   assert.equal(valido.falhas.length, 0);
   assert.ok(valido.resultados.every(c => c.estado === 'passou' && c.observado.simulado === true));
-  // D12: o cenario omnicanal prova os quatro canais, nao uma amostra deles.
+  // D12: o cenario omnicanal prova os cinco canais, nao uma amostra deles.
   const omni = valido.resultados.find(c => c.id === 'fx-omnicanal')!;
-  assert.equal(omni.observado.canaisRegistrados, 4);
-  assert.equal(omni.observado.aprovados, 4);
-  assert.equal(omni.observado.canaisDistinguiveis, 4);
+  assert.equal(omni.observado.canaisRegistrados, 5);
+  assert.equal(omni.observado.aprovados, 5);
+  assert.equal(omni.observado.canaisDistinguiveis, 5);
   assert.equal(omni.observado.canalPorInferencia, 0);
   assert.equal(omni.observado.humanosSemIngresso, 0);
 });

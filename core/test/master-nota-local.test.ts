@@ -61,9 +61,9 @@ function retrato(p: ProjetoDeTeste, id: string): Record<string, string | null> {
   };
 }
 
-async function comServidor<T>(p: ProjetoDeTeste, opcoes: { formulario: boolean; threadId?: string; responder?: (f: Formulario) => Resposta | Promise<Resposta> },
+async function comServidor<T>(p: ProjetoDeTeste, opcoes: { formulario: boolean; host?: 'claude-code' | 'orkview'; threadId?: string; responder?: (f: Formulario) => Resposta | Promise<Resposta> },
   corpo: (c: Client, formularios: Formulario[]) => Promise<T>): Promise<T> {
-  const server = criarServidorMcp({ projeto: p.dir, host: 'claude-code', ...(opcoes.threadId ? { threadId: opcoes.threadId } : {}) });
+  const server = criarServidorMcp({ projeto: p.dir, host: opcoes.host ?? 'claude-code', ...(opcoes.threadId ? { threadId: opcoes.threadId } : {}) });
   const client = new Client({ name: 'cliente-sintetico-da-nota', version: '1' }, opcoes.formulario ? { capabilities: { elicitation: { form: {} } } } : {});
   const formularios: Formulario[] = [];
   if (opcoes.formulario) {
@@ -192,11 +192,11 @@ test('nota local: diálogo recusado ou cancelado devolve pendente e não grava n
   } finally { p.limpar(); }
 });
 
-test('nota local: aceita, vai ao master_done com dono (dialogo nativo), o pedido de nota e o recibo; a omissão vira nota humana', async () => {
-  const p = projetoTemporario('nota-local-aceita');
+for (const host of ['claude-code', 'orkview'] as const) test(`nota local: aceita, vai ao master_done com dono (dialogo nativo), o pedido de nota e o recibo; a omissão vira nota humana (${host})`, async () => {
+  const p = projetoTemporario(`nota-local-aceita-${host}`);
   try {
     const t = entregue(p, 'aceita');
-    await comServidor(p, { formulario: true, responder: () => ({ action: 'accept', content: { nota: '4', porque: PORQUE } }) }, async (c) => {
+    await comServidor(p, { formulario: true, host, responder: () => ({ action: 'accept', content: { nota: '4', porque: PORQUE } }) }, async (c) => {
       const r = await pedirPeloDialogo(c, { threadId: t.id });
       assert.equal(r.erro, false, r.texto);
       assert.deepEqual(r.dados(), { ok: true, threadId: t.id, estado: 'registrada', repetida: false, score: 4 });
@@ -209,7 +209,7 @@ test('nota local: aceita, vai ao master_done com dono (dialogo nativo), o pedido
     assert.equal(feito.justificativa, PORQUE);
     assert.equal(feito.prova, 'ingresso-autenticado');
     assert.equal(feito.origem, 'mcp-local');
-    assert.equal(feito.canal, 'claude-code');
+    assert.equal(feito.canal, host);
     assert.equal(feito.contratoResposta, 'ork.hitl-local-master-note/v1');
     const pedida = lerLedger(dirThread(p.dir, t.id)).find(e => e.tipo === TIPOS_DE_EVENTO.notaPedida)!;
     assert.equal((feito.notaPedida as { pedidoId: string }).pedidoId, pedida.pedidoId);
@@ -236,11 +236,11 @@ test('nota local: aceita, vai ao master_done com dono (dialogo nativo), o pedido
   } finally { p.limpar(); }
 });
 
-test('nota local: o recibo confere a nota do diálogo; adulterado, apagado, forjado ou com outra nota não confere, e a nota continua valendo', async () => {
-  const p = projetoTemporario('nota-local-recibo');
+for (const host of ['claude-code', 'orkview'] as const) test(`nota local: o recibo confere a nota do diálogo; adulterado, apagado, forjado ou com outra nota não confere, e a nota continua valendo (${host})`, async () => {
+  const p = projetoTemporario(`nota-local-recibo-${host}`);
   try {
     const t = entregue(p, 'recibo');
-    await comServidor(p, { formulario: true, responder: () => ({ action: 'accept', content: { nota: '3', porque: PORQUE } }) }, async (c) => {
+    await comServidor(p, { formulario: true, host, responder: () => ({ action: 'accept', content: { nota: '3', porque: PORQUE } }) }, async (c) => {
       assert.equal((await pedirPeloDialogo(c, { threadId: t.id })).erro, false);
     });
     const feito = masterDone(p, t.id).at(-1)!;

@@ -17,10 +17,14 @@ const AJUDA_TELEMETRIA =
   '  telemetria enviar [--dry-run] [--offset <byte>] [--json]  Envia logs OTLP/HTTP; dry-run começa no início ou no offset, sem ler cursor\n' +
   '  telemetria maturidade --desde ISO --ate ISO [--json]  Calcula indicadores locais; DORA exige fatos externos\n';
 
+// O host orkview do `mcp serve` entra na ajuda depois da base.
+const AJUDA_MCP_ORKVIEW = '(codex|claude-code|orkview; grok so na sessao filha, com --thread; orkview so serve, sem --thread)';
+const AJUDA_MCP_BASE = '(codex|claude-code; grok so na sessao filha, com --thread)';
+
 function semAdicaoDaTelemetria(texto: string): string {
   const partes = texto.split(AJUDA_TELEMETRIA);
   assert.equal(partes.length, 2, 'ajuda da telemetria existe uma vez, com os bytes esperados');
-  return partes.join('');
+  return partes.join('').split(AJUDA_MCP_ORKVIEW).join(AJUDA_MCP_BASE);
 }
 
 const BLOCO_NETWORK_EMPRESA =

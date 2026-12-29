@@ -798,7 +798,7 @@ export function responderGateLocal(raiz: string, id: string, pedidoId: string, t
     const veredito = registrarVereditoGate(raiz, id, pedido, opcao, {
       contrato: pedido.contrato, pedidoId, fase: pedido.fase, origem: 'mcp-local', source: 'human',
       proveniencia: 'ork.mcp-elicitation/v1',
-      // D12: os quatro canais gravam `canal`; aqui ele vem da conexão, não de argumento.
+      // D12: os cinco canais gravam `canal`; aqui ele vem da conexão, não de argumento.
       canal: atestado.host, contratoResposta: 'ork.mcp-elicitation/v1',
       autorizadoPor: `mcp-local:${atestado.host}`, conexao: atestado.connectionId, solicitacao: atestado.requestId,
       contexto: atestado.contexto, pedidoSha256: atestado.pedidoSha256,

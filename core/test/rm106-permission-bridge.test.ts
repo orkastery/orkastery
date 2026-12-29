@@ -9,7 +9,8 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { consumirAtestadoLocal, descartarAtestadoLocal, hashPedidoLocal, registrarAtestadoLocal } from '../src/hitl-local-atestado';
 import type { AtestacaoLocal } from '../src/hitl-local-receipt';
-import { reservarIngressoLocalSessao, validarEvidenciaLocalSessao } from '../src/hitl-local-receipt';
+import { confirmarIngressoLocalSessao, reservarIngressoLocalSessao, validarEvidenciaLocalSessao } from '../src/hitl-local-receipt';
+import { reciboDoAtestado } from '../src/hitl-local-atestado';
 import { registrarPedidoHitl } from '../src/hitl-gates';
 import type { PedidoHitl, PedidoHitlQualquer } from '../src/hitl-contract';
 import { dirThread, gravarThread, novaThread } from '../src/thread';
@@ -609,6 +610,28 @@ test('RM-106 C5: ingresso local usa ork.hitl-ingress/v1 sem persistir a resposta
     assert.equal(bruto.includes(dados.opcao),false);
   } finally {p.limpar();}
 });
+
+for (const host of ['claude-code','codex','orkview'] as const) {
+  test(`RM-106 C5: o receptor confirma o ingresso local reservado pelo canal ${host}`, () => {
+    const p=projetoTemporario(`rm106-ingresso-${host}`);
+    try {
+      const t=novaThread(p.carregado,{nome:`ingresso ${host}`,modo:'auto'}).thread;
+      const dados:AtestacaoLocal={...atestado(),raiz:p.dir,thread:t.id,host,recebidoEm:new Date().toISOString()};
+      const r=reservarIngressoLocalSessao(dados);
+      const evento={ tipo:'session_answer_sending', ts:new Date().toISOString(), thread:t.id,
+        pedidoId:dados.pedidoId, canal:host, conexao:dados.connectionId, solicitacao:dados.requestId,
+        pedidoSha256:dados.pedidoSha256, recebidoEm:dados.recebidoEm, reciboEntrega:reciboDoAtestado(dados),
+        ingresso:r.arquivo, ingressoSha256:r.sha256, reciboIngresso:r.recibo };
+      const confirmado=confirmarIngressoLocalSessao(p.dir,t.id,evento as never);
+      assert.ok(confirmado,`ingresso do canal ${host} confirmado pelo receptor`);
+      assert.equal(confirmado.host,host);
+      assert.equal(confirmado.respostaSha256,r.respostaSha256);
+      // O mesmo ingresso com o canal trocado não confirma: o canal entra na assinatura.
+      const outro=host==='orkview'?'codex':'orkview';
+      assert.equal(confirmarIngressoLocalSessao(p.dir,t.id,{...evento,canal:outro} as never),null);
+    } finally {p.limpar();}
+  });
+}
 
 test('RM-106 C6 M7: servidor MCP despachado não apresenta o diálogo do dono', async()=>{
   const p=projetoTemporario('rm106-mcp-despachado');

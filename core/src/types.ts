@@ -998,7 +998,7 @@ export interface Lease {
  * dele e recusado, nunca inferido. Canal descreve a porta e NAO concede autoridade. RM-067 (F4b): o `grok` e o
  * canal do servidor MCP da sessao filha do Grok Build.
  */
-export type CanalDeConducao = 'claude-code' | 'hermes' | 'openclaw' | 'codex' | 'grok' | 'mcp' | 'cli';
+export type CanalDeConducao = 'claude-code' | 'hermes' | 'openclaw' | 'codex' | 'grok' | 'orkview' | 'mcp' | 'cli';
 
 /** I-36: a operacao que segura o lease de execucao. */
 export type OperacaoDeConducao =

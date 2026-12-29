@@ -38,7 +38,7 @@ export const PHASE_PT_BR = {
   usoList: 'uso: ork phase list <thread-id>',
   // ork phase run
   usoRun: 'uso: ork phase run <thread-id> <FASE> --prompt "<texto>"',
-  canalUso: 'uso: --canal <claude-code|hermes|openclaw|codex|mcp|cli>',
+  canalUso: 'uso: --canal <claude-code|hermes|openclaw|codex|grok|orkview|mcp|cli>',
   esperarUso: 'uso: --esperar [minutos], de 1 a 1440 (sem valor, 30)',
   aviso: (aviso: string) => `aviso: ${aviso}`,
   /** Rotulo do resumo (`  slug da sessao : valor`), na largura de 14. */
@@ -124,7 +124,7 @@ export const PHASE_EN: typeof PHASE_PT_BR = {
   modo: (modo) => `mode ${modo}`,
   usoList: 'usage: ork phase list <thread-id>',
   usoRun: 'usage: ork phase run <thread-id> <PHASE> --prompt "<text>"',
-  canalUso: 'usage: --canal <claude-code|hermes|openclaw|codex|mcp|cli>',
+  canalUso: 'usage: --canal <claude-code|hermes|openclaw|codex|grok|orkview|mcp|cli>',
   esperarUso: 'usage: --esperar [minutes], from 1 to 1440 (no value: 30)',
   aviso: (aviso) => `warning: ${aviso}`,
   rotulos: { slug: 'session slug', prompt: 'prompt', sha256: 'sha256', pausaAoFim: 'pause at end', runtime: 'runtime',
