@@ -123,7 +123,7 @@ test('RM121F3-CLI uso: ação desconhecida, opção sem valor, marca com valor e
       assert.match(r.stderr, /^memory\.usage\.invalid: .+\n(?:Aviso: .+\n)*Ação: .+\nuso: ork memory time /, nome);
       // Com a ação certa, só o uso dela; sem ela, o de todas.
       const usos = r.stderr.split('\n').filter((l) => l.startsWith('uso: '));
-      assert.equal(usos.length, ACOES_DO_TIME.some((a) => a === acao) ? 1 : 9, nome);
+      assert.equal(usos.length, ACOES_DO_TIME.some((a) => a === acao) ? 1 : 16, nome);
     } else assert.equal(JSON.parse(r.stdout).motivo, 'memory.usage.invalid', nome);
   }
   assert.deepEqual(c.foto(), antes);
@@ -324,7 +324,8 @@ test('RM121F3-CLI textos: todo motivo e todo texto existem nas duas línguas, co
   const [pt, en] = LINGUAS.map((locale) => folhas(textosDoEnvio(locale)));
   assert.deepEqual(en.map(([k]) => k), pt.map(([k]) => k));
   // Só estes são iguais nas duas línguas: a linha de comando sem palavra traduzida.
-  const iguais = new Set(['declarar', 'cadastro', 'conferir', 'fila', 'reenviar', 'refazer', 'descartar', 'entregar'].map((a) => `uso.${a}`));
+  const iguais = new Set(['declarar', 'cadastro', 'conferir', 'fila', 'reenviar', 'refazer', 'descartar', 'entregar',
+    'catalogo', 'rascunhos', 'previa', 'confirmar', 'apagar'].map((a) => `uso.${a}`));
   pt.forEach(([chave, textos], i) => textos.forEach((texto, n) => {
     const ingles = en[i][1][n];
     for (const t of [texto, ingles]) {
@@ -334,22 +335,22 @@ test('RM121F3-CLI textos: todo motivo e todo texto existem nas duas línguas, co
     assert.equal(texto === ingles, iguais.has(chave), `${chave}: ${texto}`);
     // Comandos, arquivos e opções citados são os mesmos.
     const citados = (t: string) => (t.match(/`[^`]+`|--[a-z-]+/g) ?? []).sort();
-    if (chave.startsWith('motivos.') || chave.startsWith('cli.')) assert.deepEqual(citados(ingles), citados(texto), chave);
+    if (/^(?:motivos|daMarcacao|cli)\./.test(chave)) assert.deepEqual(citados(ingles), citados(texto), chave);
   }));
 
   // Todo motivo que o código do envio escreve e que não é da referência tem texto.
-  const fontes = fs.readdirSync(path.join(raiz, 'core/src')).filter((nome) => /^team-(?!memory-contract).*\.ts$/.test(nome));
+  const fontes = fs.readdirSync(path.join(raiz, 'core/src')).filter((nome) => /^(?:team-(?!memory-contract).*|mcp-team-memory)\.ts$/.test(nome));
   const escritos = new Set(fontes.flatMap((nome) =>
-    [...fs.readFileSync(path.join(raiz, 'core/src', nome), 'utf8').matchAll(/'(memory\.(?:destination|queue|publication|registration|transport|usage)\.[a-z-]+)'/g)].map((m) => m[1])));
+    [...fs.readFileSync(path.join(raiz, 'core/src', nome), 'utf8').matchAll(/'(memory\.(?:destination|queue|publication|registration|transport|usage|draft|confirmation|candidate|catalog)\.[a-z-]+)'/g)].map((m) => m[1])));
   for (const motivo of ['enrollment-missing', 'host-mismatch', 'key-missing', 'key-invalid', 'text-invalid', 'profile-missing']) escritos.add(`memory.identity.${motivo}`);
-  // Os 32 do plano, o perfil que falta e o uso errado. Menos que isso é a varredura que deixou de achar.
-  assert.ok(escritos.size >= 34, String(escritos.size));
+  // Os 32 da F3, o perfil que falta, o uso errado e os 19 da F4. Menos que isso é a varredura que deixou de achar.
+  assert.ok(escritos.size >= 53, String(escritos.size));
   for (const locale of LINGUAS) {
     const { motivos, uso } = textosDoEnvio(locale);
     for (const motivo of escritos) assert.ok(Object.hasOwn(motivos, motivo), `${motivo} em ${locale}`);
     for (const acao of ACOES_DO_TIME) assert.ok(uso[acao].startsWith(`ork memory time ${acao} `), acao);
   }
-  assert.equal(ACOES_DO_TIME.length, 9);
+  assert.equal(ACOES_DO_TIME.length, 16);
 });
 
 test('RM121F3-CLI reenviar: manda os bytes do arquivo, e --todos envia cada um uma vez', () => comCasa((c) => {
