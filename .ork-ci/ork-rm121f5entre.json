@@ -1,0 +1,1261 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-rm121f5entre",
+  "branch": "ork/ork-rm121f5entre-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-rm121f5entre",
+      "fase": "GOAL",
+      "arquivo": "docs/referencia/contratos/revisao-do-time-rm121.md",
+      "alegacao": "Os exemplos da página da revisão conferem entre si: a memória obrigatória e a aprovação têm assinatura Ed25519 válida das duas máquinas de teste sobre o texto assinado da F3. O documento do PR tem só os campos permitidos do registro e o hash do envio. A evidência, o item da lista e a resposta citam os hashes certos.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const c=require(\"node:crypto\"),f=require(\"node:fs\"),d=\"docs/referencia/contratos/\";const t=f.readFileSync(d+\"revisao-do-time-rm121.md\",\"utf8\"),u=f.readFileSync(d+\"identidade-do-time-rm121.md\",\"utf8\");const K=v=>Array.isArray(v)?\"[\"+v.map(K).join(\",\")+\"]\":v&&typeof v===\"object\"?\"{\"+Object.keys(v).sort().map(k=>JSON.stringify(k)+\":\"+K(v[k])).join(\",\")+\"}\":JSON.stringify(v);const H=v=>c.createHash(\"sha256\").update(K(v)).digest(\"hex\"),S=p=>{const {signature:_,...r}=p;return r},T=p=>\"orkmind.team-identity/v1\\n\"+K(S(p));const B=(x,l)=>[...x.matchAll(new RegExp(\"```\"+l+\"\\\\n([^]*?)\\\\n```\",\"g\"))].map(m=>m[1]);const V=(p,k)=>{const b=Buffer.from(k,\"base64\");return p.machine_id===\"ed25519:\"+c.createHash(\"sha256\").update(b).digest(\"hex\")&&c.verify(null,Buffer.from(T(p)),c.createPublicKey({key:b,format:\"der\",type:\"spki\"}),Buffer.from(p.signature,\"base64\"))};const [e,i,o,a,r]=B(t,\"json\").map(x=>JSON.parse(x)),m=B(u,\"json\").map(x=>JSON.parse(x)).find(x=>x.machine).machine,n=(t.match(/`(MCowBQYDK2VwAyEA[^`]+)`/)||[])[1];const g=e.payload,h=H(S(e)),q=a.payload,G=[\"title\",\"importance\",\"context\",\"layer_tags\"],P=k=>Object.fromEntries(k.map(x=>[x,g[x]]));const E=q.evidence;const ok=e.operation===\"memory.submit\"&&g.importance===\"mandatory\"&&e.machine_id===m.machine_id&&e.person_id===m.person_id&&V(e,m.public_key)&&a.operation===\"review.approve\"&&a.person_id!==e.person_id&&V(a,n)&&q.request_hash===h&&K(o)===K({schema:\"orkmind.team-memory-mandatory/v1\",...P([\"tenant_id\",\"team_id\",...G]),request_hash:h})&&K(i)===K({request_hash:h,received_at:i.received_at,status:\"pending\",person_id:e.person_id,...P(G),decision:null})&&Object.keys(E).sort().join()===\"commit,endpoint,forge,host,id,merged_by,sha256\"&&E.sha256===H(o)&&E.endpoint.endsWith(\"/pulls/\"+E.id)&&E.merged_by===a.person_id&&K(r)===K({schema:\"orkmind.team-memory-operation/v1\",state:\"ok\",result:\"aprovado\",request_id:a.request_id,request_hash:H(S(a))})&&B(t,\"text\")[0]===T(a)&&[h,H(o),H(S(a))].every(x=>t.includes(\"| `\"+x+\"` |\"));process.exit(ok?0:1)'"
+      ],
+      "criadoEm": "2026-12-29T12:52:52.163Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-rm121f5entre",
+      "fase": "GOAL",
+      "arquivo": "docs/referencia/contratos/revisao-do-time-rm121.md",
+      "alegacao": "A página da revisão define: quando uma memória passa a valer, por importância e perfil; os três estados de um pedido de memória; as seis operações, com os campos de payload, quem pode e o result de cada uma; os campos das respostas, do documento do PR, do PR e da evidência do merge; e as recusas 15 a 26, na ordem, depois das regras 1 a 14 da F3. A página não tem travessão.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const t=require(\"node:fs\").readFileSync(\"docs/referencia/contratos/revisao-do-time-rm121.md\",\"utf8\");const S=n=>(t.split(\"\\n## \").find(x=>x.startsWith(n+\"\\n\"))||\"\").split(\"\\n\");const R=n=>{const l=S(n);return l.filter((x,i)=>x.startsWith(\"| \")&&!x.startsWith(\"| ---\")&&!(l[i+1]||\"\").startsWith(\"| ---\")).map(x=>x.split(\"|\").slice(1,-1).map(y=>y.trim().replaceAll(\"`\",\"\")))};const A=\"Arquiteto e Liderança\",J=JSON.stringify,q=n=>R(n).map(l=>l[0]).join(\"; \"),v=R(\"Quando uma memória vale\");const ops=[[\"review.list\",\"scope: team ou own\",\"team: \"+A+\". own: qualquer membro\",\"listado\"],[\"review.read\",\"request_hash\",A+\". Os outros, só para o próprio pedido\",\"lido\"],[\"review.approve\",\"request_hash e evidence\",A,\"aprovado ou igual\"],[\"review.refuse\",\"request_hash e reason\",A,\"recusado ou igual\"],[\"memory.write\",\"O registro da F1, como em memory.submit\",A,\"gravado ou igual\"],[\"profile.change\",\"person_id e profile\",\"Liderança\",\"atualizado ou igual\"]];const vale=[[\"low, medium e important\",\"Vale depois da aprovação de Arquiteto ou Liderança\",\"Vale na hora, com memory.write\"],[\"mandatory\",\"Vale depois do merge do PR no repositório da rede\",\"Igual: também depende do merge\"]];const rec=\"memory.identity.request-conflict memory.access.profile-forbidden memory.review.request-unknown memory.review.already-decided memory.review.request-invalid memory.record.* memory.identity.author-mismatch memory.identity.profile-mismatch memory.review.record-exists memory.review.merge-required memory.review.evidence-mismatch memory.member.unknown\".split(\" \").map((m,i)=>[String(i+15),m]);const reg=\"title, importance, context, layer_tags\";const ok=J(R(\"As operações\"))===J(ops)&&J(v.slice(0,-2).map(l=>l[0]))===J([\"pending\",\"approved\",\"refused\"])&&J(v.slice(-2))===J(vale)&&J(R(\"As recusas\").map(l=>l.slice(0,2)))===J(rec)&&q(\"As respostas\")===\"total; items; request_hash; received_at; status; person_id; \"+reg+\"; decision; request; public_key; person_id; decided_at; reason; evidence\"&&q(\"A memória obrigatória\")===\"schema; tenant_id, team_id, \"+reg+\"; request_hash; Repositório; Branch de destino; Branch do PR; Arquivo; Conta; forge, host; id; endpoint; commit; merged_by; sha256\"&&S(\"As recusas\").join(\" \").includes(\"Valem as regras 1 a 14 das [recusas do pedido](identidade-do-time-rm121.md#recusas-do-pedido), na mesma ordem.\")&&![8211,8212].some(c=>t.includes(String.fromCharCode(c)));process.exit(ok?0:1)'"
+      ],
+      "criadoEm": "2026-12-29T12:53:01.599Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-rm121f5entre",
+      "fase": "GOAL",
+      "arquivo": "docs/referencia/contratos/catalogo-do-time-rm121.md",
+      "alegacao": "Esta thread não muda as páginas dos contratos da F1 e da F4, os corpora da F1, da F3 e da F4 nem a página da RM-089.",
+      "negativa": false,
+      "verificar": [
+        "b=\"$(git merge-base origin/main HEAD)\" && git diff --quiet \"$b\" -- docs/referencia/contratos/memoria-do-time-rm121.md docs/referencia/contratos/catalogo-do-time-rm121.md core/test/fixtures/team-memory-v1.json core/test/fixtures/team-identity-v1.json core/test/fixtures/team-catalog-v1.json docs/roadmap/RM-089-orkastery-network-coletiva-da-empresa.md"
+      ],
+      "criadoEm": "2026-12-29T12:53:03.702Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-rm121f5entre",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md",
+      "alegacao": "A página da RM-121 tem a seção da F5 no núcleo, aponta a página da revisão, cita o PR #399 e não diz mais que a F4 está numa branch.",
+      "negativa": false,
+      "verificar": [
+        "p=docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md; grep -qxF '### F5 no núcleo' \"$p\" && grep -qF '(../referencia/contratos/revisao-do-time-rm121.md)' \"$p\" && grep -qF 'PR #399' \"$p\" && test \"$(grep -cF 'implementou a F4 do lado do `ork` numa branch' \"$p\")\" = 0 && test \"$(grep -cF 'A F4 do lado do `ork` está numa branch' \"$p\")\" = 0"
+      ],
+      "criadoEm": "2026-12-29T12:55:08.649Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-rm121f5entre",
+      "fase": "GOAL",
+      "arquivo": "docs/guias/memoria-e-handoff.md",
+      "alegacao": "O guia de memória tem a seção da revisão, aponta a página do contrato e não chama mais de aprovação a confirmação que o próprio autor faz.",
+      "negativa": false,
+      "verificar": [
+        "g=docs/guias/memoria-e-handoff.md; grep -qxF '### Revisar a memória do time (RM-121 F5)' \"$g\" && grep -qF '(../referencia/contratos/revisao-do-time-rm121.md)' \"$g\" && test \"$(grep -cF '| A memória é aprovada |' \"$g\")\" = 0"
+      ],
+      "criadoEm": "2026-12-29T12:55:10.644Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-rm121f5entre",
+      "fase": "GOAL",
+      "arquivo": "docs/referencia/contratos/identidade-do-time-rm121.md",
+      "alegacao": "A página da identidade aponta a da revisão e não diz mais que só o autor e quem opera a instância leem um pedido recebido. Os exemplos e a tabela de recusas dela continuam iguais aos do código.",
+      "negativa": false,
+      "verificar": [
+        "p=docs/referencia/contratos/identidade-do-time-rm121.md; grep -qF '(revisao-do-time-rm121.md' \"$p\" && test \"$(grep -cF 'só o autor e quem opera a instância o leem' \"$p\")\" = 0 && node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f3-identidade.test.js RM121F3-PEDIDO 2 \"^RM121F3-PEDIDO (exemplos|tabela):\""
+      ],
+      "criadoEm": "2026-12-29T12:55:12.945Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C31",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/team-identity-contract.ts",
+      "alegacao": "O contrato de identidade recusa pedido das seis operações fora da forma antes de assinar, e a tabela de recusas da F3 continua igual à da página dela. Dois mutantes morrem: gravação direta com registro de outra pessoa aceita, e recusa por perfil que tenta de novo sem o builder.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f5-contrato.test.js RM121F5-CONTRATO 1 \"^RM121F5-CONTRATO formas:\"",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f3-identidade.test.js RM121F3-PEDIDO 1 \"^RM121F3-PEDIDO tabela:\"",
+        "for id in direta-de-outro recusa-tenta-de-novo; do node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json \"$id\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-29T13:29:36.028Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/schemas/team-identity.schema.json",
+      "alegacao": "O schema de identidade tem as formas das seis operações da revisão, iguais à IdentityCheck em tudo menos no título, na operação e no payload.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const s=require(\"./core/schemas/team-identity.schema.json\"),A={ReviewList:\"review.list\",ReviewRead:\"review.read\",ReviewApprove:\"review.approve\",ReviewRefuse:\"review.refuse\",MemoryWrite:\"memory.write\",ProfileChange:\"profile.change\"};const R=(n)=>{const d=structuredClone(s.$defs[n]||{});delete d.title;if(d.properties){delete d.properties.operation;delete d.properties.payload}return JSON.stringify(d)};process.exit(Object.entries(A).every(([n,o])=>s.$defs[n]?.title===n&&s.$defs[n].properties.operation.const===o&&Object.hasOwn(s.$defs[n].properties,\"payload\")&&s.anyOf.some(x=>x.$ref===\"#/$defs/\"+n)&&R(n)===R(\"IdentityCheck\"))?0:1)'"
+      ],
+      "criadoEm": "2026-12-29T13:29:39.322Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/team-transport.ts",
+      "alegacao": "Mutante morre: a resposta de review.read fica limitada a 64 KiB.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json revisao-64k"
+      ],
+      "criadoEm": "2026-12-29T13:29:40.620Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C34",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/team-confirmation-proof.ts",
+      "alegacao": "Dois mutantes da prova da confirmação morrem: prova de uma operação aceita em outra, e prova de um PR aceita em outro.",
+      "negativa": false,
+      "verificar": [
+        "for id in prova-outra-operacao prova-outro-pr; do node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json \"$id\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-29T13:29:42.190Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C35",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/team-delivery.ts",
+      "alegacao": "Três mutantes da entrega morrem: envio para revisão refeito como gravação direta, forja chamada antes de a instância receber a memória, e obrigatória recebida que sai da fila sem o PR.",
+      "negativa": false,
+      "verificar": [
+        "for id in refaz-vira-direta pr-antes-do-recebimento pr-esquecido; do node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json \"$id\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-29T13:29:43.972Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C36",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/team-queue.ts",
+      "alegacao": "Mutante morre: a limpeza da fila apaga o destino de um PR gravado há menos de dez minutos e ainda sem pedido.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json limpa-pr-novo"
+      ],
+      "criadoEm": "2026-12-29T13:29:45.406Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C37",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/doctor-fila-do-time.ts",
+      "alegacao": "Mutante morre: o ork doctor deixa de dizer que falta só o PR de uma memória obrigatória já recebida.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json doctor-sem-pr"
+      ],
+      "criadoEm": "2026-12-29T13:29:46.794Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C38",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/team-confirmation.ts",
+      "alegacao": "Mutante morre: o envio sai com o destino do PR diferente do que a prévia mostrou.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json confirma-pr-mudado"
+      ],
+      "criadoEm": "2026-12-29T13:29:48.182Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C39",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/team-preview.ts",
+      "alegacao": "Dois mutantes da prévia morrem: gravação direta descrita como envio para revisão, e obrigatória sem o repositório e a conta do PR.",
+      "negativa": false,
+      "verificar": [
+        "for id in previa-sem-operacao previa-sem-pr; do node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json \"$id\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-29T13:29:49.751Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C40",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-marcacao-ao-time.ts",
+      "alegacao": "A frase que dizia que, antes da revisão, só o autor e quem opera a instância leem saiu em português e em inglês, e os textos da marcação continuam com as mesmas chaves nas duas línguas.",
+      "negativa": false,
+      "verificar": [
+        "for t in \"antes da revisão, só o autor e quem opera a instância\" \"before the review, only the author and whoever operates the instance\"; do test \"$(grep -cF \"$t\" core/src/locale-marcacao-ao-time.ts)\" = 0 || exit 1; done",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f4-rascunho.test.js RM121F4-PREVIA 1 \"^RM121F4-PREVIA linguas:\""
+      ],
+      "criadoEm": "2026-12-29T13:29:52.149Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C41",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-envio-ao-time.ts",
+      "alegacao": "O uso das dezenove ações de memory time existe em português e em inglês e começa pelo comando da ação.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const {textosDoEnvio:t}=require(\"./core/dist/locale-envio-ao-time.js\"),A=\"configurar declarar cadastro conferir fila reenviar refazer descartar entregar catalogo marcar candidatas rascunhos previa confirmar apagar revisar pedidos perfil\".split(\" \");const ok=[\"pt-BR\",\"en\"].every(l=>{const u=t(l).uso;return Object.keys(u).filter(k=>k!==\"prefixo\").length===19&&A.every(a=>u[a]?.startsWith(\"ork memory time \"+a+\" \"))});process.exit(ok?0:1)'"
+      ],
+      "criadoEm": "2026-12-29T13:29:54.689Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C43",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/team-identity-publication.ts",
+      "alegacao": "Um motivo de 500 caracteres de quatro bytes, digitado na pergunta do terminal, é lido inteiro. O mutante que volta ao limite de 1.024 bytes por linha morre.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f5-revisao.test.js RM121F5-REVISAO 1 \"^RM121F5-REVISAO linha:\"",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json linha-curta"
+      ],
+      "criadoEm": "2026-12-29T13:29:59.623Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C46",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/team-cli.ts",
+      "alegacao": "Em revisar, pedidos e perfil, uso errado sai 2, recusa sai 1 com o motivo tipado, e a saída --json é a mesma em português e em inglês.",
+      "negativa": false,
+      "verificar": [
+        "for c in uso json; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f5-revisao.test.js RM121F5-CLI 1 \"^RM121F5-CLI $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-29T13:30:06.274Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C47",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/locale-ajuda.ts",
+      "alegacao": "A ajuda lista revisar, pedidos e perfil de memory time em português e em inglês, uma vez cada.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const a=require(\"./core/dist/locale-ajuda.js\"),d={versao:\"0\",modos:4,segredos:\"\",tags:\"\"};process.exit([a.AJUDA_PT_BR,a.AJUDA_EN].every(t=>[\"revisar\",\"pedidos\",\"perfil\"].every(x=>t.texto(d).split(\"\\n\").filter(l=>l.startsWith(\"  memory time \"+x+\" \")).length===1))?0:1)'"
+      ],
+      "criadoEm": "2026-12-29T13:30:08.197Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C48",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/mcp-team-memory.ts",
+      "alegacao": "A prévia que a ferramenta MCP de rascunho devolve mostra o repositório e a conta do PR na memória obrigatória.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f5-previa.test.js RM121F5-PREVIA 1 \"^RM121F5-PREVIA ferramenta:\""
+      ],
+      "criadoEm": "2026-12-29T13:30:09.750Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C49",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/forja/contrato.ts",
+      "alegacao": "PedidoMesclado tem o campo mescladoPorId, com número ou nulo.",
+      "negativa": false,
+      "verificar": [
+        "awk '/^export interface PedidoMesclado /{p=1} p&&/mescladoPorId: number [|] null/{a=1} /^}/{p=0} END{exit !a}' core/src/forja/contrato.ts"
+      ],
+      "criadoEm": "2026-12-29T13:30:11.290Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C50",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/forja/github/pedidos.ts",
+      "alegacao": "O PR mesclado lido do GitHub traz o número da conta que fez o merge, e o PR aberto traz nulo.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/forja-pedido-mesclado.test.js RM121F5-FORJA 1 \"^RM121F5-FORJA github:\""
+      ],
+      "criadoEm": "2026-12-29T13:30:12.841Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C51",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/forja/gitlab/pedidos.ts",
+      "alegacao": "O MR mesclado lido do GitLab traz o número da conta que fez o merge, por merge_user ou por merged_by, e o MR aberto traz nulo.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/forja-gitlab-pedido-mesclado.test.js RM121F5-FORJA 1 \"^RM121F5-FORJA gitlab:\""
+      ],
+      "criadoEm": "2026-12-29T13:30:14.570Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C52",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/test/forja-pedido-mesclado.test.ts",
+      "alegacao": "O teste do PR mesclado do GitHub confere mescladoPorId e passa.",
+      "negativa": false,
+      "verificar": [
+        "grep -qF mescladoPorId core/test/forja-pedido-mesclado.test.ts && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/forja-pedido-mesclado.test.js"
+      ],
+      "criadoEm": "2026-12-29T13:30:16.156Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C53",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/test/forja-gitlab-pedido-mesclado.test.ts",
+      "alegacao": "O teste do MR mesclado do GitLab confere mescladoPorId e passa.",
+      "negativa": false,
+      "verificar": [
+        "grep -qF mescladoPorId core/test/forja-gitlab-pedido-mesclado.test.ts && node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/forja-gitlab-pedido-mesclado.test.js"
+      ],
+      "criadoEm": "2026-12-29T13:30:17.814Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C55",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/test/apoio-orkmind-do-time.ts",
+      "alegacao": "Os testes de identidade da F3 e de catálogo da F4, que usam o OrkMind falso, continuam passando.",
+      "negativa": false,
+      "verificar": [
+        "for f in rm121-f3-identidade rm121-f4-catalogo; do node core/scripts/casa-temporaria.cjs node --test \"core/dist-test/test/$f.test.js\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-29T13:30:20.879Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C57",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm121-f3-cli.test.ts",
+      "alegacao": "A busca de motivo sem texto inclui as famílias mandatory e decision, e os casos uso, textos e json da F3 passam.",
+      "negativa": false,
+      "verificar": [
+        "grep -qF 'candidate|catalog|mandatory|decision' core/test/rm121-f3-cli.test.ts",
+        "for c in uso textos json; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f3-cli.test.js RM121F3-CLI 1 \"^RM121F3-CLI $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-29T13:30:24.415Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C58",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm121-f4-rascunho.test.ts",
+      "alegacao": "Os dois casos da F4 que fixam o texto da prévia passam.",
+      "negativa": false,
+      "verificar": [
+        "for c in leitores linguas; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f4-rascunho.test.js RM121F4-PREVIA 1 \"^RM121F4-PREVIA $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-29T13:30:26.088Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C59",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/test/rm121-f4-saida.test.ts",
+      "alegacao": "Os casos de saída da F4 não marcam memória com importância Obrigatória, e os cinco passam.",
+      "negativa": false,
+      "verificar": [
+        "test \"$(grep -cE \"importancia: '(Obrigatória|mandatory)'\" core/test/rm121-f4-saida.test.ts)\" = 0",
+        "for c in unica lote terminal mcp candidata; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f4-saida.test.js RM121F4-SAIDA 1 \"^RM121F4-SAIDA $c:\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-29T13:30:28.125Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C60",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/test/locale-f2a-snapshot.test.ts",
+      "alegacao": "Fora o bloco de memory time e as famílias que o teste já retirava, a ajuda em português continua igual byte a byte ao retrato da base.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/locale-f2a-snapshot.test.js && test \"$(grep -c \"'  memory time \" core/test/locale-f2a-snapshot.test.ts)\" = 19"
+      ],
+      "criadoEm": "2026-12-29T13:30:29.908Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C62",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/test/mutantes/rm121-f4.json",
+      "alegacao": "Os 27 mutantes da F4 nos módulos que a F5 muda continuam morrendo.",
+      "negativa": false,
+      "verificar": [
+        "for id in catalogo-64k catalogo-sem-limite prova-dispensada prova-reusada prova-de-outro previa-cortada previa-invisivel previa-sem-margem previa-sem-continuacao previa-sem-aviso previa-sem-leitores; do node core/scripts/mutante.cjs core/test/mutantes/rm121-f4.json \"$id\" || exit 1; done",
+        "for id in qualquer-palavra sem-terminal despachada-passa disco-confirma sem-releitura enfileira-antes tirada-sai parada-envia envio-sem-guardar sem-trava recusa-no-dialogo; do node core/scripts/mutante.cjs core/test/mutantes/rm121-f4.json \"$id\" || exit 1; done",
+        "for id in mcp-sem-formulario mcp-sem-limite mcp-aceita-argumento mcp-sem-lingua mcp-sem-sinal; do node core/scripts/mutante.cjs core/test/mutantes/rm121-f4.json \"$id\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-29T13:30:37.388Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C63",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/test/mutantes/rm121-f3.json",
+      "alegacao": "Os 23 mutantes da F3 nos módulos que a F5 muda continuam morrendo.",
+      "negativa": false,
+      "verificar": [
+        "for id in autor-de-outro desconhecido-repete recusado-encerra epipe-descarta saida-sem-hash incerta-depois envio-espera segredo-no-log falha-encerra antigo-primeiro sem-limite refaz-sem-anotar; do node core/scripts/mutante.cjs core/test/mutantes/rm121-f3.json \"$id\" || exit 1; done",
+        "for id in so-na-rodada grava-direto troca-pela-metade estado-antes bytes-trocados comando-cria ajuda-em-portugues doctor-grava doctor-titulo issue-sem-conferir publica-sem-confirmar; do node core/scripts/mutante.cjs core/test/mutantes/rm121-f3.json \"$id\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-29T13:30:40.072Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C64",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/cli.md",
+      "alegacao": "A referência em português tem uma linha para cada uma das dezenove ações de ork memory time.",
+      "negativa": false,
+      "verificar": [
+        "for a in configurar declarar cadastro conferir fila reenviar refazer descartar entregar catalogo marcar candidatas rascunhos previa confirmar apagar revisar pedidos perfil; do test \"$(grep -c '^| .ork memory time '$a'[^a-z]' docs/referencia/cli.md)\" = 1 || exit 1; done"
+      ],
+      "criadoEm": "2026-12-29T13:30:41.926Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C65",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "docs/referencia/cli.en.md",
+      "alegacao": "A referência em inglês tem uma linha para cada uma das dezenove ações de ork memory time.",
+      "negativa": false,
+      "verificar": [
+        "for a in configurar declarar cadastro conferir fila reenviar refazer descartar entregar catalogo marcar candidatas rascunhos previa confirmar apagar revisar pedidos perfil; do test \"$(grep -c '^| .ork memory time '$a'[^a-z]' docs/referencia/cli.en.md)\" = 1 || exit 1; done"
+      ],
+      "criadoEm": "2026-12-29T13:30:43.720Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C66",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A entrada da RM-121 F5 está em Adicionado, na seção Não publicado do CHANGELOG.",
+      "negativa": false,
+      "verificar": [
+        "awk '/^## /{p=($0==\"## Não publicado\");c=0;next} /^### /{c=(p&&$0==\"### Adicionado\");next} p&&c&&/^- .*RM-121 F5[^0-9]/{a=1} END{exit !a}' CHANGELOG.md"
+      ],
+      "criadoEm": "2026-12-29T13:30:45.413Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C67",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "A data da RM-121 no índice do roadmap é a do atualizado_em da página.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const f=require(\"node:fs\"),p=\"RM-121-memoria-do-orkmind-compartilhada-por-time.md\",d=(/^atualizado_em: ([0-9-]{10})T/m.exec(f.readFileSync(\"docs/roadmap/\"+p,\"utf8\"))||[])[1],l=f.readFileSync(\"docs/roadmap/README.md\",\"utf8\").split(\"\\n\").filter(x=>x.startsWith(\"| [RM-121](\"+p+\") |\"));process.exit(d&&l.length===1&&l[0].trim().endsWith(\"| \"+d+\" |\")?0:1)'"
+      ],
+      "criadoEm": "2026-12-29T13:30:47.860Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C68",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/team-cli.ts",
+      "alegacao": "Descartar um envio que a instância já recebeu avisa que ela tem a memória e que a memória fica sem PR, com e sem --confirmar. Enquanto falta o PR, a rodada, reenviar e fila mostram a memória como recebida, e não como não enviada.",
+      "negativa": false,
+      "verificar": [
+        "for c in descarte recebida; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f5-pr.test.js RM121F5-PR 1 \"^RM121F5-PR $c:\" || exit 1; done",
+        "for id in descarte-sem-aviso recebida-nao-enviada; do node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json \"$id\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-29T14:39:47.905Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C69",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/team-delivery.ts",
+      "alegacao": "Refazer uma memória obrigatória que a instância recusou leva para o envio novo o repositório e a conta do PR, e o PR é aberto depois que a instância recebe esse envio.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f5-pr.test.js RM121F5-PR 1 \"^RM121F5-PR refeito:\"",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json refaz-sem-pr"
+      ],
+      "criadoEm": "2026-12-29T14:39:50.098Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C72",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/team-delivery.ts",
+      "alegacao": "A falha de um PR não impede os outros envios da rodada. Depois de uma falha sem resposta da forja, o outro PR do mesmo repositório espera a rodada seguinte. Abrir um PR não libera os envios que esperam a instância, e a instância fora do ar não segura a memória que só espera o PR.",
+      "negativa": false,
+      "verificar": [
+        "for c in rodada parada; do node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f5-pr.test.js RM121F5-PR 1 \"^RM121F5-PR $c:\" || exit 1; done",
+        "for id in pr-para-a-rodada pr-insiste pr-libera-espera pr-preso-na-parada; do node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json \"$id\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-29T14:39:57.475Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C73",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/team-preview.ts",
+      "alegacao": "Numa memória obrigatória com dado privado no conteúdo, a ferramenta MCP de rascunho devolve o aviso desse dado em avisos, sem nenhuma linha do PR nessa lista.",
+      "negativa": true,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f5-previa.test.js RM121F5-PREVIA 1 \"^RM121F5-PREVIA ferramenta:\"",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json previa-pr-em-bloco"
+      ],
+      "criadoEm": "2026-12-29T14:39:59.405Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C74",
+      "thread": "ork-rm121f5entre",
+      "fase": "PLAN",
+      "arquivo": "core/src/team-cli.ts",
+      "alegacao": "O comando ork memory time previa mostra o repositório e a conta do PR na memória obrigatória e não fala em PR na importante.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f5-previa.test.js RM121F5-PREVIA 1 \"^RM121F5-PREVIA comando:\""
+      ],
+      "criadoEm": "2026-12-29T14:40:00.991Z",
+      "estado": "pendente",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [
+    {
+      "id": "C4",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C5",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C6",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C7",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C8",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C9",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C10",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C11",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C12",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C13",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C14",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C15",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C16",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C17",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C18",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C19",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C20",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C21",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C22",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C23",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C24",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C25",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C26",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C30",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C42",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C44",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C45",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C54",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C56",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C61",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C70",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C71",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C75",
+      "reason": "artifact-not-in-checkout"
+    },
+    {
+      "id": "C76",
+      "reason": "artifact-not-in-checkout"
+    }
+  ],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ]
+}
