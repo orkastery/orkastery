@@ -6,7 +6,7 @@ categoria: melhoria
 pai: null
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-23T13:24:23-03:00
+atualizado_em: 2026-12-29T01:47:49-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -22,8 +22,8 @@ evidencias:
 sdlc:
   thread: ork-conducao2212
   modo: "#Auto"
-  fase: SHIP
-  status: aberta
+  fase: MASTER
+  status: fechada
 ---
 
 # RM-131: Condução reconhece o fim e a vida da sessão
@@ -134,13 +134,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-23 | Manutenção do núcleo |
-| Documentação | Em revisão | sem registro | 2026-12-23 | Manutenção do núcleo |
-| Código | Mesclado | commit `67bfecf` | 2026-12-23 | Manutenção do núcleo |
-| Testes | Em execução | sem registro | 2026-12-23 | Manutenção do núcleo |
-| Deploy | Não implantado | sem registro | 2026-12-23 | Manutenção do núcleo |
-| Exposição | Flag desligada | sem registro | 2026-12-23 | Manutenção do núcleo |
-| Habilitação | Pendente | sem registro | 2026-12-23 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-29 | Manutenção do núcleo |
+| Documentação | Em revisão | sem registro | 2026-12-29 | Manutenção do núcleo |
+| Código | Mesclado | commit `67bfecf` | 2026-12-29 | Manutenção do núcleo |
+| Testes | Em execução | sem registro | 2026-12-29 | Manutenção do núcleo |
+| Deploy | Não implantado | sem registro | 2026-12-29 | Manutenção do núcleo |
+| Exposição | Flag desligada | sem registro | 2026-12-29 | Manutenção do núcleo |
+| Habilitação | Pendente | sem registro | 2026-12-29 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
