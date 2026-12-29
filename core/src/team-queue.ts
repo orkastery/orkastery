@@ -8,6 +8,8 @@
  * `refazer` troca um pedido por outro. O estado do antigo guarda o `request_id` do substituto antes de ele existir, então
  * uma queda no meio deixa na fila um dos dois, e nunca os dois.
  *
+ * Os arquivos de `time/rascunhos/` (RM-121 F4) usam a mesma gravação. O que eles dizem é de `team-draft.ts`.
+ *
  * Este módulo grava, lê, lista, remove e limpa. Ele não chama o `orkmind` e não decide quando enviar. Quem muda o
  * estado, remove, limpa ou termina uma troca segura a trava da entrega.
  */
@@ -21,11 +23,14 @@ import { PASTA_DO_TIME } from './team-identity-machine';
 
 export const PASTA_DA_FILA = 'fila';
 export const PASTA_DO_ESTADO = 'estado';
+export const PASTA_DOS_RASCUNHOS = 'rascunhos';
 export const ARQUIVO_DO_LOG = 'fila.log';
 export const CONTRATO_DO_ESTADO = 'ork.time-fila-estado/v1' as const;
 /** Um temporário mais velho que isto é de um processo que caiu. */
 export const IDADE_DO_TEMPORARIO_MS = 10 * 60_000;
 const LIMITE_DO_ESTADO = 16 * 1024;
+/** Um conteúdo de 20.000 caracteres, cada um escrito com seis bytes no JSON, ocupa menos da metade. */
+const LIMITE_DO_RASCUNHO = 256 * 1024;
 const LIMITE_DO_MOTIVO = 200;
 const SEM_HARD_LINK: ReadonlySet<string | undefined> = new Set(['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS']);
 /** O `request_id` do contrato: UUID v4 em minúsculas. */
@@ -290,16 +295,18 @@ export function terminarTrocas(env: NodeJS.ProcessEnv = process.env, injecao: In
   return new Map(trocas);
 }
 
+/** Apaga desta pasta os temporários de processos que caíram. */
+function apagarTemporariosVelhos(pasta: AcessoDiretorioValidado, agora: Date): void {
+  for (const nome of fs.readdirSync(pasta.caminho).filter(ehTemporario)) {
+    const st = pasta.estatuto(nome);
+    if (st && agora.getTime() - st.mtimeMs > IDADE_DO_TEMPORARIO_MS) removerSeExistir(pasta, nome);
+  }
+}
+
 /** Apaga o que uma queda deixou: temporário com mais de 10 minutos e estado sem pedido. Nenhum pedido é apagado. */
 export function limparFila(agora: Date, env: NodeJS.ProcessEnv = process.env): void {
   comPastas(env, {}, false, ({ fila, estado }) => {
-    for (const pasta of [fila, estado]) {
-      if (!pasta) continue;
-      for (const nome of fs.readdirSync(pasta.caminho).filter(ehTemporario)) {
-        const st = pasta.estatuto(nome);
-        if (st && agora.getTime() - st.mtimeMs > IDADE_DO_TEMPORARIO_MS) removerSeExistir(pasta, nome);
-      }
-    }
+    for (const pasta of [fila, estado]) if (pasta) apagarTemporariosVelhos(pasta, agora);
     if (!estado) return;
     for (const requestId of idsDaPasta(estado)) {
       if (!fila?.estatuto(nomeDoItem(requestId))) removerSeExistir(estado, nomeDoItem(requestId));
@@ -319,6 +326,46 @@ export function lerDaPastaDoTime(nome: string, limite: number, env: NodeJS.Proce
     catch (e) { if (codigoDe(e) === 'ENOENT') return null; throw e; }
   });
 }
+
+/** Abre a pasta dos rascunhos. Só `criar` a cria; sem ela, `null`. */
+function comPastaDosRascunhos<T>(env: NodeJS.ProcessEnv, injecao: InjecaoDoAcessoRelativo, criar: boolean,
+  executar: (pasta: AcessoDiretorioValidado) => T): T | null {
+  return comPastas(env, injecao, criar, ({ time }) => {
+    const pasta = time && abrirPasta(time, PASTA_DOS_RASCUNHOS, criar);
+    if (!pasta) return null;
+    try { return executar(pasta); } finally { pasta.fechar(); }
+  });
+}
+
+/**
+ * Troca o arquivo de um rascunho, inteiro e em 0600. Antes, apaga os temporários velhos da pasta, porque eles podem ter
+ * título e conteúdo.
+ */
+export function gravarArquivoDoRascunho(id: string, texto: string, agora: Date, env: NodeJS.ProcessEnv = process.env,
+  injecao: InjecaoDoAcessoRelativo = {}): void {
+  const nome = nomeDoItem(id);
+  comPastaDosRascunhos(env, injecao, true, (pasta) => {
+    apagarTemporariosVelhos(pasta, agora);
+    gravarInteiro(pasta, nome, texto, (temporario) => pasta.renomear(temporario, nome));
+  });
+}
+
+/** O texto do arquivo de um rascunho, ou `null` sem ele. Inseguro ou acima do limite é erro. */
+export function lerArquivoDoRascunho(id: string, env: NodeJS.ProcessEnv = process.env): string | null {
+  if (!REQUEST_ID.test(id)) return null;
+  return comPastaDosRascunhos(env, {}, false, (pasta) => {
+    try { return lerArquivoDaFila(pasta, nomeDoItem(id), LIMITE_DO_RASCUNHO).toString('utf8'); }
+    catch (e) { if (codigoDe(e) === 'ENOENT') return null; throw e; }
+  });
+}
+
+/** Os ids com arquivo na pasta dos rascunhos. */
+export const idsDosRascunhos = (env: NodeJS.ProcessEnv = process.env): string[] =>
+  comPastaDosRascunhos(env, {}, false, idsDaPasta) ?? [];
+
+/** Apaga o arquivo de um rascunho, legível ou não, e diz se ele existia. */
+export const removerArquivoDoRascunho = (id: string, env: NodeJS.ProcessEnv = process.env): boolean =>
+  comPastaDosRascunhos(env, {}, false, (pasta) => removerSeExistir(pasta, nomeDoItem(id))) ?? false;
 
 /** Uma linha JSON a mais no log da fila. Quem chama não põe nela título, conteúdo nem conexão. */
 export function acrescentarNoLog(registro: Record<string, unknown>, env: NodeJS.ProcessEnv = process.env): void {
