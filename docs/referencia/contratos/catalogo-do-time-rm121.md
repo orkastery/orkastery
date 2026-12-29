@@ -5,7 +5,8 @@ builder usa para marcar uma memória. Faz parte da F4 da
 [RM-121](../../roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md) e completa a tabela de operações de
 [Identidade do time](identidade-do-time-rm121.md), que continua valendo inteira.
 
-**Estado:** contrato definido no GOAL da thread ork-rm121f4. Ainda não há código desta operação no `ork` nem no OrkMind.
+**Estado:** contrato definido no GOAL da thread ork-rm121f4. O `ork` pede e confere o catálogo em `core/src/team-catalog.ts`,
+e o corpus está em `core/test/fixtures/team-catalog-v1.json`. O OrkMind ainda não tem esta operação.
 
 ## Por que ela existe
 
