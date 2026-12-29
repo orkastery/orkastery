@@ -1,6 +1,7 @@
 /**
- * RM-121 F4: as ferramentas MCP da memória do time e a confirmação pelo diálogo do host. O cliente e o servidor são do
- * SDK, e o cliente do caso responde os diálogos. Nenhum caso fala com `orkmind` real, nem usa a casa do usuário.
+ * RM-121 F4: as ferramentas MCP da memória do time e a confirmação pelo diálogo do host. O cliente é do SDK e responde os
+ * diálogos. O servidor é um de teste, só com as três ferramentas, ou o do dono, que o `ork mcp serve` abre.
+ * Nenhum caso fala com `orkmind` real, nem usa a casa do usuário.
  */
 import './sem-aviso-mocktimers';
 import { test } from 'node:test';
@@ -20,7 +21,8 @@ import { registrar } from '../src/ledger';
 import { Locale, comLocale, localeAtivo } from '../src/locale';
 import { textosDoEnvio } from '../src/locale-envio-ao-time';
 import { textosDaMarcacao } from '../src/locale-marcacao-ao-time';
-import type { ManifestoCarregado } from '../src/manifest';
+import { ManifestoCarregado, exigirManifesto } from '../src/manifest';
+import { OpcoesServidorMcp, criarServidorMcp } from '../src/mcp-server';
 import {
   FERRAMENTAS_DA_MEMORIA_DO_TIME, LINHAS_DO_DIALOGO, OpcoesDaMemoriaDoTimeNoMcp, registrarFerramentasDaMemoriaDoTime,
 } from '../src/mcp-team-memory';
@@ -30,22 +32,27 @@ import type { ItemDoCatalogo } from '../src/team-memory-contract';
 import { DadosDaPrevia, textoDaPrevia } from '../src/team-preview';
 import { listarFila } from '../src/team-queue';
 import { dirThread, gravarThread, lerThread, novaThread } from '../src/thread';
-import { projetoTemporario } from './apoio';
+import { ProjetoDeTeste, projetoTemporario } from './apoio';
 import { CATALOGO, CasaDaMarcacao, comCasaDaMarcacao, foto, itemDoCatalogo, marcacao } from './apoio-marcacao-ao-time';
 
 type Valor = Record<string, any>;
+/** Um diálogo como chegou ao cliente. `sinal` é abortado quando o servidor o cancela. */
+interface Dialogo { mensagem: string; esquema: Valor; sinal: AbortSignal }
 /** O que o cliente responde ao diálogo de número `i`, contado do zero. */
-type Responder = (dialogo: { mensagem: string; esquema: Valor }, i: number) => ElicitResult | Promise<ElicitResult>;
+type Responder = (dialogo: Dialogo, i: number) => ElicitResult | Promise<ElicitResult>;
 const escolher = (resposta: string): ElicitResult => ({ action: 'accept', content: { resposta } });
 
-interface Conexao {
+interface Ligacao {
   client: Client;
-  dialogos: { mensagem: string; esquema: Valor }[];
+  dialogos: Dialogo[];
+  /** O fim de cada chamada no servidor: a resposta de uma chamada cancelada não chega ao cliente. */
+  fins: Promise<unknown>[];
+  chamar(nome: string, args?: Valor, opcoes?: { signal?: AbortSignal; timeout?: number }): Promise<Valor>;
+}
+interface Conexao extends Ligacao {
   /** O sinal que cada diálogo recebeu do `ork`. */
   sinais: AbortSignal[];
-  /** O fim de cada chamada no servidor: a resposta de uma chamada cancelada não chega ao cliente. */
   fins: Promise<Valor>[];
-  chamar(nome: string, args?: Valor, opcoes?: { signal?: AbortSignal; timeout?: number }): Promise<Valor>;
 }
 interface Ajustes {
   responder?: Responder; formulario?: boolean; lingua?: string; despachado?: boolean; raiz?: string; env?: NodeJS.ProcessEnv;
@@ -57,13 +64,31 @@ const lerResposta = (r: CallToolResult): Valor => {
   return valor;
 };
 
+/** Liga ao servidor um cliente que responde os diálogos, e fecha os dois no fim. */
+async function ligar(server: Server, { responder = () => assert.fail('diálogo a mais'), formulario = true }: Ajustes,
+  executar: (ligacao: Omit<Ligacao, 'fins'>) => Promise<void>): Promise<void> {
+  const client = new Client({ name: 'cliente-de-teste', version: '1' }, { capabilities: formulario ? { elicitation: { form: {} } } : {} });
+  const dialogos: Dialogo[] = [];
+  if (formulario) client.setRequestHandler(ElicitRequestSchema, ({ params }, { signal: sinal }) => {
+    const { message: mensagem, requestedSchema: esquema } = params as unknown as { message: string; requestedSchema: Valor };
+    const dialogo = { mensagem, esquema, sinal };
+    return responder(dialogo, dialogos.push(dialogo) - 1);
+  });
+  const [doCliente, doServidor] = InMemoryTransport.createLinkedPair();
+  await server.connect(doServidor);
+  await client.connect(doCliente);
+  try {
+    await executar({ client, dialogos,
+      chamar: async (name, args = {}, opcoes) => lerResposta(await client.callTool({ name, arguments: args }, undefined, opcoes) as CallToolResult) });
+  } finally { await client.close(); await server.close(); }
+}
+
 /** Um servidor do SDK só com as três ferramentas, registradas como o servidor do dono registra as dele. */
 async function comConexao(casa: CasaDaMarcacao, ajustes: Ajustes, executar: (conexao: Conexao) => Promise<void>): Promise<void> {
-  const { responder = () => assert.fail('diálogo a mais'), formulario = true, lingua = 'pt-BR', despachado, env = casa.env } = ajustes;
+  const { lingua = 'pt-BR', despachado, env = casa.env } = ajustes;
   const server = new Server({ name: 'servidor-de-teste', version: '1' }, { capabilities: { tools: {} } });
-  const client = new Client({ name: 'cliente-de-teste', version: '1' }, { capabilities: formulario ? { elicitation: { form: {} } } : {} });
   const ferramentas = new Map<string, (raw: unknown, extra: { signal: AbortSignal }) => Promise<CallToolResult>>();
-  const dialogos: Conexao['dialogos'] = [], sinais: AbortSignal[] = [], fins: Promise<Valor>[] = [];
+  const sinais: AbortSignal[] = [], fins: Promise<Valor>[] = [];
   const { raiz = path.join(casa.pasta, 'projeto') } = ajustes;
   fs.mkdirSync(raiz, { recursive: true });
   registrarFerramentasDaMemoriaDoTime((nome, { inputSchema }, rodar) => {
@@ -89,17 +114,36 @@ async function comConexao(casa: CasaDaMarcacao, ajustes: Ajustes, executar: (con
     fins.push(fim.then(lerResposta, (e: Error) => ({ erro: e })));
     return fim;
   });
-  if (formulario) client.setRequestHandler(ElicitRequestSchema, ({ params }) => {
-    const { message: mensagem, requestedSchema: esquema } = params as unknown as { message: string; requestedSchema: Valor };
-    return responder({ mensagem, esquema }, dialogos.push({ mensagem, esquema }) - 1);
-  });
-  const [doCliente, doServidor] = InMemoryTransport.createLinkedPair();
-  await server.connect(doServidor);
-  await client.connect(doCliente);
+  await ligar(server, ajustes, (ligacao) => executar({ ...ligacao, sinais, fins }));
+}
+
+/** O servidor do dono, como o `ork mcp serve` o monta, num projeto de teste. A casa do caso vale no ambiente do processo. */
+async function comServidorDoDono(casa: CasaDaMarcacao, ajustes: Pick<Ajustes, 'responder' | 'formulario' | 'lingua'> &
+  { servidor?: (p: ProjetoDeTeste) => Partial<OpcoesServidorMcp> }, executar: (ligacao: Ligacao) => Promise<void>): Promise<void> {
+  const p = projetoTemporario('rm121f4-dono');
+  const anterior: NodeJS.ProcessEnv = {};
   try {
-    await executar({ client, dialogos, sinais, fins,
-      chamar: async (name, args = {}, opcoes) => lerResposta(await client.callTool({ name, arguments: args }, undefined, opcoes) as CallToolResult) });
-  } finally { await client.close(); await server.close(); }
+    if (ajustes.lingua) {
+      const manifesto = path.join(p.dir, 'orkastery.yaml'), texto = fs.readFileSync(manifesto, 'utf8');
+      fs.writeFileSync(manifesto, texto.replace(/^owner:$/m, `owner:\n  language: ${ajustes.lingua}`));
+      assert.equal(exigirManifesto(p.dir).manifesto.owner?.language, ajustes.lingua);
+    }
+    const opcoes = ajustes.servidor?.(p);
+    // Quem roda os testes pode ser uma sessão despachada. A marca dela não é a do caso.
+    for (const [nome, valor] of Object.entries({ ...casa.env, ORK_DISPATCH_ID: undefined, ORK_DISPATCH_THREAD: undefined })) {
+      anterior[nome] = process.env[nome];
+      if (valor === undefined) delete process.env[nome]; else process.env[nome] = valor;
+    }
+    const fins: Promise<void>[] = [];
+    let terminar = (): void => undefined;
+    const server = criarServidorMcp({ projeto: p.dir, host: 'claude-code', ...opcoes, emCurso: (delta) => {
+      if (delta === 1) fins.push(new Promise((resolver) => { terminar = resolver; })); else terminar();
+    } });
+    await ligar(server, ajustes, (ligacao) => executar({ ...ligacao, fins }));
+  } finally {
+    for (const [nome, valor] of Object.entries(anterior)) if (valor === undefined) delete process.env[nome]; else process.env[nome] = valor;
+    p.limpar();
+  }
 }
 
 const criar = (casa: CasaDaMarcacao, titulo = 'Usar a fila em disco', conteudo = 'A fila guarda o pedido.'): string =>
@@ -277,7 +321,7 @@ test('RM121F4-MCP semformulario: sem formulário no cliente, a recusa traz o com
   });
 }));
 
-test('RM121F4-MCP despachado: servidor com a marca de despacho recusa as três ferramentas sem gravar', () => comCasaDaMarcacao(async (casa) => {
+test('RM121F4-MCP despachado: as três só existem no servidor do dono, e com a marca de despacho recusam sem gravar', () => comCasaDaMarcacao(async (casa) => {
   casa.guardarCatalogo();
   const id = criar(casa), antes = foto(casa.time), pedidos = casa.orkmind.entradas().length;
   const chamadas: [string, Valor][] = [['ork_team_memory_list', { lista: 'catalogo', atualizar: true }],
@@ -290,6 +334,33 @@ test('RM121F4-MCP despachado: servidor com a marca de despacho recusa as três f
   }
   await comConexao(casa, { responder: () => escolher('enviar') }, async ({ chamar }) => {
     for (const [nome, args] of chamadas) assert.equal((await chamar(nome, args)).ok, true, nome);
+  });
+
+  // No servidor real. As marcas chegam pela opção que o `ork mcp serve` lê do ambiente.
+  const doDono = criar(casa, 'No servidor do dono'), intacta = foto(casa.time), lidos = casa.orkmind.entradas().length;
+  const reais = chamadas.map(([nome, args]): [string, Valor] =>
+    [nome, 'rascunhoId' in args ? { ...args, rascunhoId: doDono } : 'rascunhoIds' in args ? { rascunhoIds: [doDono] } : args]);
+  const asTres = async ({ client }: Ligacao): Promise<string[]> => {
+    const nomes: readonly string[] = FERRAMENTAS_DA_MEMORIA_DO_TIME;
+    return (await client.listTools()).tools.map((t) => t.name).filter((nome) => nomes.includes(nome) || nome.includes('team_memory'));
+  };
+  for (const host of ['claude-code', 'codex', 'grok'] as const) {
+    const servidor = (p: ProjetoDeTeste) => ({ host, threadId: novaThread(p.carregado, { nome: 'sessão de fase', modo: 'auto' }).thread.id });
+    await comServidorDoDono(casa, { servidor }, async (ligacao) => {
+      assert.deepEqual(await asTres(ligacao), [], host);
+      for (const [nome, args] of reais) assert.equal((await ligacao.chamar(nome, args)).erro, 'mcp.tool.unknown', `${host} ${nome}`);
+    });
+  }
+  for (const marcasDespacho of [{ dispatchId: 'ork-exemplo' }, { dispatchThread: 'ork-exemplo' }]) {
+    await comServidorDoDono(casa, { servidor: () => ({ marcasDespacho }) }, async ({ chamar }) => {
+      for (const [nome, args] of reais) assert.equal((await chamar(nome, args)).motivo, 'memory.confirmation.dispatched-session', nome);
+    });
+  }
+  assert.deepEqual([foto(casa.time), casa.orkmind.entradas().length], [intacta, lidos]);
+  await comServidorDoDono(casa, { responder: () => escolher('enviar') }, async (ligacao) => {
+    assert.deepEqual(await asTres(ligacao), [...FERRAMENTAS_DA_MEMORIA_DO_TIME]);
+    for (const [nome, args] of reais) assert.equal((await ligacao.chamar(nome, args)).ok, true, nome);
+    assert.deepEqual([ligacao.dialogos.length, naFila(casa)], [1, [id, doDono].sort()]);
   });
 }));
 
@@ -401,8 +472,8 @@ test('RM121F4-MCP lingua: a prévia, o diálogo e a recusa saem na língua do do
   const { env, relogio } = casa;
   definirFusoDoDono('America/Sao_Paulo');
   try {
-    const previas: string[] = [];
-    for (const [lingua, outra] of [['en', 'pt-BR'], ['pt-BR', 'en']] as [Locale, Locale][]) {
+    const previas: string[] = [], linguas: [Locale, Locale][] = [['en', 'pt-BR'], ['pt-BR', 'en']];
+    for (const comServidor of [comConexao, comServidorDoDono]) for (const [lingua, outra] of linguas) {
       casa.guardarCatalogo();
       const guardados = { catalogo: relogio().toISOString(), perfil: relogio().toISOString() };
       casa.andar(3_600_000);
@@ -411,8 +482,10 @@ test('RM121F4-MCP lingua: a prévia, o diálogo e a recusa saem na língua do do
       const ids = [criar(casa), criar(casa, 'Segunda')];
       const esperada = (locale: Locale, id: string, mais: Partial<DadosDaPrevia>): string => comLocale(locale, () => textoDaPrevia({
         registro: montarRegistro(lerRascunho(id, env), casa.destino, CATALOGO as ItemDoCatalogo[], env), destinos: [casa.destino],
-        catalogo: CATALOGO as ItemDoCatalogo[], lista: lerListaLocal(null, null, env), guardados, largura: 80, agora: relogio(), ...mais }));
-      await comConexao(casa, { lingua, responder: (_, i) => (i === 0 ? escolher('enviar') : { action: 'decline' }) }, async ({ chamar, dialogos }) => {
+        catalogo: CATALOGO as ItemDoCatalogo[], lista: lerListaLocal(null, null, env), guardados, largura: 80,
+        // O servidor do dono usa o relógio da máquina.
+        agora: comServidor === comConexao ? relogio() : new Date(), ...mais }));
+      await comServidor(casa, { lingua, responder: (_, i) => (i === 0 ? escolher('enviar') : { action: 'decline' }) }, async ({ chamar, dialogos }) => {
         assert.equal(localeAtivo(), 'pt-BR');
         const { previa } = await chamar('ork_team_memory_draft', { rascunhoId: ids[0] });
         assert.equal(previa, esperada(lingua, ids[0], {}));
@@ -430,6 +503,7 @@ test('RM121F4-MCP lingua: a prévia, o diálogo e a recusa saem na língua do do
     const data = (previa: string, inicio: string): string => previa.replaceAll('\n  \u2506 ', '').split('\n').find((l) => l.startsWith(inicio))!;
     assert.match(data(previas[0], 'The catalog is'), /Bras[ií]lia/);
     assert.match(data(previas[1], 'O catálogo é'), /Bras[ií]lia/);
+    assert.equal(previas.length, 4);
   } finally { definirFusoDoDono(undefined); }
 }));
 
@@ -448,10 +522,32 @@ test('RM121F4-MCP cancelada: cancelar a chamada ou fechar a conexão cancela o d
       assert.deepEqual(sinais.map((s) => s.aborted), [...Array(em).fill(false), true], nome);
       assert.deepEqual([dialogos.length, naFila(casa), foto(casa.rascunhos)], [em + 1, [], antes], nome);
     });
+
+    // No servidor do dono, o cancelamento do segundo diálogo chega ao cliente. O SDK ignora o de um pedido com id 0, o do primeiro.
+    const real = new AbortController(), chega = como === 'cancelar' && em === 1;
+    await comServidorDoDono(casa, { responder: async ({ sinal }, i) => {
+      if (i !== em) return escolher('enviar');
+      const cancelado = new Promise<void>((resolver) => { sinal.addEventListener('abort', () => resolver(), { once: true }); });
+      await parar();
+      if (chega) await cancelado;
+      return escolher('enviar');
+    } }, async ({ client, chamar, dialogos, fins }) => {
+      parar = async () => { if (como === 'fechar') await client.close(); else real.abort(); };
+      await assert.rejects(chamar(confirmar, { rascunhoIds: ids }, { signal: real.signal }), nome);
+      assert.equal(fins.length, 1, nome);
+      await fins[0];
+      if (chega) assert.deepEqual(dialogos.map((d) => d.sinal.aborted), [false, true], nome);
+      assert.deepEqual([dialogos.length, naFila(casa), foto(casa.rascunhos)], [em + 1, [], antes], `${nome}, servidor do dono`);
+    });
   }
   // O par que passa: as mesmas respostas, sem cancelar.
   await comConexao(casa, { responder: () => escolher('enviar') }, async ({ chamar }) => {
     assert.deepEqual((await chamar(confirmar, { rascunhoIds: ids })).memorias.map((m: Valor) => m.estado), ['enviada', 'enviada']);
     assert.deepEqual(naFila(casa), [...ids].sort());
+  });
+  const outras = [criar(casa, 'Terceira'), criar(casa, 'Quarta')];
+  await comServidorDoDono(casa, { responder: () => escolher('enviar') }, async ({ chamar }) => {
+    assert.deepEqual((await chamar(confirmar, { rascunhoIds: outras })).memorias.map((m: Valor) => m.estado), ['enviada', 'enviada']);
+    assert.deepEqual(naFila(casa), [...ids, ...outras].sort());
   });
 }));
