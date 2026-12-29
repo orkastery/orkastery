@@ -74,9 +74,9 @@ type CampoDeTexto = 'title' | 'content';
 /** Onde está o segredo e de que tipo é. O valor nunca entra aqui. */
 export interface SegredoNoTexto { campo: CampoDeTexto; tipo: string; linha: number }
 
-/** Recusa que diz mais que o motivo: `causa` é o campo errado ou o motivo da falha de baixo. */
+/** Recusa que diz mais que o motivo: `causa` é o campo errado ou o motivo da falha de baixo, e `memoria`, o id num lote. */
 export class RecusaDaMarcacao extends Error {
-  constructor(motivo: string, readonly detalhes: { causa?: string; segredos?: SegredoNoTexto[] }) { super(motivo); }
+  constructor(motivo: string, readonly detalhes: { causa?: string; segredos?: SegredoNoTexto[]; memoria?: string }) { super(motivo); }
 }
 
 type MotivoUsadoAqui = MotivoDoRascunho | 'memory.confirmation.busy' | 'memory.queue.insecure' | 'memory.identity.profile-missing';

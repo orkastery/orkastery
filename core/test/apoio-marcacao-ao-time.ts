@@ -1,16 +1,23 @@
 /**
  * RM-121 F4: a casa que os testes da marcação usam, com inscrição ativa, chave, conexão, destino e `orkmind` de teste.
  * Nada aqui fala com forja, banco ou `orkmind` reais, nem usa a casa do usuário. O relógio só anda quando o caso manda.
+ *
+ * `confirmarNoFilho` confirma num processo à parte, que cai ou espera no ponto pedido. O ponto vem da injeção de disco que
+ * o produto já aceita.
  */
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
+import { operacoesDeArquivoNoNode } from '../src/acesso-diretorio-validado';
 import { gravarAdesaoRedeEmpresa } from '../src/rede-empresa-config';
 import { lerCatalogoDoTime } from '../src/team-catalog';
+import { confirmarNoTerminal } from '../src/team-confirmation';
 import { DestinoDoTime, gravarDestino } from '../src/team-destination';
 import type { CamposDaMarcacao } from '../src/team-draft';
 import { criarChaveDaMaquina } from '../src/team-identity-machine';
+import { donosDaTravaPortatil } from '../src/trava-portatil';
 import { OrkmindDeTeste, criarOrkmindDeTeste } from './apoio-orkmind-do-time';
 
 export const recusa = (motivo: string) => (e: unknown): boolean => e instanceof Error && e.message === motivo;
@@ -76,3 +83,71 @@ export async function comCasaDaMarcacao(executar: (casa: CasaDaMarcacao) => void
       } });
   } finally { fs.rmSync(pasta, { recursive: true, force: true }); }
 }
+
+/* ------------------------------------------------------------ outro processo */
+
+const PRAZO_DO_FILHO_MS = 60_000;
+
+/**
+ * Onde a confirmação do filho para. A pasta dos rascunhos recebe primeiro o pedido de cada memória e depois o recibo de
+ * cada uma, então a contagem das trocas de arquivo diz o ponto.
+ */
+export type PontoDoFilho =
+  /** `SIGKILL` antes ou depois da troca de número `troca`. */
+  | { faz: 'cai'; quando: 'antes' | 'depois'; troca: number }
+  /** Já com a trava, para antes de gravar, até o outro processo pedir a trava ou terminar. */
+  | { faz: 'espera-o-outro'; marca: string; fimDoOutro: string }
+  /** Só responde depois da marca do outro, e escreve `fim` quando termina. */
+  | { faz: 'responde-depois'; marca: string; fim: string };
+
+export interface PedidoAoFilho { ids: string[]; agora: string; ponto: PontoDoFilho }
+export interface FimDoFilho { sinal: string | null; saida: string; erro: string }
+
+function esperarAte(pronto: () => boolean): void {
+  for (const limite = Date.now() + PRAZO_DO_FILHO_MS; !pronto();) {
+    if (Date.now() > limite) throw new Error('o outro processo não chegou ao ponto');
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+  }
+}
+
+/** O processo de `confirmarNoFilho`: responde `enviar` a tudo e escreve os estados ou o motivo da recusa. */
+export function confirmarNesteProcesso({ ids, agora, ponto }: PedidoAoFilho): void {
+  let trocas = 0;
+  const renomear = (de: string, para: string): void => {
+    trocas += 1;
+    const cair = (quando: string): void => {
+      if (ponto.faz === 'cai' && ponto.quando === quando && ponto.troca === trocas) process.kill(process.pid, 'SIGKILL');
+    };
+    if (ponto.faz === 'espera-o-outro' && trocas === 1) {
+      fs.writeFileSync(ponto.marca, '');
+      const trava = path.join(process.env.ORK_USUARIO_DIR!, 'time', 'confirmacao');
+      esperarAte(() => fs.existsSync(ponto.fimDoOutro) || donosDaTravaPortatil(trava).some(({ pid }) => pid !== process.pid));
+    }
+    cair('antes');
+    operacoesDeArquivoNoNode.renomear(de, para);
+    cair('depois');
+  };
+  const terminal = { interativo: true, perguntar: () => {
+    if (ponto.faz === 'responde-depois') esperarAte(() => fs.existsSync(ponto.marca));
+    return 'enviar';
+  } };
+  let saida: string;
+  try {
+    const { memorias, falha } = confirmarNoTerminal(ids, { terminal, relogio: () => new Date(agora), esperarTravaMs: PRAZO_DO_FILHO_MS,
+      injecao: { arquivos: { ...operacoesDeArquivoNoNode, renomear } } });
+    saida = falha?.message ?? memorias.map((m) => m.estado).join();
+  } catch (e) { saida = (e as Error).message; }
+  if (ponto.faz === 'responde-depois') fs.writeFileSync(ponto.fim, '');
+  process.stdout.write(saida);
+}
+
+/** Confirma estas memórias em outro processo, com a casa do caso. */
+export const confirmarNoFilho = ({ env }: CasaDaMarcacao, pedido: PedidoAoFilho): Promise<FimDoFilho> => new Promise((resolver, rejeitar) => {
+  const filho = spawn(process.execPath, ['-e', 'require(process.argv[1]).confirmarNesteProcesso(JSON.parse(process.argv[2]))', __filename,
+    JSON.stringify(pedido)], { env, stdio: ['ignore', 'pipe', 'pipe'], timeout: 2 * PRAZO_DO_FILHO_MS });
+  let saida = '', erro = '';
+  filho.stdout.on('data', (d) => { saida += d; });
+  filho.stderr.on('data', (d) => { erro += d; });
+  filho.on('error', rejeitar);
+  filho.on('close', (_, sinal) => resolver({ sinal, saida, erro }));
+});
