@@ -269,7 +269,9 @@ instância garante sozinha que:
 - a pessoa do pedido é a do login (`session_user`) e está ativa;
 - a máquina está cadastrada para essa pessoa e não foi revogada;
 - a pessoa tem vínculo ativo no time, com perfil diferente de Leitor;
-- a pessoa lê só os próprios pedidos e não altera nem apaga nenhum.
+- a pessoa não altera nem apaga nenhum pedido e só lê os próprios, com duas exceções: Arquiteto e Liderança leem os do time,
+  pela [revisão](revisao-do-time-rm121.md) da F5, e quem tem vínculo ativo no time lê o pedido aprovado cuja memória vale, pela
+  [leitura do time](leitura-do-time-rm121.md#o-que-muda-no-postgresql) da F6a.
 
 O PostgreSQL não confere assinatura Ed25519. Por isso a instância guarda o pedido com a assinatura, e quem for aprovar na
 F5 confere de novo a assinatura e o hash antes de o registro valer.

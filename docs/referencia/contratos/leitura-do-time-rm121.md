@@ -5,7 +5,9 @@ time. A F6a da [RM-121](../../roadmap/RM-121-memoria-do-orkmind-compartilhada-po
 GOAL. A operação completa a tabela de [Identidade do time](identidade-do-time-rm121.md), que continua valendo. O registro é o de
 [Memória do time](memoria-do-time-rm121.md), e a aprovação é a de [Revisão do time](revisao-do-time-rm121.md).
 
-**Estado:** contrato definido no GOAL da thread ork-rm121f6a. O `ork` e o OrkMind ainda não têm esta operação.
+**Estado:** o lado do `ork` está implementado, com a leitura em `core/src/team-list.ts`, a forma da resposta e a conferência de
+cada memória em `core/src/team-list-contract.ts`, o bloco do prompt em `core/src/team-prompt.ts` e o corpus comum em
+`core/test/fixtures/team-list-v1.json`. O lado do OrkMind é de outra thread, a partir desta página; a operação ainda falta nele.
 
 ## Por que ela existe
 

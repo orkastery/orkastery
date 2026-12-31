@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-12-31T12:25:57-03:00
+atualizado_em: 2026-12-31T17:16:27-03:00
 estado:
   ciclo: Refinamento
   documentacao: Rascunho
@@ -42,7 +42,7 @@ sdlc:
 - **Evidências e fonte:** decisão do dono em 10/12/2026 de abrir este item começando por um estudo, e decisões do dono sobre as 10 perguntas do estudo, registradas em 18/12/2026 na seção "Decisões do dono". Nenhum item cobre hoje a memória compartilhada: a [RM-089](RM-089-orkastery-network-coletiva-da-empresa.md) trata da sincronização de roadmaps e do trabalho em andamento e põe a memória do OrkMind fora de escopo de forma explícita, e a [RM-090](RM-090-telemetria-opentelemetry-para-sdlc-analytics.md) trata da telemetria.
 - **Objetivo/OKR:** refinar as seis fatias propostas até cada uma ter PLAN próprio, a partir das decisões do dono sobre perfis, importância, instâncias, identidade, entrega e uso nas fases.
 - **Hipótese:** se a instância do Time guardar a memória marcada pelos builders, com revisão antes de valer, então builders do mesmo time recuperam decisões e lições uns dos outros nas fases, porque a memória deixa de depender da máquina onde foi gravada.
-- **Métrica principal / linha de base / meta / janela / fonte:** memórias do time usadas no GOAL ou no PLAN de um builder diferente do autor, por semana; linha de base 0, porque a memória do time ainda não existe; meta de 1 por builder ativo por semana no piloto da F6; janela de 4 semanas depois da F6; fonte: ledger das fases que recebem a memória. Proposta do PLAN da F1, revisável pelo dono; responsável: Julio.
+- **Métrica principal / linha de base / meta / janela / fonte:** memórias do time usadas no GOAL ou no PLAN de um builder diferente do autor, por semana; linha de base 0, porque a memória do time ainda não existe; meta de 1 por builder ativo por semana no piloto; janela de 4 semanas a partir do começo do piloto; fonte: ledger das fases que recebem a memória. No GOAL, o evento `memory_team_read` conta as de outra pessoa. Proposta do PLAN da F1, revisável pelo dono; responsável: Julio.
 - **Métricas de proteção:** memória privada não sai da máquina sem marcação confirmada pelo builder depois da prévia; a falta da instância do Time não impede o uso da memória local; quem não é do time não lê o conteúdo de uma memória do time.
 
 ## Escopo e validação
@@ -50,7 +50,7 @@ sdlc:
 - **Incluído:** as decisões do dono sobre as perguntas do estudo, o desenho que decorre delas, as fatias propostas e os pontos em aberto, nesta página.
 - **Fora de escopo:** código, teste ou workflow nesta etapa; mudança na página da RM-089; telemetria, que segue na RM-090; transferência de credenciais; memória da organização, que não existe pela decisão 6.
 - **Entregáveis e critérios de aceite:** cada fatia chega ao desenvolvimento com PLAN próprio, tarefas com verify e as decisões abaixo como premissa; os pontos em aberto têm resposta antes do PLAN da fatia que depende deles.
-- **Piloto, medição e critérios de expansão/interrupção:** o piloto começa com a F6, num time; a medição segue a métrica principal; a expansão espera a meta e nenhuma quebra das métricas de proteção.
+- **Piloto, medição e critérios de expansão/interrupção:** o piloto é num time, e o dono decide se ele começa com a F6a ou depois da F6b; a medição segue a métrica principal; a expansão espera a meta e nenhuma quebra das métricas de proteção.
 
 ### Perguntas do estudo
 
@@ -100,7 +100,8 @@ As fatias abaixo são a proposta de refinamento; o PLAN de cada uma pode ajustá
 - **F3 Identidade e fila offline:** pessoa pela conta GitHub ou GitLab, máquina pela chave e perfis na instância do Time; fila local de envio e aviso no `ork doctor`. Depende da F2, da RM-089 e da RM-047. Critério de saída: um teste mostra que a instância do Time recusa envio de pessoa ou máquina não identificada, e outro mostra que, com a instância do Time fora do ar, o envio fica na fila local e o `ork doctor` lista a fila pendente.
 - **F4 Marcação e candidatas:** marcação pelo `ork` e pelo MCP, candidatas no fim da fase, prévia antes de confirmar e homologação individual do lote. Depende da F1 e da F3; a RM-073 pode propor candidatas. Critério de saída: um teste mostra que nada sai da máquina sem confirmação depois da prévia, na marcação pelo `ork`, pelo MCP e nas candidatas, e que o lote só sai com cada memória homologada.
 - **F5 Entrega e revisão:** fila de revisão do Time para baixo, médio e importante; PR no repositório da rede para a memória obrigatória, com o merge como aprovação; gravação direta por Arquiteto e Liderança. Depende da F2, da F3 e da RM-089. Critério de saída: um teste mostra que memória baixo, médio ou importante só vale depois da aprovação de Arquiteto ou Liderança, e que a obrigatória abre PR no repositório da rede e só vale depois do merge.
-- **F6 Uso nas fases:** obrigatória no GOAL de itens do roadmap em todo modo exceto #Fast, importante pela busca, baixo e médio por consulta, e citação da documentação. Depende da F2, da RM-008, da RM-038 e da RM-026. Critério de saída: um teste mostra que o GOAL recebe a memória obrigatória em #Classic, #Maestro e #Auto e não a recebe em #Fast, que a busca traz a importante, que baixo e médio só vêm por consulta e que cada memória traz o link da documentação citada.
+- **F6a Obrigatória no GOAL:** o GOAL de item do roadmap recebe as memórias obrigatórias aprovadas do time, em todo modo exceto #Fast, com o conteúdo inteiro e o link da documentação citada. Depende da F2, da F3 e da F5. Critério de saída: um teste mostra que o GOAL recebe a memória obrigatória em #Classic, #Maestro e #Auto e não a recebe em #Fast, que ela traz o link da documentação citada e que, sem o Time, o GOAL é despachado com o motivo escrito.
+- **F6b Importante pela busca, baixo e médio por consulta:** a busca do projeto traz a memória importante do time, e baixo e médio só vêm por consulta. Depende da F6a, da RM-008, da RM-038 e da RM-026. Critério de saída: um teste mostra que a busca traz a importante, que baixo e médio só vêm por consulta e que cada memória traz o link da documentação citada.
 
 ### Pontos em aberto para o PLAN
 
@@ -172,18 +173,33 @@ A thread ork-rm121f5entre, no modo #Auto, entregou o lado do `ork`, que entrou n
 - **Sem fatia definida:** retirar uma memória desatualizada, que a F1 propõe para o Mantenedor. O dono decide onde entra.
 - **Uso:** os passos estão no [guia de memória](../guias/memoria-e-handoff.md#revisar-a-memória-do-time-rm-121-f5).
 
+### F6a no núcleo
+
+A thread ork-rm121f6a, no modo #Auto, implementou o lado do `ork` numa branch, com o PR por abrir. A operação `memory.list` do OrkMind é de outra thread e sai depois da versão 0.7.0 dele.
+
+- **Contrato:** `memory.list`, a décima operação de `orkmind.team-identity/v1`, na [referência da leitura do time](../referencia/contratos/leitura-do-time-rm121.md), com corpus comum em `core/test/fixtures/team-list-v1.json`.
+- **Quando:** ao despachar o GOAL de uma thread com item do roadmap, fora de #Fast, o `ork` pede as obrigatórias a cada time configurado cuja inscrição na rede inclui o projeto.
+- **Conferência:** cada memória vem com o pedido assinado e com a evidência da aprovação. Fica fora a que não confere e a que tem um segredo reconhecido pelo `ork`.
+- **Prompt:** um bloco no fim do prompt traz título, origem, contexto, camadas, documentação e o conteúdo inteiro de até 50 memórias. As que não cabem aparecem numa linha, com a quantidade e os títulos.
+- **Sem o Time:** o GOAL é despachado mesmo assim, com o motivo no prompt, na saída e no ledger. O `ork doctor` e o `ork memory status` mostram a última leitura de cada time.
+- **Privacidade:** só a conta do builder lê o arquivo de prompt que tem o bloco, e a telemetria exporta o prompt sem ele.
+- **Critério de saída:** provado pelos testes `rm121-f6a-saida`, `rm121-f6a-leitura` e `rm121-f6a-prompt`, em `core/test`, com um `orkmind` de teste.
+- **Falta no OrkMind:** a operação `memory.list`. Depois da versão que a trouxer, o operador roda `declare` de novo na instância.
+- **Falta provar:** o uso com uma instância do Time real.
+- **Uso:** os passos estão no [guia de memória](../guias/memoria-e-handoff.md#memória-obrigatória-no-goal-rm-121-f6a).
+
 ### Relação com outros itens
 
 - [RM-025](RM-025-company-brain-fundacao.md): dá a ontologia da empresa no OrkMind, base do catálogo para onde aponta o contexto de cada memória na F1.
-- [RM-026](RM-026-workspace-empresarial.md): dá o contexto citável, os dossiês e as coleções pelos quais a memória do time chega a agentes, CLI e MCP na F6, e recebe a memória do time como fonte.
+- [RM-026](RM-026-workspace-empresarial.md): dá o contexto citável, os dossiês e as coleções pelos quais a memória do time chega a agentes, CLI e MCP na F6b, e recebe a memória do time como fonte.
 - [RM-089](RM-089-orkastery-network-coletiva-da-empresa.md): dá o repositório da rede, onde a memória obrigatória abre PR, e o acesso pela conta GitHub ou GitLab; continua sem sincronizar memória, e a página da RM-089 não muda.
 - [RM-047](RM-047-fabrica-em-varias-maquinas.md): dá a fábrica em várias máquinas do mesmo builder, e cada máquina entra na instância do Time com a própria chave na F3.
 - [RM-091](RM-091-ork-mesh-no-site-para-empresas-e-times.md): recebe o desenho das instâncias e dos perfis para explicar a empresas e times o que a memória do time compartilha e o que fica local.
 - [RM-018](RM-018-ontologia-de-portfolio.md): dá o catálogo de produto, projeto e iniciativa, que vira o item Sistema/Produto do contexto na F1.
 - [RM-073](RM-073-modelos-de-decisao-no-ork-e-no-orkmind.md): pode dar o sinal rápido que propõe candidatas no fim da fase na F4, sem trocar a prévia nem a confirmação do builder.
-- [RM-038](RM-038-busca-semantica-na-memoria.md): dá a busca por significado, pela qual a memória importante chega às fases na F6.
+- [RM-038](RM-038-busca-semantica-na-memoria.md): dá a busca por significado, pela qual a memória importante chega às fases na F6b.
 - [RM-006](RM-006-orkmind-na-fabrica.md): dá o OrkMind ligado na fábrica, que grava decisões e handoffs de cada thread e vira a instância Builder na F2.
-- [RM-008](RM-008-loop-de-aprendizado.md): dá o caminho das lições até o GOAL e o PLAN, e recebe a memória obrigatória do time no GOAL na F6.
+- [RM-008](RM-008-loop-de-aprendizado.md): dá o caminho das lições até o GOAL e o PLAN. A memória obrigatória do time chega ao GOAL na F6a, num bloco separado das lições.
 - [RM-090](RM-090-telemetria-opentelemetry-para-sdlc-analytics.md): trata da telemetria; a memória compartilhada não passa pelo coletor.
 - [RM-044](RM-044-documentacao-como-codigo.md): mantém a documentação no repositório de cada produto; a memória cita essa documentação em vez de copiar, pela decisão 11.
 
@@ -191,7 +207,7 @@ A thread ork-rm121f5entre, no modo #Auto, entregou o lado do `ork`, que entrou n
 
 - **Prioridade / método / pontuação / justificativa / data:** fora da tabela de prioridade aprovada em 23/11/2026; o dono decide a posição no refinamento.
 - **Horizonte / alvo / previsão / confiança / marcos:** refinamento das fatias F1 a F6, começando pela F1; sem previsão de entrega.
-- **Dependências e bloqueios (ID, owner, próxima revisão):** RM-025 e RM-018 para a F1; RM-006 para a F2; RM-089 e RM-047 para a F3 e a F5; RM-073 para a F4, sem bloquear; RM-008, RM-038 e RM-026 para a F6. Owner: Julio; revisão no PLAN de cada fatia.
+- **Dependências e bloqueios (ID, owner, próxima revisão):** RM-025 e RM-018 para a F1; RM-006 para a F2; RM-089 e RM-047 para a F3 e a F5; RM-073 para a F4, sem bloquear; RM-008, RM-038 e RM-026 para a F6b. Owner: Julio; revisão no PLAN de cada fatia.
 - **Premissas / riscos / mitigação:**
   - A memória privada pode vazar para o time; a marcação com prévia e confirmação da decisão 9 mitiga.
   - A instância do Time pode faltar; a fila local e o aviso no `ork doctor` da decisão 8 mitigam.
@@ -201,7 +217,7 @@ A thread ork-rm121f5entre, no modo #Auto, entregou o lado do `ork`, que entrou n
 
 ## Estado com evidências
 
-O item está em Refinamento. A F1, com contrato, validação e teste, entrou na `main` pelo PR #384 e saiu na 0.6.27. A F2 saiu no OrkMind 0.6.0. A F3, a F4 e a F5 do lado do `ork` entraram na `main` pelos PR #397, #399 e #400 e saíram na 0.6.29. O lado do OrkMind das três sai na versão 0.7.0 dele. Falta a F6. O estado do frontmatter descreve o item inteiro e muda com as próximas fatias.
+O item está em Refinamento. A F1, com contrato, validação e teste, entrou na `main` pelo PR #384 e saiu na 0.6.27. A F2 saiu no OrkMind 0.6.0. A F3, a F4 e a F5 do lado do `ork` entraram na `main` pelos PR #397, #399 e #400 e saíram na 0.6.29. O lado do OrkMind das três sai na versão 0.7.0 dele. A F6a do lado do `ork` está numa branch, com o PR por abrir, e a operação `memory.list` falta no OrkMind. Falta também a F6b. O estado do frontmatter descreve o item inteiro e muda com as próximas fatias.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -222,8 +238,8 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 ## Responsabilidades e histórico
 
 - **RACI (R / A / C / I):** R: futuras threads de cada fatia; A: Julio; C: responsáveis pelo OrkMind e pela rede da RM-089; I: builders dos times afetados.
-- **Agentes envolvidos, atuação, autonomia e revisor humano:** o agente da thread ork-orkmindtime, no modo #Auto, redigiu a página; o agente da thread ork-rm121pergunt acrescentou as perguntas 7 a 10; o agente da thread ork-rm121refino, no modo #Auto, registrou as decisões do dono, o desenho e as fatias, sem criar código; o agente da thread ork-rm121f1, no modo #Auto, fez a F1 no `ork` e propôs os perfis e a métrica; os agentes da thread ork-rm121f3, no modo #Auto, definiram o contrato de identidade e fizeram a F3 no `ork`; os agentes da thread ork-rm121f4, no modo #Auto, definiram a operação do catálogo e fizeram a F4 no `ork`; os agentes da thread ork-rm121f5entre, no modo #Auto, definiram o contrato da revisão e fizeram a F5 no `ork`.
-- **Próxima ação, responsável e prazo:** o dono revisa os perfis e a métrica propostos; uma nova thread do OrkMind faz o comando que grava o catálogo; depois da versão 0.7.0 do OrkMind, a prova com os dois lados juntos, a medição do diálogo com uma pessoa e o PLAN da F6; responsável: Julio; sem prazo declarado.
+- **Agentes envolvidos, atuação, autonomia e revisor humano:** o agente da thread ork-orkmindtime, no modo #Auto, redigiu a página; o agente da thread ork-rm121pergunt acrescentou as perguntas 7 a 10; o agente da thread ork-rm121refino, no modo #Auto, registrou as decisões do dono, o desenho e as fatias, sem criar código; o agente da thread ork-rm121f1, no modo #Auto, fez a F1 no `ork` e propôs os perfis e a métrica; os agentes da thread ork-rm121f3, no modo #Auto, definiram o contrato de identidade e fizeram a F3 no `ork`; os agentes da thread ork-rm121f4, no modo #Auto, definiram a operação do catálogo e fizeram a F4 no `ork`; os agentes da thread ork-rm121f5entre, no modo #Auto, definiram o contrato da revisão e fizeram a F5 no `ork`; os agentes da thread ork-rm121f6a, no modo #Auto, definiram o contrato da leitura e fizeram a F6a no `ork`.
+- **Próxima ação, responsável e prazo:** o dono revisa os perfis e a métrica propostos e decide quando o piloto começa; no OrkMind, uma nova thread faz o comando que grava o catálogo, e outra faz a operação `memory.list`; com a versão 0.7.0 dele, a prova da F3 à F5 com os dois lados juntos e a medição do diálogo com uma pessoa; depois, o PLAN da F6b; responsável: Julio; sem prazo declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
@@ -237,3 +253,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-12-29 | F3 no `ork` entrou na `main` pelo PR #397. F4 no `ork`: catálogo do time, marcação, candidatas, prévia e confirmação numa branch, com o PR por abrir | PR #397 e thread ork-rm121f4, decisões no ledger dela | O agente da thread ork-rm121f4 (#Auto) decidiu e redigiu; o dono revisa |
 | 2026-12-31 | F4 no `ork` entrou na `main` pelo PR #399, e `catalog.read` entrou na `main` do OrkMind pelo PR #12 dele. F5 no `ork`: revisão, gravação direta, PR da obrigatória e troca de perfil numa branch, com o PR #400 aberto | PR #399, PR #12 do OrkMind e thread ork-rm121f5entre, decisões no ledger dela | O agente da thread ork-rm121f5entre (#Auto) decidiu e redigiu; o dono revisa |
 | 2026-12-31 | F3, F4 e F5 do lado do `ork` entraram na main pelos PR #397, #399 e #400 e saíram na 0.6.29 | PR #397, #399 e #400 e seção 0.6.29 do CHANGELOG | versão 0.6.29 |
+| 2026-12-31 | F6 dividida em F6a e F6b. F6a no `ork`: contrato da leitura do time, obrigatórias no GOAL e última leitura no `ork doctor` e no `ork memory status`, numa branch, com o PR por abrir | Thread ork-rm121f6a, decisões no ledger dela | O agente da thread ork-rm121f6a (#Auto) decidiu e redigiu; o dono revisa |
