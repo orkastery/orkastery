@@ -6,22 +6,43 @@ import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { randomUUID } from 'node:crypto';
-import { canonical } from '../src/company-brain-contract';
+import { randomUUID, sign } from 'node:crypto';
+import { canonical, digest } from '../src/company-brain-contract';
 import { retratoDaMaquina } from '../src/fabrica-estado';
 import { itemDaThread, itemParaLerOTime, reservasPorThread } from '../src/item-da-thread';
 import { gravarAdesaoRedeEmpresa } from '../src/rede-empresa-config';
 import { preflightCiDoProjeto, preflightDoProjeto } from '../src/rede-empresa-preflight';
 import { projetoNaInscricao, ProjetosDaInscricao } from '../src/rede-empresa-projeto';
 import { BRANCH_DE_RESERVAS, pegarItem } from '../src/roadmap-reservas';
-import { DadosDoPedido, hashDoPedido, montarPedido } from '../src/team-identity-contract';
-import { lerChaveDaMaquina } from '../src/team-identity-machine';
+import { ARQUIVO_DOS_DESTINOS, gravarDestino } from '../src/team-destination';
+import {
+  DadosDoPedido, RECUSAS_DO_PEDIDO, chavePublicaDaMaquina, conferirPedido, hashDoPedido, montarPedido, textoAssinado,
+} from '../src/team-identity-contract';
+import { ARQUIVO_DA_CHAVE, lerChaveDaMaquina, trocarChaveDaMaquina } from '../src/team-identity-machine';
+import { leituraGuardada, lerObrigatoriasDoTime, situacaoDosTimes } from '../src/team-list';
+import { listarFila } from '../src/team-queue';
+import { PedidoLido, documentoDoPr } from '../src/team-review-contract';
 import { enviarAoOrkmind } from '../src/team-transport';
 import { caminhoThread, novaThread } from '../src/thread';
 import type { Manifesto } from '../src/types';
 import { exec } from '../src/util';
 import { commitar, dirTemporario, projetoTemporario } from './apoio';
-import { comCasaDaMarcacao } from './apoio-marcacao-ao-time';
+import { AUTOR, CasaDaLeitura, DA_CASA, DO_PROJETO, TimeDeTeste, comCasaDaLeitura } from './apoio-leitura-do-time';
+import { comCasaDaMarcacao, foto } from './apoio-marcacao-ao-time';
+import { criarOrkmindDeTeste } from './apoio-orkmind-do-time';
+
+const DOIS = ['outro-time', 'time-exemplo'];
+const titulos = (memorias: readonly PedidoLido[]): string[] => memorias.map((m) => m.request.payload.title);
+const chamadasDe = ({ times }: CasaDaLeitura): number[] => times.map((t) => t.orkmind.chamadas().length);
+/** O arquivo do resultado, pela regra da página do catálogo: hash do par tenant e time. */
+const arquivoGuardado = ({ time }: CasaDaLeitura, { destino: { tenantId, timeId } }: TimeDeTeste): string =>
+  path.join(time, `leitura-${digest([tenantId, timeId]).slice(0, 32)}.json`);
+const lerJson = (arquivo: string): Record<string, unknown> => JSON.parse(fs.readFileSync(arquivo, 'utf8'));
+/** O envio do produto, com a lista que a instância devolveu trocada antes de o `ork` a conferir. */
+const trocandoALista = (trocar: (items: PedidoLido[]) => PedidoLido[], total = (n: number) => n): typeof enviarAoOrkmind => (...args) => {
+  const r = enviarAoOrkmind(...args);
+  return r.tipo === 'ok' && r.memorias ? { ...r, memorias: { total: total(r.memorias.total), items: trocar(r.memorias.items) } } : r;
+};
 
 test('RM121F6A-LEITURA rede: o orkmind recebe o proxy e os certificados da empresa só quando existem, e nenhuma outra variável', () => comCasaDaMarcacao((casa) => {
   const { env, pasta, orkmind, destino, relogio } = casa;
@@ -175,4 +196,327 @@ test('RM121F6A-LEITURA inscricao: a inscrição inclui o projeto pelo remoto, pe
     }
     assert.deepEqual(acharam(direta, web('time/projeto'), undefined, 'revogada'), [false, false]);
   } finally { p.limpar(); fs.rmSync(casa, { recursive: true, force: true }); }
+});
+
+test('RM121F6A-LEITURA canal: cada time recebe um memory.list assinado no orkmind dele, e o orkmind do projeto e a fila não recebem nada', () => comCasaDaLeitura((casa) => {
+  const { env, times, projeto, maquina, relogio } = casa, [outro, exemplo] = times;
+  // A memória local do projeto usa outro orkmind, no manifesto e no PATH.
+  const pastaLocal = path.join(casa.pasta, 'local');
+  fs.mkdirSync(pastaLocal);
+  const local = criarOrkmindDeTeste(pastaLocal), { manifesto } = projeto.carregado;
+  const comLocal: Manifesto = { ...manifesto, memory: { ...manifesto.memory, mode: 'orkmind', cli: local.caminho } };
+  const doOrk = { ...env, PATH: `${pastaLocal}:${env.PATH}` };
+
+  // A ordem junta os times: da aprovação mais nova para a mais antiga e, no mesmo segundo, pelo hash do pedido.
+  const antiga = casa.aprovar(exemplo, '2026-12-30T10:00:00Z', { title: 'antiga' });
+  const doOutro = casa.aprovar(outro, '2026-12-30T11:00:00Z', { title: 'do outro' });
+  const nova = casa.aprovar(exemplo, '2026-12-30T12:00:00Z', { title: 'nova' });
+  const juntas = [outro, exemplo, outro, exemplo].map((t, i) => casa.aprovar(t, '2026-12-30T10:30:00Z', { title: `junta ${i}` }));
+  juntas.sort((a, b) => (hashDoPedido(a.request) < hashDoPedido(b.request) ? -1 : 1));
+  // Só as obrigatórias são pedidas.
+  casa.aprovar(exemplo, '2026-12-30T13:00:00Z', { title: 'importante', importance: 'important' });
+
+  const lida = casa.ler({ manifesto: comLocal, env: doOrk });
+  assert.deepEqual(lida.memorias, [nova, doOutro, ...juntas, antiga]);
+  assert.deepEqual([lida.entraram, lida.faltas, lida.guardada, lida.lidaEm], [lida.memorias, [], true, relogio().toISOString()]);
+  assert.deepEqual(lida.times, [outro, exemplo].map(({ destino: { tenantId, timeId } }, i) =>
+    ({ tenantId, timeId, motivo: null, total: [3, 4][i], naoConferem: 0, comSegredo: 0 })));
+
+  for (const { orkmind, destino, conexao } of times) {
+    const [chamada, ...outras] = orkmind.chamadas(), [bytes] = orkmind.entradas();
+    assert.deepEqual([outras, chamada.argv, chamada.env.ORKMIND_TEAM_DATABASE_URL], [[], ['team-memory', 'request'], conexao]);
+    const pedido = conferirPedido(JSON.parse(bytes.toString('utf8')), chavePublicaDaMaquina(maquina.chave));
+    assert.deepEqual([pedido.operation, pedido.payload, pedido.tenant_id, pedido.team_id, pedido.person_id, pedido.machine_id],
+      ['memory.list', { importance: ['mandatory'] }, destino.tenantId, destino.timeId, DA_CASA, maquina.machineId]);
+    assert.equal(bytes.toString('utf8'), canonical(pedido));
+  }
+  assert.deepEqual([local.chamadas(), listarFila(env)], [[], []]);
+  assert.deepEqual(times.map((t) => t.orkmind.estado().requests.length), [3, 5]);
+
+  // Sem `env`, valem a casa e o PATH deste processo.
+  casa.noProcesso(() => assert.deepEqual(
+    titulos(lerObrigatoriasDoTime({ raiz: projeto.dir, manifesto, lingua: 'pt-BR' }).memorias), titulos(lida.memorias)));
+  assert.deepEqual(chamadasDe(casa), [2, 2]);
+}, DOIS));
+
+test('RM121F6A-LEITURA motivos: cada falta local e cada recusa da instância dá o motivo dela e nenhuma memória, e a falta local não chama o orkmind', async () => {
+  const LOCAIS: [string, string | null, (casa: CasaDaLeitura, time: TimeDeTeste) => void][] = [
+    ['nada falta', null, () => {}],
+    ['inscrição que não existe', 'memory.identity.enrollment-missing', ({ env }, { destino }) => gravarDestino({ ...destino, inscricaoId: 'nao-existe' }, env)],
+    ['inscrição revogada', 'memory.identity.enrollment-missing', (casa, time) => casa.mudarInscricao(time, { estado: 'revogada' })],
+    ['inscrição pendente', 'memory.identity.enrollment-missing', (casa, time) => casa.mudarInscricao(time, { estado: 'pendente' })],
+    ['arquivo das inscrições danificado', 'memory.identity.enrollment-missing', ({ env }) =>
+      fs.writeFileSync(path.join(env.ORK_USUARIO_DIR!, 'rede-empresa.json'), '{')],
+    ['conta de outro host', 'memory.identity.host-mismatch', (casa, time) =>
+      casa.mudarInscricao(time, { maestroRef: { forja: 'github', host: 'github.exemplo.invalid', accountId: 42 } })],
+    ['conta de outra forja', 'memory.identity.host-mismatch', (casa, time) =>
+      casa.mudarInscricao(time, { maestroRef: { forja: 'gitlab', host: 'github.com', accountId: 42 } })],
+    ['sem a chave', 'memory.identity.key-missing', ({ time }) => fs.rmSync(path.join(time, ARQUIVO_DA_CHAVE))],
+    ['chave com permissão aberta', 'memory.identity.key-invalid', ({ time }) => fs.chmodSync(path.join(time, ARQUIVO_DA_CHAVE), 0o644)],
+    ['chave danificada', 'memory.identity.key-invalid', ({ time }) => fs.writeFileSync(path.join(time, ARQUIVO_DA_CHAVE), 'x')],
+  ];
+  for (const [nome, motivo, estragar] of LOCAIS) await comCasaDaLeitura((casa) => {
+    const { env, times: [time], projeto } = casa, { tenantId, timeId } = time.destino;
+    casa.aprovar(time, '2026-12-30T10:00:00Z');
+    estragar(casa, time);
+    const situacoes = situacaoDosTimes({ raiz: projeto.dir, manifesto: projeto.carregado.manifesto }, env);
+    assert.deepEqual(situacoes.map((s) => [s.destino.timeId, s.noProjeto, s.motivo]), [[timeId, true, motivo]], nome);
+    assert.deepEqual(chamadasDe(casa), [0], nome);
+    const lida = casa.ler(), leu = motivo === null ? 1 : 0;
+    assert.deepEqual(lida.times, [{ tenantId, timeId, motivo, total: leu, naoConferem: 0, comSegredo: 0 }], nome);
+    assert.deepEqual([lida.memorias.length, lida.faltas, chamadasDe(casa)], [leu, [], [leu]], nome);
+  });
+
+  // O que não é do projeto não vira falta: a leitura não fala no time nem grava nada.
+  const FORA: [string, (casa: CasaDaLeitura, time: TimeDeTeste) => void, number][] = [
+    ['a inscrição não inclui o projeto', (casa, time) => casa.mudarInscricao(time, { projetos: [{ ...DO_PROJETO, caminho: 'time/outro' }] }), 1],
+    ['nem inclui, nem está ativa', (casa, time) => casa.mudarInscricao(time, { projetos: [{ ...DO_PROJETO, caminho: 'time/outro' }], estado: 'revogada' }), 1],
+    ['o projeto não tem origin', ({ projeto }) => { exec('git', ['remote', 'remove', 'origin'], projeto.dir); }, 1],
+    ['nenhum time configurado', ({ env }) => fs.rmSync(path.join(env.ORK_USUARIO_DIR!, ARQUIVO_DOS_DESTINOS)), 0],
+  ];
+  for (const [nome, mudar, configurados] of FORA) await comCasaDaLeitura((casa) => {
+    const { env, time: pastaDoTime, times: [time], projeto } = casa;
+    casa.aprovar(time, '2026-12-30T10:00:00Z');
+    mudar(casa, time);
+    const antes = foto(pastaDoTime), lida = casa.ler();
+    assert.deepEqual([lida.memorias, lida.times, lida.faltas, lida.guardada, chamadasDe(casa)], [[], [], [], true, [0]], nome);
+    assert.deepEqual(foto(pastaDoTime), antes, nome);
+    assert.deepEqual(situacaoDosTimes({ raiz: projeto.dir, manifesto: projeto.carregado.manifesto }, env).map((s) => [s.noProjeto, s.motivo]),
+      Array(configurados).fill([false, null]), nome);
+  });
+
+  await comCasaDaLeitura((casa) => {
+    const { env, times, projeto } = casa, [outro, exemplo] = times;
+    casa.aprovar(outro, '2026-12-30T10:00:00Z', { title: 'do outro' });
+    casa.aprovar(exemplo, '2026-12-30T11:00:00Z', { title: 'do exemplo' });
+    const motivos = () => { const l = casa.ler(); return [titulos(l.memorias), l.times.map((t) => [t.motivo, t.total])]; };
+    assert.deepEqual(motivos(), [['do exemplo', 'do outro'], [[null, 1], [null, 1]]]);
+
+    // Cada recusa da página, as de versão antiga e uma que o `ork` não conhece. O outro time continua entrando.
+    const recusas = new Set([...RECUSAS_DO_PEDIDO.map((r) => r.motivo.replace('*', 'unavailable')), 'memory.instance.undeclared', 'memory.motivo.novo']);
+    assert.ok(recusas.size > 15);
+    for (const motivo of recusas) {
+      exemplo.orkmind.reagir({ padrao: { faz: 'recusa', motivo } });
+      assert.deepEqual(motivos(), [['do outro'], [[null, 1], [motivo, 0]]], motivo);
+    }
+    // Falhas do transporte e da conexão. Sem a conexão, o orkmind não é chamado.
+    const conexao = path.join(env.ORK_USUARIO_DIR!, 'segredos', exemplo.destino.segredo), chamadas = chamadasDe(casa);
+    exemplo.orkmind.reagir({ padrao: { faz: 'responde', texto: 'nada\n', codigo: 0 } });
+    assert.deepEqual(motivos(), [['do outro'], [[null, 1], ['memory.transport.invalid', 0]]]);
+    fs.renameSync(conexao, `${conexao}.fora`);
+    assert.deepEqual(motivos(), [['do outro'], [[null, 1], ['memory.configuration.missing', 0]]]);
+    assert.deepEqual(chamadasDe(casa), [chamadas[0] + 2, chamadas[1] + 1]);
+    fs.renameSync(`${conexao}.fora`, conexao);
+    exemplo.orkmind.reagir({ padrao: { faz: 'atende' } });
+    fs.renameSync(exemplo.destino.orkmind, `${exemplo.destino.orkmind}.fora`);
+    assert.deepEqual(motivos(), [['do outro'], [[null, 1], ['memory.transport.unavailable', 0]]]);
+    fs.renameSync(`${exemplo.destino.orkmind}.fora`, exemplo.destino.orkmind);
+
+    // Um erro que o `ork` não previu não mostra a mensagem dele.
+    const comErro: typeof enviarAoOrkmind = (bytes, destino, opcoes) => {
+      if (destino.timeId === outro.destino.timeId) throw new Error(`EIO: memory.x em ${casa.pasta}`);
+      return enviarAoOrkmind(bytes, destino, opcoes);
+    };
+    const imprevista = casa.ler({ enviar: comErro });
+    assert.deepEqual([titulos(imprevista.memorias), imprevista.times.map((t) => t.motivo)], [['do exemplo'], ['memory.list.unexpected', null]]);
+    assert.ok(!JSON.stringify(imprevista).includes(casa.pasta));
+
+    // A recusa que sai do estado da instância: a chave nova não está cadastrada nela.
+    trocarChaveDaMaquina(env);
+    assert.deepEqual(motivos(), [[], [['memory.identity.machine-unknown', 0], ['memory.identity.machine-unknown', 0]]]);
+
+    // O arquivo de destinos danificado é uma falta só, sem time.
+    const antes = chamadasDe(casa);
+    fs.writeFileSync(path.join(env.ORK_USUARIO_DIR!, ARQUIVO_DOS_DESTINOS), '{');
+    const lida = casa.ler();
+    assert.deepEqual([lida.memorias, lida.times, lida.faltas, chamadasDe(casa)], [[], [], ['memory.destination.invalid'], antes]);
+    assert.throws(() => situacaoDosTimes({ raiz: projeto.dir, manifesto: projeto.carregado.manifesto }, env), /^Error: memory\.destination\.invalid$/);
+  }, DOIS);
+});
+
+test('RM121F6A-LEITURA conferida: a memória com um campo que não confere fica fora sozinha, e as outras da resposta entram', () => comCasaDaLeitura((casa) => {
+  const { times: [time], maquina } = casa, publicKey = chavePublicaDaMaquina(maquina.chave);
+  const primeira = casa.aprovar(time, '2026-12-30T12:00:00Z', { title: 'primeira' });
+  const alvo = casa.aprovar(time, '2026-12-30T11:00:00Z', { title: 'alvo' }, DA_CASA);
+  const ultima = casa.aprovar(time, '2026-12-30T10:00:00Z', { title: 'última' }, AUTOR);
+
+  type Request = PedidoLido['request'];
+  const comPayload = (campos: Partial<Request['payload']>): PedidoLido =>
+    ({ ...alvo, request: { ...alvo.request, payload: { ...alvo.request.payload, ...campos } } as Request });
+  /** O pedido mudado e assinado de novo pela máquina do autor, com a evidência do documento novo. Só o campo mudado não confere. */
+  const assinada = (mudancas: Partial<Request>): PedidoLido => {
+    const { signature: _, ...resto } = { ...alvo.request, ...mudancas };
+    const request = { ...resto, signature: sign(null, Buffer.from(textoAssinado(resto), 'utf8'), maquina.chave).toString('base64') } as Request;
+    const evidence = { ...alvo.decision!.evidence!, sha256: digest(documentoDoPr(request.payload, hashDoPedido(request))) };
+    return { ...alvo, request, decision: { ...alvo.decision!, evidence } };
+  };
+  const { payload } = alvo.request, decisao = alvo.decision!;
+
+  // Cada linha muda um campo do alvo. As três primeiras são os pares que passam.
+  const LINHAS: [string, PedidoLido, boolean][] = [
+    ['sem mudança', alvo, true],
+    ['assinada de novo, igual', assinada({}), true],
+    ['outro texto, assinado e com a evidência dele', assinada({ payload: { ...payload, content: 'Outro texto.' } } as Partial<Request>), true],
+    ['conteúdo', comPayload({ content: 'Outro texto.' }), false],
+    ['título', comPayload({ title: 'Outro título' }), false],
+    ['contexto', comPayload({ context: { kind: 'system', id: 'sistema-exemplo' } }), false],
+    ['assinatura', { ...alvo, request: { ...alvo.request, signature: primeira.request.signature } }, false],
+    ['chave de outra máquina', { ...alvo, public_key: primeira.public_key }, false],
+    ['machine_id de outra máquina, com a assinatura desta', assinada({ machine_id: primeira.request.machine_id,
+      payload: { ...payload, author: { ...payload.author, machine_id: primeira.request.machine_id } } } as Partial<Request>), false],
+    ['tenant', assinada({ tenant_id: 'outra-empresa', payload: { ...payload, tenant_id: 'outra-empresa' } } as Partial<Request>), false],
+    ['time', assinada({ team_id: 'outro-time', payload: { ...payload, team_id: 'outro-time' } } as Partial<Request>), false],
+    ['importância que não foi pedida', assinada({ payload: { ...payload, importance: 'important' } } as Partial<Request>), false],
+    ['importância que não foi pedida, sem evidência',
+      { ...assinada({ payload: { ...payload, importance: 'low' } } as Partial<Request>), decision: { ...decisao, evidence: null } }, false],
+    ['evidência de outro documento', { ...alvo, decision: { ...decisao, evidence: primeira.decision!.evidence } }, false],
+    ['sem a evidência', { ...alvo, decision: { ...decisao, evidence: null } }, false],
+    ['outro texto, assinado e com a evidência antiga',
+      { ...assinada({ payload: { ...payload, content: 'Outro texto.' } } as Partial<Request>), decision: decisao }, false],
+    ['só o estado', { ...alvo, status: 'refused' }, false],
+    ['aguardando', { ...alvo, status: 'pending', decision: null }, false],
+    ['recusada', { ...alvo, status: 'refused', decision: { ...decisao, reason: 'Não vale mais.', evidence: null } }, false],
+  ];
+  assert.equal(alvo.public_key, publicKey);
+  for (const [nome, item, entra] of LINHAS) {
+    const lida = casa.ler({ enviar: trocandoALista((items) => {
+      assert.deepEqual(items, [primeira, alvo, ultima]);
+      return [primeira, item, ultima];
+    }) });
+    assert.deepEqual(lida.memorias, entra ? [primeira, item, ultima] : [primeira, ultima], nome);
+    assert.deepEqual(lida.times.map((t) => [t.motivo, t.total, t.naoConferem, t.comSegredo]), [[null, 3, entra ? 0 : 1, 0]], nome);
+  }
+}));
+
+test('RM121F6A-LEITURA prazo: cada time tem até 15 segundos e todos juntos até 30, e quem não responde ou fica sem tempo não impede os outros', () => comCasaDaLeitura((casa) => {
+  const nomes = casa.times.map((t) => t.destino.timeId);
+  casa.times.forEach((t, i) => casa.aprovar(t, `2026-12-30T10:00:0${9 - i}Z`, { title: nomes[i] }));
+  /** Uma leitura em que cada time demora o que a linha diz. `null` é o time que não responde: gasta o prazo inteiro dele. */
+  const ler = (demoras: (number | null)[]) => {
+    const prazos: number[] = [];
+    const lida = casa.ler({ enviar: (bytes, destino, opcoes) => {
+      const demora = demoras[prazos.length], prazo = opcoes!.prazoMs!;
+      prazos.push(prazo);
+      casa.andar(demora ?? prazo);
+      return demora === null ? { tipo: 'falha', motivo: 'memory.transport.timeout' } : enviarAoOrkmind(bytes, destino, { ...opcoes, prazoMs: 60_000 });
+    } });
+    return { prazos, lidos: titulos(lida.memorias), semTempo: lida.times.filter((t) => t.motivo === 'memory.transport.timeout').map((t) => t.timeId),
+      motivos: lida.times.filter((t) => t.motivo !== null).length };
+  };
+  const [a, b, c, d] = nomes;
+  assert.deepEqual(ler([0, 0, 0, 0]), { prazos: [15_000, 15_000, 15_000, 15_000], lidos: nomes, semTempo: [], motivos: 0 });
+  // Um time mudo não impede os seguintes, e o que sobra dos 30 segundos é o prazo do próximo.
+  assert.deepEqual(ler([null, 1_000, 2_000, 0]), { prazos: [15_000, 15_000, 14_000, 12_000], lidos: [b, c, d], semTempo: [a], motivos: 1 });
+  assert.deepEqual(ler([14_000, 15_000, null, 0]), { prazos: [15_000, 15_000, 1_000], lidos: [a, b], semTempo: [c, d], motivos: 2 });
+  assert.deepEqual(ler([14_999, 15_000, 0, 1]), { prazos: [15_000, 15_000, 1, 1], lidos: nomes, semTempo: [], motivos: 0 });
+  // Sem tempo nenhum, o time não é chamado.
+  assert.deepEqual(ler([null, null, 0, 0]), { prazos: [15_000, 15_000], lidos: [], semTempo: nomes, motivos: 4 });
+
+  // O prazo chega ao processo: com pouco tempo restante, o orkmind mudo é encerrado pelo transporte.
+  casa.times[1].orkmind.reagir({ padrao: { faz: 'cala' } });
+  let enviados = 0;
+  const lida = casa.ler({ enviar: (bytes, destino, opcoes) => {
+    enviados += 1;
+    if (enviados === 1) { casa.andar(29_700); return enviarAoOrkmind(bytes, destino, { ...opcoes, prazoMs: 60_000 }); }
+    if (enviados === 2) return enviarAoOrkmind(bytes, destino, opcoes);
+    return enviarAoOrkmind(bytes, destino, { ...opcoes, prazoMs: 60_000 });
+  } });
+  assert.deepEqual([titulos(lida.memorias), lida.times.map((t) => t.motivo)], [[a, c, d], [null, 'memory.transport.timeout', null, null]]);
+}, ['time-a', 'time-b', 'time-c', 'time-d']));
+
+test('RM121F6A-LEITURA guardado: o resultado de cada time fica em 0600, com hora, quantidades e motivo, e sem título, conteúdo nem pessoa', async () => {
+  // Três memórias de 15.000 caracteres em dois times. A mais antiga, a única do segundo time, passa dos 40.000.
+  await comCasaDaLeitura((casa) => {
+    const { env, times } = casa, [outro, exemplo] = times, lidaEm = '2026-12-31T12:00:00.000Z', content = 'x'.repeat(15_000);
+    casa.aprovar(outro, '2026-12-30T12:00:00Z', { content });
+    casa.aprovar(outro, '2026-12-30T11:00:00Z', { content });
+    casa.aprovar(exemplo, '2026-12-30T10:00:00Z', { content });
+    const umask = process.umask(0);
+    let lida;
+    try { lida = casa.ler(); } finally { process.umask(umask); }
+    assert.deepEqual([lida.memorias.length, lida.entraram.length, lida.guardada, lida.lidaEm], [3, 2, true, lidaEm]);
+    const esperados = [
+      { contrato: 'ork.time-leitura/v1', tenantId: 'empresa-exemplo', timeId: 'outro-time', lidaEm, motivo: null, total: 2, entraram: 2, naoCouberam: 0, naoConferem: 0, comSegredo: 0 },
+      { contrato: 'ork.time-leitura/v1', tenantId: 'empresa-exemplo', timeId: 'time-exemplo', lidaEm, motivo: null, total: 1, entraram: 0, naoCouberam: 1, naoConferem: 0, comSegredo: 0 },
+    ];
+    times.forEach((t, i) => {
+      const arquivo = arquivoGuardado(casa, t), { contrato: _, ...resultado } = esperados[i];
+      assert.deepEqual([lerJson(arquivo), fs.statSync(arquivo).mode & 0o7777], [esperados[i], 0o600]);
+      assert.deepEqual(leituraGuardada(t.destino, env), resultado);
+    });
+  }, DOIS);
+
+  await comCasaDaLeitura((casa) => {
+    const { env, times: [time] } = casa, { destino } = time, arquivo = arquivoGuardado(casa, time);
+    const guardada = () => {
+      const g = leituraGuardada(destino, env);
+      return g && [g.motivo, g.total, g.entraram, g.naoCouberam, g.naoConferem, g.comSegredo];
+    };
+    assert.equal(guardada(), null);
+
+    // Uma boa, uma que não confere, uma com segredo só no texto cru e uma com segredo só no texto escrito no bloco.
+    const valor = 'v4l0r'.repeat(4), nome = ['sen', 'ha'].join('');
+    const boa = casa.aprovar(time, '2026-12-30T12:00:00Z', { title: 'A que vale', content: 'Texto que ninguém grava.' });
+    casa.aprovar(time, '2026-12-30T11:00:00Z', { title: 'trocada' });
+    casa.aprovar(time, '2026-12-30T10:00:00Z', { content: `${nome}:\n"${valor}"` });
+    casa.aprovar(time, '2026-12-30T09:30:00Z', { content: `${nome}: "${valor.slice(0, 10)}\u00a0${valor.slice(10)}"` });
+    const trocada = trocandoALista((items) => items.map((m) => (m.request.payload.title === 'trocada'
+      ? { ...m, request: { ...m.request, payload: { ...m.request.payload, title: 'adulterada' } } } as PedidoLido : m)), (n) => n + 2);
+    const lida = casa.ler({ enviar: trocada });
+    assert.deepEqual([lida.memorias, lida.entraram], [[boa], [boa]]);
+    assert.deepEqual(guardada(), [null, 6, 1, 2, 1, 2]);
+    // Nada além do que o contrato diz. O tenant e o time já estão no arquivo de destinos.
+    assert.deepEqual(Object.keys(lerJson(arquivo)),
+      ['contrato', 'tenantId', 'timeId', 'lidaEm', 'motivo', 'total', 'entraram', 'naoCouberam', 'naoConferem', 'comSegredo']);
+    const texto = fs.readFileSync(arquivo, 'utf8');
+    for (const privado of ['A que vale', 'Texto que ninguém', 'adulterada', valor.slice(0, 10), DA_CASA, AUTOR, hashDoPedido(boa.request), time.conexao]) {
+      assert.ok(!texto.includes(privado), privado);
+    }
+
+    // A falha troca o resultado, com os números em 0. A leitura seguinte que dá certo o troca de novo.
+    casa.andar(60_000);
+    time.orkmind.reagir({ padrao: { faz: 'recusa', motivo: 'memory.access.forbidden' } });
+    casa.ler();
+    assert.deepEqual([guardada(), leituraGuardada(destino, env)!.lidaEm], [['memory.access.forbidden', 0, 0, 0, 0, 0], '2026-12-31T12:01:00.000Z']);
+    time.orkmind.reagir({ padrao: { faz: 'atende' } });
+    casa.ler();
+    assert.deepEqual(guardada(), [null, 4, 2, 0, 0, 2]);
+
+    // Danificado, inseguro ou de outro time: vale como leitura que não aconteceu.
+    const bom = fs.readFileSync(arquivo, 'utf8'), v = JSON.parse(bom) as Record<string, unknown>;
+    const ESTRAGADOS: [string, unknown][] = [
+      ['contrato', { ...v, contrato: 'ork.time-leitura/v2' }], ['outro time', { ...v, timeId: 'outro-time' }], ['outro tenant', { ...v, tenantId: 'outra' }],
+      ['campo a mais', { ...v, titulo: 'x' }], ['campo a menos', (({ total: _, ...r }) => r)(v)], ['hora', { ...v, lidaEm: '31/12/2026' }],
+      ['soma', { ...v, entraram: 3 }], ['negativo', { ...v, entraram: 5, naoCouberam: -1 }], ['texto no número', { ...v, total: '4' }],
+      ['motivo com números', { ...v, motivo: 'memory.access.forbidden' }], ['motivo fora da forma', { ...v, motivo: 'texto livre', total: 0, entraram: 0, comSegredo: 0 }],
+      ['nulo', null], ['lista', [v]],
+    ];
+    for (const [nomeDoCaso, estragado] of ESTRAGADOS) {
+      fs.writeFileSync(arquivo, JSON.stringify(estragado));
+      assert.equal(guardada(), null, nomeDoCaso);
+    }
+    for (const estragado of ['', '{', bom.slice(0, -5), `${bom.trimEnd()}${' '.repeat(5_000)}`]) {
+      fs.writeFileSync(arquivo, estragado);
+      assert.equal(guardada(), null, estragado.slice(0, 20));
+    }
+    fs.writeFileSync(arquivo, bom);
+    assert.deepEqual(guardada(), [null, 4, 2, 0, 0, 2]);
+    fs.chmodSync(arquivo, 0o644);
+    assert.equal(guardada(), null);
+    // A leitura seguinte troca o arquivo inseguro.
+    casa.ler();
+    assert.deepEqual([guardada(), fs.statSync(arquivo).mode & 0o7777], [[null, 4, 2, 0, 0, 2], 0o600]);
+  });
+
+  // Uma pasta com o nome do arquivo impede a troca. As memórias entram, o outro time é gravado, e a leitura diz que falhou.
+  await comCasaDaLeitura((casa) => {
+    const { env, times } = casa, [outro, exemplo] = times;
+    casa.aprovar(outro, '2026-12-30T11:00:00Z', { title: 'do outro' });
+    casa.aprovar(exemplo, '2026-12-30T10:00:00Z', { title: 'do exemplo' });
+    fs.mkdirSync(path.join(arquivoGuardado(casa, outro), 'dentro'), { recursive: true });
+    const lida = casa.ler();
+    assert.deepEqual([titulos(lida.entraram), lida.times.map((t) => t.motivo), lida.guardada], [['do outro', 'do exemplo'], [null, null], false]);
+    assert.deepEqual([leituraGuardada(outro.destino, env), leituraGuardada(exemplo.destino, env)?.entraram], [null, 1]);
+    assert.ok(!fs.readdirSync(casa.time).some((n) => n.endsWith('.tmp')));
+  }, DOIS);
 });
