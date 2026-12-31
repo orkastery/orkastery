@@ -21,6 +21,26 @@ test('pedidoMesclado do GitHub lê o PR gravado na forma neutra', () => {
   assert.equal(pr!.base, 'main');
 });
 
+test('RM121F5-FORJA github: o PR mesclado traz a conta que fez o merge, e o PR aberto traz nulo', () => {
+  const ler = (pr: unknown) => {
+    const lido = exigirCapacidade(adaptadorDaForja('github'), 'pedidoMesclado')({ repo: 'o/r', numero: 164,
+      executor: () => ({ ok: true, code: 0, stdout: JSON.stringify(pr), stderr: '' }) });
+    assert.ok(lido);
+    return lido.mescladoPorId;
+  };
+  // Derivados do PR gravado: so mudam o estado e a conta do merge.
+  const pr = JSON.parse(corpo('pr')) as { merged: boolean; merged_by: { id: number } };
+  assert.equal(pr.merged, true);
+  assert.ok(Number.isSafeInteger(pr.merged_by.id) && pr.merged_by.id > 0);
+  assert.equal(ler(pr), pr.merged_by.id);
+  assert.equal(ler({ ...pr, merged_by: { id: 42 } }), 42);
+  assert.equal(ler({ ...pr, merged_by: null }), null);
+  for (const id of [0, -1, 1.5, '42', null, 2 ** 53]) assert.equal(ler({ ...pr, merged_by: { id } }), null, String(id));
+  assert.equal(ler({ ...pr, state: 'open', merged: false, merged_by: null }), null);
+  // O PR que nao foi mesclado nunca traz conta, mesmo que a resposta tenha uma.
+  assert.equal(ler({ ...pr, state: 'open', merged: false }), null);
+});
+
 test('consulta que falha vira null, nunca PR vazio', () => {
   const pr = exigirCapacidade(adaptadorDaForja('github'), 'pedidoMesclado')({ repo: 'o/r', numero: 1, executor: gravado({}) });
   assert.equal(pr, null);

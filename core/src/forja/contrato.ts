@@ -72,6 +72,8 @@ export type Resultado<T> = { ok: true; valor: T } | { ok: false; erro: ErroDaFor
 export interface PedidoMesclado {
   numero: number; mesclado: boolean; mergeSha: string | null; headSha: string | null; base: string | null;
   branch: string | null; titulo: string | null; corpo: string | null; url: string | null;
+  /** O id numérico da conta que fez o merge; `null` no pedido não mesclado ou sem id válido. */
+  mescladoPorId: number | null;
 }
 
 /**
