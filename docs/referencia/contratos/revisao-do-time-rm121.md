@@ -6,7 +6,10 @@ ao time, gravam direto e trocam o perfil de uma pessoa. Fazem parte da F5 da
 [Identidade do time](identidade-do-time-rm121.md), que continua valendo. O registro é o da F1, descrito em
 [Memória do time](memoria-do-time-rm121.md).
 
-**Estado:** contrato definido no GOAL da thread ork-rm121f5entre. O `ork` e o OrkMind ainda não têm estas operações.
+**Estado:** o lado do `ork` está implementado, com a revisão e a troca de perfil em `core/src/team-review.ts`, a forma das
+respostas em `core/src/team-review-contract.ts`, o PR da obrigatória em `core/src/team-mandatory-pr.ts` e o corpus comum em
+`core/test/fixtures/team-review-v1.json`. O lado do OrkMind é da thread okm-rm121f5noork, a partir desta página; a
+0.6.0 ainda não o tem.
 
 ## Quando uma memória vale
 

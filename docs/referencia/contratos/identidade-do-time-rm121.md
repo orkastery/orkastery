@@ -175,8 +175,9 @@ pessoa perde o acesso ao repositório da rede: nesse caso, o operador desativa a
 | `identity.check` | `null` | Confere a identidade e o vínculo, sem gravar nada, e devolve em `profile` o perfil da pessoa no time | `identificado` |
 | `memory.submit` | O registro `orkmind.team-memory-record/v1` da F1 | Guarda o pedido assinado inteiro, à espera de revisão | `recebido` ou `igual` |
 
-- Pedido recebido não é memória do time: só o autor e quem opera a instância o leem, e `team_memory_records` não muda.
-  A aprovação é da F5.
+- Pedido recebido não é memória do time, e `team_memory_records` não muda. Leem o pedido o autor, quem opera a instância
+  e, com as operações da F5, Arquiteto e Liderança do time, que o aprovam ou recusam. Elas estão em
+  [Revisão do time](revisao-do-time-rm121.md).
 - O registro repete `tenant_id` e `team_id` do pedido, e o autor dele repete `person_id` e `machine_id`.
 - O perfil que vale é o do vínculo na instância. `author.profile` tem de ser igual a ele.
 - A instância não recusa por data: um pedido pode esperar dias na fila da máquina.
