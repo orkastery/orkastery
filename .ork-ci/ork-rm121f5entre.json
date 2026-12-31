@@ -2159,6 +2159,168 @@
         "artefato-de-fechamento",
         "ref-local-do-ramo-base"
       ]
+    },
+    {
+      "id": "C83",
+      "thread": "ork-rm121f5entre",
+      "fase": "GO",
+      "arquivo": "core/src/team-review.ts",
+      "alegacao": "Com uma instância que o operador ainda não atualizou, perfil e a decisão de revisar mostram memory.instance.undeclared, e nada é gravado. Em perfil, a tela pede ao operador que rode declare, em português e em inglês. O mutante que trata essa recusa como resposta perdida morre.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f5-revisao.test.js RM121F5-PERFIL 1 \"^RM121F5-PERFIL incerta:\"",
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f5-revisao.test.js RM121F5-REVISAO 1 \"^RM121F5-REVISAO incerta:\"",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json perfil-sem-declare"
+      ],
+      "criadoEm": "2026-12-31T07:07:59.239Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C84",
+      "thread": "ork-rm121f5entre",
+      "fase": "GO",
+      "arquivo": "core/src/locale-marcacao-ao-time.ts",
+      "alegacao": "Na confirmação da memória que vai para a revisão, a pergunta do terminal e a do diálogo dizem que enviar manda a memória para a aprovação de Arquiteto ou Liderança. A pergunta da memória que vale assim que chega não fala em aprovação. Os textos existem em português e em inglês. O mutante que troca uma pergunta pela outra morre.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f5-previa.test.js RM121F5-PREVIA 1 \"^RM121F5-PREVIA pergunta:\"",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json pergunta-trocada"
+      ],
+      "criadoEm": "2026-12-31T07:08:01.842Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C85",
+      "thread": "ork-rm121f5entre",
+      "fase": "GO",
+      "arquivo": "core/src/team-mandatory-pr.ts",
+      "alegacao": "Na memória obrigatória, um tenant, time, contexto ou tag com o formato de nome de máquina é aceito, e um título com esse formato é recusado. No contexto e nas tags, o termo da lista local continua recusado, e no time e no contexto, o e-mail também. Morrem o mutante que recusa o id e o que aceita o título.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f5-pr.test.js RM121F5-PR 1 \"^RM121F5-PR maquina:\"",
+        "for id in id-como-maquina titulo-com-maquina; do node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json \"$id\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-31T07:08:04.310Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C86",
+      "thread": "ork-rm121f5entre",
+      "fase": "GO",
+      "arquivo": "core/src/team-cli.ts",
+      "alegacao": "Quando a resposta da decisão se perde e o pedido relido continua aguardando, revisar com o hash sai 1, com ok falso no --json. Quando o pedido relido já tem decisão, sai 0. O mutante que sai 0 nos dois casos morre.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f5-revisao.test.js RM121F5-CLI 1 \"^RM121F5-CLI json:\"",
+        "node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json revisao-pendente-sai-0"
+      ],
+      "criadoEm": "2026-12-31T07:08:06.468Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C87",
+      "thread": "ork-rm121f5entre",
+      "fase": "GO",
+      "arquivo": "core/src/team-delivery.ts",
+      "alegacao": "Com outra entrega em andamento, a rodada, reenviar, refazer e descartar só desistem depois de um tempo maior que o da abertura de um PR com todos os prazos de rede da forja e do Git esgotados, somado ao prazo do transporte. Morrem os dois mutantes que tiram o tempo do PR, um da rodada e um dos comandos.",
+      "negativa": true,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f5-pr.test.js RM121F5-PR 1 \"^RM121F5-PR trava:\"",
+        "for id in rodada-sem-prazo-do-pr comando-sem-prazo-do-pr; do node core/scripts/mutante.cjs core/test/mutantes/rm121-f5.json \"$id\" || exit 1; done"
+      ],
+      "criadoEm": "2026-12-31T07:08:09.094Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C88",
+      "thread": "ork-rm121f5entre",
+      "fase": "GO",
+      "arquivo": "core/test/rm121-f5-pr.test.ts",
+      "alegacao": "O README que o ork grava na branch ork/memoria-do-time cita os campos que cada arquivo mostra, em português e em inglês, e não os chama de públicos.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/conferir-casos.cjs core/dist-test/test/rm121-f5-pr.test.js RM121F5-PR 1 \"^RM121F5-PR campos:\""
+      ],
+      "criadoEm": "2026-12-31T07:08:10.757Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
     }
   ],
   "deferredClaims": [],
@@ -2175,13 +2337,13 @@
   "derivacao": {
     "contrato": "ork.ci-bundle-derivacao/v1",
     "thread": "ork-rm121f5entre",
-    "head": "01fb5b2cf404d323269fe93fb0dba744163b9186",
-    "verifyRun": "c5bbed0b-c55b-4235-8f69-4785b7428a27",
-    "claimsSha256": "2127e29fe97fd38b9e49369e77369ee058f1961f7dff376ff5c506449f4cd021"
+    "head": "4ec9f26c6a3d8f694be65769fe4f34b46023e3b7",
+    "verifyRun": "5c8571ac-4d41-4acc-b01a-637c4378a3df",
+    "claimsSha256": "6599bc292c8b41e0675d9a727383125c637b4af0b18a22a3320ad5bb88512126"
   },
   "recibo": {
     "contrato": "ork.recibo-prova/v1",
-    "head": "01fb5b2cf404d323269fe93fb0dba744163b9186",
-    "sha256": "2db75a97a2eaf2162ffff7e7156f4b199ccad245c870d2b9b72d2f621b050826"
+    "head": "4ec9f26c6a3d8f694be65769fe4f34b46023e3b7",
+    "sha256": "24cded7b03dfc4da0b08e907e898f4ceb5a1283b645bfe9dfc55dbb789f601f6"
   }
 }
