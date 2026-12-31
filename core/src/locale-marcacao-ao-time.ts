@@ -38,6 +38,13 @@ const PT = {
     indiceDepois: 'depois dela, todos veem título, contexto, tags, importância e time',
     conteudoDaDireta: (time: string) => `depois de chegar, leem o conteúdo os membros ativos de ${time}`,
     indiceDaDireta: 'depois de chegar, todos veem título, contexto, tags, importância e time',
+    /** O PR de uma memória obrigatória. Os campos são os de `documentoDoPr`. */
+    pr: {
+      quando: 'Quando a instância receber a memória, será aberto um PR:',
+      repositorio: 'repositório', conta: 'conta', campos: 'campos',
+      osCampos: 'tenant, time, título, importância, contexto, tags e hash do envio',
+      seRecusada: 'se ela for recusada, quem lê o repositório continua vendo esses campos',
+    },
     seraAssinado: (contrato: string) => `Será assinado, no contrato ${contrato}:`,
     campos: {
       id: 'id', tenant: 'tenant', time: 'time', autor: 'autor', perfil: 'perfil', maquina: 'máquina',
@@ -101,6 +108,12 @@ const EN: TextosDaMarcacao = {
     indiceDepois: 'after it, everyone sees title, context, tags, importance and team',
     conteudoDaDireta: (time) => `after it arrives, the content is read by active members of ${time}`,
     indiceDaDireta: 'after it arrives, everyone sees title, context, tags, importance and team',
+    pr: {
+      quando: 'Once the instance receives the memory, a PR will be opened:',
+      repositorio: 'repository', conta: 'account', campos: 'fields',
+      osCampos: 'tenant, team, title, importance, context, tags and submission hash',
+      seRecusada: 'if it is refused, whoever reads the repository still sees these fields',
+    },
     seraAssinado: (contrato) => `Will be signed, under contract ${contrato}:`,
     campos: {
       id: 'id', tenant: 'tenant', time: 'team', autor: 'author', perfil: 'profile', maquina: 'machine',

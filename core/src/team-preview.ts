@@ -12,11 +12,14 @@ import { formatarDataHoraRotulada } from './horario';
 import { textosDaMarcacao } from './locale-marcacao-ao-time';
 import type { DestinoDoTime } from './team-destination';
 import type { ItemDoCatalogo, ReferenciaDoCatalogo, RegistroDeMemoria } from './team-memory-contract';
+import type { DestinoDoPr } from './team-queue';
 import { operacaoDoRegistro } from './team-review-contract';
 
 /** As respostas são as mesmas nas duas línguas. */
 export const RESPOSTA_ENVIAR = 'enviar';
 export const RESPOSTA_TIRAR = 'tirar';
+
+const FORJAS: Readonly<Record<DestinoDoPr['forja'], string>> = { github: 'GitHub', gitlab: 'GitLab' };
 
 const LARGURA_PADRAO = 80;
 const LARGURA_MINIMA = 40;
@@ -31,6 +34,8 @@ export interface DadosDaPrevia {
   catalogo: readonly ItemDoCatalogo[];
   /** Os termos que geram aviso, além dos padrões gerais. */
   lista: ListaLocal;
+  /** Onde o PR da memória obrigatória será aberto, e com qual conta. Sem ele, a prévia não fala em PR. */
+  pr?: DestinoDoPr | null;
   posicao?: { atual: number; total: number };
   /** Quando o catálogo e o perfil foram recebidos. Só para os que não acabaram de vir da instância. */
   guardados?: { catalogo?: string; perfil?: string };
@@ -90,7 +95,7 @@ function dadosPrivados(registro: RegistroDeMemoria, lista: ListaLocal) {
 
 /** A prévia inteira, sem quebra de linha no fim. */
 export function textoDaPrevia(dados: DadosDaPrevia): string {
-  const { registro, destinos, catalogo, lista, posicao, guardados = {}, pergunta, agora } = dados;
+  const { registro, destinos, catalogo, lista, pr, posicao, guardados = {}, pergunta, agora } = dados;
   const t = textosDaMarcacao().previa, { campos } = t;
   // Uma coluna fica livre: há terminal que pula uma linha quando o texto chega à última.
   const limite = Math.max(LARGURA_MINIMA, dados.largura || LARGURA_PADRAO) - 1;
@@ -118,6 +123,15 @@ export function textoDaPrevia(dados: DadosDaPrevia): string {
     for (const quem of [t.conteudoDaDireta(doTime(registro.team_id)), t.indiceDaDireta]) escrever(quem, '  ');
   } else {
     for (const quem of [t.antesDaRevisao, t.conteudoDepois(doTime(registro.team_id)), t.indiceDepois]) escrever(quem, '  ');
+  }
+  if (pr) {
+    // Sem linha vazia antes: a ferramenta MCP tira os avisos do terceiro bloco da prévia.
+    escrever(t.pr.quando);
+    campo(t.pr.repositorio, `${FORJAS[pr.forja]}, ${pr.host}/${pr.repositorio}`);
+    // No mesmo formato do autor, para os dois serem comparados.
+    campo(t.pr.conta, `${pr.forja}:${pr.host}/${pr.contaId}`);
+    campo(t.pr.campos, t.pr.osCampos);
+    escrever(t.pr.seRecusada, '  ');
   }
 
   linhas.push('');

@@ -21,6 +21,7 @@ import { lerChaveDaMaquina } from '../src/team-identity-machine';
 import type { Importancia, ItemDoCatalogo } from '../src/team-memory-contract';
 import { textoDaPrevia } from '../src/team-preview';
 import { DestinoDoPr, PedidoDeMemoria, gravarPedido, lerItem, listarFila } from '../src/team-queue';
+import { documentoDoPr } from '../src/team-review-contract';
 import { CATALOGO, CasaDaMarcacao, comCasaDaMarcacao, foto, marcacao, recusa } from './apoio-marcacao-ao-time';
 
 const ITENS = CATALOGO as ItemDoCatalogo[];
@@ -176,9 +177,9 @@ test('RM121F5-PREVIA refazer: a gravação direta de quem virou Builder sai para
 /* ---------------------------------------------------------------- prévia */
 
 /** As linhas da prévia que o diálogo mostra para esta memória, com o perfil guardado. */
-function previaDe(casa: CasaDaMarcacao, campos: CamposDaMarcacao, { locale = 'pt-BR' as Locale, largura = 200, itens = ITENS } = {}): string[] {
+function previaDe(casa: CasaDaMarcacao, campos: CamposDaMarcacao, { locale = 'pt-BR' as Locale, largura = 200, itens = ITENS, pr = undefined as DestinoDoPr | undefined } = {}): string[] {
   const { env, destino, relogio } = casa, registro = montarRegistro({ ...marcacao(campos), id: randomUUID() }, destino, itens, env);
-  return comLocale(locale, () => textoDaPrevia({ registro, destinos: [destino], catalogo: itens, lista: lerListaLocal(null, null, env),
+  return comLocale(locale, () => textoDaPrevia({ registro, destinos: [destino], catalogo: itens, lista: lerListaLocal(null, null, env), pr,
     agora: relogio(), pergunta: 'dialogo', largura })).split('\n');
 }
 const IMPORTANCIAS: readonly Importancia[] = ['low', 'medium', 'important', 'mandatory'];
@@ -256,4 +257,49 @@ test('RM121F5-PREVIA leitores: diz quem lê antes e depois da aprovação, e na 
       }
     }
   }
+}));
+
+test('RM121F5-PREVIA pr: a obrigatória mostra o repositório, a conta e os campos do PR, no primeiro bloco, e a importante não fala em PR', () => comCasaDaMarcacao((casa) => {
+  const github: DestinoDoPr = { forja: 'github', host: 'github.com', repositorio: 'empresa-exemplo/rede', contaId: 42 };
+  const gitlab: DestinoDoPr = { forja: 'gitlab', host: 'gitlab.exemplo.invalid', repositorio: 'grupo-exemplo/subgrupo/rede', contaId: 77 };
+  const esperadas: Record<Locale, (repositorio: string, conta: string) => string[]> = {
+    'pt-BR': (repositorio, conta) => ['Quando a instância receber a memória, será aberto um PR:',
+      `  repositório: ${repositorio}`, `  conta: ${conta}`,
+      '  campos: tenant, time, título, importância, contexto, tags e hash do envio',
+      '  se ela for recusada, quem lê o repositório continua vendo esses campos'],
+    en: (repositorio, conta) => ['Once the instance receives the memory, a PR will be opened:',
+      `  repository: ${repositorio}`, `  account: ${conta}`,
+      '  fields: tenant, team, title, importance, context, tags and submission hash',
+      '  if it is refused, whoever reads the repository still sees these fields'],
+  };
+  const destinos: [DestinoDoPr, string, string][] = [
+    [github, 'GitHub, github.com/empresa-exemplo/rede', 'github:github.com/42'],
+    [gitlab, 'GitLab, gitlab.exemplo.invalid/grupo-exemplo/subgrupo/rede', 'gitlab:gitlab.exemplo.invalid/77'],
+  ];
+  // O id do registro é sorteado a cada prévia.
+  const semId = (linhas: string[]): string[] => linhas.filter((linha) => !linha.startsWith('  id: '));
+  const blocos = (linhas: string[]): number => linhas.join('\n').split('\n\n').length;
+  for (const perfil of ['builder', 'architect']) {
+    casa.guardarCatalogo(perfil);
+    for (const locale of LINGUAS) {
+      const semPr = previaDe(casa, { importancia: 'mandatory' }, { locale }), fim = semPr.indexOf('');
+      const importante = previaDe(casa, { importancia: 'important' }, { locale });
+      for (const [pr, repositorio, conta] of destinos) {
+        const nome = `${perfil} ${locale} ${pr.forja}`, linhas = previaDe(casa, { importancia: 'mandatory' }, { locale, pr });
+        const doPr = esperadas[locale](repositorio, conta);
+        // As linhas do PR vêm logo depois de quem lê, e o resto da prévia não muda.
+        assert.deepEqual(semId(linhas), semId([...semPr.slice(0, fim), ...doPr, ...semPr.slice(fim)]), nome);
+        assert.equal(blocos(linhas), blocos(importante), nome);
+        // Com 80 colunas, nenhuma das linhas de texto fixo quebra.
+        const estreita = previaDe(casa, { importancia: 'mandatory' }, { locale, pr, largura: 80 });
+        for (const linha of doPr) assert.ok(estreita.includes(linha), `${nome}: ${linha}`);
+      }
+      assert.doesNotMatch(importante.join('\n'), /\bPR\b|repositório|repository/, `${perfil} ${locale}`);
+    }
+  }
+
+  // Os campos citados são os do documento que vai ao PR. O `schema` é fixo e não descreve a memória.
+  const registro = montarRegistro({ ...marcacao({ importancia: 'mandatory' }), id: randomUUID() }, casa.destino, ITENS, casa.env);
+  assert.deepEqual(Object.keys(documentoDoPr(registro, digest('um pedido'))),
+    ['schema', 'tenant_id', 'team_id', 'title', 'importance', 'context', 'layer_tags', 'request_hash']);
 }));
