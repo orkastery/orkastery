@@ -10,13 +10,17 @@ import { randomUUID } from 'node:crypto';
 import { canonical } from '../src/company-brain-contract';
 import { retratoDaMaquina } from '../src/fabrica-estado';
 import { itemDaThread, itemParaLerOTime, reservasPorThread } from '../src/item-da-thread';
+import { gravarAdesaoRedeEmpresa } from '../src/rede-empresa-config';
+import { preflightCiDoProjeto, preflightDoProjeto } from '../src/rede-empresa-preflight';
+import { projetoNaInscricao, ProjetosDaInscricao } from '../src/rede-empresa-projeto';
 import { BRANCH_DE_RESERVAS, pegarItem } from '../src/roadmap-reservas';
 import { DadosDoPedido, hashDoPedido, montarPedido } from '../src/team-identity-contract';
 import { lerChaveDaMaquina } from '../src/team-identity-machine';
 import { enviarAoOrkmind } from '../src/team-transport';
 import { caminhoThread, novaThread } from '../src/thread';
+import type { Manifesto } from '../src/types';
 import { exec } from '../src/util';
-import { commitar, projetoTemporario } from './apoio';
+import { commitar, dirTemporario, projetoTemporario } from './apoio';
 import { comCasaDaMarcacao } from './apoio-marcacao-ao-time';
 
 test('RM121F6A-LEITURA rede: o orkmind recebe o proxy e os certificados da empresa só quando existem, e nenhuma outra variável', () => comCasaDaMarcacao((casa) => {
@@ -99,4 +103,76 @@ test('RM121F6A-LEITURA regra: o item da thread sai do campo ou da reserva, na f�
     for (const [nome, item] of NOMES) assert.equal(itemParaLerOTime(p.dir, { ...soNome, nome }), item, nome);
     assert.deepEqual(estado(), antes);
   } finally { p.limpar(); }
+});
+
+test('RM121F6A-LEITURA inscricao: a inscrição inclui o projeto pelo remoto, pela forja do manifesto ou pelo espelho, e não outro projeto', () => {
+  const ref = (caminho: string, host = 'github.com', forja: 'github' | 'gitlab' = 'github') => ({ forja, host, caminho });
+  const espelho = (de: string, para: string) => ({ projectKey: de, canonico: para });
+  const inscrita = (projetos: ProjetosDaInscricao['projetos'], ...espelhos: { projectKey: string; canonico: string }[]): ProjetosDaInscricao =>
+    ({ projetos, ...(espelhos.length ? { politicaCache: { espelhos } } : {}) });
+  const web = (caminho: string, host = 'github.com') => `https:${'//'}${host}/${caminho}.git`;
+  const scp = (caminho: string, host = 'github.com') => ['git', `${host}:${caminho}.git`].join('@');
+  const ssh = (caminho: string, host = 'github.com') => `ssh:${'//'}${['git', `${host}/${caminho}.git`].join('@')}`;
+
+  const PROPRIO = 'git.exemplo.invalid';
+  const PROJETO = 'github:github.com/time/projeto', COPIA = `gitlab:${PROPRIO}/copia/projeto`, OUTRO = 'github:github.com/time/outro';
+  const direta = inscrita([ref('time/projeto')]);
+  const propria = inscrita([ref('time/projeto', PROPRIO, 'gitlab')]);
+  const gitlab: Manifesto['forja'] = { tipo: 'gitlab' };
+
+  type Linha = [string, ProjetosDaInscricao, string, Manifesto['forja'], boolean];
+  const LINHAS: Linha[] = [
+    ['HTTPS', direta, web('time/projeto'), undefined, true],
+    ['HTTPS sem .git', direta, web('time/projeto').slice(0, -4), undefined, true],
+    ['SSH curto', direta, scp('time/projeto'), undefined, true],
+    ['SSH com protocolo', direta, ssh('time/projeto'), undefined, true],
+    ['caixa diferente no remoto', direta, web('Time/PROJETO', 'GitHub.com'), undefined, true],
+    ['caixa diferente na inscrição', inscrita([ref('Time/Projeto')]), scp('time/projeto'), undefined, true],
+    ['outro projeto em HTTPS', direta, web('time/outro'), undefined, false],
+    ['outro projeto em SSH', direta, scp('time/outro'), undefined, false],
+    ['começo igual', direta, web('time/projeto-novo'), undefined, false],
+    ['outro dono', direta, web('outro/projeto'), undefined, false],
+    ['outra forja conhecida', direta, web('time/projeto', 'gitlab.com'), undefined, false],
+    ['o segundo da lista', inscrita([ref('time/outro'), ref('time/projeto')]), web('time/projeto'), undefined, true],
+    ['nenhum na lista', inscrita([]), web('time/projeto'), undefined, false],
+    // O tipo de um host próprio só vem do manifesto.
+    ['host próprio com a forja do manifesto', propria, web('time/projeto', PROPRIO), gitlab, true],
+    ['host próprio em SSH com a forja do manifesto', propria, scp('time/projeto', PROPRIO), gitlab, true],
+    ['host próprio sem a forja', propria, web('time/projeto', PROPRIO), undefined, false],
+    ['host próprio com outra forja', propria, web('time/projeto', PROPRIO), { tipo: 'github' }, false],
+    // O espelho vale nos dois sentidos.
+    ['remoto no espelho', inscrita([ref('time/projeto')], espelho(COPIA, PROJETO)), web('copia/projeto', PROPRIO), gitlab, true],
+    ['inscrição no espelho', inscrita([ref('copia/projeto', PROPRIO, 'gitlab')], espelho(COPIA, PROJETO)), web('time/projeto'), undefined, true],
+    ['sem o espelho', direta, web('copia/projeto', PROPRIO), gitlab, false],
+    ['espelho de outro projeto', inscrita([ref('time/projeto')], espelho(COPIA, OUTRO)), web('copia/projeto', PROPRIO), gitlab, false],
+    // Com dois destinos não dá para saber qual é o projeto, então ele vale como diferente. Os outros da lista seguem.
+    ['espelho ambíguo no remoto', inscrita([ref('time/projeto')], espelho(COPIA, PROJETO), espelho(COPIA, OUTRO)), web('copia/projeto', PROPRIO), gitlab, false],
+    ['espelho ambíguo na inscrição', inscrita([ref('copia/projeto', PROPRIO, 'gitlab')], espelho(COPIA, PROJETO), espelho(COPIA, OUTRO)),
+      web('time/projeto'), undefined, false],
+    ['espelho ambíguo em outro da lista', inscrita([ref('copia/projeto', PROPRIO, 'gitlab'), ref('time/projeto')], espelho(COPIA, PROJETO), espelho(COPIA, OUTRO)),
+      web('time/projeto'), undefined, true],
+    ['remoto que não é endereço', direta, 'time/projeto', undefined, false],
+  ];
+  for (const [nome, inscricao, remoto, forja, esperado] of LINHAS) assert.equal(projetoNaInscricao(inscricao, remoto, forja), esperado, nome);
+
+  // As duas funções do preflight dão a mesma resposta, com o remoto e a forja do projeto. Nenhuma chega à rede.
+  const p = projetoTemporario('rm121-f6a-inscricao', true), casa = dirTemporario('rm121-f6a-inscricao-casa');
+  try {
+    const env: NodeJS.ProcessEnv = { ORK_USUARIO_DIR: casa };
+    /** Cada função achou a inscrição do projeto? */
+    const acharam = (inscricao: ProjetosDaInscricao, remoto: string, forja: Manifesto['forja'], estado: 'ativa' | 'revogada' = 'ativa') => {
+      exec('git', ['remote', 'set-url', 'origin', remoto], p.dir);
+      gravarAdesaoRedeEmpresa({ inscricaoId: 'inscricao-a', empresa: ref('time/rede'), rede: ref('time/rede'),
+        maestroRef: { forja: 'github', host: 'github.com', accountId: 42 }, loginAtual: 'pessoa', politicaVersao: 'v2',
+        projetos: [...inscricao.projetos], estado, ultimaPublicacao: null, pendencia: null,
+        politicaCache: { versao: 'v2', nivel: 'avisar', reciboVersao: 'v2', conferidaEm: '2026-12-31T12:00:00.000Z',
+          espelhos: [...(inscricao.politicaCache?.espelhos ?? [])] } }, env);
+      const manifesto: Manifesto = { ...p.carregado.manifesto, forja };
+      return [preflightDoProjeto(p.dir, manifesto, env) !== null, preflightCiDoProjeto(p.dir, manifesto, env, true) !== null];
+    };
+    for (const [nome, inscricao, remoto, forja, esperado] of LINHAS) {
+      if (inscricao.projetos.length) assert.deepEqual(acharam(inscricao, remoto, forja), [esperado, esperado], `preflight: ${nome}`);
+    }
+    assert.deepEqual(acharam(direta, web('time/projeto'), undefined, 'revogada'), [false, false]);
+  } finally { p.limpar(); fs.rmSync(casa, { recursive: true, force: true }); }
 });

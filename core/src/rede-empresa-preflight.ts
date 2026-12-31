@@ -10,7 +10,7 @@ import { lerConfigRedeEmpresa } from './rede-empresa-config';
 import { cachePronto, dirDoCache, type CasaDaRede } from './rede';
 import { prepararCache } from './rede';
 import { remotoDoProjeto } from './projeto-alvo';
-import { normalizarProjeto } from './rede-empresa-projeto';
+import { normalizarProjeto, projetoNaInscricao } from './rede-empresa-projeto';
 import type { Manifesto } from './types';
 
 export interface FotografiaDoPreflightEmpresa {
@@ -130,11 +130,8 @@ export function preflightDoProjeto(raiz: string, manifesto: Manifesto,
   env: NodeJS.ProcessEnv = process.env): ResultadoPreflightEmpresa | null {
   const remoto = remotoDoProjeto(raiz, 'origin');
   if (!remoto) return null;
-  const adesao = lerConfigRedeEmpresa(env).inscricoes.find((i) => i.estado === 'ativa' && i.projetos.some((p) => {
-    try { return normalizarProjeto(p, { espelhos: i.politicaCache?.espelhos ?? [] }).projectKey
-      === normalizarProjeto(remoto, { forja: manifesto.forja, espelhos: i.politicaCache?.espelhos ?? [] }).projectKey; }
-    catch { return false; }
-  }));
+  const adesao = lerConfigRedeEmpresa(env).inscricoes
+    .find((i) => i.estado === 'ativa' && projetoNaInscricao(i, remoto, manifesto.forja));
   if (!adesao) return null;
   const partes = adesao.empresa.caminho.split('/');
   const casa: CasaDaRede = { forja: adesao.empresa.forja, host: adesao.empresa.host,
@@ -158,11 +155,8 @@ export function preflightCiDoProjeto(raiz: string, manifesto: Manifesto, env: No
   fork: boolean | null, dependencias: DependenciasDoPreflightCi = {}): ResultadoPreflightEmpresa | null {
   const remoto = remotoDoProjeto(raiz, 'origin');
   if (!remoto) return null;
-  const adesao = lerConfigRedeEmpresa(env).inscricoes.find((i) => i.estado === 'ativa' && i.projetos.some((p) => {
-    try { return normalizarProjeto(p, { espelhos: i.politicaCache?.espelhos ?? [] }).projectKey
-      === normalizarProjeto(remoto, { forja: manifesto.forja, espelhos: i.politicaCache?.espelhos ?? [] }).projectKey; }
-    catch { return false; }
-  }));
+  const adesao = lerConfigRedeEmpresa(env).inscricoes
+    .find((i) => i.estado === 'ativa' && projetoNaInscricao(i, remoto, manifesto.forja));
   if (!adesao) return null;
   if (fork) return preflightNaoRealizado('ci.pr-de-fork');
   if (fork === null) return preflightNaoRealizado('ci.carga-do-evento-indisponivel');
