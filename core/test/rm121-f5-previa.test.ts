@@ -9,6 +9,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { canonical, digest } from '../src/company-brain-contract';
+import { lerListaLocal } from '../src/dado-privado';
+import { Locale, comLocale } from '../src/locale';
 import { confirmarNoTerminal } from '../src/team-confirmation';
 import { MemoriaConfirmada, emitirProva } from '../src/team-confirmation-proof';
 import { conferirIdentidade, enfileirarMemoria, entregarFila, refazerItem } from '../src/team-delivery';
@@ -16,7 +18,8 @@ import { personIdDaInscricao } from '../src/team-destination';
 import { CamposDaMarcacao, criarRascunho, montarRegistro } from '../src/team-draft';
 import { DadosDoPedido, chavePublicaDaMaquina, montarPedido } from '../src/team-identity-contract';
 import { lerChaveDaMaquina } from '../src/team-identity-machine';
-import type { ItemDoCatalogo } from '../src/team-memory-contract';
+import type { Importancia, ItemDoCatalogo } from '../src/team-memory-contract';
+import { textoDaPrevia } from '../src/team-preview';
 import { DestinoDoPr, PedidoDeMemoria, gravarPedido, lerItem, listarFila } from '../src/team-queue';
 import { CATALOGO, CasaDaMarcacao, comCasaDaMarcacao, foto, marcacao, recusa } from './apoio-marcacao-ao-time';
 
@@ -168,4 +171,89 @@ test('RM121F5-PREVIA refazer: a gravação direta de quem virou Builder sai para
   assert.deepEqual(refazer('maintainer', 'leadership', 'Mantenedor que virou Liderança'), { operacoes: [revisao, revisao], resultado: 'recebido', vale: false });
   // Quem ainda pode gravar direto continua gravando.
   assert.deepEqual(refazer('architect', 'leadership', 'Arquiteto que virou Liderança'), { operacoes: [direta, direta], resultado: 'gravado', vale: true });
+}));
+
+/* ---------------------------------------------------------------- prévia */
+
+/** As linhas da prévia que o diálogo mostra para esta memória, com o perfil guardado. */
+function previaDe(casa: CasaDaMarcacao, campos: CamposDaMarcacao, { locale = 'pt-BR' as Locale, largura = 200, itens = ITENS } = {}): string[] {
+  const { env, destino, relogio } = casa, registro = montarRegistro({ ...marcacao(campos), id: randomUUID() }, destino, itens, env);
+  return comLocale(locale, () => textoDaPrevia({ registro, destinos: [destino], catalogo: itens, lista: lerListaLocal(null, null, env),
+    agora: relogio(), pergunta: 'dialogo', largura })).split('\n');
+}
+const IMPORTANCIAS: readonly Importancia[] = ['low', 'medium', 'important', 'mandatory'];
+const PERFIS = ['builder', 'maintainer', 'architect', 'leadership'];
+/** O que se espera, escrito aqui: só Arquiteto e Liderança gravam direto, e nunca a obrigatória. */
+const gravaDireto = (perfil: string, importancia: Importancia): boolean =>
+  ['architect', 'leadership'].includes(perfil) && importancia !== 'mandatory';
+const PRIMEIRA: Record<Locale, { revisao: string; direta: string }> = {
+  'pt-BR': { revisao: 'Vai para a revisão do time time-exemplo, no tenant empresa-exemplo',
+    direta: 'Vale assim que chegar ao time time-exemplo, no tenant empresa-exemplo' },
+  en: { revisao: 'Goes to the review of team time-exemplo, in tenant empresa-exemplo',
+    direta: 'Takes effect as soon as it reaches team time-exemplo, in tenant empresa-exemplo' },
+};
+const LINGUAS = Object.keys(PRIMEIRA) as Locale[];
+
+test('RM121F5-PREVIA operacao: a primeira linha diz se a memória vai para a revisão ou se vale assim que chegar, e a prévia não cresce', () => comCasaDaMarcacao((casa) => {
+  for (const perfil of PERFIS) {
+    casa.guardarCatalogo(perfil);
+    for (const importancia of IMPORTANCIAS) {
+      for (const locale of LINGUAS) {
+        const { revisao, direta } = PRIMEIRA[locale];
+        assert.equal(previaDe(casa, { importancia }, { locale })[0], gravaDireto(perfil, importancia) ? direta : revisao, `${perfil} ${importancia} ${locale}`);
+      }
+      // A prévia que a confirmação mostra diz a operação do pedido que entra na fila.
+      const { env, relogio } = casa, perguntas: string[] = [], { id } = criarRascunho(marcacao({ importancia }), { env, relogio });
+      const { memorias: [{ requestId }] } = confirmarNoTerminal([id], { env, relogio, largura: 200,
+        terminal: { interativo: true, perguntar: (texto) => { perguntas.push(texto); return 'enviar'; } } });
+      const primeira = perguntas[0].split('\n')[0], { revisao, direta } = PRIMEIRA['pt-BR'];
+      assert.deepEqual([perguntas.length, lerItem(requestId!, env)!.pedido!.operation],
+        [1, { [revisao]: 'memory.submit', [direta]: 'memory.write' }[primeira]], `${perfil} ${importancia}`);
+    }
+  }
+
+  // Com nomes curtos e 80 colunas, o tamanho no diálogo que o guia diz, sem contar o conteúdo.
+  const curtos = ITENS.map((item) => ({ ...item, title: 'Nome' }));
+  const todas = [['architecture', 'platform', 'plataforma-exemplo'], ['engineering', 'component', 'componente-exemplo'], ['factory', 'team', 'time-exemplo']]
+    .map(([layer, kind, id]) => ({ layer, context: { kind, id } }));
+  const tamanhos = (perfil: string, locale: Locale = 'pt-BR'): number[] => {
+    casa.guardarCatalogo(perfil, curtos);
+    return [1, 2, 3].map((n) => previaDe(casa, { conteudo: 'uma linha', tags: todas.slice(0, n) }, { locale, largura: 80, itens: curtos }).length - 1);
+  };
+  assert.deepEqual(tamanhos('builder'), [19, 20, 21]);
+  assert.deepEqual(tamanhos('maintainer'), [19, 20, 21]);
+  assert.deepEqual(tamanhos('builder', 'en'), [19, 20, 21]);
+  // A gravação direta não tem a linha de quem lê antes da aprovação.
+  assert.deepEqual(tamanhos('architect'), [18, 19, 20]);
+}));
+
+test('RM121F5-PREVIA leitores: diz quem lê antes e depois da aprovação, e na gravação direta só quem lê depois de chegar', () => comCasaDaMarcacao((casa) => {
+  const naRevisao: Record<Locale, string[]> = {
+    'pt-BR': [PRIMEIRA['pt-BR'].revisao, 'Quem lê na organização empresa-exemplo:',
+      '  antes da aprovação: autor, Arquiteto, Liderança e quem opera a instância',
+      '  depois dela, leem o conteúdo os membros ativos de time-exemplo, Nome de time-exemplo',
+      '  depois dela, todos veem título, contexto, tags, importância e time', ''],
+    en: [PRIMEIRA.en.revisao, 'Who can read it in organization empresa-exemplo:',
+      '  before approval: author, Architect, Leadership and the instance operator',
+      '  after it, the content is read by active members of time-exemplo, Nome de time-exemplo',
+      '  after it, everyone sees title, context, tags, importance and team', ''],
+  };
+  const naDireta: Record<Locale, string[]> = {
+    'pt-BR': [PRIMEIRA['pt-BR'].direta, 'Quem lê na organização empresa-exemplo:',
+      '  depois de chegar, leem o conteúdo os membros ativos de time-exemplo, Nome de time-exemplo',
+      '  depois de chegar, todos veem título, contexto, tags, importância e time', ''],
+    en: [PRIMEIRA.en.direta, 'Who can read it in organization empresa-exemplo:',
+      '  after it arrives, the content is read by active members of time-exemplo, Nome de time-exemplo',
+      '  after it arrives, everyone sees title, context, tags, importance and team', ''],
+  };
+  for (const perfil of PERFIS) {
+    casa.guardarCatalogo(perfil);
+    for (const importancia of IMPORTANCIAS) {
+      for (const locale of LINGUAS) {
+        const linhas = previaDe(casa, { importancia }, { locale });
+        assert.deepEqual(linhas.slice(0, linhas.indexOf('') + 1), (gravaDireto(perfil, importancia) ? naDireta : naRevisao)[locale],
+          `${perfil} ${importancia} ${locale}`);
+      }
+    }
+  }
 }));

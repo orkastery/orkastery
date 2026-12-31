@@ -403,21 +403,21 @@ test('RM121F4-PREVIA completa: cada campo do registro aparece, e 20.000 caracter
   }
 }));
 
-test('RM121F4-PREVIA leitores: diz quem lê antes e depois da revisão, com o nome do time e do tenant', () => comCasaDaMarcacao((casa) => {
+test('RM121F4-PREVIA leitores: diz quem lê antes e depois da aprovação, com o nome do time e do tenant', () => comCasaDaMarcacao((casa) => {
   casa.guardarCatalogo();
   const dados = dadosDe(casa, {}, { largura: 200 });
   const linhas = textoDaPrevia(dados).split('\n');
   assert.deepEqual(linhas.slice(0, 6), [
-    'Vai para a instância do time time-exemplo, no tenant empresa-exemplo',
+    'Vai para a revisão do time time-exemplo, no tenant empresa-exemplo',
     'Quem lê na organização empresa-exemplo:',
-    '  antes da revisão, só o autor e quem opera a instância',
+    '  antes da aprovação: autor, Arquiteto, Liderança e quem opera a instância',
     '  depois dela, leem o conteúdo os membros ativos de time-exemplo, Nome de time-exemplo',
     '  depois dela, todos veem título, contexto, tags, importância e time',
     '',
   ]);
   // Cada destino tem a sua linha.
   const dois = textoDaPrevia({ ...dados, destinos: [casa.destino, { tenantId: 'outra-empresa', timeId: 'outro-time' }] }).split('\n');
-  assert.deepEqual(dois, [linhas[0], 'Vai para a instância do time outro-time, no tenant outra-empresa', ...linhas.slice(1)]);
+  assert.deepEqual(dois, [linhas[0], 'Vai para a revisão do time outro-time, no tenant outra-empresa', ...linhas.slice(1)]);
 }));
 
 test('RM121F4-PREVIA invisivel: o que não se vê aparece como código, e o conteúdo não imita uma linha da prévia', () => comCasaDaMarcacao((casa) => {
@@ -533,9 +533,9 @@ test('RM121F4-PREVIA linguas: os textos têm as mesmas chaves, e a prévia traz 
       comLocale(locale, () => textoDaPrevia({ ...dados, ...mais })).split('\n');
     assert.deepEqual(na('pt-BR'), [
       'Memória 2 de 3',
-      'Vai para a instância do time time-exemplo, no tenant empresa-exemplo',
+      'Vai para a revisão do time time-exemplo, no tenant empresa-exemplo',
       'Quem lê na organização empresa-exemplo:',
-      '  antes da revisão, só o autor e quem opera a instância',
+      '  antes da aprovação: autor, Arquiteto, Liderança e quem opera a instância',
       '  depois dela, leem o conteúdo os membros ativos de time-exemplo, Nome de time-exemplo',
       '  depois dela, todos veem título, contexto, tags, importância e time',
       '',
@@ -560,9 +560,9 @@ test('RM121F4-PREVIA linguas: os textos têm as mesmas chaves, e a prévia traz 
     const ingles = na('en');
     assert.deepEqual(ingles, [
       'Memory 2 of 3',
-      'Goes to the instance of team time-exemplo, in tenant empresa-exemplo',
+      'Goes to the review of team time-exemplo, in tenant empresa-exemplo',
       'Who can read it in organization empresa-exemplo:',
-      '  before the review, only the author and whoever operates the instance',
+      '  before approval: author, Architect, Leadership and the instance operator',
       '  after it, the content is read by active members of time-exemplo, Nome de time-exemplo',
       '  after it, everyone sees title, context, tags, importance and team',
       '',

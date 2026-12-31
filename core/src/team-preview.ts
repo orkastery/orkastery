@@ -12,6 +12,7 @@ import { formatarDataHoraRotulada } from './horario';
 import { textosDaMarcacao } from './locale-marcacao-ao-time';
 import type { DestinoDoTime } from './team-destination';
 import type { ItemDoCatalogo, ReferenciaDoCatalogo, RegistroDeMemoria } from './team-memory-contract';
+import { operacaoDoRegistro } from './team-review-contract';
 
 /** As respostas são as mesmas nas duas línguas. */
 export const RESPOSTA_ENVIAR = 'enviar';
@@ -108,10 +109,16 @@ export function textoDaPrevia(dados: DadosDaPrevia): string {
   const doItem = (item: ReferenciaDoCatalogo, antes = ''): string => comNome(`${antes}${item.kind}:${item.id}`, item);
   const comValor = (nome: string, valor: string): string => (nome === valor ? valor : `${nome} (${valor})`);
 
+  // A mesma regra que escolhe a operação do envio. Gravada direto, a memória não espera aprovação.
+  const direta = operacaoDoRegistro(registro) === 'memory.write';
   if (posicao) escrever(t.posicao(posicao.atual, posicao.total));
-  for (const { tenantId, timeId } of destinos) escrever(t.instancia(timeId, tenantId));
+  for (const { tenantId, timeId } of destinos) escrever((direta ? t.gravadaDireto : t.paraRevisao)(timeId, tenantId));
   escrever(t.quemLe(registro.tenant_id));
-  for (const quem of [t.antesDaRevisao, t.conteudoDepois(doTime(registro.team_id)), t.indiceDepois]) escrever(quem, '  ');
+  if (direta) {
+    for (const quem of [t.conteudoDaDireta(doTime(registro.team_id)), t.indiceDaDireta]) escrever(quem, '  ');
+  } else {
+    for (const quem of [t.antesDaRevisao, t.conteudoDepois(doTime(registro.team_id)), t.indiceDepois]) escrever(quem, '  ');
+  }
 
   linhas.push('');
   escrever(t.seraAssinado(registro.schema));
