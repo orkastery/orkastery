@@ -11,11 +11,13 @@ import { relatorio } from '../src/doctor';
 import { checarLeituraDoTime } from '../src/doctor-leitura-do-time';
 import { main } from '../src/index';
 import { caminhoLedger, lerLedger } from '../src/ledger';
+import { formatarDataHoraRotulada } from '../src/horario';
 import { Locale, comLocale } from '../src/locale';
 import { OpcoesRun, ResultadoRun, rodarFase } from '../src/phase';
 import { ARQUIVO_DOS_DESTINOS, gravarDestino } from '../src/team-destination';
 import { hashDoPedido } from '../src/team-identity-contract';
-import { guardarLeitura } from '../src/team-list';
+import { ARQUIVO_DA_CHAVE } from '../src/team-identity-machine';
+import { OpcoesDaLeitura, guardarLeitura } from '../src/team-list';
 import { caminhoThread, dirThread, lerThread, novaThread } from '../src/thread';
 import type { Check, Modo } from '../src/types';
 import { ajustarManifesto } from './apoio';
@@ -92,21 +94,22 @@ test('RM121F6A-AVISOS ledger: cada GOAL que lê o time grava um evento com quant
   });
 }, DOIS));
 
-/** O `ork phase run` de verdade, neste processo. Roda dentro de `noProcesso`. Devolve a saída e o código. */
-function phaseRun({ projeto }: CasaDaLeitura, args: string[], ambiente: Record<string, string> = {}): { codigo: number; linhas: string[] } {
+/** O `ork` de verdade, neste processo. Roda dentro de `noProcesso`. Devolve a saída e o código. */
+function orkAqui({ projeto }: CasaDaLeitura, args: string[], ambiente: Record<string, string> = {}): { codigo: number; linhas: string[] } {
   const cwd = process.cwd(), lingua = { LC_ALL: 'pt_BR.UTF-8', ...ambiente }, antes = process.env.LC_ALL, linhas: string[] = [];
   const guardar = (texto: unknown = ''): void => { linhas.push(...String(texto).split('\n')); };
   const saidas = [mock.method(console, 'log', guardar), mock.method(console, 'error', guardar)];
   try {
     process.chdir(projeto.dir);
     Object.assign(process.env, lingua);
-    return { codigo: comCredencialSimulada(() => main(['phase', 'run', ...args])), linhas };
+    return { codigo: comCredencialSimulada(() => main(args)), linhas };
   } finally {
     process.chdir(cwd);
     if (antes === undefined) delete process.env.LC_ALL; else process.env.LC_ALL = antes;
     for (const saida of saidas) saida.mock.restore();
   }
 }
+const phaseRun = (casa: CasaDaLeitura, args: string[], ambiente?: Record<string, string>) => orkAqui(casa, ['phase', 'run', ...args], ambiente);
 
 test('RM121F6A-AVISOS semitem: o GOAL de thread sem item que cita RM-NNN no nome ou no pedido diz que as obrigatórias não entraram e como ligar, e o prompt é o mesmo', () => comCasaDaLeitura((casa) => {
   const { projeto, times: [time] } = casa, destinos = path.join(path.dirname(casa.time), ARQUIVO_DOS_DESTINOS);
@@ -291,3 +294,241 @@ test('RM121F6A-AVISOS doctor: o ork doctor avisa, por time, por que a última le
     assert.match(rodar(EN).join('\n'), /\[warn\] team reading +team time-exemplo .*: `orkmind` did not answer in time\n.*: check the network path to the instance and try again\n/);
   } finally { c.limpar(); }
 });
+
+interface TimeNoStatus { tenantId: string; timeId: string; noProjeto: boolean; falta: string | null; ultimaLeitura: Record<string, unknown> | null }
+interface Status { efetivo: string; embeddings?: { sonda?: unknown }; time?: { motivo: string | null; leituraGuardada?: boolean; times: TimeNoStatus[] } }
+
+/** O `ork memory status --json`, com a saída inteira e o que ela diz. */
+function status(casa: CasaDaLeitura, ...opcoes: string[]): Status & { saida: string } {
+  const { codigo, linhas } = orkAqui(casa, ['memory', 'status', '--json', ...opcoes]), saida = linhas.join('\n');
+  assert.equal(codigo, 0, saida);
+  return { ...JSON.parse(saida) as Status, saida };
+}
+
+/** A parte do time no texto do `ork memory status`, ou nada. */
+function textoDoStatus(casa: CasaDaLeitura, opcoes: string[] = [], lingua = 'pt_BR.UTF-8'): string[] {
+  const { codigo, linhas } = orkAqui(casa, ['memory', 'status', ...opcoes], { LC_ALL: lingua });
+  assert.equal(codigo, 0, linhas.join('\n'));
+  const onde = linhas.findIndex((l) => l === 'Memória do time' || l === 'Team memory');
+  return onde < 0 ? [] : linhas.slice(onde);
+}
+
+/** Troca a memória local do projeto para um OrkMind de teste, que responde à sonda `health` e não tem entrada. O do time é outro. */
+function comMemoriaNoOrkMind({ env, pasta, projeto }: CasaDaLeitura): void {
+  const dir = path.join(pasta, 'orkmind-local'), runner = path.join(dir, 'python'), cli = path.join(dir, 'orkmind');
+  fs.mkdirSync(dir);
+  fs.writeFileSync(runner, `#!${process.execPath}
+const q = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+console.log(JSON.stringify(q.op === 'health' ? { contagens: { learning: 1 }, orkmind: 'local', fallback: { dependencias: false } } : q.op === 'export' ? [] : {}));
+`, { mode: 0o755 });
+  fs.writeFileSync(cli, `#!${runner}\n`, { mode: 0o755 });
+  fs.writeFileSync(path.join(env.ORK_USUARIO_DIR!, 'segredos', 'local.dsn'), `postgresql:${'//'}leitor:local-${'x'.repeat(12)}@banco.invalid:5432/local\n`, { mode: 0o600 });
+  ajustarManifesto(projeto, /^ {2}mode: files$/m, '  mode: orkmind');
+  ajustarManifesto(projeto, /^ {2}database_url_env: ""$/m, '  database_url_file: "~/.orkastery/segredos/local.dsn"');
+  ajustarManifesto(projeto, /^ {2}cli: orkmind$/m, `  cli: ${cli}`);
+}
+
+const TRES = [...DOIS, 'um-de-fora'];
+/** O terceiro time é de uma inscrição que não inclui o projeto. */
+const tirarDoProjeto = (casa: CasaDaLeitura): void =>
+  casa.mudarInscricao(casa.times[2], { projetos: [{ forja: 'github', host: 'github.com', caminho: 'empresa-exemplo/outro' }] });
+const chamadasDe = ({ times }: CasaDaLeitura): number[] => times.map((t) => t.orkmind.chamadas().length);
+const noStatus = (timeId: string, ultimaLeitura: TimeNoStatus['ultimaLeitura'], falta: string | null = null, noProjeto = true): TimeNoStatus =>
+  ({ tenantId: 'empresa-exemplo', timeId, noProjeto, falta, ultimaLeitura });
+const contada = (lidaEm: unknown, total: number, entraram: number, naoCouberam = 0, naoConferem = 0, comSegredo = 0) =>
+  ({ lidaEm, motivo: null, total, entraram, naoCouberam, naoConferem, comSegredo });
+const falhou = (lidaEm: unknown, motivo: string) => ({ lidaEm, motivo, total: 0, entraram: 0, naoCouberam: 0, naoConferem: 0, comSegredo: 0 });
+
+test('RM121F6A-AVISOS status: o ork memory status diz, por time, se ele é do projeto, a última leitura, as quantidades e o motivo, sem chamar o orkmind', () => comCasaDaLeitura((casa) => {
+  const { env, times, time: pasta } = casa, [outro, exemplo, fora] = times, segredo = 'v4l0r'.repeat(4), MEIO_DIA = '2026-12-31T12:00:00.000Z';
+  const destinos = path.join(path.dirname(pasta), ARQUIVO_DOS_DESTINOS), configurados = fs.readFileSync(destinos, 'utf8');
+  tirarDoProjeto(casa);
+  const quando = (lingua: Locale): string => comLocale(lingua, () => formatarDataHoraRotulada(MEIO_DIA));
+  const saidas: string[] = [];
+  const conferir = (nome: string, esperado: Status['time']): void => {
+    const [antes, foto] = [chamadasDe(casa), fs.readdirSync(pasta).map((n) => [n, fs.statSync(path.join(pasta, n)).ino])];
+    const r = status(casa);
+    saidas.push(r.saida, textoDoStatus(casa).join('\n'));
+    assert.deepEqual(r.time, esperado, nome);
+    // O comando só lê o disco: nenhum orkmind é chamado, e nenhum arquivo é trocado.
+    assert.deepEqual([chamadasDe(casa), fs.readdirSync(pasta).map((n) => [n, fs.statSync(path.join(pasta, n)).ino])], [antes, foto], nome);
+  };
+
+  const conferirTudo = (): void => {
+    for (const n of fs.readdirSync(pasta).filter((x) => x.startsWith('leitura-'))) fs.rmSync(path.join(pasta, n));
+    outro.orkmind.reagir({ padrao: { faz: 'atende' } });
+    // Antes de qualquer leitura.
+    conferir('sem leitura', { motivo: null, times: [noStatus('outro-time', null), noStatus('time-exemplo', null), noStatus('um-de-fora', null, null, false)] });
+    assert.deepEqual(textoDoStatus(casa), [
+      'Memória do time', '',
+      '  time outro-time (tenant empresa-exemplo)',
+      '    projeto         a inscrição do time inclui este projeto',
+      '    última leitura  nenhuma nesta máquina', '',
+      '  time time-exemplo (tenant empresa-exemplo)',
+      '    projeto         a inscrição do time inclui este projeto',
+      '    última leitura  nenhuma nesta máquina', '',
+      '  time um-de-fora (tenant empresa-exemplo)',
+      '    projeto         a inscrição do time não inclui este projeto, e o GOAL daqui não lê este time',
+      '    última leitura  nenhuma nesta máquina',
+    ]);
+
+    // Um time recusa. No outro, das cinco aprovadas, duas entram, uma não cabe, uma não confere e uma tem segredo.
+    outro.orkmind.reagir({ padrao: { faz: 'recusa', motivo: 'memory.access.forbidden' } });
+    casa.ler();
+    conferir('depois da leitura', { motivo: null, times: [noStatus('outro-time', falhou(MEIO_DIA, 'memory.access.forbidden')),
+      noStatus('time-exemplo', contada(MEIO_DIA, 5, 2, 1, 1, 1)), noStatus('um-de-fora', null, null, false)] });
+    const pt = textoDoStatus(casa), en = textoDoStatus(casa, [], 'en_US.UTF-8');
+    assert.deepEqual(pt.slice(2, 13).map((l) => l.replace(/: [^:]+\. Próxima ação: .+\.$/, ': <mensagem e ação>')), [
+      '  time outro-time (tenant empresa-exemplo)',
+      '    projeto         a inscrição do time inclui este projeto',
+      `    última leitura  ${quando('pt-BR')}`,
+      '    As regras obrigatórias do time não foram lidas (memory.access.forbidden): <mensagem e ação>', '',
+      '  time time-exemplo (tenant empresa-exemplo)',
+      '    projeto         a inscrição do time inclui este projeto',
+      `    última leitura  ${quando('pt-BR')}`,
+      '    obrigatórias    5 aprovadas, 2 entraram, 1 não coube',
+      '    1 regra obrigatória do time ficou fora (memory.list.item-mismatch): <mensagem e ação>',
+      '    1 regra obrigatória do time ficou fora (memory.list.item-secret): <mensagem e ação>',
+    ]);
+    assert.deepEqual(en.map((l) => l.replace(/: [^:]+\. Next action: .+\.$/, ': <message and action>')), [
+      'Team memory', '',
+      '  team outro-time (tenant empresa-exemplo)',
+      '    project         the team enrollment includes this project',
+      `    last read       ${quando('en')}`,
+      '    The mandatory team rules were not read (memory.access.forbidden): <message and action>', '',
+      '  team time-exemplo (tenant empresa-exemplo)',
+      '    project         the team enrollment includes this project',
+      `    last read       ${quando('en')}`,
+      '    mandatory       5 approved, 2 included, 1 did not fit',
+      '    1 mandatory team rule was left out (memory.list.item-mismatch): <message and action>',
+      '    1 mandatory team rule was left out (memory.list.item-secret): <message and action>', '',
+      '  team um-de-fora (tenant empresa-exemplo)',
+      '    project         the team enrollment does not include this project, and a GOAL here does not read this team',
+      '    last read       none on this machine',
+    ]);
+    saidas.push(...en);
+  };
+
+  for (const hora of [10, 11, 12]) casa.aprovar(exemplo, `2026-12-30T${hora}:00:00Z`, { title: 'Título da grande', content: 'x'.repeat(15_000) });
+  casa.aprovar(exemplo, '2026-12-30T13:00:00Z', { title: 'Título da suspeita', content: `${['sen', 'ha'].join('')}: "${segredo}"` });
+  const trocada = hashDoPedido(casa.aprovar(exemplo, '2026-12-30T14:00:00Z', { title: 'Título da trocada' }).request), estado = exemplo.orkmind.estado();
+  exemplo.orkmind.gravarEstado({ ...estado, decisions: estado.decisions.map((d) =>
+    (d.request_hash === trocada ? { ...d, evidence: { ...d.evidence!, sha256: '0'.repeat(64) } } : d)) });
+
+  casa.noProcesso(() => {
+    assert.equal(status(casa).efetivo, 'files');
+    conferirTudo();
+    comMemoriaNoOrkMind(casa);
+    assert.equal(status(casa).efetivo, 'orkmind');
+    conferirTudo();
+    assert.deepEqual(chamadasDe(casa), [2, 2, 0], 'só as duas leituras do teste chamam');
+
+    // O que falta agora é dito à parte da última leitura, que continua ali.
+    const chave = path.join(pasta, ARQUIVO_DA_CHAVE);
+    fs.renameSync(chave, `${chave}.fora`);
+    const semChave = status(casa).time!;
+    assert.deepEqual(semChave.times.map((t) => [t.falta, t.ultimaLeitura?.motivo ?? null]),
+      [['memory.identity.key-missing', 'memory.access.forbidden'], ['memory.identity.key-missing', null], [null, null]]);
+    assert.equal(textoDoStatus(casa).filter((l) => l.startsWith('    As regras obrigatórias do time não podem ser lidas agora (memory.identity.key-missing): ')).length, 2);
+    casa.ler();
+    const repetida = textoDoStatus(casa).filter((l) => l.includes('(memory.identity.key-missing)'));
+    assert.deepEqual([repetida.length, repetida.filter((l) => l.includes('não foram lidas')).length], [2, 2], 'o mesmo motivo sai uma vez por time');
+    fs.renameSync(`${chave}.fora`, chave);
+
+    // O arquivo de destinos danificado é uma falta só, sem time, e o código de saída não muda.
+    fs.writeFileSync(destinos, '{');
+    assert.deepEqual(status(casa).time, { motivo: 'memory.destination.invalid', times: [] });
+    assert.match(textoDoStatus(casa)[2], /^ {2}As regras obrigatórias do time não foram lidas \(memory\.destination\.invalid\): .+\. Próxima ação: .+\.$/);
+
+    // Sem o Time, o campo não existe, e o resto da saída é o mesmo.
+    const { time: _, saida: __, ...resto } = status(casa);
+    fs.rmSync(destinos);
+    const sem = status(casa), { saida: ___, ...semTime } = sem;
+    assert.deepEqual([semTime, 'time' in sem, textoDoStatus(casa)], [resto, false, []]);
+    fs.writeFileSync(destinos, configurados, { mode: 0o600 });
+  });
+
+  const proibidos = [segredo, 'Título da', 'xxxxx', AUTOR, REVISOR, DA_CASA, casa.maquina.machineId, casa.pasta, env.ORK_USUARIO_DIR!,
+    ...times.flatMap(({ destino, conexao }) => [destino.inscricaoId, destino.orkmind, conexao])];
+  const doTime = saidas.map((saida) => (saida.startsWith('{') ? JSON.stringify((JSON.parse(saida) as Status).time) : saida));
+  assert.deepEqual(proibidos.filter((texto) => doTime.some((saida) => saida.includes(texto))), []);
+  assert.equal(fora.orkmind.chamadas().length, 0);
+}, TRES));
+
+test('RM121F6A-AVISOS sondar: o --sondar lê os times do projeto na hora, com a memória local em arquivos ou no OrkMind, e muda o que o status e o doctor mostram', () => comCasaDaLeitura((casa) => {
+  const { projeto, times, time: pasta } = casa, [outro, exemplo] = times;
+  tirarDoProjeto(casa);
+  // Três de 15.000 caracteres: a mais antiga passa dos 40.000. Ela é a única do outro time.
+  for (const hora of [12, 13]) casa.aprovar(exemplo, `2026-12-30T${hora}:00:00Z`, { title: 'Título da grande', content: 'Conteúdo. '.repeat(1_500) });
+  casa.aprovar(outro, '2026-12-30T11:00:00Z', { title: 'Título da antiga', content: 'Conteúdo. '.repeat(1_500) });
+  const semHora = ({ time }: Status) => time!.times.map(({ timeId, ultimaLeitura: l }) => [timeId, l && [l.motivo, l.total, l.entraram, l.naoCouberam]]);
+  const doDoctor = (): string[] => checarLeituraDoTime().map((c) => /\((memory\.[a-z.-]+)\)/.exec(c.detalhe)![1]);
+  const NADA = [['outro-time', null], ['time-exemplo', null], ['um-de-fora', null]];
+  const INTEIRA = [['outro-time', [null, 1, 0, 1]], ['time-exemplo', [null, 2, 2, 0]], ['um-de-fora', null]];
+  const COM_FALHA = [['outro-time', ['memory.access.forbidden', 0, 0, 0]], ['time-exemplo', [null, 2, 2, 0]], ['um-de-fora', null]];
+  const saidas: string[] = [];
+
+  casa.noProcesso(() => {
+    for (const regime of ['files', 'orkmind']) {
+      if (regime === 'orkmind') comMemoriaNoOrkMind(casa);
+      for (const n of fs.readdirSync(pasta).filter((x) => x.startsWith('leitura-'))) fs.rmSync(path.join(pasta, n));
+      const antes = status(casa), chamadas = chamadasDe(casa);
+      assert.deepEqual([antes.efetivo, semHora(antes), doDoctor(), 'leituraGuardada' in antes.time!], [regime, NADA, [], false]);
+
+      const comecou = Date.now(), sondado = status(casa, '--sondar'), acabou = Date.now();
+      assert.deepEqual([semHora(sondado), sondado.time!.motivo, sondado.time!.leituraGuardada], [INTEIRA, null, true], regime);
+      assert.deepEqual(chamadasDe(casa), [chamadas[0] + 1, chamadas[1] + 1, 0], `${regime}: um pedido por time do projeto`);
+      for (const { ultimaLeitura } of sondado.time!.times.slice(0, 2)) {
+        const lidaEm = ultimaLeitura!.lidaEm as string;
+        assert.equal(new Date(lidaEm).toISOString(), lidaEm);
+        assert.ok(Date.parse(lidaEm) >= comecou && Date.parse(lidaEm) <= acabou);
+      }
+      // A sonda dos embeddings é a de antes: só existe com a memória local no OrkMind.
+      assert.equal(sondado.embeddings?.sonda !== undefined, regime === 'orkmind');
+      // O status que vem depois diz o mesmo, sem ler de novo.
+      const depois = status(casa);
+      assert.deepEqual([depois.time!.times, doDoctor(), chamadasDe(casa)], [sondado.time!.times, [], [chamadas[0] + 1, chamadas[1] + 1, 0]]);
+      assert.deepEqual(textoDoStatus(casa).filter((l) => l.startsWith('    obrigatórias')),
+        ['    obrigatórias    1 aprovada, nenhuma entrou, 1 não coube', '    obrigatórias    2 aprovadas, 2 entraram']);
+
+      // Um time passa a recusar: o status e o doctor só mudam depois de outra leitura.
+      outro.orkmind.reagir({ padrao: { faz: 'recusa', motivo: 'memory.access.forbidden' } });
+      assert.deepEqual([semHora(status(casa)), doDoctor()], [INTEIRA, []]);
+      const texto = textoDoStatus(casa, ['--sondar']);
+      assert.equal(texto.filter((l) => l.startsWith('    As regras obrigatórias do time não foram lidas (memory.access.forbidden): ')).length, 1);
+      assert.deepEqual([semHora(status(casa)), doDoctor()], [COM_FALHA, ['memory.access.forbidden']]);
+      outro.orkmind.reagir({ padrao: { faz: 'atende' } });
+      const deVolta = status(casa, '--sondar');
+      assert.deepEqual([semHora(deVolta), doDoctor()], [INTEIRA, []]);
+      saidas.push(sondado.saida, deVolta.saida, ...texto, ...textoDoStatus(casa, ['--sondar'], 'en_US.UTF-8'));
+    }
+    assert.deepEqual(['Título da', 'Conteúdo.', AUTOR, DA_CASA, ...times.map((t) => t.conexao)].filter((x) => saidas.some((s) => s.includes(x))), []);
+
+    // Quando o resultado não pode ser gravado, a saída diz que o que mostra pode ser de antes.
+    const guardado = fs.readdirSync(pasta).map((n) => path.join(pasta, n)).find((n) => path.basename(n).startsWith('leitura-'))!;
+    fs.rmSync(guardado);
+    fs.mkdirSync(path.join(guardado, 'dentro'), { recursive: true });
+    assert.equal(status(casa, '--sondar').time!.leituraGuardada, false);
+    assert.equal(textoDoStatus(casa, ['--sondar']).at(-1),
+      '  O resultado da leitura de agora não foi gravado nesta máquina. O que aparece aqui pode ser de uma leitura anterior.');
+    fs.rmSync(guardado, { recursive: true });
+
+    // O mesmo caminho do GOAL: a mesma função, com o mesmo projeto e a língua do prompt, que não é a de quem lê.
+    const modulo = require('../src/team-list') as typeof import('../src/team-list'), ler = modulo.lerObrigatoriasDoTime, lingua: string[] = [];
+    const espiao = mock.method(modulo, 'lerObrigatoriasDoTime', (o: OpcoesDaLeitura) => { lingua.push(`${o.raiz} ${o.lingua}`); return ler(o); });
+    try {
+      for (const [esperada, mudar] of [['pt-BR', false], ['en', true]] as const) {
+        if (mudar) ajustarManifesto(projeto, 'owner:\n', 'owner:\n  language: en-US\n');
+        lingua.length = 0;
+        textoDoStatus(casa, ['--sondar'], mudar ? 'pt_BR.UTF-8' : 'en_US.UTF-8');
+        assert.equal(phaseRun(casa, [casa.thread.id, 'GOAL', '--prompt', 'Faça.', '--dry-run']).codigo, 0);
+        assert.deepEqual(lingua, Array(2).fill(`${projeto.dir} ${esperada}`));
+      }
+      // Uma falta que não é de um time e um erro que o `ork` não previu saem como motivo, sem a mensagem.
+      espiao.mock.mockImplementation(() => { throw new Error(`EIO: open '${pasta}'`); });
+      const r = status(casa, '--sondar');
+      assert.equal(r.time!.motivo, 'memory.list.unexpected');
+      assert.ok(!r.saida.includes('EIO') && !JSON.stringify(r.time).includes(pasta));
+    } finally { espiao.mock.restore(); }
+  });
+}, TRES));

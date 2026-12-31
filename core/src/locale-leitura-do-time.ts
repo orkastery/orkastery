@@ -54,6 +54,23 @@ const PT = {
   },
   /** O check `leitura do time` do `ork doctor`. O que faltou é a parte do bloco, e o destino é o do check da fila. */
   doctor: { ultima: (quando: string) => `última leitura em ${quando}` },
+  /** A parte do time no `ork memory status`. Cada rótulo tem até 14 letras. O que faltou usa a frase da saída do despacho. */
+  status: {
+    titulo: 'Memória do time',
+    projeto: { rotulo: 'projeto', dentro: 'a inscrição do time inclui este projeto', fora: 'a inscrição do time não inclui este projeto, e o GOAL daqui não lê este time' },
+    ultima: { rotulo: 'última leitura', nenhuma: 'nenhuma nesta máquina' },
+    obrigatorias: {
+      rotulo: 'obrigatórias',
+      quantas: (total: number, entraram: number, naoCouberam: number) => (total === 0 ? 'nenhuma aprovada' : [
+        total === 1 ? '1 aprovada' : `${total} aprovadas`,
+        entraram === 0 ? 'nenhuma entrou' : entraram === 1 ? '1 entrou' : `${entraram} entraram`,
+        ...(naoCouberam === 0 ? [] : [naoCouberam === 1 ? '1 não coube' : `${naoCouberam} não couberam`]),
+      ].join(', ')),
+    },
+    /** O que falta nesta máquina para a próxima leitura. */
+    semLeitura: 'As regras obrigatórias do time não podem ser lidas agora',
+    naoGuardada: 'O resultado da leitura de agora não foi gravado nesta máquina. O que aparece aqui pode ser de uma leitura anterior.',
+  },
   /** As ações que, em `textosDoEnvio`, falam do envio que está na fila. A leitura não usa a fila. */
   acoes: {
     'memory.identity.operation-unsupported': 'atualize o `orkmind` desta máquina',
@@ -99,6 +116,19 @@ const EN: TextosDaLeitura = {
       `To link it: \`ork roadmap pegar ${item} --thread ${thread}\``,
   },
   doctor: { ultima: (quando) => `last read at ${quando}` },
+  status: {
+    titulo: 'Team memory',
+    projeto: { rotulo: 'project', dentro: 'the team enrollment includes this project', fora: 'the team enrollment does not include this project, and a GOAL here does not read this team' },
+    ultima: { rotulo: 'last read', nenhuma: 'none on this machine' },
+    obrigatorias: {
+      rotulo: 'mandatory',
+      quantas: (total, entraram, naoCouberam) => (total === 0 ? 'none approved' : [
+        `${total} approved`, `${entraram === 0 ? 'none' : entraram} included`, ...(naoCouberam === 0 ? [] : [`${naoCouberam} did not fit`]),
+      ].join(', ')),
+    },
+    semLeitura: 'The mandatory team rules cannot be read now',
+    naoGuardada: 'The result of this read was not saved on this machine. What appears here may come from an earlier read.',
+  },
   acoes: {
     'memory.identity.operation-unsupported': 'update `orkmind` on this machine',
     'memory.instance.undeclared': 'ask the team operator to run `declare` on the instance with the current version of `orkmind`',

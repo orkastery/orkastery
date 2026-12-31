@@ -2,7 +2,7 @@
  * RM-121 F6a: a leitura das obrigatórias do time. A referência é `docs/referencia/contratos/leitura-do-time-rm121.md`.
  * Nenhum caso fala com forja, banco ou `orkmind` reais, nem usa a casa do usuário.
  */
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -11,6 +11,7 @@ import { encerrarController } from '../src/adapters/codex-controller';
 import { canonical, digest } from '../src/company-brain-contract';
 import { retratoDaMaquina } from '../src/fabrica-estado';
 import { comLockHitl } from '../src/hitl-gates';
+import { main } from '../src/index';
 import { itemDaThread, itemParaLerOTime, reservasPorThread } from '../src/item-da-thread';
 import { lerLedger } from '../src/ledger';
 import { OpcoesRun, ResultadoRun, rodarFase } from '../src/phase';
@@ -30,7 +31,7 @@ import { enviarAoOrkmind } from '../src/team-transport';
 import { caminhoThread, dirThread, lerThread, novaThread } from '../src/thread';
 import type { Manifesto, Modo } from '../src/types';
 import { exec } from '../src/util';
-import { commitar, dirTemporario, projetoTemporario } from './apoio';
+import { ajustarManifesto, commitar, dirTemporario, projetoTemporario } from './apoio';
 import { AUTOR, CasaDaLeitura, DA_CASA, DO_PROJETO, ITEM, TimeDeTeste, comCasaDaLeitura } from './apoio-leitura-do-time';
 import { comCasaDaMarcacao, foto } from './apoio-marcacao-ao-time';
 import { criarOrkmindDeTeste } from './apoio-orkmind-do-time';
@@ -807,3 +808,116 @@ test('RM121F6A-LEITURA imprevisto: um erro que o ork não previu vira memory.lis
     }
   });
 }, DOIS));
+
+/** O `ork` de verdade, neste processo e em português. Roda dentro de `noProcesso`. Devolve o código e o que saiu, também no erro. */
+function orkAqui({ projeto }: CasaDaLeitura, ...args: string[]): { codigo: number; saida: string } {
+  const cwd = process.cwd(), antes = process.env.LC_ALL, linhas: string[] = [];
+  const guardar = (texto: unknown = ''): void => { linhas.push(String(texto)); };
+  const saidas = [mock.method(console, 'log', guardar), mock.method(console, 'error', guardar)];
+  try {
+    process.chdir(projeto.dir);
+    process.env.LC_ALL = 'pt_BR.UTF-8';
+    return { codigo: comCredencialSimulada(() => main(args)), saida: linhas.join('\n') };
+  } finally {
+    process.chdir(cwd);
+    if (antes === undefined) delete process.env.LC_ALL; else process.env.LC_ALL = antes;
+    for (const saida of saidas) saida.mock.restore();
+  }
+}
+
+test('RM121F6A-LEITURA projeto: o GOAL lê só os times cuja inscrição inclui o projeto, na ordem da página, e o status diz quais estão fora', () => comCasaDaLeitura((casa) => {
+  const { times } = casa, [outro, exemplo, fora] = times, DE_FORA = [{ ...DO_PROJETO, caminho: 'time/outro' }];
+  casa.mudarInscricao(fora, { projetos: DE_FORA });
+  // As dos dois times se misturam pela hora da aprovação. A mais nova de todas é do time que está fora.
+  casa.aprovar(exemplo, '2026-12-30T10:00:00Z', { title: 'antiga do exemplo' });
+  casa.aprovar(outro, '2026-12-30T11:00:00Z', { title: 'do outro' });
+  casa.aprovar(exemplo, '2026-12-30T12:00:00Z', { title: 'nova do exemplo' });
+  casa.aprovar(fora, '2026-12-30T13:00:00Z', { title: 'de fora' });
+  const noPrompt = (r: ResultadoRun): string[] => [...textoDoPrompt(r).matchAll(/^│ Título: (.*)$/gm)].map((m) => m[1]);
+  const situacao = (): [string, boolean, boolean][] => {
+    const r = orkAqui(casa, 'memory', 'status', '--json');
+    assert.equal(r.codigo, 0, r.saida);
+    const { time } = JSON.parse(r.saida) as { time: { times: { timeId: string; noProjeto: boolean; ultimaLeitura: unknown }[] } };
+    return time.times.map((t) => [t.timeId, t.noProjeto, t.ultimaLeitura !== null]);
+  };
+  const ditos = (): number[] => {
+    const { saida } = orkAqui(casa, 'memory', 'status');
+    return ['inclui este projeto', 'não inclui este projeto, e o GOAL daqui não lê este time'].map((frase) => vezes(saida, `a inscrição do time ${frase}`));
+  };
+
+  casa.noProcesso(() => {
+    const r = goal(casa, casa.thread.id);
+    assert.equal(r.bloqueado, false, r.erro);
+    assert.deepEqual([noPrompt(r), chamadasDe(casa)], [['nova do exemplo', 'do outro', 'antiga do exemplo'], [1, 1, 0]]);
+    assert.deepEqual([r.obrigatoriasDoTime?.times, r.obrigatoriasDoTime?.obrigatorias, r.obrigatoriasDoTime?.motivos], [2, 3, []]);
+    assert.deepEqual(eventos(casa, casa.thread.id, 'memory_team_read').map((e) => [e.times, e.obrigatorias]), [[2, 3]]);
+    assert.deepEqual([situacao(), ditos()], [[['outro-time', true, true], ['time-exemplo', true, true], ['um-de-fora', false, false]], [2, 1]]);
+
+    // Fora de todas as inscrições, o GOAL não fala no time, e nada é lido, nem com `--sondar`.
+    for (const time of [outro, exemplo]) casa.mudarInscricao(time, { projetos: DE_FORA });
+    const id = novaNoProjeto(casa, 'fora de todas', ITEM), semTime = goal(casa, id);
+    assert.equal(semTime.bloqueado, false, semTime.erro);
+    assert.deepEqual([vezes(textoDoPrompt(semTime), INICIO_DO_BLOCO), semTime.obrigatoriasDoTime, eventos(casa, id, 'memory_team_read')], [0, undefined, []]);
+    assert.equal(orkAqui(casa, 'memory', 'status', '--sondar').codigo, 0);
+    assert.deepEqual([chamadasDe(casa), situacao().map((t) => t[1]), ditos()], [[1, 1, 0], [false, false, false], [0, 3]]);
+  });
+}, [...DOIS, 'um-de-fora']));
+
+test('RM121F6A-LEITURA segredo: a conexão e a senha não saem em lugar nenhum, com a leitura aceita, recusada, com falha ou com uma resposta que as repete', () => comCasaDaLeitura((casa) => {
+  const { env, projeto, times: [time] } = casa, { orkmind, conexao } = time, senha = decodeURIComponent(new URL(conexao).password);
+  assert.ok(senha.length > 20 && conexao.includes(senha));
+  const usuario = env.ORK_USUARIO_DIR!, segredos = path.join(usuario, 'segredos');
+  /** O texto de todo arquivo da pasta, menos os da pasta dos segredos. */
+  const arquivos = (pasta: string): [string, string][] => fs.readdirSync(pasta, { withFileTypes: true }).flatMap((e): [string, string][] => {
+    const caminho = path.join(pasta, e.name);
+    if (e.isDirectory()) return caminho === segredos ? [] : arquivos(caminho);
+    return e.isFile() ? [[caminho, fs.readFileSync(caminho, 'utf8')]] : [];
+  });
+  const recusada = (motivo: string): string => `${JSON.stringify({ schema: 'orkmind.team-memory-operation/v1', state: 'refused', error: motivo })}\n`;
+  const responde = (texto: string, codigo: number, erro?: string) => () => orkmind.reagir({ padrao: { faz: 'responde', texto, codigo, erro } });
+  casa.aprovar(time, '2026-12-30T10:00:00Z', { title: 'A regra do time' });
+  ajustarManifesto(projeto, /max_parallel_threads: \d+/, 'max_parallel_threads: 99');
+  const certo = orkmind.estado();
+  /** Uma memória aprovada que repete o trecho no conteúdo. O resto da resposta está certo. */
+  const naMemoria = (trecho: string) => () => { casa.aprovar(time, '2026-12-30T11:00:00Z', { title: 'Repete', content: `Use ${trecho} aqui.` }); };
+
+  // O que a instância faz, o motivo e quantas regras entram.
+  const CASOS: [string, string | null, number, () => void][] = [
+    ['aceita', null, 1, () => {}],
+    ['recusada', 'memory.access.forbidden', 0, () => orkmind.reagir({ padrao: { faz: 'recusa', motivo: 'memory.access.forbidden' } })],
+    ['falha com a conexão no erro padrão', 'memory.transport.invalid', 0, responde(`falhou: ${conexao}\n`, 1, `falhou: ${conexao}\n`)],
+    ['conexão no motivo', 'memory.transport.secret', 0, responde(recusada(`memory.instance.unavailable ${conexao}`), 1)],
+    ['senha no motivo', 'memory.transport.secret', 0, responde(recusada(`memory.instance.unavailable ${senha}`), 1)],
+    ['conexão numa memória', 'memory.transport.secret', 0, naMemoria(conexao)],
+    ['senha numa memória', 'memory.transport.secret', 0, naMemoria(senha)],
+    ['a mesma memória sem o trecho', null, 2, naMemoria('nada')],
+  ];
+  casa.noProcesso((runtime) => {
+    for (const [nome, motivo, entram, preparar] of CASOS) {
+      orkmind.gravarEstado(certo);
+      orkmind.reagir({ padrao: { faz: 'atende' } });
+      preparar();
+      const id = novaNoProjeto(casa, nome, ITEM), r = goal(casa, id), prompt = textoDoPrompt(r);
+      assert.equal(r.bloqueado, false, `${nome}: ${r.erro}`);
+      const motivos = motivo === null ? [] : [{ motivo, times: 1 }];
+      assert.deepEqual([r.obrigatoriasDoTime?.obrigatorias, r.obrigatoriasDoTime?.motivos], [entram, motivos], nome);
+      assert.equal(prompt.includes('│ Título: A regra do time'), entram > 0, nome);
+
+      const outra = novaNoProjeto(casa, `${nome}, no ensaio`, ITEM), comandos = [['phase', 'run', outra, 'GOAL', '--prompt', PEDIDO, '--dry-run'], ['memory', 'status', '--sondar'], ['memory', 'status', '--sondar', '--json'],
+        ['memory', 'status'], ['memory', 'status', '--json'], ['doctor', '--json']];
+      const saidas = comandos.map((args): [string, string] => [args.join(' '), orkAqui(casa, ...args).saida]);
+      // Cada saída chegou ao time: sem isso, a busca passaria com a saída vazia.
+      for (const [comando, saida] of saidas) {
+        if (motivo !== null) assert.ok(saida.includes(motivo), `${nome}: ${comando}`);
+        else if (comando.startsWith('memory')) assert.ok(saida.includes('time-exemplo'), `${nome}: ${comando}`);
+      }
+      const lugares: [string, string][] = [...saidas, ['prompt', prompt], ['resultado', JSON.stringify(r)], ['runtime', JSON.stringify(runtime.chamadas())],
+        ['argumentos', JSON.stringify(orkmind.chamadas().map((c) => c.argv))], ['entradas', orkmind.entradas().join('\n')],
+        ...arquivos(path.join(projeto.dir, '.orkastery')), ...arquivos(usuario)];
+      for (const [onde, texto] of lugares) assert.ok(!texto.includes(conexao) && !texto.includes(senha), `${nome}: ${onde}`);
+      assert.ok(lugares.some(([onde]) => onde.endsWith('ledger.jsonl')) && lugares.some(([onde]) => path.basename(onde).startsWith('leitura-')));
+    }
+    // O processo do orkmind recebe a conexão, e só pelo ambiente.
+    assert.ok(orkmind.chamadas().every((c) => c.env.ORKMIND_TEAM_DATABASE_URL === conexao));
+  });
+}));

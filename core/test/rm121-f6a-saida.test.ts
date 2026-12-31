@@ -14,6 +14,7 @@ import { lerLedger } from '../src/ledger';
 import { OpcoesRun, ResultadoRun, rodarFase } from '../src/phase';
 import { ARQUIVO_DOS_DESTINOS } from '../src/team-destination';
 import { hashDoPedido } from '../src/team-identity-contract';
+import type { PedidoLido } from '../src/team-review-contract';
 import { dirThread, gravarThread, lerThread, novaThread } from '../src/thread';
 import type { Fase, Modo, Thread } from '../src/types';
 import { RuntimeFalso, ajustarManifesto } from './apoio';
@@ -151,21 +152,22 @@ test('RM121F6A-SAIDA fora: #Fast, as outras fases, o GOAL sem item e o GOAL à e
   });
 }));
 
-/** O `ork phase run` de verdade, neste processo. Roda dentro de `noProcesso`. Devolve a saída e o código. */
-function phaseRun({ projeto }: CasaDaLeitura, args: string[], ambiente: Record<string, string> = {}): { codigo: number; linhas: string[] } {
+/** O `ork` de verdade, neste processo. Roda dentro de `noProcesso`. Devolve a saída e o código. */
+function orkAqui({ projeto }: CasaDaLeitura, args: string[], ambiente: Record<string, string> = {}): { codigo: number; linhas: string[] } {
   const cwd = process.cwd(), lingua = { LC_ALL: 'pt_BR.UTF-8', ...ambiente }, antes = process.env.LC_ALL, linhas: string[] = [];
   const guardar = (texto: unknown = ''): void => { linhas.push(...String(texto).split('\n')); };
   const saidas = [mock.method(console, 'log', guardar), mock.method(console, 'error', guardar)];
   try {
     process.chdir(projeto.dir);
     Object.assign(process.env, lingua);
-    return { codigo: comCredencialSimulada(() => main(['phase', 'run', ...args])), linhas };
+    return { codigo: comCredencialSimulada(() => main(args)), linhas };
   } finally {
     process.chdir(cwd);
     if (antes === undefined) delete process.env.LC_ALL; else process.env.LC_ALL = antes;
     for (const saida of saidas) saida.mock.restore();
   }
 }
+const phaseRun = (casa: CasaDaLeitura, args: string[], ambiente?: Record<string, string>) => orkAqui(casa, ['phase', 'run', ...args], ambiente);
 
 test('RM121F6A-SAIDA foradoar: com o Time fora do ar, a recusar ou mal configurado, a sessão abre com a memória local, e o motivo sai no prompt, na saída e no ledger', () => comCasaDaLeitura((casa) => {
   const { projeto, times: [time] } = casa, { orkmind } = time, DECISAO = 'Decisão local que o GOAL sempre recebe.';
@@ -271,5 +273,73 @@ test('RM121F6A-SAIDA foradoar: com o Time fora do ar, a recusar ou mal configura
     assert.match(naoConfere, /^ {2}1 regra obrigatória do time ficou fora \(memory\.list\.item-mismatch\): .+\. Próxima ação: .+\.$/);
     assert.match(comSegredo, /^ {2}1 regra obrigatória do time ficou fora \(memory\.list\.item-secret\): .+\. Próxima ação: .+\.$/);
     assert.deepEqual([detalhe, resto], ['  Detalhe por time: `ork memory status`', []]);
+  });
+}));
+
+/** O `orkmind` do time com defeito: a lista dele traz também estes itens, contados no total. Devolve quem o conserta. */
+function comDefeito({ destino: { orkmind } }: CasaDaLeitura['times'][number], itens: PedidoLido[]): () => void {
+  const certo = `${orkmind}.certo`;
+  fs.renameSync(orkmind, certo);
+  fs.writeFileSync(orkmind, `#!${process.execPath}
+const r = require('child_process').spawnSync(${JSON.stringify(certo)}, process.argv.slice(2), { input: require('fs').readFileSync(0), encoding: 'utf8' });
+const resposta = JSON.parse(r.stdout), itens = ${JSON.stringify(itens)};
+resposta.items.push(...itens);
+resposta.total += itens.length;
+require('fs').writeFileSync(1, JSON.stringify(resposta) + '\\n');
+process.exit(r.status);
+`, { mode: 0o755 });
+  return () => fs.renameSync(certo, orkmind);
+}
+
+test('RM121F6A-SAIDA aprovada: o pedido aguardando ou recusado não chega ao GOAL, nem quando a instância o devolve na lista, e aprovado ele entra', () => comCasaDaLeitura((casa) => {
+  const { projeto, times: [time] } = casa, TEXTOS = ['Título que aguarda', 'Conteúdo que aguarda'];
+  ajustarManifesto(projeto, /max_parallel_threads: \d+/, 'max_parallel_threads: 99');
+  const memoria = casa.memoria(time, '2026-12-30T10:00:00Z', { title: TEXTOS[0], content: `${TEXTOS[1]}.` });
+  const { request, received_at, decision } = memoria, request_hash = hashDoPedido(request), vazio = time.orkmind.estado();
+  const pedido = { request_hash, received_at, request }, recusa = { ...decision!, reason: 'Falta o dono da regra.', evidence: null };
+  const aguardando = { ...memoria, status: 'pending', decision: null } as PedidoLido, recusado = { ...memoria, status: 'refused', decision: recusa } as PedidoLido;
+  const estados = {
+    aguardando: { ...vazio, requests: [pedido] },
+    recusado: { ...vazio, requests: [pedido], decisions: [{ request_hash, ...recusa }] },
+    aprovado: { ...vazio, requests: [pedido], decisions: [{ request_hash, ...decision! }], memories: [{ request_hash, record: request.payload }] },
+  };
+  const ork = (...args: string[]): string => {
+    const r = orkAqui(casa, args);
+    assert.equal(r.codigo, 0, r.linhas.join('\n'));
+    return r.linhas.join('\n');
+  };
+
+  casa.noProcesso((runtime) => {
+    // O estado do pedido na instância, o que ela devolve a mais, e quantas entram e não conferem.
+    const CASOS: [string, keyof typeof estados, PedidoLido[], number, number][] = [
+      ['aguardando', 'aguardando', [], 0, 0], ['recusado', 'recusado', [], 0, 0],
+      ['aguardando, com defeito', 'aguardando', [aguardando], 0, 1], ['recusado, com defeito', 'recusado', [recusado], 0, 1],
+      ['aprovado', 'aprovado', [], 1, 0],
+    ];
+    for (const [i, [nome, estado, aMais, entram, naoConferem]] of CASOS.entries()) {
+      time.orkmind.gravarEstado(estados[estado]);
+      const consertar = aMais.length > 0 ? comDefeito(time, aMais) : () => {};
+      try {
+        const { id } = criar(casa, `aprovada ${i + 1}`, 'auto', ITEM), antes = runtime.chamadas().length;
+        runtime.proximaSessao(`${String(i + 1).repeat(8)}-2222-3333-4444-555555555555`);
+        const saida = ork('phase', 'run', id, 'GOAL', '--prompt', PEDIDO);
+        assert.equal(runtime.chamadas().length, antes + 1, `${nome}: a sessão abre`);
+        const [evento, ...outros] = eventos(casa, id, 'memory_team_read');
+        assert.deepEqual([outros, evento.obrigatorias, evento.naoConferem, evento.motivos], [[], entram, naoConferem, []], nome);
+        const prompt = fs.readFileSync(/^ {2}prompt +: (.+)$/m.exec(saida)![1], 'utf8');
+        assert.equal(evento.promptSha256, sha256(prompt));
+        assert.deepEqual(TEXTOS.map((t) => prompt.includes(t)), Array(2).fill(entram === 1), nome);
+        assert.equal(prompt.includes('memory.list.item-mismatch'), naoConferem === 1, nome);
+
+        const situacao = JSON.parse(ork('memory', 'status', '--json')) as { time: { times: { ultimaLeitura: Record<string, unknown> }[] } };
+        const { total, entraram, naoConferem: fora } = situacao.time.times[0].ultimaLeitura;
+        assert.deepEqual([total, entraram, fora], [entram + naoConferem, entram, naoConferem], nome);
+        // Só o prompt do aprovado traz o texto. O resto nunca o repete.
+        const ledger = fs.readFileSync(path.join(dirThread(projeto.dir, id), 'ledger.jsonl'), 'utf8');
+        for (const texto of [saida, ledger, JSON.stringify(situacao), ork('memory', 'status'), ork('memory', 'status', '--sondar')]) {
+          assert.deepEqual([...TEXTOS, recusa.reason].filter((t) => texto.includes(t)), [], nome);
+        }
+      } finally { consertar(); }
+    }
   });
 }));
