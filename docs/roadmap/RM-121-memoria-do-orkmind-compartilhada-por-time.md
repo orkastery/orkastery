@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-12-31T01:55:17-03:00
+atualizado_em: 2026-12-31T12:25:57-03:00
 estado:
   ciclo: Refinamento
   documentacao: Rascunho
@@ -131,7 +131,7 @@ A F2 é toda do OrkMind e saiu na versão 0.6.0, em 23/12/2026, pela thread okm-
 
 ### F3 no núcleo
 
-A thread ork-rm121f3, no modo #Auto, entregou o lado do `ork`, que entrou na `main` pelo PR #397. O lado do OrkMind, que recebe e recusa os pedidos, é da thread okm-rm121f3noork, entrou na `main` do OrkMind pelo PR #11 dele e ainda não saiu em versão.
+A thread ork-rm121f3, no modo #Auto, entregou o lado do `ork`, que entrou na `main` pelo PR #397 e saiu na 0.6.29. O lado do OrkMind, que recebe e recusa os pedidos, é da thread okm-rm121f3noork, entrou na `main` do OrkMind pelo PR #11 dele e sai na versão 0.7.0.
 
 - **Contrato:** `orkmind.team-identity/v1`, na [referência de identidade do time](../referencia/contratos/identidade-do-time-rm121.md), com schema em `core/schemas/team-identity.schema.json` e corpus comum em `core/test/fixtures/team-identity-v1.json`.
 - **Pessoa:** a conta da inscrição ativa na rede da [RM-089](RM-089-orkastery-network-coletiva-da-empresa.md), pelo id numérico da forja. Login, nome e e-mail ficam fora.
@@ -144,7 +144,7 @@ A thread ork-rm121f3, no modo #Auto, entregou o lado do `ork`, que entrou na `ma
 
 ### F4 no núcleo
 
-A thread ork-rm121f4, no modo #Auto, entregou o lado do `ork`, que entrou na `main` pelo PR #399. No OrkMind, a operação `catalog.read` é da thread okm-rm121f4noork, entrou na `main` de lá pelo PR #12 e ainda não saiu em versão.
+A thread ork-rm121f4, no modo #Auto, entregou o lado do `ork`, que entrou na `main` pelo PR #399 e saiu na 0.6.29. No OrkMind, a operação `catalog.read` é da thread okm-rm121f4noork, entrou na `main` de lá pelo PR #12 e sai na versão 0.7.0.
 
 - **Catálogo:** `ork memory time catalogo` pede à instância os itens que `context` e as tags podem citar e guarda o último recebido. A operação é `catalog.read`, na [referência do catálogo do time](../referencia/contratos/catalogo-do-time-rm121.md), com corpus em `core/test/fixtures/team-catalog-v1.json`.
 - **Marcação:** cria um rascunho na pasta do usuário, sem enviar. O texto é escrito pelo builder ou sugerido por uma candidata ou por um item de handoff.
@@ -158,7 +158,7 @@ A thread ork-rm121f4, no modo #Auto, entregou o lado do `ork`, que entrou na `ma
 
 ### F5 no núcleo
 
-A thread ork-rm121f5entre, no modo #Auto, implementou a F5 do lado do `ork` numa branch, com o PR #400 aberto.
+A thread ork-rm121f5entre, no modo #Auto, entregou o lado do `ork`, que entrou na `main` pelo PR #400 e saiu na 0.6.29. No OrkMind, as seis operações da revisão são da thread okm-rm121f5noork, entraram na `main` de lá pelo PR #13 e saem na versão 0.7.0.
 
 - **Contrato:** seis operações novas em `orkmind.team-identity/v1`, na [referência da revisão do time](../referencia/contratos/revisao-do-time-rm121.md), com corpus comum em `core/test/fixtures/team-review-v1.json`.
 - **Revisão:** Arquiteto e Liderança leem o pedido inteiro com `ork memory time revisar` e digitam `aprovar` ou `recusar`. A recusa pede motivo. Não há ferramenta MCP para decidir, e o comando é recusado em sessão despachada.
@@ -167,7 +167,7 @@ A thread ork-rm121f5entre, no modo #Auto, implementou a F5 do lado do `ork` numa
 - **Autor e perfil:** o autor vê o estado dos próprios pedidos e o motivo da recusa com `ork memory time pedidos`. A Liderança troca o perfil de uma pessoa com `ork memory time perfil`.
 - **Critério de saída:** provado por `core/test/rm121-f5-saida.test.ts`, com um `orkmind` e uma forja de teste, nas formas do GitHub e do GitLab: baixo, médio e importante de Builder só valem depois da aprovação, e a obrigatória só vale depois do merge.
 - **Limite:** quem controla o terminal controla a resposta. A instância não fala com a forja, então confere a evidência do merge contra o pedido e a guarda, sem saber se o merge aconteceu.
-- **Falta no OrkMind:** as seis operações, o registro das decisões e as regras por linha, em andamento na thread okm-rm121f5noork. Depois da versão que as trouxer, o operador roda `declare` de novo na instância.
+- **No OrkMind:** depois de atualizar para a 0.7.0, o operador roda `declare` de novo na instância.
 - **Falta provar:** o uso com uma instância do Time e um repositório da rede reais, no GitHub e no GitLab.
 - **Sem fatia definida:** retirar uma memória desatualizada, que a F1 propõe para o Mantenedor. O dono decide onde entra.
 - **Uso:** os passos estão no [guia de memória](../guias/memoria-e-handoff.md#revisar-a-memória-do-time-rm-121-f5).
@@ -201,7 +201,7 @@ A thread ork-rm121f5entre, no modo #Auto, implementou a F5 do lado do `ork` numa
 
 ## Estado com evidências
 
-O item está em Refinamento. A F1, com contrato, validação e teste, entrou na `main` pelo PR #384 e saiu na 0.6.27. A F2 saiu no OrkMind 0.6.0. A F3 do lado do `ork` entrou na `main` pelo PR #397 e ainda não saiu em versão. A F4 do lado do `ork` entrou na `main` pelo PR #399 e também não saiu em versão. A F5 do lado do `ork` está numa branch, com o PR #400 aberto, e o lado do OrkMind está em andamento na thread okm-rm121f5noork. O estado do frontmatter descreve o item inteiro e muda com as próximas fatias.
+O item está em Refinamento. A F1, com contrato, validação e teste, entrou na `main` pelo PR #384 e saiu na 0.6.27. A F2 saiu no OrkMind 0.6.0. A F3, a F4 e a F5 do lado do `ork` entraram na `main` pelos PR #397, #399 e #400 e saíram na 0.6.29. O lado do OrkMind das três sai na versão 0.7.0 dele. Falta a F6. O estado do frontmatter descreve o item inteiro e muda com as próximas fatias.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -223,7 +223,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: futuras threads de cada fatia; A: Julio; C: responsáveis pelo OrkMind e pela rede da RM-089; I: builders dos times afetados.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** o agente da thread ork-orkmindtime, no modo #Auto, redigiu a página; o agente da thread ork-rm121pergunt acrescentou as perguntas 7 a 10; o agente da thread ork-rm121refino, no modo #Auto, registrou as decisões do dono, o desenho e as fatias, sem criar código; o agente da thread ork-rm121f1, no modo #Auto, fez a F1 no `ork` e propôs os perfis e a métrica; os agentes da thread ork-rm121f3, no modo #Auto, definiram o contrato de identidade e fizeram a F3 no `ork`; os agentes da thread ork-rm121f4, no modo #Auto, definiram a operação do catálogo e fizeram a F4 no `ork`; os agentes da thread ork-rm121f5entre, no modo #Auto, definiram o contrato da revisão e fizeram a F5 no `ork`.
-- **Próxima ação, responsável e prazo:** o dono revisa os perfis e a métrica propostos; a thread okm-rm121f5noork termina as seis operações da revisão no OrkMind, e uma nova thread de lá faz o comando que grava o catálogo; depois de uma versão do OrkMind com a F3, a F4 e a F5, a prova com os dois lados juntos, a medição do diálogo com uma pessoa e o PLAN da F6; responsável: Julio; sem prazo declarado.
+- **Próxima ação, responsável e prazo:** o dono revisa os perfis e a métrica propostos; uma nova thread do OrkMind faz o comando que grava o catálogo; depois da versão 0.7.0 do OrkMind, a prova com os dois lados juntos, a medição do diálogo com uma pessoa e o PLAN da F6; responsável: Julio; sem prazo declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
@@ -236,3 +236,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-12-28 | F3 no `ork`: contrato `orkmind.team-identity/v1`, chave da máquina, fila local e aviso no `ork doctor` numa branch, sem PR; troca de perfil pela Liderança passa para a F5 | Thread ork-rm121f3, decisões no ledger dela | O agente da thread ork-rm121f3 (#Auto) decidiu e redigiu; o dono revisa |
 | 2026-12-29 | F3 no `ork` entrou na `main` pelo PR #397. F4 no `ork`: catálogo do time, marcação, candidatas, prévia e confirmação numa branch, com o PR por abrir | PR #397 e thread ork-rm121f4, decisões no ledger dela | O agente da thread ork-rm121f4 (#Auto) decidiu e redigiu; o dono revisa |
 | 2026-12-31 | F4 no `ork` entrou na `main` pelo PR #399, e `catalog.read` entrou na `main` do OrkMind pelo PR #12 dele. F5 no `ork`: revisão, gravação direta, PR da obrigatória e troca de perfil numa branch, com o PR #400 aberto | PR #399, PR #12 do OrkMind e thread ork-rm121f5entre, decisões no ledger dela | O agente da thread ork-rm121f5entre (#Auto) decidiu e redigiu; o dono revisa |
+| 2026-12-31 | F3, F4 e F5 do lado do `ork` entraram na main pelos PR #397, #399 e #400 e saíram na 0.6.29 | PR #397, #399 e #400 e seção 0.6.29 do CHANGELOG | versão 0.6.29 |
