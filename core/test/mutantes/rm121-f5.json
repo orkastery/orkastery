@@ -1,0 +1,545 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "lista-sem-forma",
+      "descricao": "a lista fora da forma da página é aceita",
+      "modulo": "team-review-contract",
+      "de": "if (!confere('Lista', valor))",
+      "para": "if (false)",
+      "teste": "rm121-f5-contrato",
+      "nome": "^RM121F5-CONTRATO respostas:"
+    },
+    {
+      "id": "pr-com-conteudo",
+      "descricao": "o documento do PR leva o conteúdo da memória",
+      "modulo": "team-review-contract",
+      "de": "title: registro.title,",
+      "para": "title: registro.title, content: registro.content,",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR campos:"
+    },
+    {
+      "id": "revisao-sem-hash",
+      "descricao": "o hash do pedido lido não é comparado com o pedido",
+      "modulo": "team-review-contract",
+      "de": "if ((0, team_identity_contract_1.hashDoPedido)(request) !== pedido.requestHash)",
+      "para": "if (false)",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-REVISAO adulterado:"
+    },
+    {
+      "id": "revisao-sem-assinatura",
+      "descricao": "a assinatura do pedido lido não é conferida",
+      "modulo": "team-review-contract",
+      "de": "return assinadoPelaMaquina(lido);",
+      "para": "return true;",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-REVISAO adulterado:"
+    },
+    {
+      "id": "direta-obrigatoria",
+      "descricao": "a obrigatória de Arquiteto ou Liderança vira gravação direta",
+      "modulo": "team-review-contract",
+      "de": "return gravaDireto && importance !== 'mandatory' ?",
+      "para": "return gravaDireto ?",
+      "teste": "rm121-f5-saida",
+      "nome": "^RM121F5-SAIDA merge:"
+    },
+    {
+      "id": "direta-de-builder",
+      "descricao": "Builder grava direto, sem a revisão",
+      "modulo": "team-review-contract",
+      "de": "const gravaDireto = profile === 'architect' ||",
+      "para": "const gravaDireto = profile === 'builder' || profile === 'architect' ||",
+      "teste": "rm121-f5-previa",
+      "nome": "^RM121F5-PREVIA operacao:"
+    },
+    {
+      "id": "direta-de-outro",
+      "descricao": "a gravação direta aceita registro de outra pessoa",
+      "modulo": "team-identity-contract",
+      "de": "if (pedido.operation !== 'memory.submit' && pedido.operation !== 'memory.write')",
+      "para": "if (pedido.operation !== 'memory.submit')",
+      "teste": "rm121-f5-contrato",
+      "nome": "^RM121F5-CONTRATO formas:"
+    },
+    {
+      "id": "recusa-tenta-de-novo",
+      "descricao": "a recusa por perfil é tentada de novo sozinha",
+      "modulo": "team-identity-contract",
+      "de": "recusa(16, 'memory.access.profile-forbidden', 'espera-o-builder',",
+      "para": "recusa(16, 'memory.access.profile-forbidden', 'tenta-de-novo',",
+      "teste": "rm121-f5-contrato",
+      "nome": "^RM121F5-CONTRATO recusas:"
+    },
+    {
+      "id": "revisao-64k",
+      "descricao": "a resposta de review.read fica limitada a 64 KiB",
+      "modulo": "team-transport",
+      "de": "'review.read': exports.LIMITE_DA_RESPOSTA_DO_CATALOGO,",
+      "para": "'review.read': LIMITE_DA_RESPOSTA,",
+      "teste": "rm121-f5-contrato",
+      "nome": "^RM121F5-CONTRATO respostas:"
+    },
+    {
+      "id": "prova-outra-operacao",
+      "descricao": "a operação da prova não é comparada",
+      "modulo": "team-confirmation-proof",
+      "de": "if (confirmada.operacao !== operacao)",
+      "para": "if (false)",
+      "teste": "rm121-f5-previa",
+      "nome": "^RM121F5-PREVIA prova:"
+    },
+    {
+      "id": "prova-outro-pr",
+      "descricao": "o destino do PR da prova não é comparado",
+      "modulo": "team-confirmation-proof",
+      "de": "if (confirmada.pr !== pr)",
+      "para": "if (false)",
+      "teste": "rm121-f5-previa",
+      "nome": "^RM121F5-PREVIA prova:"
+    },
+    {
+      "id": "refaz-vira-direta",
+      "descricao": "o envio para a revisão é refeito como gravação direta",
+      "modulo": "team-delivery",
+      "de": "const operacao = antigo.operation === 'memory.write' ? (0, team_review_contract_1.operacaoDoRegistro)(registro) : 'memory.submit';",
+      "para": "const operacao = (0, team_review_contract_1.operacaoDoRegistro)(registro);",
+      "teste": "rm121-f5-previa",
+      "nome": "^RM121F5-PREVIA refazer:"
+    },
+    {
+      "id": "pr-antes-do-recebimento",
+      "descricao": "a forja é chamada sem o aceite da instância",
+      "modulo": "team-delivery",
+      "de": "const resposta = o.enviar(item.bytes, destino, { env: o.env });",
+      "para": "if (pr)\n        tentarPr(item, pr, o, semForja);\n    const resposta = o.enviar(item.bytes, destino, { env: o.env });",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR ordem:"
+    },
+    {
+      "id": "pr-esquecido",
+      "descricao": "o item sai da fila depois do aceite, sem o PR",
+      "modulo": "team-delivery",
+      "de": "return { tentativa: pr ? terminarComPr(pr, resposta.resultado) : recebida, rodada: 'segue' };",
+      "para": "(0, team_queue_1.removerItem)(requestId, o.env, o.injecao);\n    return { tentativa: recebida, rodada: 'segue' };",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR ordem:"
+    },
+    {
+      "id": "limpa-pr-novo",
+      "descricao": "a limpeza apaga o destino de PR recente e sem pedido",
+      "modulo": "team-queue",
+      "de": "const st = pr.estatuto(nome);",
+      "para": "removerSeExistir(pr, nome);\n            const st = pr.estatuto(nome);",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR guarda:"
+    },
+    {
+      "id": "doctor-sem-pr",
+      "descricao": "a linha da fila não diz que falta o PR",
+      "modulo": "doctor-fila-do-time",
+      "de": "...(semPr ? [t.esperamSoOPr(semPr)] : []), ",
+      "para": "",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR doctor:"
+    },
+    {
+      "id": "confirma-pr-mudado",
+      "descricao": "o destino do PR não é comparado de novo depois da resposta",
+      "modulo": "team-confirmation",
+      "de": "if ((0, company_brain_contract_1.digest)(atual.pr) !== (0, company_brain_contract_1.digest)(mostrada.pr))",
+      "para": "if (false)",
+      "teste": "rm121-f5-previa",
+      "nome": "^RM121F5-PREVIA mudou:"
+    },
+    {
+      "id": "previa-sem-operacao",
+      "descricao": "a gravação direta aparece como envio para a revisão",
+      "modulo": "team-preview",
+      "de": "escrever((direta ? t.gravadaDireto : t.paraRevisao)(timeId, tenantId));",
+      "para": "escrever(t.paraRevisao(timeId, tenantId));",
+      "teste": "rm121-f5-previa",
+      "nome": "^RM121F5-PREVIA operacao:"
+    },
+    {
+      "id": "previa-sem-pr",
+      "descricao": "a obrigatória não mostra o repositório e a conta do PR",
+      "modulo": "team-preview",
+      "de": "if (pr) {",
+      "para": "if (false) {",
+      "teste": "rm121-f5-previa",
+      "nome": "^RM121F5-PREVIA pr:"
+    },
+    {
+      "id": "linha-curta",
+      "descricao": "a linha lida do terminal volta a 1.024 bytes",
+      "modulo": "team-identity-publication",
+      "de": "const LIMITE_DA_LINHA = 4096;",
+      "para": "const LIMITE_DA_LINHA = 1024;",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-REVISAO linha:"
+    },
+    {
+      "id": "pr-repetido",
+      "descricao": "o PR que a branch já tem não é usado, e outro é aberto",
+      "modulo": "team-mandatory-pr",
+      "de": "if (existente)",
+      "para": "if (false)",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR unico:"
+    },
+    {
+      "id": "pr-outra-conta",
+      "descricao": "a conta conectada na forja não é conferida",
+      "modulo": "team-mandatory-pr",
+      "de": "if (conta.accountId !== contaId)",
+      "para": "if (false)",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR conta:"
+    },
+    {
+      "id": "pr-publico",
+      "descricao": "o repositório público é aceito",
+      "modulo": "team-mandatory-pr",
+      "de": "return (0, team_identity_publication_1.valorDe)((0, rede_empresa_forja_1.lerRedeColetiva)({ tipo: forja }, api, repositorio.slice(0, corte), repositorio.slice(corte + 1))) ?? recusar('forja.nao-achei');",
+      "para": "const lido = (0, rede_empresa_forja_1.lerRedeColetiva)({ tipo: forja }, api, repositorio.slice(0, corte), repositorio.slice(corte + 1));\n    if (!lido.ok && lido.erro.detalhe === 'rede-empresa.repositorio-publico')\n        return { urlHttps: `https://${destino.host}/${repositorio}.git` };\n    return (0, team_identity_publication_1.valorDe)(lido) ?? recusar('forja.nao-achei');",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR publico:"
+    },
+    {
+      "id": "pr-na-main",
+      "descricao": "o PR e a branch dele usam a main do repositório da rede",
+      "modulo": "team-mandatory-pr",
+      "de": "const team_review_contract_1 = require(\"./team-review-contract\");",
+      "para": "const team_review_contract_1 = { ...require(\"./team-review-contract\"), BRANCH_DAS_MEMORIAS: 'main' };",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR rede:"
+    },
+    {
+      "id": "pr-privado-passa",
+      "descricao": "dado privado ou segredo num campo do PR é aceito",
+      "modulo": "team-mandatory-pr",
+      "de": "return [...new Map(achados.map((achado) => [(0, company_brain_contract_1.canonical)(achado), achado])).values()];",
+      "para": "return [];",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR privado:"
+    },
+    {
+      "id": "merge-nao-mesclado",
+      "descricao": "um PR sem merge gera evidência",
+      "modulo": "team-mandatory-pr",
+      "de": "if (!mesclado)",
+      "para": "if (!mesclado && prs[0])\n        return { evidencia: (0, team_review_contract_1.evidenciaDoMerge)({ ...destino, caminho: destino.repositorio, id: prs[0].numero, commit: '0'.repeat(40), documento }) };\n    if (!mesclado)",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-MERGE fechado:"
+    },
+    {
+      "id": "merge-outro-documento",
+      "descricao": "o documento no commit do merge não é comparado",
+      "modulo": "team-mandatory-pr",
+      "de": "if (!documentoNoMerge(conexao, naForja, opcoes, commit, documento))",
+      "para": "if (false)",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-MERGE trocado:"
+    },
+    {
+      "id": "merge-outra-branch",
+      "descricao": "as branches do PR mesclado não são conferidas",
+      "modulo": "team-mandatory-pr",
+      "de": "if (origem !== branch || base !== team_review_contract_1.BRANCH_DAS_MEMORIAS)",
+      "para": "if (false)",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-MERGE trocado:"
+    },
+    {
+      "id": "revisao-qualquer-palavra",
+      "descricao": "qualquer palavra aprova",
+      "modulo": "team-review",
+      "de": "if (palavra !== exports.PALAVRA_APROVAR)",
+      "para": "if (!palavra)",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-REVISAO palavra:"
+    },
+    {
+      "id": "revisao-sem-terminal",
+      "descricao": "a revisão aceita entrada que não é terminal",
+      "modulo": "team-review",
+      "de": "if (!terminal.interativo)",
+      "para": "if (false)",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-REVISAO semterminal:"
+    },
+    {
+      "id": "revisao-despachada",
+      "descricao": "a sessão despachada revisa",
+      "modulo": "team-review",
+      "de": "if ((0, runtime_ambiente_1.sessaoDespachada)(env))",
+      "para": "if (false)",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-REVISAO despachada:"
+    },
+    {
+      "id": "revisao-sem-motivo",
+      "descricao": "a recusa sem motivo é enviada",
+      "modulo": "team-review",
+      "de": "const motivo = terminal.perguntar(`${linhas.join('\\n')}\\n> `)?.trim() ?? '';",
+      "para": "const motivo = terminal.perguntar(`${linhas.join('\\n')}\\n> `)?.trim() || 'sem motivo';",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-REVISAO recusa:"
+    },
+    {
+      "id": "revisao-repete-decisao",
+      "descricao": "a decisão é reenviada depois de uma resposta perdida",
+      "modulo": "team-review",
+      "de": "    let depois;",
+      "para": "    perguntarAInstancia(decisao, destino, opcoes);\n    let depois;",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-REVISAO incerta:"
+    },
+    {
+      "id": "merge-sem-pergunta",
+      "descricao": "o merge de outra conta aprova sem pergunta",
+      "modulo": "team-review",
+      "de": "const decisao = evidence && mergeProprio ?",
+      "para": "const decisao = evidence ?",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-MERGE outraconta:"
+    },
+    {
+      "id": "perfil-qualquer-palavra",
+      "descricao": "qualquer palavra troca o perfil",
+      "modulo": "team-review",
+      "de": "if (palavra !== exports.PALAVRA_TROCAR)",
+      "para": "if (!palavra)",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-REVISAO palavra:"
+    },
+    {
+      "id": "falso-sem-perfil",
+      "descricao": "o OrkMind falso não confere o perfil de quem aprova",
+      "arquivo": "core/dist-test/test/apoio-instancia-do-time.js",
+      "de": "if (perfis && !perfis.includes(profile))",
+      "para": "if (false)",
+      "teste": "rm121-f5-contrato",
+      "nome": "^RM121F5-CONTRATO corpus:"
+    },
+    {
+      "id": "pr-autor-do-ambiente",
+      "descricao": "as branches são gravadas sem o autor da rede",
+      "modulo": "team-mandatory-pr",
+      "de": "[arquivo], mensagem, PREFIXO, {}, AUTOR);",
+      "para": "[arquivo], mensagem, PREFIXO, {});",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR campos:"
+    },
+    {
+      "id": "pr-sem-como-ler",
+      "descricao": "o corpo do PR não diz como ler o conteúdo",
+      "modulo": "team-mandatory-pr",
+      "de": "const comando = ['```bash', `ork memory time revisar ${hash}`, '```'];",
+      "para": "const comando = [];",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR campos:"
+    },
+    {
+      "id": "branch-recusada-incerta",
+      "descricao": "a branch recusada vira falta de resposta",
+      "modulo": "team-mandatory-pr",
+      "de": "return commit || (lerPonta(cache, branch) ?? recusar('memory.mandatory.branch-refused'));",
+      "para": "return commit || (lerPonta(cache, branch) ?? recusar('memory.mandatory.uncertain'));",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR recusabranch:"
+    },
+    {
+      "id": "push-negado-incerto",
+      "descricao": "o push que lança erro vira falta de resposta, sem ler a branch de novo",
+      "modulo": "team-mandatory-pr",
+      "de": "if (!e.message.startsWith(`${PREFIXO}.sem-remoto`))",
+      "para": "if (true)",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR recusabranch:"
+    },
+    {
+      "id": "pr-recusado-incerto",
+      "descricao": "o PR recusado vira falta de resposta",
+      "modulo": "team-mandatory-pr",
+      "de": "return recusar(team_identity_publication_1.SEM_RESPOSTA_CLARA.has(r.erro.codigo) ? 'memory.mandatory.uncertain' : r.erro.codigo);",
+      "para": "return recusar('memory.mandatory.uncertain');",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR recusapr:"
+    },
+    {
+      "id": "branch-sem-releitura",
+      "descricao": "o push rejeitado vira recusa, sem ler a branch de novo",
+      "modulo": "team-mandatory-pr",
+      "de": "return commit || (lerPonta(cache, branch) ?? recusar('memory.mandatory.branch-refused'));",
+      "para": "return commit || recusar('memory.mandatory.branch-refused');",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR disputa:"
+    },
+    {
+      "id": "refaz-sem-pr",
+      "descricao": "o item refeito não leva o destino do PR",
+      "modulo": "team-delivery",
+      "de": "(0, team_queue_1.gravarDestinoDoPr)(substituto, pr, o.env, o.injecao);",
+      "para": "undefined;",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR refeito:"
+    },
+    {
+      "id": "pr-para-a-rodada",
+      "descricao": "a falha do PR para os outros envios",
+      "modulo": "team-delivery",
+      "de": "tentativas.push(tentativa);",
+      "para": "tentativas.push(tentativa);\n        if (tentativa.faltaPr)\n            return { ocupada: false, tentativas, semEnvio: naVez().length };",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR rodada:"
+    },
+    {
+      "id": "pr-insiste",
+      "descricao": "os outros PRs do repositório são tentados depois de uma falha sem resposta",
+      "modulo": "team-delivery",
+      "de": "semForja.add(repositorio);",
+      "para": "undefined;",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR rodada:"
+    },
+    {
+      "id": "pr-libera-espera",
+      "descricao": "abrir o PR libera os envios que esperavam a instância",
+      "modulo": "team-delivery",
+      "de": "if (rodada === null)",
+      "para": "if (rodada === null && tentativa.motivo !== null)",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR parada:"
+    },
+    {
+      "id": "pr-preso-na-parada",
+      "descricao": "o destino parado segura o item que só espera o PR",
+      "modulo": "team-delivery",
+      "de": "? !semForja.has(repositorioDe(pr)) :",
+      "para": "? !semForja.has(repositorioDe(pr)) && !parados.has(destinoDe(item)) :",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR parada:"
+    },
+    {
+      "id": "descarte-sem-aviso",
+      "descricao": "descartar não avisa que a instância tem a memória",
+      "modulo": "team-cli",
+      "de": "faltaPr ? [t.cli.descarteSemPr] : incerta ?",
+      "para": "incerta ?",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR descarte:"
+    },
+    {
+      "id": "recebida-nao-enviada",
+      "descricao": "a memória recebida aparece como não enviada",
+      "modulo": "team-cli",
+      "de": "return faltaPr ? cli.recebidaSemPr(requestId, motivo) : cli.naoEnviado(requestId, motivo);",
+      "para": "return cli.naoEnviado(requestId, motivo);",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR recebida:"
+    },
+    {
+      "id": "previa-pr-em-bloco",
+      "descricao": "as linhas do PR ganham um bloco próprio na prévia",
+      "modulo": "team-preview",
+      "de": "escrever(t.pr.quando);",
+      "para": "linhas.push('');\n        escrever(t.pr.quando);",
+      "teste": "rm121-f5-previa",
+      "nome": "^RM121F5-PREVIA ferramenta:"
+    },
+    {
+      "id": "perfil-dado-como-feito",
+      "descricao": "a resposta perdida aparece como perfil trocado",
+      "modulo": "team-review",
+      "de": "recusar('memory.decision.profile-uncertain');",
+      "para": "return;",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-PERFIL incerta:"
+    },
+    {
+      "id": "pr-sem-pai",
+      "descricao": "a branch do PR é gravada sem pai",
+      "modulo": "team-mandatory-pr",
+      "de": "criarBranch(cache, branch, base, {",
+      "para": "criarBranch(cache, branch, null, {",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR ponta:"
+    },
+    {
+      "id": "pr-da-main",
+      "descricao": "a branch do PR parte da main do repositório da rede",
+      "modulo": "team-mandatory-pr",
+      "de": "criarBranch(cache, branch, base, {",
+      "para": "criarBranch(cache, branch, lerPonta(cache, 'main'), {",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR disputa:"
+    },
+    {
+      "id": "pr-no-pessoal",
+      "descricao": "a entrega usa o repositório rede da inscrição, que é o da pessoa",
+      "modulo": "team-mandatory-pr",
+      "de": "const { empresa, maestroRef } =",
+      "para": "const { rede: empresa, maestroRef } =",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR coletivo:"
+    },
+    {
+      "id": "merge-no-pessoal",
+      "descricao": "a revisão usa o repositório rede da inscrição, que é o da pessoa",
+      "modulo": "team-mandatory-pr",
+      "de": "const { empresa, maestroRef } =",
+      "para": "const { rede: empresa, maestroRef } =",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-MERGE evidencia:"
+    },
+    {
+      "id": "busca-falha-abre-pr",
+      "descricao": "na entrega, a busca com erro vira lista vazia",
+      "modulo": "team-mandatory-pr",
+      "de": "if (erro === null)",
+      "para": "if (true)",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR busca:"
+    },
+    {
+      "id": "busca-falha-sem-merge",
+      "descricao": "na revisão, a busca com erro vira lista vazia",
+      "modulo": "team-mandatory-pr",
+      "de": "if (erro === null)",
+      "para": "if (true)",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-MERGE busca:"
+    },
+    {
+      "id": "privado-sem-tenant",
+      "descricao": "o tenant do PR não é conferido",
+      "modulo": "team-mandatory-pr",
+      "de": "['tenant_id', registro.tenant_id],",
+      "para": "",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR tenant:"
+    },
+    {
+      "id": "privado-sem-time",
+      "descricao": "o time do PR não é conferido",
+      "modulo": "team-mandatory-pr",
+      "de": "['team_id', registro.team_id],",
+      "para": "",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR tenant:"
+    },
+    {
+      "id": "cache-na-casa-do-processo",
+      "descricao": "o cache ignora o env recebido e usa a casa do processo",
+      "modulo": "rede",
+      "de": "const dir = dirDoCache(casa, env);",
+      "para": "const dir = dirDoCache(casa);",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR casa:"
+    }
+  ]
+}
