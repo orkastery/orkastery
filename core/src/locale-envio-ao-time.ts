@@ -16,6 +16,7 @@ import type { MotivoDoRascunho } from './team-draft';
 import type { MotivoDaChave } from './team-identity-machine';
 import type { MotivoDaPublicacao, PreviaDaPublicacao } from './team-identity-publication';
 import type { MotivoDoCadastro } from './team-identity-registration';
+import type { MotivoDoPr } from './team-mandatory-pr';
 import type { MotivoDoCatalogo, MotivoDoRegistro } from './team-memory-contract';
 import type { MotivoDaFila } from './team-queue';
 import type { MotivoDoTransporte } from './team-transport';
@@ -23,7 +24,7 @@ import type { MotivoDoTransporte } from './team-transport';
 /** Os motivos criados no `ork`. Um motivo novo num destes tipos sem texto aqui não compila. */
 export type MotivoLocal = MotivoDoDestino | MotivoDaChave | MotivoDaFila | MotivoDaEntrega | MotivoDaPublicacao |
   MotivoDoCadastro | MotivoDoTransporte | MotivoDoCatalogoDoTime | MotivoDoRascunho | MotivoDaCandidata | MotivoDaProva |
-  MotivoDaConfirmacao | 'memory.identity.text-invalid' | 'memory.usage.invalid';
+  MotivoDaConfirmacao | MotivoDoPr | 'memory.identity.text-invalid' | 'memory.usage.invalid';
 /** Motivos da referência em que a próxima ação é conhecida. Os outros usam o texto de `daInstancia`. */
 type MotivoComAcaoPropria = 'memory.configuration.missing' | 'memory.query.invalid' | 'memory.identity.machine-unknown';
 /** As recusas da revisão, menos as do registro, e os dois motivos de `orkmind` ou instância de versão antiga. */
@@ -52,10 +53,12 @@ export interface LinhaDoItem {
   requestId: string; destino: string | null; criado: string | null; tentativas: number; motivo: string | null;
   /** Nula quando não há próxima tentativa marcada. */
   proxima: string | null; esperaBuilder: boolean; incerta: boolean;
+  /** A instância já tem a memória, e só falta o PR. */
+  faltaPr?: boolean;
 }
 
-const CORRECAO_DA_FILA_PT = 'na pasta do usuário do `ork`, `time`, `time/fila`, `time/estado` e `time/rascunhos` precisam ser pastas suas, em 0700 e sem link simbólico';
-const CORRECAO_DA_FILA_EN = 'in the `ork` user folder, `time`, `time/fila`, `time/estado` and `time/rascunhos` must be folders you own, with mode 0700 and no symbolic link';
+const CORRECAO_DA_FILA_PT = 'na pasta do usuário do `ork`, `time`, `time/fila`, `time/estado`, `time/pr` e `time/rascunhos` precisam ser pastas suas, em 0700 e sem link simbólico';
+const CORRECAO_DA_FILA_EN = 'in the `ork` user folder, `time`, `time/fila`, `time/estado`, `time/pr` and `time/rascunhos` must be folders you own, with mode 0700 and no symbolic link';
 
 const MOTIVOS_PT: TextosPorMotivo = {
   'memory.usage.invalid': { mensagem: 'os argumentos não são os deste comando', acao: 'confira o uso e repita; nada foi feito' },
@@ -89,7 +92,7 @@ const MOTIVOS_PT: TextosPorMotivo = {
   'memory.publication.dispatched-session': { mensagem: 'uma sessão despachada não publica a declaração nem troca a chave', acao: 'rode o comando você mesmo, num terminal' },
   'memory.publication.terminal-required': { mensagem: 'este comando pede confirmação, e a entrada não é um terminal', acao: 'rode o comando num terminal, sem redirecionar a entrada' },
   'memory.publication.unconfirmed': { mensagem: 'a confirmação não foi digitada', acao: 'repita o comando e digite a palavra pedida' },
-  'memory.publication.account-mismatch': { mensagem: 'a conta com login na forja não é a da inscrição', acao: 'entre na forja com a conta da inscrição e repita; nada foi publicado' },
+  'memory.publication.account-mismatch': { mensagem: 'a conta com login na forja não é a da inscrição', acao: 'entre na forja com a conta da inscrição e repita; nada foi publicado na forja' },
   'memory.publication.issue-missing': { mensagem: 'a issue não existe no repositório da rede, ou as issues dele estão desligadas',
     acao: 'confira o número. No GitHub, `ork network empresa criar` cria o repositório com as issues desligadas: peça a quem administra a rede que as ligue e abra uma issue para as declarações. Nada foi publicado, e a chave não mudou' },
   'memory.publication.uncertain': { mensagem: 'a forja não confirmou o comentário', acao: 'olhe a issue antes de repetir: o comentário pode já estar lá' },
@@ -127,6 +130,18 @@ const MOTIVOS_PT: TextosPorMotivo = {
   'memory.confirmation.busy': { mensagem: 'outro comando está usando os rascunhos', acao: 'espere ele terminar e repita; nada mudou' },
   'memory.confirmation.form-unavailable': { mensagem: 'este cliente não abre o formulário da confirmação', acao: 'rode `ork memory time confirmar <id>` num terminal' },
   'memory.confirmation.dialog-limit': { mensagem: 'a prévia não pode ser mostrada inteira no diálogo', acao: 'rode `ork memory time confirmar <id>` num terminal' },
+  'memory.mandatory.private-data': { mensagem: 'um campo que o PR da memória obrigatória mostra tem dado privado ou segredo',
+    acao: 'mude o campo com `ork memory time marcar --rascunho <id>` e confirme de novo; `tenant_id` e `team_id` vêm do destino: se o termo é um deles, tire-o da sua lista de dados privados ou indique outra com `ORK_TERMOS_PRIVADOS`' },
+  'memory.mandatory.repository-changed': { mensagem: 'o repositório da rede na sua inscrição não é mais o que a prévia mostrou, e o PR não foi aberto',
+    acao: 'confira a inscrição com `ork network empresa status`; se ela voltar ao repositório da prévia, rode `ork memory time reenviar <request_id>`; senão, tire o envio com `ork memory time descartar <request_id> --confirmar` e marque a memória de novo' },
+  'memory.mandatory.branch-conflict': { mensagem: 'a branch do PR desta memória já existe na forja com outro documento, e o PR não foi aberto',
+    acao: 'peça a quem administra a rede que confira a branch `ork/memoria-obrigatoria-*` desta memória e a apague; depois, rode `ork memory time reenviar <request_id>`' },
+  'memory.mandatory.branch-refused': { mensagem: 'a forja não aceitou a branch do PR da memória obrigatória',
+    acao: 'confira se a sua conta pode criar branches no repositório da rede; o PR é tentado de novo sozinho, e `ork memory time reenviar <request_id>` tenta agora' },
+  'memory.mandatory.uncertain': { mensagem: 'não se sabe se a branch ou o PR foi criado: a forja não respondeu, ou o Git desta máquina falhou',
+    acao: 'o PR é tentado de novo sozinho, e a tentativa procura o que já existe antes de abrir outro; se continuar, confira a rede e rode `git --version`' },
+  'memory.mandatory.destination-unreadable': { mensagem: 'o arquivo com o destino do PR está danificado, ou tem outro dono ou outra permissão',
+    acao: 'na pasta do usuário do `ork`, `time/pr/<request_id>.json` precisa ser seu, em 0600; depois de corrigir, rode `ork memory time reenviar <request_id>`; se o conteúdo estiver danificado, tire o envio com `ork memory time descartar <request_id> --confirmar` e marque a memória de novo' },
   'memory.identity.operation-unsupported': { mensagem: 'o `orkmind` desta máquina ainda não conhece esta operação',
     acao: 'atualize o `orkmind`; depois, mande o envio que ficou na fila com `ork memory time reenviar <request_id>`' },
   'memory.instance.undeclared': { mensagem: 'a instância do time ainda não foi preparada para esta operação',
@@ -236,11 +251,15 @@ const PT = {
         i.tentativas === 0 ? 'nenhuma tentativa' : `${i.tentativas} ${i.tentativas === 1 ? 'tentativa' : 'tentativas'}`,
         ...(i.motivo ? [`último motivo: ${i.motivo}`] : []),
         i.esperaBuilder ? 'espera o builder' : i.proxima ? `próxima tentativa em ${i.proxima}` : 'pronto para sair',
-        ...(i.incerta ? ['a instância pode já ter recebido'] : []),
+        ...(i.faltaPr ? ['a instância recebeu a memória, e falta o PR'] : i.incerta ? ['a instância pode já ter recebido'] : []),
       ].join('; '),
     enviado: (requestId: string, resultado: string) => `Enviado: ${requestId} (${resultado}).`,
     naoEnviado: (requestId: string, motivo: string) => `Não enviado: ${requestId} (${motivo}).`,
-    rodada: (enviados: number, falhas: number, semEnvio: number) => `${enviados} ${enviados === 1 ? 'enviado' : 'enviados'}, ${falhas} com falha, ` +
+    recebidaSemPr: (requestId: string, motivo: string) => `A instância recebeu a memória, e falta o PR: ${requestId} (${motivo}).`,
+    prAberto: (requestId: string) => `PR aberto: ${requestId}. A instância já tinha a memória.`,
+    /** `semPr` são as memórias que a instância já tem e que esperam o PR. */
+    rodada: (enviados: number, falhas: number, semEnvio: number, semPr = 0) => `${enviados} ${enviados === 1 ? 'enviado' : 'enviados'}, ` +
+      `${semPr === 0 ? '' : `${semPr} ${semPr === 1 ? 'recebida' : 'recebidas'} pela instância sem o PR, `}${falhas} com falha, ` +
       `${semEnvio} sem tentativa nesta rodada.`,
     entregaOcupada: 'Outra entrega está em andamento. Nada foi feito.',
     refeito: (antigo: string, novo: string) => `Refeito: ${antigo} saiu da fila, e ${novo} entrou no lugar.`,
@@ -249,6 +268,7 @@ const PT = {
     descartado: (requestId: string) => `Descartado: ${requestId}.`,
     descarteSemConfirmar: 'nada foi descartado; repita com `--confirmar` para tirar o envio da fila',
     descarteIncerto: 'a instância pode já ter recebido este envio, e descartar não o apaga de lá',
+    descarteSemPr: 'a instância já tem esta memória, e descartar não a apaga de lá; sem o PR, ela só pode ser recusada na revisão',
   },
   /** O check `fila do time` do `ork doctor`. */
   doctor: {
@@ -308,7 +328,7 @@ const MOTIVOS_EN: TextosPorMotivo = {
   'memory.publication.dispatched-session': { mensagem: 'a dispatched session does not publish the declaration or replace the key', acao: 'run the command yourself, in a terminal' },
   'memory.publication.terminal-required': { mensagem: 'this command asks for confirmation, and the input is not a terminal', acao: 'run the command in a terminal, without redirecting the input' },
   'memory.publication.unconfirmed': { mensagem: 'the confirmation was not typed', acao: 'run the command again and type the requested word' },
-  'memory.publication.account-mismatch': { mensagem: 'the account logged in to the forge is not the enrollment account', acao: 'log in to the forge with the enrollment account and try again; nothing was published' },
+  'memory.publication.account-mismatch': { mensagem: 'the account logged in to the forge is not the enrollment account', acao: 'log in to the forge with the enrollment account and try again; nothing was published on the forge' },
   'memory.publication.issue-missing': { mensagem: 'the issue does not exist in the network repository, or issues are turned off there',
     acao: 'check the number. On GitHub, `ork network empresa criar` creates the repository with issues turned off: ask whoever administers the network to turn them on and open an issue for the declarations. Nothing was published, and the key did not change' },
   'memory.publication.uncertain': { mensagem: 'the forge did not confirm the comment', acao: 'look at the issue before trying again: the comment may already be there' },
@@ -346,6 +366,18 @@ const MOTIVOS_EN: TextosPorMotivo = {
   'memory.confirmation.busy': { mensagem: 'another command is using the drafts', acao: 'wait for it to finish and try again; nothing changed' },
   'memory.confirmation.form-unavailable': { mensagem: 'this client does not open the confirmation form', acao: 'run `ork memory time confirmar <id>` in a terminal' },
   'memory.confirmation.dialog-limit': { mensagem: 'the preview cannot be shown whole in the dialog', acao: 'run `ork memory time confirmar <id>` in a terminal' },
+  'memory.mandatory.private-data': { mensagem: 'a field shown by the PR of the mandatory memory has private data or a secret',
+    acao: 'change the field with `ork memory time marcar --rascunho <id>` and confirm again; `tenant_id` and `team_id` come from the destination: if the term is one of them, take it out of your private data list or point to another one with `ORK_TERMOS_PRIVADOS`' },
+  'memory.mandatory.repository-changed': { mensagem: 'the network repository in your enrollment is no longer the one the preview showed, and the PR was not opened',
+    acao: 'check the enrollment with `ork network empresa status`; if it goes back to the repository in the preview, run `ork memory time reenviar <request_id>`; otherwise, take the submission out with `ork memory time descartar <request_id> --confirmar` and mark the memory again' },
+  'memory.mandatory.branch-conflict': { mensagem: 'the PR branch of this memory already exists on the forge with another document, and the PR was not opened',
+    acao: 'ask whoever administers the network to check the `ork/memoria-obrigatoria-*` branch of this memory and delete it; then run `ork memory time reenviar <request_id>`' },
+  'memory.mandatory.branch-refused': { mensagem: 'the forge did not accept the PR branch of the mandatory memory',
+    acao: 'check whether your account can create branches in the network repository; the PR is tried again by itself, and `ork memory time reenviar <request_id>` tries it now' },
+  'memory.mandatory.uncertain': { mensagem: 'it is not known whether the branch or the PR was created: the forge did not answer, or Git failed on this machine',
+    acao: 'the PR is tried again by itself, and the attempt looks for what already exists before opening another one; if it continues, check the network and run `git --version`' },
+  'memory.mandatory.destination-unreadable': { mensagem: 'the file with the PR destination is damaged, or has another owner or mode',
+    acao: 'in the `ork` user folder, `time/pr/<request_id>.json` must be yours, with mode 0600; after fixing it, run `ork memory time reenviar <request_id>`; if the content is damaged, take the submission out with `ork memory time descartar <request_id> --confirmar` and mark the memory again' },
   'memory.identity.operation-unsupported': { mensagem: 'the `orkmind` on this machine does not know this operation yet',
     acao: 'update `orkmind`; then send the submission left in the queue with `ork memory time reenviar <request_id>`' },
   'memory.instance.undeclared': { mensagem: 'the team instance was not prepared for this operation yet',
@@ -448,11 +480,14 @@ const EN: TextosDoEnvio = {
         i.tentativas === 0 ? 'no attempt' : `${i.tentativas} ${i.tentativas === 1 ? 'attempt' : 'attempts'}`,
         ...(i.motivo ? [`last reason: ${i.motivo}`] : []),
         i.esperaBuilder ? 'waits for the builder' : i.proxima ? `next attempt at ${i.proxima}` : 'ready to leave',
-        ...(i.incerta ? ['the instance may already have it'] : []),
+        ...(i.faltaPr ? ['the instance received the memory, and the PR is missing'] : i.incerta ? ['the instance may already have it'] : []),
       ].join('; '),
     enviado: (requestId, resultado) => `Sent: ${requestId} (${resultado}).`,
     naoEnviado: (requestId, motivo) => `Not sent: ${requestId} (${motivo}).`,
-    rodada: (enviados, falhas, semEnvio) => `${enviados} sent, ${falhas} failed, ${semEnvio} not tried in this round.`,
+    recebidaSemPr: (requestId, motivo) => `The instance received the memory, and the PR is missing: ${requestId} (${motivo}).`,
+    prAberto: (requestId) => `PR opened: ${requestId}. The instance already had the memory.`,
+    rodada: (enviados, falhas, semEnvio, semPr = 0) => `${enviados} sent, ${semPr === 0 ? '' : `${semPr} received by the instance without the PR, `}` +
+      `${falhas} failed, ${semEnvio} not tried in this round.`,
     entregaOcupada: 'Another delivery is in progress. Nothing was done.',
     refeito: (antigo, novo) => `Redone: ${antigo} left the queue, and ${novo} took its place.`,
     entregaIniciada: 'The delivery started in the background.',
@@ -460,6 +495,7 @@ const EN: TextosDoEnvio = {
     descartado: (requestId) => `Discarded: ${requestId}.`,
     descarteSemConfirmar: 'nothing was discarded; repeat with `--confirmar` to take the submission out of the queue',
     descarteIncerto: 'the instance may already have this submission, and discarding it does not delete it there',
+    descarteSemPr: 'the instance already has this memory, and discarding it does not delete it there; without the PR, the review can only refuse it',
   },
   doctor: {
     destino: (timeId, tenantId) => `team ${timeId} (tenant ${tenantId})`,

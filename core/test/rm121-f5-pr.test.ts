@@ -6,18 +6,26 @@ import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { operacoesDeArquivoNoNode } from '../src/acesso-diretorio-validado';
+import { digest } from '../src/company-brain-contract';
+import type { Locale } from '../src/locale';
 import type { ProjetoNoPanorama } from '../src/network-roadmap';
 import { dirDoCache, prepararCache } from '../src/rede';
 import { CONTRATO_INSCRICAO_EMPRESA, CONTRATO_POLITICA_EMPRESA, ReferenciaDaForja } from '../src/rede-empresa-contrato';
 import { publicarNaRedeEmpresa } from '../src/rede-empresa-publicacao';
 import { lerHistoriaDaEmpresa, portaGitDaRedeEmpresa } from '../src/rede-empresa-transporte';
+import { executarCliDoTime } from '../src/team-cli';
+import { emitirProva } from '../src/team-confirmation-proof';
+import { OpcoesDaEntrega, descartarItem, enfileirarMemoria, entregarFila, refazerItem, reenviarItem } from '../src/team-delivery';
 import { personIdDaInscricao } from '../src/team-destination';
 import { montarRegistro } from '../src/team-draft';
 import { hashDoPedido, montarPedido } from '../src/team-identity-contract';
 import { lerChaveDaMaquina } from '../src/team-identity-machine';
 import { abrirPrDaMemoria, destinoDoPr } from '../src/team-mandatory-pr';
 import type { ItemDoCatalogo } from '../src/team-memory-contract';
+import { DestinoDoPr, EstadoDoItem, gravarDestinoDoPr, lerDestinoDoPr, lerItem, listarFila } from '../src/team-queue';
 import type { PedidoComMemoria } from '../src/team-review-contract';
 import {
   COLETIVO, CONTA, ForjaDeTeste, HOSTS, Metodo, PESSOAL, TipoDaForja, branchesDe, commitarNaForja, criarDestinoPorOutraPessoa, criarForjaDeTeste,
@@ -74,6 +82,37 @@ const arquivosDe = (repo: string, commit: string): string[] => gitDaForja(repo, 
 const casaDoCache = (tipo: TipoDaForja) => ({ forja: tipo, host: HOSTS[tipo], dono: COLETIVO.split('/')[0], repositorio: COLETIVO.split('/')[1], origem: 'opcao' as const });
 /** O cache do coletivo desta casa, pronto como o produto o deixa. */
 const cacheDe = ({ tipo, env, forja }: CasaDoPr): string => prepararCache(casaDoCache(tipo), forja.coletivo, null, 'ork-network', env);
+
+/* A fila: o que o item guarda depois de cada resposta da instância e da forja. */
+
+const ATENDE = { padrao: { faz: 'atende' as const } }, FORA_DO_AR = { padrao: { faz: 'responde' as const, texto: '', codigo: 1 } };
+const recusaCom = (motivo: string) => ({ padrao: { faz: 'recusa' as const, motivo } });
+const opcoesDe = ({ env, relogio, forja }: CasaDoPr): OpcoesDaEntrega => ({ env, relogio, forja: forja.opcoes });
+interface Envio { id: string; hash: string }
+/** Põe na fila uma memória já confirmada, um segundo depois da anterior. Só a obrigatória tem PR, como a prévia mostra. */
+function enviar(c: CasaDoPr, importancia: 'mandatory' | 'important' = 'mandatory', pr: DestinoDoPr | null = importancia === 'mandatory' ? destinoDoPr(INSCRICAO, c.env) : null): Envio {
+  c.andar(1000);
+  const { env, destino, relogio } = c, { tenantId, timeId } = destino, id = randomUUID();
+  const registro = montarRegistro({ ...marcacao({ titulo: TITULO, importancia }), id: randomUUID() }, destino, ITENS, env);
+  const prova = emitirProva({ registroSha256: digest(registro), tenantId, timeId, pr });
+  return { id, hash: enfileirarMemoria({ registro, catalogo: ITENS, destino, requestId: id, criadoEm: relogio().toISOString(), pr, prova }, { env, relogio }).requestHash };
+}
+const TITULO = 'Título que a fila não mostra';
+const estadoDe = ({ env }: CasaDoPr, { id }: Envio): EstadoDoItem | null | undefined => lerItem(id, env)?.estado;
+const naFila = ({ env }: CasaDoPr): string[] => listarFila(env).map((item) => item.requestId);
+const arquivoDoDestino = ({ time }: CasaDoPr, { id }: Envio): string => path.join(time, 'pr', `${id}.json`);
+const recebidoEm = ({ env }: CasaDoPr, { id }: Envio): string | null | undefined => {
+  const lido = lerDestinoDoPr(id, env);
+  return lido === null || lido === 'ilegivel' ? undefined : lido.recebidoEm;
+};
+/** A memória está na instância, o PR falhou com este motivo, e a fila tenta de novo sozinha ou espera o builder. */
+function conferirFaltaPr(c: CasaDoPr, envio: Envio, motivo: string, sozinha: boolean): void {
+  const estado = estadoDe(c, envio)!;
+  assert.ok(Object.hasOwn(c.orkmind.guardados(), envio.id), motivo);
+  assert.deepEqual([estado.ultimoMotivo, estado.esperaBuilder, estado.proximaTentativaEm !== null, estado.incerta], [motivo, !sozinha, sozinha, false], motivo);
+  assert.equal(typeof recebidoEm(c, envio), 'string', motivo);
+}
+
 const abertos = ({ forja }: CasaDoPr) => forja.prs().map(({ numero, repositorio, origem, destino, arquivos }) => ({ numero, repositorio, origem, destino, arquivos }));
 
 test('RM121F5-PR falsa: a forja falsa abre, lista e mescla nas duas formas, e recusa PR sem história em comum', () => nasDuasForjas((c) => {
@@ -228,6 +267,13 @@ test('RM121F5-PR busca: a busca que falha não cria branch nem PR, e não é lid
   forja.reagir('busca', null);
   assert.equal(abrir(pedido).numero, 1);
   assert.deepEqual([branchesDe(forja.coletivo), forja.prs().length], [['main', DESTINO], 1]);
+
+  // Na fila, a memória recebida espera a próxima tentativa com o motivo da forja.
+  const envio = enviar(c);
+  forja.reagir('busca', 'cala');
+  assert.equal(reenviarItem(envio.id, opcoesDe(c)).faltaPr, true);
+  conferirFaltaPr(c, envio, 'forja.indisponivel', true);
+  assert.deepEqual([branchesDe(forja.coletivo), forja.prs().length], [['main', DESTINO], 1]);
 }));
 
 test('RM121F5-PR casa: o cache fica na pasta do env recebido, e a do processo não é criada', () => nasDuasForjas((c) => {
@@ -298,6 +344,16 @@ test('RM121F5-PR recusabranch: branch recusada tem motivo próprio, e só a leit
   fs.renameSync(path.join(repo, 'HEAD.fora'), path.join(repo, 'HEAD'));
   assert.deepEqual([branchesDe(repo), forja.prs().length], [prontas.sort(), 1]);
   assert.equal(abrir(segunda.pedido).numero, 2);
+
+  // Na fila, a memória é tentada de novo sozinha, e o PR sai quando a forja aceita a branch.
+  const envio = enviar(c);
+  forja.recusarBranch(branchDe(envio.hash));
+  assert.equal(entregarFila(opcoesDe(c)).tentativas[0].motivo, 'memory.mandatory.branch-refused');
+  conferirFaltaPr(c, envio, 'memory.mandatory.branch-refused', true);
+  forja.recusarBranch(null);
+  c.andar(61_000);
+  assert.equal(entregarFila(opcoesDe(c)).tentativas[0].motivo, null);
+  assert.deepEqual([naFila(c), forja.prs().length], [[], 3]);
 }));
 
 test('RM121F5-PR recusapr: a recusa da forja guarda o código dela, e a chamada seguinte usa a mesma branch', () => nasDuasForjas((c) => {
@@ -314,6 +370,18 @@ test('RM121F5-PR recusapr: a recusa da forja guarda o código dela, e a chamada 
   forja.reagir('abertura', null);
   assert.equal(abrir(pedido).numero, 1);
   assert.deepEqual([pontaDe(forja.coletivo, branchDe(hash)), forja.prs().map((p) => p.head)], [ponta, [ponta]]);
+
+  const envio = enviar(c);
+  for (const [status, motivo] of casos) {
+    forja.reagir('abertura', status);
+    assert.equal(reenviarItem(envio.id, opcoesDe(c)).motivo, motivo, String(status));
+    conferirFaltaPr(c, envio, motivo, true);
+  }
+  // A instância recebeu a memória uma vez, na primeira tentativa.
+  assert.equal(c.orkmind.entradas().length, 2, 'o catálogo e a memória');
+  forja.reagir('abertura', null);
+  assert.equal(reenviarItem(envio.id, opcoesDe(c)).motivo, null);
+  assert.deepEqual([naFila(c), forja.prs().length], [[], 2]);
 }));
 
 test('RM121F5-PR disputa: a branch de destino que outra pessoa criou no meio serve, e a do PR só com o mesmo documento', () => nasDuasForjas((c) => {
@@ -380,4 +448,349 @@ test('RM121F5-PR rede: depois do merge, a RM-089 lê a história inteira da main
   assert.deepEqual(depois.slice(0, -1), antes);
   const autor = (commit: string): string => gitDaForja(repo, ['show', '-s', '--format=%an|%ae|%cn|%ce', commit]);
   assert.equal(autor(forja.prs()[0].head), autor(depois.at(-1)!));
+}));
+
+test('RM121F5-PR ordem: a forja só é chamada depois do aceite da instância, e o item só sai da fila com o PR', () => nasDuasForjas((c) => {
+  const { forja, orkmind, env } = c, envio = enviar(c), entradas = orkmind.entradas().length;
+  const intocada = (): void => assert.deepEqual([forja.chamadas(), forja.prs(), branchesDe(forja.coletivo)], [[], [], ['main']]);
+  for (const [comportamento, motivo] of [[FORA_DO_AR, 'memory.transport.invalid'], [recusaCom('memory.identity.signature-invalid'), 'memory.identity.signature-invalid']] as const) {
+    orkmind.reagir(comportamento);
+    const { motivo: lido, faltaPr } = reenviarItem(envio.id, opcoesDe(c));
+    assert.deepEqual([lido, faltaPr, recebidoEm(c, envio)], [motivo, undefined, null]);
+    intocada();
+  }
+
+  // Aceita, com a forja recusando: o item fica, já recebido e sem dúvida sobre a entrega.
+  orkmind.reagir(ATENDE);
+  forja.reagir('abertura', 503);
+  const recebida = reenviarItem(envio.id, opcoesDe(c));
+  assert.deepEqual([recebida.motivo, recebida.faltaPr, recebidoEm(c, envio)], ['memory.mandatory.uncertain', true, c.relogio().toISOString()]);
+  conferirFaltaPr(c, envio, 'memory.mandatory.uncertain', true);
+  assert.equal(orkmind.entradas().length, entradas + 3);
+
+  // A tentativa seguinte faz só o PR.
+  forja.reagir('abertura', null);
+  assert.deepEqual(reenviarItem(envio.id, opcoesDe(c)), { requestId: envio.id, motivo: null, resultado: null, estado: null });
+  assert.equal(orkmind.entradas().length, entradas + 3);
+  assert.deepEqual(abertos(c), [{ numero: 1, repositorio: COLETIVO, origem: branchDe(envio.hash), destino: DESTINO, arquivos: [arquivoDe(envio.hash)] }]);
+  assert.deepEqual([naFila(c), fs.readdirSync(path.join(c.time, 'pr')), fs.readdirSync(path.join(c.time, 'estado'))], [[], [], []]);
+
+  // Com as duas no ar, uma tentativa faz tudo. A obrigatória confirmada sem PR na prévia sai sem chamar a forja.
+  const direta = enviar(c), semPr = enviar(c, 'mandatory', null);
+  assert.deepEqual(reenviarItem(direta.id, opcoesDe(c)), { requestId: direta.id, motivo: null, resultado: 'recebido', estado: null });
+  const chamadas = forja.chamadas().length;
+  assert.equal(lerDestinoDoPr(semPr.id, env), null);
+  assert.equal(reenviarItem(semPr.id, opcoesDe(c)).resultado, 'recebido');
+  assert.deepEqual([naFila(c), forja.prs().length, forja.chamadas().length], [[], 2, chamadas]);
+  // O log diz as duas etapas, sem título.
+  const log = fs.readFileSync(path.join(c.time, 'fila.log'), 'utf8');
+  assert.deepEqual(log.trimEnd().split('\n').map((l) => JSON.parse(l)).filter((l) => l.requestId === direta.id).map(({ motivo, resultado, pr }) => [motivo, resultado, pr]),
+    [[null, 'recebido', undefined], [null, undefined, 2]]);
+  assert.ok(!log.includes(TITULO));
+}));
+
+/** Uma entrega em outro processo, que cai no lugar de abrir o PR, com a branch já gravada. */
+function entregarECair({ pasta, env, relogio }: CasaDoPr): { sinal: string | null; erro: string } {
+  const roteiro = `
+    const [entrega, apoio, pasta, env, agora] = process.argv.slice(1);
+    const forja = require(apoio).abrirForjaDeTeste(pasta).opcoes;
+    const rodar = (c) => c.args.includes('POST') ? process.kill(process.pid, 'SIGKILL') : forja.rodar(c);
+    require(entrega).entregarFila({ env: JSON.parse(env), relogio: () => new Date(agora), forja: { ...forja, rodar } });`;
+  const r = spawnSync(process.execPath, ['-e', roteiro, path.join(__dirname, '../src/team-delivery.js'), path.join(__dirname, 'apoio-forja-do-time.js'),
+    pasta, JSON.stringify(env), relogio().toISOString()], { encoding: 'utf8', timeout: 120_000 });
+  return { sinal: r.signal, erro: r.stderr };
+}
+
+test('RM121F5-PR unico: a queda entre a branch e o PR, a nova tentativa e o PR fechado não abrem outro', () => nasDuasForjas((c) => {
+  const { forja, orkmind } = c, envio = enviar(c), queda = entregarECair(c);
+  assert.equal(queda.sinal, 'SIGKILL', queda.erro);
+  const ponta = pontaDe(forja.coletivo, branchDe(envio.hash));
+  assert.notEqual(ponta, null);
+  assert.deepEqual([forja.prs(), naFila(c), typeof recebidoEm(c, envio)], [[], [envio.id], 'string']);
+
+  const entradas = orkmind.entradas().length;
+  assert.equal(reenviarItem(envio.id, opcoesDe(c)).motivo, null);
+  assert.deepEqual([forja.prs().map((p) => p.head), naFila(c), orkmind.entradas().length], [[ponta], [], entradas]);
+
+  // A resposta da abertura se perde, e uma pessoa fecha o PR antes da tentativa seguinte.
+  const outro = enviar(c);
+  forja.reagir('abertura', 'faz-e-cala');
+  assert.equal(entregarFila(opcoesDe(c)).tentativas[0].motivo, 'memory.mandatory.uncertain');
+  conferirFaltaPr(c, outro, 'memory.mandatory.uncertain', true);
+  forja.reagir('abertura', null);
+  forja.fechar(2);
+  c.andar(61_000);
+  assert.equal(entregarFila(opcoesDe(c)).tentativas[0].motivo, null);
+  assert.deepEqual([forja.prs().map((p) => p.estado), naFila(c)], [['aberto', 'fechado'], []]);
+}));
+
+/** A forja está como `mudanca` diz: nada é escrito nela, e a memória espera o builder até ele corrigir. */
+function conferirRecusaDaForja(c: CasaDoPr, motivo: string, mudanca: Parameters<ForjaDeTeste['mudar']>[0], certa: typeof mudanca): void {
+  const { forja } = c, envio = enviar(c);
+  forja.mudar(mudanca);
+  assert.equal(entregarFila(opcoesDe(c)).tentativas[0].motivo, motivo);
+  conferirFaltaPr(c, envio, motivo, false);
+  c.andar(7 * 60 * 60_000);
+  assert.deepEqual(entregarFila(opcoesDe(c)).tentativas, []);
+  assert.deepEqual([branchesDe(forja.coletivo), forja.prs(), naFila(c)], [['main'], [], [envio.id]]);
+  forja.mudar(certa);
+  assert.equal(reenviarItem(envio.id, opcoesDe(c)).motivo, null);
+  assert.deepEqual([forja.prs().length, naFila(c)], [1, []]);
+}
+
+test('RM121F5-PR conta: com outra conta na forja, nada é escrito nela e o item espera com o motivo', () => nasDuasForjas((c) =>
+  conferirRecusaDaForja(c, 'memory.publication.account-mismatch', { conta: CONTA + 1 }, { conta: CONTA })));
+
+test('RM121F5-PR publico: com o repositório da rede público, nada é escrito nele e o item espera com o motivo', () => nasDuasForjas((c) =>
+  conferirRecusaDaForja(c, 'memory.registration.repository-public', { publico: true }, { publico: false })));
+
+/** Repetir uma obrigatória que já está na fila só completa o destino que falta. */
+function conferirRepeticao(c: CasaDoPr): void {
+  const { env, relogio, destino } = c, { tenantId, timeId } = destino, pr = destinoDoPr(INSCRICAO, env), id = randomUUID(), criadoEm = relogio().toISOString();
+  const registro = (titulo: string) => montarRegistro({ ...marcacao({ titulo, importancia: 'mandatory' }), id: 'memoria-exemplo' }, destino, ITENS, env);
+  const por = (r: ReturnType<typeof registro>, noPr = pr) => enfileirarMemoria({ registro: r, catalogo: ITENS, destino, requestId: id, criadoEm, pr: noPr,
+    prova: emitirProva({ registroSha256: digest(r), tenantId, timeId, pr: noPr }) }, { env, relogio });
+  const primeira = por(registro('Um'));
+  fs.rmSync(path.join(c.time, 'pr', `${id}.json`));
+  assert.deepEqual(por(registro('Um')), primeira);
+  assert.deepEqual(lerDestinoDoPr(id, env), { ...pr, recebidoEm: null });
+  // O que a instância já recebeu continua recebido, e outro pedido com o mesmo id não troca o destino.
+  const recebido = { ...pr, recebidoEm: criadoEm };
+  gravarDestinoDoPr(id, recebido, env);
+  por(registro('Um'));
+  assert.throws(() => por(registro('Outro'), { ...pr, repositorio: PESSOAL }), /EEXIST/);
+  assert.deepEqual([lerDestinoDoPr(id, env), naFila(c)], [recebido, [id]]);
+}
+
+test('RM121F5-PR guarda: o destino do PR fica só para o dono, vem antes do pedido e não some enquanto pode servir', () => comForja('github', (c) => {
+  conferirRepeticao(c);
+  descartarItem(naFila(c)[0], opcoesDe(c));
+  const { env, forja, orkmind, time, relogio } = c, envio = enviar(c), arquivo = arquivoDoDestino(c, envio), modo = (p: string) => fs.statSync(p).mode & 0o777;
+  assert.deepEqual([modo(arquivo), modo(path.dirname(arquivo))], [0o600, 0o700]);
+  const destino = destinoDoPr(INSCRICAO, env), certo = fs.readFileSync(arquivo, 'utf8');
+  assert.deepEqual(JSON.parse(certo), { contrato: 'ork.time-pr/v1', ...destino, recebidoEm: null });
+
+  // Danificado ou aberto a outros: nem a instância nem a forja são chamadas, e o item fica com o motivo.
+  const entradas = orkmind.entradas().length, comCampo = (mais: object): string => JSON.stringify({ ...JSON.parse(certo), ...mais });
+  const estragos: [string, number][] = [[certo, 0o644], ['{', 0o600], [comCampo({ contrato: 'outro' }), 0o600], [comCampo({ sobra: 1 }), 0o600],
+    [comCampo({ forja: 'outra' }), 0o600], [comCampo({ repositorio: '' }), 0o600], [comCampo({ contaId: 0 }), 0o600], [comCampo({ recebidoEm: 'ontem' }), 0o600]];
+  for (const [texto, m] of estragos) {
+    fs.writeFileSync(arquivo, texto);
+    fs.chmodSync(arquivo, m);
+    const { motivo, faltaPr } = reenviarItem(envio.id, opcoesDe(c));
+    assert.deepEqual([motivo, faltaPr], ['memory.mandatory.destination-unreadable', undefined], texto);
+    assert.deepEqual([estadoDe(c, envio)!.esperaBuilder, estadoDe(c, envio)!.incerta, naFila(c)], [true, true, [envio.id]], texto);
+    assert.throws(() => refazerItem(envio.id, opcoesDe(c)), recusa('memory.mandatory.destination-unreadable'), texto);
+  }
+  assert.deepEqual([orkmind.entradas().length, forja.chamadas()], [entradas, []]);
+  fs.writeFileSync(arquivo, certo);
+  assert.equal(reenviarItem(envio.id, opcoesDe(c)).motivo, null);
+  assert.equal(fs.existsSync(arquivo), false);
+
+  // Sem conseguir gravar o pedido, o destino já está no disco. Ele só é apagado depois de dez minutos.
+  const { ligar } = operacoesDeArquivoNoNode, antes = new Set(fs.readdirSync(path.join(time, 'pr')));
+  operacoesDeArquivoNoNode.ligar = () => { throw new Error('queda'); };
+  try { assert.throws(() => enviar(c), /queda/); } finally { operacoesDeArquivoNoNode.ligar = ligar; }
+  const [orfao] = fs.readdirSync(path.join(time, 'pr')).filter((nome) => !antes.has(nome)), doOrfao = path.join(time, 'pr', orfao);
+  assert.deepEqual(naFila(c), []);
+  const comIdade = (caminho: string, minutos: number): void => { const em = relogio().getTime() / 1000 - minutos * 60; fs.utimesSync(caminho, em, em); };
+  comIdade(doOrfao, 9);
+  entregarFila(opcoesDe(c));
+  assert.ok(fs.existsSync(doOrfao));
+  // O destino velho de um item que está na fila não é órfão.
+  forja.reagir('conta', 'cala');
+  const espera = enviar(c);
+  comIdade(arquivoDoDestino(c, espera), 60);
+  comIdade(doOrfao, 11);
+  entregarFila(opcoesDe(c));
+  comIdade(arquivoDoDestino(c, espera), 60);
+  entregarFila(opcoesDe(c));
+  assert.deepEqual([fs.existsSync(doOrfao), fs.existsSync(arquivoDoDestino(c, espera))], [false, true]);
+}));
+
+const LINGUAS: readonly Locale[] = ['pt-BR', 'en'];
+/** O CLI, como a pessoa o roda. O título nunca sai. */
+function noCli(c: CasaDoPr, acao: string, posicionais: string[] = [], opcoes: Record<string, boolean> = {}, locale: Locale = 'pt-BR') {
+  const r = executarCliDoTime(acao, posicionais, opcoes, locale, c.env, { relogio: c.relogio, forja: c.forja.opcoes });
+  assert.ok(!r.stdout.includes(TITULO) && !r.stderr.includes(TITULO), acao);
+  return r;
+}
+
+test('RM121F5-PR recebida: enquanto falta o PR, a rodada, reenviar e fila dizem que a instância recebeu a memória', () => nasDuasForjas((c) => {
+  const { forja, orkmind } = c, textos = {
+    'pt-BR': { falta: 'A instância recebeu a memória, e falta o PR', nao: 'Não enviado', naFila: '; a instância recebeu a memória, e falta o PR',
+      aberto: (id: string) => `PR aberto: ${id}. A instância já tinha a memória.`, resumo: '1 recebida pela instância sem o PR', acao: 'Ação' },
+    en: { falta: 'The instance received the memory, and the PR is missing', nao: 'Not sent', naFila: '; the instance received the memory, and the PR is missing',
+      aberto: (id: string) => `PR opened: ${id}. The instance already had the memory.`, resumo: '1 received by the instance without the PR', acao: 'Action' },
+  };
+  for (const locale of LINGUAS) {
+    const t = textos[locale], envio = enviar(c), linha = `${t.falta}: ${envio.id} (forja.indisponivel).\n`;
+    forja.reagir('conta', 'cala');
+    const rodada = noCli(c, 'entregar', [], {}, locale);
+    assert.ok(rodada.codigo === 0 && rodada.stdout.startsWith(linha) && rodada.stdout.includes(`, ${t.resumo}, 0 `), rodada.stdout);
+    const um = noCli(c, 'reenviar', [envio.id], {}, locale);
+    assert.deepEqual([um.codigo, um.stdout], [1, linha]);
+    assert.match(um.stderr, new RegExp(`^forja\\.indisponivel: .+\\n${t.acao}: `));
+    const todos = noCli(c, 'reenviar', [], { todos: true }, locale);
+    assert.ok(todos.codigo === 1 && todos.stdout.startsWith(linha), todos.stdout);
+    const fila = noCli(c, 'fila', [], {}, locale);
+    assert.ok(fila.stdout.endsWith(`${t.naFila}\n`), fila.stdout);
+    for (const { stdout } of [rodada, um, todos, fila]) assert.ok(!stdout.includes(t.nao), stdout);
+    const emJson = JSON.parse(noCli(c, 'reenviar', [envio.id], { json: true }, locale).stdout);
+    assert.deepEqual([emJson.motivo, emJson.envio.faltaPr], ['forja.indisponivel', true]);
+
+    // Um envio que a instância não recebeu continua como não enviado, e o resumo não fala em PR.
+    forja.reagir('conta', null);
+    assert.equal(noCli(c, 'reenviar', [envio.id], {}, locale).stdout, `${t.aberto(envio.id)}\n`);
+    orkmind.reagir(FORA_DO_AR);
+    const fora = enviar(c), semEnvio = noCli(c, 'entregar', [], {}, locale).stdout;
+    assert.ok(semEnvio.startsWith(`${t.nao}: ${fora.id} (memory.transport.invalid).\n`) && !semEnvio.includes('PR'), semEnvio);
+    assert.ok(!noCli(c, 'fila', [], {}, locale).stdout.includes('PR'));
+    assert.equal(noCli(c, 'reenviar', [fora.id], {}, locale).stdout, '');
+    orkmind.reagir(ATENDE);
+    assert.equal(noCli(c, 'reenviar', [], { todos: true }, locale).codigo, 0);
+  }
+}));
+
+test('RM121F5-PR descarte: descartar o que a instância já recebeu avisa que ela tem a memória e que falta o PR', () => comForja('github', (c) => {
+  const { forja, orkmind } = c, avisos = {
+    'pt-BR': ['Aviso: a instância já tem esta memória, e descartar não a apaga de lá; sem o PR, ela só pode ser recusada na revisão\n', 'a instância pode já ter recebido'],
+    en: ['Warning: the instance already has this memory, and discarding it does not delete it there; without the PR, the review can only refuse it\n', 'the instance may already have'],
+  };
+  for (const locale of LINGUAS) for (const json of [false, true]) {
+    forja.reagir('conta', 'cala');
+    orkmind.reagir(ATENDE);
+    const recebida = enviar(c), [aviso, incerta] = avisos[locale];
+    entregarFila(opcoesDe(c));
+    orkmind.reagir(recusaCom('memory.identity.signature-invalid'));
+    const comum = enviar(c);
+    reenviarItem(comum.id, opcoesDe(c));
+    for (const confirmar of [false, true]) {
+      const [comPr, semPr] = [recebida, comum].map(({ id }) => noCli(c, 'descartar', [id], { ...(confirmar && { confirmar }), ...(json && { json }) }, locale));
+      assert.deepEqual([comPr.codigo, semPr.codigo], confirmar ? [0, 0] : [2, 2]);
+      if (json) {
+        const dados = ({ stdout }: typeof comPr) => { const { requestId, incerta: duvida, faltaPr } = JSON.parse(stdout); return { requestId, duvida, faltaPr }; };
+        assert.deepEqual([dados(comPr), dados(semPr)], [{ requestId: recebida.id, duvida: false, faltaPr: true }, { requestId: comum.id, duvida: false, faltaPr: undefined }]);
+        assert.ok(!semPr.stdout.includes('faltaPr'));
+      } else {
+        assert.ok(comPr.stderr.includes(aviso) && !comPr.stderr.includes(incerta), comPr.stderr);
+        assert.ok(!semPr.stderr.includes(aviso), semPr.stderr);
+      }
+    }
+    assert.deepEqual([naFila(c), fs.readdirSync(path.join(c.time, 'pr'))], [[], []]);
+  }
+  // Sem ler o destino, não dá para saber: o aviso é o da dúvida.
+  const envio = enviar(c);
+  fs.writeFileSync(arquivoDoDestino(c, envio), '{');
+  assert.deepEqual(descartarItem(envio.id, opcoesDe(c)), { requestId: envio.id, incerta: true });
+}));
+
+test('RM121F5-PR refeito: a obrigatória refeita leva o repositório e a conta, e o PR dela sai depois do aceite', () => nasDuasForjas((c) => {
+  const { env, forja, orkmind } = c, antigo = enviar(c), destino = destinoDoPr(INSCRICAO, env);
+  orkmind.reagir(recusaCom('memory.identity.signature-invalid'));
+  reenviarItem(antigo.id, opcoesDe(c));
+  const novo = refazerItem(antigo.id, opcoesDe(c)), envio = { id: novo.requestId, hash: novo.requestHash };
+  assert.deepEqual([naFila(c), lerDestinoDoPr(antigo.id, env), lerDestinoDoPr(envio.id, env)], [[envio.id], null, { ...destino, recebidoEm: null }]);
+  assert.notEqual(envio.hash, antigo.hash);
+  assert.deepEqual(forja.chamadas(), []);
+
+  orkmind.reagir(ATENDE);
+  forja.reagir('conta', 'cala');
+  reenviarItem(envio.id, opcoesDe(c));
+  // A instância já tem esta: refazer deixaria duas.
+  assert.throws(() => refazerItem(envio.id, opcoesDe(c)), recusa('memory.queue.item-not-refused'));
+  forja.reagir('conta', null);
+  assert.equal(reenviarItem(envio.id, opcoesDe(c)).motivo, null);
+  assert.deepEqual([forja.prs().map((p) => p.origem), naFila(c)], [[branchDe(envio.hash)], []]);
+}));
+
+test('RM121F5-PR rodada: a forja sem resposta não para os outros envios, e o repositório dela só é tentado uma vez', () => nasDuasForjas((c) => {
+  const { forja, orkmind } = c, [primeira, segunda] = [enviar(c), enviar(c)], importante = enviar(c, 'important');
+  const contas = (): number => forja.chamadas().filter((chamada) => chamada === 'GET user').length;
+  forja.reagir('conta', 'cala');
+  const rodada = entregarFila(opcoesDe(c));
+  assert.deepEqual(rodada.tentativas.map(({ requestId, motivo, faltaPr }) => [requestId, motivo, faltaPr]),
+    [[primeira.id, 'forja.indisponivel', true], [segunda.id, 'forja.indisponivel', true], [importante.id, null, undefined]]);
+  assert.deepEqual([rodada.semEnvio, contas(), naFila(c)], [0, 1, [primeira.id, segunda.id]]);
+  for (const envio of [primeira, segunda]) conferirFaltaPr(c, envio, 'forja.indisponivel', true);
+  assert.ok(Object.hasOwn(orkmind.guardados(), importante.id));
+
+  // Sem resposta de novo: a primeira é tentada, e a segunda fica para depois.
+  c.andar(61_000);
+  const outra = entregarFila(opcoesDe(c));
+  assert.deepEqual([outra.tentativas.map((t) => t.requestId), outra.semEnvio, contas()], [[primeira.id], 1, 2]);
+  // A resposta que se perde na abertura também adia o outro PR do repositório.
+  forja.reagir('conta', null);
+  forja.reagir('abertura', 503);
+  c.andar(121_000);
+  const incerta = entregarFila(opcoesDe(c));
+  assert.deepEqual([incerta.tentativas.map((t) => t.motivo), incerta.semEnvio], [['memory.mandatory.uncertain'], 1]);
+  // Uma recusa clara não adia: cada PR é tentado.
+  forja.reagir('abertura', 422);
+  c.andar(6 * 60 * 60_000);
+  assert.deepEqual(entregarFila(opcoesDe(c)).tentativas.map((t) => t.motivo), ['forja.pedido-recusado', 'forja.pedido-recusado']);
+
+  forja.reagir('abertura', null);
+  c.andar(6 * 60 * 60_000);
+  assert.deepEqual(entregarFila(opcoesDe(c)).tentativas.map((t) => t.motivo), [null, null]);
+  assert.deepEqual([forja.prs().map((p) => p.origem).sort(), naFila(c)], [[primeira, segunda].map((e) => branchDe(e.hash)).sort(), []]);
+}));
+
+test('RM121F5-PR parada: o PR do que já foi recebido não espera a instância nem libera quem espera por ela', () => nasDuasForjas((c) => {
+  const { forja, orkmind } = c, opcoes = opcoesDe(c), tentados = () => entregarFila(opcoes).tentativas.map(({ requestId, motivo }) => [requestId, motivo]);
+  /** Uma obrigatória que a instância tem e que espera o PR. */
+  const receber = (): Envio => {
+    const envio = enviar(c);
+    forja.reagir('conta', 'cala');
+    reenviarItem(envio.id, opcoes);
+    forja.reagir('conta', null);
+    return envio;
+  };
+  const semInstancia = (): Envio => {
+    const envio = enviar(c, 'important');
+    reenviarItem(envio.id, opcoes);
+    return envio;
+  };
+
+  // Duas falhas param o destino, e o PR no meio delas não recomeça a contagem.
+  const [tarde, fora] = ['memory.transport.invalid', FORA_DO_AR];
+  orkmind.reagir(fora);
+  const um = semInstancia();
+  orkmind.reagir(ATENDE);
+  const comPr = receber();
+  orkmind.reagir(fora);
+  const [dois, tres] = [semInstancia(), semInstancia()];
+  c.andar(61_000);
+  const rodada = entregarFila(opcoes);
+  assert.deepEqual(rodada.tentativas.map(({ requestId, motivo }) => [requestId, motivo]), [[um.id, tarde], [comPr.id, null], [dois.id, tarde]]);
+  assert.deepEqual([rodada.semEnvio, naFila(c), forja.prs().length], [1, [um.id, dois.id, tres.id], 1]);
+
+  // Com o destino já parado, o PR ainda sai.
+  orkmind.reagir(ATENDE);
+  const outra = receber();
+  orkmind.reagir(fora);
+  const novos = [enviar(c, 'important'), enviar(c, 'important')];
+  c.andar(61_000);
+  assert.deepEqual(tentados(), [...novos.map(({ id }) => [id, tarde]), [outra.id, null]]);
+  assert.equal(forja.prs().length, 2);
+  orkmind.reagir(ATENDE);
+  c.andar(6 * 60 * 60_000);
+  assert.equal(entregarFila(opcoes).tentativas.length, 5);
+  assert.deepEqual(naFila(c), []);
+
+  // O PR aberto não libera o envio que espera a próxima tentativa.
+  const soPr = receber();
+  c.andar(30_000);
+  orkmind.reagir(fora);
+  const espera = semInstancia();
+  orkmind.reagir(ATENDE);
+  c.andar(31_000);
+  const antes = estadoDe(c, espera);
+  assert.deepEqual(tentados(), [[soPr.id, null]]);
+  assert.deepEqual(estadoDe(c, espera), antes);
+  // O aceite da instância libera, mesmo quando o PR falha em seguida. Quem só espera o PR continua esperando.
+  const recebida = receber(), aceita = enviar(c);
+  forja.reagir('abertura', 422);
+  assert.deepEqual(tentados(), [[aceita.id, 'forja.pedido-recusado'], [espera.id, null]]);
+  assert.deepEqual(naFila(c), [recebida.id, aceita.id]);
 }));

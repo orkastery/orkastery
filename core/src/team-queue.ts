@@ -8,6 +8,9 @@
  * `refazer` troca um pedido por outro. O estado do antigo guarda o `request_id` do substituto antes de ele existir, então
  * uma queda no meio deixa na fila um dos dois, e nunca os dois.
  *
+ * O destino do PR de uma memória obrigatória (RM-121 F5) fica em `time/pr/<request_id>.json`, gravado antes do pedido: uma
+ * queda não deixa a memória sem PR. O mesmo arquivo guarda quando a instância recebeu a memória.
+ *
  * Os arquivos de `time/rascunhos/` (RM-121 F4) usam a mesma gravação. O que eles dizem é de `team-draft.ts`.
  *
  * Este módulo grava, lê, lista, remove e limpa. Ele não chama o `orkmind` e não decide quando enviar. Quem muda o
@@ -25,9 +28,11 @@ import type { PedidoComMemoria } from './team-review-contract';
 export const PASTA_DA_FILA = 'fila';
 export const PASTA_DO_ESTADO = 'estado';
 export const PASTA_DOS_RASCUNHOS = 'rascunhos';
+export const PASTA_DOS_PRS = 'pr';
 export const ARQUIVO_DO_LOG = 'fila.log';
 export const CONTRATO_DO_ESTADO = 'ork.time-fila-estado/v1' as const;
-/** Um temporário mais velho que isto é de um processo que caiu. */
+export const CONTRATO_DO_PR = 'ork.time-pr/v1' as const;
+/** Um temporário, ou um destino de PR sem pedido, mais velho que isto é de um processo que caiu. */
 export const IDADE_DO_TEMPORARIO_MS = 10 * 60_000;
 const LIMITE_DO_ESTADO = 16 * 1024;
 /** Um conteúdo de 20.000 caracteres, cada um escrito com seis bytes no JSON, ocupa menos da metade. */
@@ -42,6 +47,8 @@ export type PedidoDeMemoria = PedidoComMemoria;
 
 /** Onde o PR de uma memória obrigatória é aberto, e com qual conta. `repositorio` é o caminho na forja. */
 export interface DestinoDoPr { forja: 'github' | 'gitlab'; host: string; repositorio: string; contaId: number }
+/** `recebidoEm` é nulo até a instância aceitar a memória. Depois disso, só falta o PR. */
+export interface DestinoGuardado extends DestinoDoPr { recebidoEm: string | null }
 
 export type MotivoDaFila =
   | 'memory.queue.too-large'
@@ -102,26 +109,32 @@ function abrirPasta(mae: AcessoDiretorioValidado, nome: string, criar: boolean):
   return mae.subdiretorio(nome);
 }
 
-type Pastas = Record<'time' | 'fila' | 'estado', AcessoDiretorioValidado | null>;
+type Pastas = Record<'time' | 'fila' | 'estado' | 'pr', AcessoDiretorioValidado | null>;
 
-/** Abre a pasta do time e as duas da fila. Só `criar` cria alguma coisa; na leitura, a que não existe vem nula. */
+/**
+ * Abre a pasta do time, as duas da fila e a dos PRs. Só `criar` cria alguma coisa, e a dos PRs só nasce com `criarPr`. Na
+ * leitura, a que não existe vem nula.
+ */
 function comPastas<T>(env: NodeJS.ProcessEnv, injecao: InjecaoDoAcessoRelativo, criar: boolean,
-  executar: (pastas: Pastas) => T): T {
+  executar: (pastas: Pastas) => T, criarPr = false): T {
   const casa = pastaDoUsuario(env);
   if (criar) fs.mkdirSync(casa, { recursive: true, mode: 0o700 });
-  else if (!fs.existsSync(casa)) return executar({ time: null, fila: null, estado: null });
+  else if (!fs.existsSync(casa)) return executar({ time: null, fila: null, estado: null, pr: null });
   try {
     // O caminho real aceita uma casa atrás de link simbólico; as pastas de dentro não podem ser um.
     return comDiretorioValidado(fs.realpathSync(casa), (usuario) => {
       const abertas: AcessoDiretorioValidado[] = [];
-      const abrir = (mae: AcessoDiretorioValidado, nome: string) => {
-        const pasta = abrirPasta(mae, nome, criar);
+      const abrir = (mae: AcessoDiretorioValidado, nome: string, criarEsta = criar) => {
+        const pasta = abrirPasta(mae, nome, criarEsta);
         if (pasta) abertas.push(pasta);
         return pasta;
       };
       try {
         const time = abrir(usuario, PASTA_DO_TIME);
-        return executar({ time, fila: time && abrir(time, PASTA_DA_FILA), estado: time && abrir(time, PASTA_DO_ESTADO) });
+        return executar({
+          time, fila: time && abrir(time, PASTA_DA_FILA), estado: time && abrir(time, PASTA_DO_ESTADO),
+          pr: time && abrir(time, PASTA_DOS_PRS, criarPr),
+        });
       } finally { for (const pasta of abertas) pasta.fechar(); }
     }, injecao);
   } catch (e) {
@@ -241,6 +254,35 @@ export function gravarEstado(requestId: string, estado: EstadoDoItem, env: NodeJ
     gravarInteiro(pastas.estado!, nome, bytes, (temporario) => pastas.estado!.renomear(temporario, nome)));
 }
 
+function ehDestinoGuardado(v: unknown): v is DestinoGuardado {
+  const ehTexto = (x: unknown): boolean => typeof x === 'string' && x.trim() !== '' && !/\p{Cc}/u.test(x);
+  return ehObjeto(v) && Object.keys(v).sort().join() === 'contaId,forja,host,recebidoEm,repositorio' &&
+    (v.forja === 'github' || v.forja === 'gitlab') && ehTexto(v.host) && ehTexto(v.repositorio) &&
+    Number.isSafeInteger(v.contaId) && (v.contaId as number) > 0 && ehData(v.recebidoEm);
+}
+
+/** Troca o destino do PR deste item, inteiro e em 0600. */
+export function gravarDestinoDoPr(requestId: string, destino: DestinoGuardado, env: NodeJS.ProcessEnv = process.env,
+  injecao: InjecaoDoAcessoRelativo = {}): void {
+  const nome = nomeDoItem(requestId), bytes = canonical({ contrato: CONTRATO_DO_PR, ...destino });
+  comPastas(env, injecao, true, ({ pr }) => gravarInteiro(pr!, nome, bytes, (temporario) => pr!.renomear(temporario, nome)), true);
+}
+
+/**
+ * O destino do PR deste item, ou `null` quando ele não tem PR. `ilegivel` é arquivo danificado, com outro dono ou com
+ * outro modo: não dá para saber se há PR nem se a instância já tem a memória.
+ */
+export function lerDestinoDoPr(requestId: string, env: NodeJS.ProcessEnv = process.env): DestinoGuardado | 'ilegivel' | null {
+  if (!REQUEST_ID.test(requestId)) return null;
+  return comPastas(env, {}, false, ({ pr }) => {
+    if (!pr) return null;
+    try {
+      const { contrato, ...destino } = JSON.parse(lerArquivoDaFila(pr, nomeDoItem(requestId), LIMITE_DO_ESTADO).toString('utf8'));
+      return contrato === CONTRATO_DO_PR && ehDestinoGuardado(destino) ? destino : 'ilegivel';
+    } catch (e) { return codigoDe(e) === 'ENOENT' ? null : 'ilegivel'; }
+  });
+}
+
 /** Um item da fila, ou `null` quando ele não está nela. Um item já substituído ainda é lido aqui. */
 export function lerItem(requestId: string, env: NodeJS.ProcessEnv = process.env): ItemDaFila | null {
   return REQUEST_ID.test(requestId) ? comPastas(env, {}, false, (pastas) => lerDasPastas(pastas, requestId)) : null;
@@ -274,14 +316,15 @@ function removerSeExistir(pasta: AcessoDiretorioValidado | null, nome: string): 
 
 /**
  * Tira o item da fila, legível ou não, e diz se ele estava nela. O pedido sai primeiro: na ordem contrária, uma queda
- * entre os dois devolveria o item à fila como nunca tentado.
+ * entre os dois devolveria o item à fila como nunca tentado. O destino do PR sai por último.
  */
 export function removerItem(requestId: string, env: NodeJS.ProcessEnv = process.env,
   injecao: InjecaoDoAcessoRelativo = {}): boolean {
   const nome = nomeDoItem(requestId);
-  return comPastas(env, injecao, false, ({ fila, estado }) => {
+  return comPastas(env, injecao, false, ({ fila, estado, pr }) => {
     const estava = removerSeExistir(fila, nome);
     removerSeExistir(estado, nome);
+    removerSeExistir(pr, nome);
     return estava;
   });
 }
@@ -301,21 +344,29 @@ export function terminarTrocas(env: NodeJS.ProcessEnv = process.env, injecao: In
   return new Map(trocas);
 }
 
+const ehVelho = ({ mtimeMs }: fs.Stats, agora: Date): boolean => agora.getTime() - mtimeMs > IDADE_DO_TEMPORARIO_MS;
+
 /** Apaga desta pasta os temporários de processos que caíram. */
 function apagarTemporariosVelhos(pasta: AcessoDiretorioValidado, agora: Date): void {
   for (const nome of fs.readdirSync(pasta.caminho).filter(ehTemporario)) {
     const st = pasta.estatuto(nome);
-    if (st && agora.getTime() - st.mtimeMs > IDADE_DO_TEMPORARIO_MS) removerSeExistir(pasta, nome);
+    if (st && ehVelho(st, agora)) removerSeExistir(pasta, nome);
   }
 }
 
-/** Apaga o que uma queda deixou: temporário com mais de 10 minutos e estado sem pedido. Nenhum pedido é apagado. */
+/**
+ * Apaga o que uma queda deixou: temporário com mais de 10 minutos, estado sem pedido e destino de PR sem pedido há mais de
+ * 10 minutos. O destino recente pode ser de uma confirmação que ainda vai gravar o pedido. Nenhum pedido é apagado.
+ */
 export function limparFila(agora: Date, env: NodeJS.ProcessEnv = process.env): void {
-  comPastas(env, {}, false, ({ fila, estado }) => {
-    for (const pasta of [fila, estado]) if (pasta) apagarTemporariosVelhos(pasta, agora);
-    if (!estado) return;
-    for (const requestId of idsDaPasta(estado)) {
-      if (!fila?.estatuto(nomeDoItem(requestId))) removerSeExistir(estado, nomeDoItem(requestId));
+  comPastas(env, {}, false, ({ fila, estado, pr }) => {
+    for (const pasta of [fila, estado, pr]) if (pasta) apagarTemporariosVelhos(pasta, agora);
+    const semPedido = (pasta: AcessoDiretorioValidado | null): string[] =>
+      (pasta ? idsDaPasta(pasta) : []).map(nomeDoItem).filter((nome) => !fila?.estatuto(nome));
+    for (const nome of semPedido(estado)) removerSeExistir(estado, nome);
+    for (const nome of semPedido(pr)) {
+      const st = pr!.estatuto(nome);
+      if (st && ehVelho(st, agora)) removerSeExistir(pr, nome);
     }
   });
 }

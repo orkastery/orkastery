@@ -16,7 +16,6 @@ import { canonical } from './company-brain-contract';
 import { ListaLocal, lerListaLocal } from './dado-privado';
 import { PREFIXO_DO_ARQUIVO_DA_DSN, resolverDsn } from './dsn-da-memoria';
 import { raizDoEstado } from './estado-thread';
-import type { OpcoesDaApi } from './forja/api';
 import { formatarDataHoraRotulada } from './horario';
 import { Locale, comLocale } from './locale';
 import { TextoDoMotivo, TextosDoEnvio, textosDoEnvio } from './locale-envio-ao-time';
@@ -31,8 +30,8 @@ import {
 import { catalogoGuardado, lerCatalogoDoTime } from './team-catalog';
 import { MemoriaRespondida, confirmarNoTerminal, perfilConferidoEm } from './team-confirmation';
 import {
-  OpcoesDaEntrega, OpcoesDoInicio, Rodada, Tentativa, conferirIdentidade, descartarItem, entregarFila, refazerItem, reenviarItem,
-  reenviarTodos,
+  OpcoesDaEntrega, OpcoesDoInicio, Rodada, Tentativa, conferirIdentidade, descartarItem, entregarFila, recebimentoDoItem, refazerItem,
+  reenviarItem, reenviarTodos,
 } from './team-delivery';
 import { DestinoDoTime, escolherDestino, gravarDestino, lerDestinos, personIdDaInscricao } from './team-destination';
 import {
@@ -83,7 +82,6 @@ export interface SaidaCliDoTime { codigo: number; stdout: string; stderr: string
 
 /** O que os testes trocam: relógio, trava, processo do `orkmind`, CLI da forja, terminal e pasta do projeto. */
 export interface DependenciasCliDoTime extends Omit<OpcoesDaEntrega, 'env'>, Omit<OpcoesDoInicio, 'env' | 'relogio'> {
-  forja?: OpcoesDaApi;
   terminal?: TerminalDoBuilder;
   /** De onde o projeto é procurado. Sem ela, o projeto-alvo do comando. */
   pastaDoProjeto?: string;
@@ -191,32 +189,39 @@ function conferir({ valor, env, t, daEntrega }: Pedido): Feito {
 }
 
 /** O que se mostra de um item. Título e conteúdo ficam de fora. */
-const resumoDoItem = ({ requestId, pedido, estado }: ItemDaFila) => ({
+const resumoDoItem = ({ requestId, pedido, estado }: ItemDaFila, incerta: boolean) => ({
   requestId, legivel: pedido !== null, tenantId: pedido?.tenant_id ?? null, timeId: pedido?.team_id ?? null,
   criadoEm: pedido?.created_at ?? null, tentativas: estado?.tentativas ?? 0,
   motivo: pedido ? estado?.ultimoMotivo ?? null : 'memory.queue.item-unreadable',
   ultimaTentativaEm: estado?.ultimaTentativaEm ?? null, proximaTentativaEm: estado?.proximaTentativaEm ?? null,
-  esperaBuilder: estado?.esperaBuilder ?? false, incerta: estado?.incerta ?? false,
+  esperaBuilder: estado?.esperaBuilder ?? false, incerta,
 });
 
 function fila({ env, locale, t, agora }: Pedido): Feito {
-  const itens = listarFila(env).map(resumoDoItem);
+  const lidos = listarFila(env).map((item) => {
+    const { incerta, faltaPr = false } = recebimentoDoItem(item, env);
+    return { resumo: resumoDoItem(item, incerta), faltaPr };
+  });
+  const itens = lidos.map(({ resumo }) => resumo);
   const data = (em: string | null) => em && formatarDataHoraRotulada(em, { locale, agora });
-  const linhas = itens.map(({ tenantId, timeId, criadoEm, proximaTentativaEm, motivo, ...item }) => t.cli.item({
-    ...item, destino: tenantId !== null && timeId !== null ? nomeDoDestino(t, { tenantId, timeId }) : null,
+  const linhas = lidos.map(({ resumo: { tenantId, timeId, criadoEm, proximaTentativaEm, motivo, ...item }, faltaPr }) => t.cli.item({
+    ...item, faltaPr, destino: tenantId !== null && timeId !== null ? nomeDoDestino(t, { tenantId, timeId }) : null,
     criado: data(criadoEm), proxima: data(proximaTentativaEm), motivo: motivo && emUmaLinha(motivo),
   }));
   return { dados: { itens }, saida: itens.length ? [t.cli.itens(itens.length), ...linhas] : [t.cli.filaVazia] };
 }
 
-const linhaDaTentativa = (t: TextosDoEnvio, { requestId, motivo, resultado }: Tentativa): string => motivo === null
-  ? t.cli.enviado(requestId, emUmaLinha(resultado ?? '')) : t.cli.naoEnviado(requestId, motivo);
+function linhaDaTentativa({ cli }: TextosDoEnvio, { requestId, motivo, resultado, faltaPr }: Tentativa): string {
+  if (motivo === null) return resultado === null ? cli.prAberto(requestId) : cli.enviado(requestId, emUmaLinha(resultado));
+  return faltaPr ? cli.recebidaSemPr(requestId, motivo) : cli.naoEnviado(requestId, motivo);
+}
 const ultimaFalha = (r: Rodada): string | null => r.tentativas.filter(({ motivo }) => motivo !== null).at(-1)?.motivo ?? null;
 
 function textoDaRodada(t: TextosDoEnvio, r: Rodada): string[] {
   if (r.ocupada) return [t.cli.entregaOcupada];
-  const enviados = r.tentativas.filter(({ motivo }) => motivo === null).length;
-  return [...r.tentativas.map((tentativa) => linhaDaTentativa(t, tentativa)), t.cli.rodada(enviados, r.tentativas.length - enviados, r.semEnvio)];
+  const enviados = r.tentativas.filter(({ motivo }) => motivo === null).length, semPr = r.tentativas.filter(({ faltaPr }) => faltaPr).length;
+  return [...r.tentativas.map((tentativa) => linhaDaTentativa(t, tentativa)),
+    t.cli.rodada(enviados, r.tentativas.length - enviados - semPr, r.semEnvio, semPr)];
 }
 
 function reenviar({ posicionais, marca, id, t, daEntrega }: Pedido): Feito {
@@ -227,7 +232,7 @@ function reenviar({ posicionais, marca, id, t, daEntrega }: Pedido): Feito {
     return { dados: rodada, saida };
   }
   const envio = reenviarItem(id(), daEntrega);
-  if (envio.motivo) throw new Recusa(envio.motivo, { dados: { envio }, comEnvio: true });
+  if (envio.motivo) throw new Recusa(envio.motivo, { dados: { envio }, saida: envio.faltaPr && [linhaDaTentativa(t, envio)], comEnvio: true });
   return { dados: { envio }, saida: [linhaDaTentativa(t, envio)] };
 }
 
@@ -239,15 +244,16 @@ function refazer({ id, t, daEntrega }: Pedido): Feito {
 
 function descartar({ id, marca, env, t, daEntrega }: Pedido): Feito {
   const requestId = id();
-  const avisos = (incerta: boolean) => (incerta ? [t.cli.descarteIncerto] : []);
+  const avisos = ({ incerta, faltaPr }: ReturnType<typeof recebimentoDoItem>): string[] =>
+    faltaPr ? [t.cli.descarteSemPr] : incerta ? [t.cli.descarteIncerto] : [];
   if (!marca('confirmar')) {
     const item = lerItem(requestId, env);
     if (!item) throw new Recusa('memory.queue.item-missing');
-    const incerta = item.estado?.incerta ?? false;
-    return usoErrado({ dados: { requestId, incerta }, avisos: [t.cli.descarteSemConfirmar, ...avisos(incerta)] });
+    const recebimento = recebimentoDoItem(item, env);
+    return usoErrado({ dados: { requestId, ...recebimento }, avisos: [t.cli.descarteSemConfirmar, ...avisos(recebimento)] });
   }
   const feito = descartarItem(requestId, daEntrega);
-  return { dados: feito, saida: [t.cli.descartado(requestId)], avisos: avisos(feito.incerta).map((aviso) => `${t.aviso}: ${aviso}`) };
+  return { dados: feito, saida: [t.cli.descartado(requestId)], avisos: avisos(feito).map((aviso) => `${t.aviso}: ${aviso}`) };
 }
 
 /** A rodada é o próprio trabalho: uma falha nela fica no item, e o comando termina com 0. */
@@ -494,7 +500,7 @@ function executar(acaoBruta: string | undefined, posicionais: readonly string[],
       ? { codigo, stdout: `${jsonSemInvisivel({ contrato: CONTRATO_CLI_DO_TIME, ok: codigo === 0, operacao: acao ?? null, ...dados })}\n`, stderr: '' }
       : { codigo, stdout: emLinhas(saida), stderr: emLinhas(erro) };
   };
-  const { forja: _forja, terminal: _terminal, pastaDoProjeto: _pasta, ...daEntrega } = dependencias;
+  const { terminal: _terminal, pastaDoProjeto: _pasta, ...daEntrega } = dependencias;
   try {
     if (!acao) return usoErrado();
     conferirArgumentos(FORMAS[acao], posicionais, opcoes);
