@@ -104,9 +104,9 @@ tem vínculo ativo já lia o registro dessas memórias pela F2.
 
 ## O que o `ork` faz
 
-- **Quando pede:** uma vez por despacho do GOAL de uma thread ligada a item do roadmap, em todo modo, exceto #Fast. Pede
-  só `mandatory`, e nenhuma outra fase pede. `ork memory status --sondar` também pede, para mostrar se a leitura funciona, sem
-  imprimir o conteúdo.
+- **Quando pede:** uma vez por despacho do GOAL de uma thread de item do roadmap, em todo modo, exceto #Fast. A thread é de um
+  item pelo campo `roadmap`, pela reserva do item ou pelo próprio nome, como `rm121f6a`. Pede só `mandatory`, e nenhuma outra
+  fase pede. `ork memory status --sondar` também pede, para mostrar se a leitura funciona, sem imprimir o conteúdo.
 - **A quem pede:** a cada time configurado com `ork memory time` cuja inscrição na rede da empresa inclui o projeto. São até 15
   segundos por time e 30 no total.
 - **Sem fila:** a leitura não entra na fila local, e uma falha não é repetida no mesmo despacho.
