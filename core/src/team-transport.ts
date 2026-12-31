@@ -1,9 +1,10 @@
 /**
  * RM-121 F3: entrega um pedido assinado ao `orkmind` e lê a resposta.
  *
- * O `orkmind` recebe os bytes do pedido na entrada padrão e a conexão só pelo ambiente. A resposta vale quando é uma
- * linha de JSON no formato da referência, com o código de saída certo. O que não chega a ser resposta da instância sai
- * como `falha`, com um motivo `memory.transport.*`. Nenhum motivo leva texto do processo filho.
+ * O `orkmind` recebe os bytes do pedido na entrada padrão e a conexão só pelo ambiente, com o proxy e os certificados da
+ * empresa quando o `ork` os tem. A resposta vale quando é uma linha de JSON no formato da referência, com o código de
+ * saída certo. O que não chega a ser resposta da instância sai como `falha`, com um motivo `memory.transport.*`. Nenhum
+ * motivo leva texto do processo filho.
  *
  * Este módulo não lê nem muda a fila, e não decide quando tentar de novo.
  */
@@ -12,6 +13,7 @@ import { spawnSync } from 'node:child_process';
 import { PREFIXO_DO_ARQUIVO_DA_DSN, contemFragmentoDaDsn, resolverDsn } from './dsn-da-memoria';
 import type { DestinoDoTime } from './team-destination';
 import { OperacaoDoPedido, conferirFormaDoPedido, hashDoPedido } from './team-identity-contract';
+import { MemoriasDoTime, conferirRespostaDaLista } from './team-list-contract';
 import { ConteudoDaResposta, conferirResposta, ehDaRevisao } from './team-review-contract';
 
 export const SCHEMA_DA_RESPOSTA = 'orkmind.team-memory-operation/v1';
@@ -25,7 +27,12 @@ const LIMITES_MAIORES: Partial<Record<OperacaoDoPedido, number>> = {
   'catalog.read': LIMITE_DA_RESPOSTA_DO_CATALOGO,
   'review.list': LIMITE_DA_RESPOSTA_DO_CATALOGO,
   'review.read': LIMITE_DA_RESPOSTA_DO_CATALOGO,
+  'memory.list': LIMITE_DA_RESPOSTA_DO_CATALOGO,
 };
+/** As únicas variáveis do ambiente do `ork`, além do `PATH`, que o `orkmind` recebe. Cada uma só vai quando existe. */
+const REDE_DA_EMPRESA = ['HTTPS_PROXY', 'NO_PROXY', 'NODE_EXTRA_CA_CERTS'] as const;
+const redeDaEmpresa = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv =>
+  Object.fromEntries(REDE_DA_EMPRESA.filter((nome) => env[nome] !== undefined).map((nome) => [nome, env[nome]]));
 const CAMPOS_DE_TODA_RESPOSTA = ['schema', 'state', 'result', 'request_id', 'request_hash'];
 const MOTIVO_DA_INSTANCIA = /^memory\.[a-z0-9.-]{1,190}$/;
 const PERFIL = /^[a-z][a-z0-9-]{0,63}$/;
@@ -46,9 +53,10 @@ export type RespostaDoOrkmind =
   /**
    * A instância aceitou este pedido. `perfil` só vem em `identity.check` e em `catalog.read`, e `catalogo`, só na
    * segunda. Os itens dele ainda não foram conferidos. `lista` só vem em `review.list`, e `lido`, só em `review.read`,
-   * com a forma já conferida. O hash e a assinatura do pedido lido são de `pedidoLidoConfere`.
+   * com a forma já conferida. O hash e a assinatura do pedido lido são de `pedidoLidoConfere`. `memorias` só vem em
+   * `memory.list`, também com a forma já conferida, e cada uma ainda passa por `memoriaConfere`.
    */
-  | { tipo: 'ok'; resultado: string; perfil: string | null; catalogo?: unknown[] } & ConteudoDaResposta
+  | { tipo: 'ok'; resultado: string; perfil: string | null; catalogo?: unknown[]; memorias?: MemoriasDoTime } & ConteudoDaResposta
   /** Recusa da instância, ou `memory.configuration.missing` quando a conexão não pôde ser lida aqui. */
   | { tipo: 'recusa'; motivo: string }
   | { tipo: 'falha'; motivo: MotivoDoTransporte };
@@ -84,7 +92,7 @@ export function enviarAoOrkmind(bytes: Buffer, destino: DestinoDoTime, opcoes: O
     timeout: prazoMs, killSignal: 'SIGKILL',
     maxBuffer: LIMITES_MAIORES[pedido.operation] ?? LIMITE_DA_RESPOSTA,
     env: { PATH: env.PATH ?? '/usr/bin:/bin', PYTHONDONTWRITEBYTECODE: '1',
-      ORKMIND_TEAM_DATABASE_URL: dsn, ORKMIND_TEAM_TENANT: destino.tenantId },
+      ORKMIND_TEAM_DATABASE_URL: dsn, ORKMIND_TEAM_TENANT: destino.tenantId, ...redeDaEmpresa(env) },
   });
   if (!r.pid) return falha('memory.transport.unavailable');
   const erro = (r.error as NodeJS.ErrnoException | undefined)?.code;
@@ -102,9 +110,13 @@ export function enviarAoOrkmind(bytes: Buffer, destino: DestinoDoTime, opcoes: O
   if (resposta.state !== 'ok' || r.status !== 0 || typeof resposta.result !== 'string' || !resposta.result) {
     return falha('memory.transport.invalid');
   }
+  // Antes da comparação com o pedido: na lista, `request_id` ou `request_hash` que falta é erro de forma.
+  const memorias = pedido.operation === 'memory.list' ? conferirRespostaDaLista(resposta) : undefined;
+  if (memorias === null) return falha('memory.transport.invalid');
   if (resposta.request_id !== pedido.request_id || resposta.request_hash !== hashDoPedido(pedido)) {
     return falha('memory.transport.mismatch');
   }
+  if (memorias) return { tipo: 'ok', resultado: resposta.result, perfil: null, memorias };
   if (pedido.operation === 'memory.submit') return { tipo: 'ok', resultado: resposta.result, perfil: null };
   if (ehDaRevisao(pedido)) {
     const campos = Object.fromEntries(Object.entries(resposta).filter(([nome]) => !CAMPOS_DE_TODA_RESPOSTA.includes(nome)));
