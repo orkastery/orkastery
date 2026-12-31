@@ -121,6 +121,7 @@ export const TIPOS_DE_EVENTO = {
   memoriaGravada: 'memory_written',
   memoriaInjetada: 'memory_injected',
   memoriaDegradada: 'memory_degraded',
+  timeLido: 'memory_team_read',
   recallResolvido: 'recall_resolved',
   // Bloco B3: autonomia (retry tipado, fila de rate limit, GO-FIX/CHECK-REVERIFY)
   retryPlanejado: 'retry_planned',

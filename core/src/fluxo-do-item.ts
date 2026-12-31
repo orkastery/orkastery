@@ -233,6 +233,7 @@ const TIPOS_CANONICOS_CLASSIFICADOS = [
   TIPOS_DE_EVENTO.memoriaGravada,
   TIPOS_DE_EVENTO.memoriaInjetada,
   TIPOS_DE_EVENTO.memoriaDegradada,
+  TIPOS_DE_EVENTO.timeLido,
   TIPOS_DE_EVENTO.recallResolvido,
   TIPOS_DE_EVENTO.retryPlanejado,
   TIPOS_DE_EVENTO.retryTentado,

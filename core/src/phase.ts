@@ -73,6 +73,12 @@ import { diretorioDaThread } from './procedencia';
 import { comandoDeConfirmacao, posturaAfrouxada, recusaDePostura } from './postura-local';
 import { resolverTelemetriaDoRuntime } from './telemetria-runtime';
 import { publicarEmSegundoPlano } from './fabrica-publicar';
+import { itemParaLerOTime } from './item-da-thread';
+import { lerDestinos, personIdDaInscricao } from './team-destination';
+import { hashDoPedido } from './team-identity-contract';
+import { guardarLeitura, LeituraFeita, lerObrigatoriasDoTime, MotivoDaLeitura, OpcoesDaLeitura } from './team-list';
+import type { LeituraDoTime } from './team-list-contract';
+import { juntarBloco, PromptComOTime, retirarBloco } from './team-prompt';
 import {
   ambienteDaConducao, canalDoProcesso, ConducaoOcupada, ConducaoTomada, conducaoDaThread, dormir, ErroDeConducao, esperarConducaoLivre,
   MARGEM_DO_PRAZO_MS, PedidoDeConducao, PRAZO_DE_SESSAO_PADRAO_MS, recusaDeConducao, RecusaDeConducao, registrarConducaoDaSessao,
@@ -448,31 +454,42 @@ export function montarPrompt(
 }
 
 /**
+ * A lingua do prompt despachado. RM-061 F3c: o prompt e dado (arquivo com sha256 no ledger). Segue a lingua declarada do
+ * dono (`owner.language`), nunca o locale de quem despacha: sem ela, pt-BR, com qualquer LANG (contrato da F2a).
+ */
+function linguaDoPrompt({ raiz, manifesto }: ManifestoCarregado, fase: Fase): Locale {
+  return idiomaDoTemplate(templateDaFase(fase, raiz, linguaDeclaradaDoDono(manifesto.owner?.language)));
+}
+
+/**
  * Monta o prompt da fase JA com a memoria injetada (bloco B6).
  *
  * Separado de `montarPrompt` de proposito: quem so quer renderizar um template (o
  * `ork prompt render --exemplo`, o lint) nao precisa abrir memoria nenhuma, e quem
  * despacha uma fase de verdade precisa. Em regime `files` a injecao continua acontecendo,
  * com as decisoes fechadas lidas do `thread.json`: a garantia nao depende do OrkMind.
+ *
+ * RM-121 F6a: com `doTime`, as regras obrigatorias entram no fim, depois de o template ser escrito, e o texto de uma memoria
+ * nunca e lido como template. O bloco que ja vem no pedido, de um prompt anterior, sai em toda fase.
  */
 export function montarPromptComMemoria(
   carregado: ManifestoCarregado,
   thread: Thread,
   fase: Fase,
   pedido: string,
-  memoria: Memoria
-): { prompt: string; injecao: InjecaoDeMemoria } {
-  // RM-061 F3c: o prompt despachado e dado (arquivo com sha256 no ledger). Segue a lingua declarada do dono
-  // (`owner.language`), nunca o locale de quem despacha: sem ela, pt-BR, com qualquer LANG (contrato da F2a). A
-  // dica do grafo fala a lingua do template que conduz a fase, como os valores.
-  const locale = idiomaDoTemplate(templateDaFase(fase, carregado.raiz, linguaDeclaradaDoDono(carregado.manifesto.owner?.language)));
+  memoria: Memoria,
+  doTime?: LeituraDoTime
+): { prompt: string; injecao: InjecaoDeMemoria; time: PromptComOTime | null } {
+  // A dica do grafo fala a lingua do template que conduz a fase, como os valores.
+  const locale = linguaDoPrompt(carregado, fase);
   const injecao = injecaoDaFase(carregado, memoria, thread, fase, locale);
   // Mesma raiz usada pelo MCP e runtime-context; o manifesto da WT nao habilita a dica.
   const ligado = grafoLigado(exigirManifesto(raizDoEstado(carregado.raiz)).manifesto);
-  return {
-    prompt: montarPrompt(thread, fase, pedidoComDicaDoGrafo(pedido, thread.id, ligado, locale), carregado.raiz, injecao.texto, locale),
-    injecao,
-  };
+  // Com um comeco ou um fim sem o par, o pedido fica como veio.
+  const semBloco = retirarBloco(pedido) ?? pedido;
+  const prompt = montarPrompt(thread, fase, pedidoComDicaDoGrafo(semBloco, thread.id, ligado, locale), carregado.raiz, injecao.texto, locale);
+  const time = doTime ? juntarBloco(prompt, doTime, locale) : null;
+  return { prompt: time?.prompt ?? prompt, injecao, time };
 }
 
 /** sha256 do prompt, o mesmo hash gravado no `thread.json` e no ledger. */
@@ -836,6 +853,21 @@ export interface OpcoesRun {
    * que precisaria da baseline recusa com `baseline.pendente` e o comando do CLI, em vez de rodar a suite.
    */
   baselinePeloDespacho?: boolean;
+  /** RM-121 F6a: a leitura das obrigatorias do time. So os testes trocam; o CLI e o MCP usam a do produto. */
+  lerTime?: (opcoes: OpcoesDaLeitura) => LeituraFeita;
+}
+
+/** RM-121 F6a: o que veio dos times neste despacho, so em quantidades e motivos. O detalhe por time fica no `ork memory status`. */
+export interface ObrigatoriasNoDespacho {
+  /** Quantos times do projeto foram lidos ou tiveram uma falta. */
+  times: number;
+  /** Quantas obrigatorias estao no prompt e, delas, quantas foram enviadas por outra pessoa. */
+  obrigatorias: number; deOutraPessoa: number;
+  naoCouberam: number; naoConferem: number; comSegredo: number;
+  /** O que faltou, com quantos times. Zero e a falta que nao e de um time, como o arquivo de destinos danificado. */
+  motivos: { motivo: string; times: number }[];
+  /** O resultado de cada time foi gravado. Sem isso, o `ork memory status` pode mostrar uma leitura anterior. */
+  guardada: boolean;
 }
 
 export interface ResultadoRun {
@@ -871,6 +903,8 @@ export interface ResultadoRun {
   recusa?: RecusaDeConducao;
   /** RM-037 (defeito 3): a recusa por vaga, com quem ocupa e a correcao. */
   vaga?: VagaRecusada;
+  /** RM-121 F6a: so no GOAL que leu um time ou teve uma falta. */
+  obrigatoriasDoTime?: ObrigatoriasNoDespacho;
 }
 
 /**
@@ -912,19 +946,84 @@ export function garantirBaselineDoDespacho(carregado: ManifestoCarregado, thread
   } catch (e) { if (!(e instanceof ErroDeConducao)) throw e; }
 }
 
-/** Despacha a fase pelo runtime adapter e registra tudo no ledger da thread. */
+/** A leitura do time que este despacho usa em todas as passadas, com o que ja saiu dela. */
+interface TimeNoDespacho {
+  leitura: LeituraFeita;
+  /** As quantidades do ultimo prompt montado. */
+  resumo?: ObrigatoriasNoDespacho;
+  /** O sha256 do ultimo prompt com evento no ledger: a espera pela vaga repete a passada, e o evento e um so. */
+  registradoEm?: string;
+}
+
+/**
+ * RM-121 F6a: le as obrigatorias do time para o GOAL de uma thread de item, fora de #Fast e com pelo menos um time
+ * configurado. No resto, `null`, sem chamar o `orkmind`. Roda fora da trava da thread, que recusaria uma resposta do dono
+ * enquanto um time nao responde. O despacho que a pausa humana vai recusar nao le.
+ *
+ * Nenhum erro da leitura para o GOAL. O que ela nao previu vira motivo, sem a mensagem, que pode ter caminho ou conexao.
+ */
+function lerTimeParaODespacho(carregado: ManifestoCarregado, threadId: string, opcoes: OpcoesRun): TimeNoDespacho | null {
+  if (opcoes.fase !== 'GOAL') return null;
+  const { raiz, manifesto } = carregado, thread = lerThread(raiz, threadId);
+  if (thread.modo === 'fast' || !temTimeConfigurado()) return null;
+  if (pausaSemAprovacaoNoDespacho(raiz, thread, opcoes.fase)) return null;
+  const lingua = linguaDoPrompt(carregado, opcoes.fase);
+  try {
+    if (itemParaLerOTime(raiz, thread) === null) return null;
+    return { leitura: (opcoes.lerTime ?? lerObrigatoriasDoTime)({ raiz, manifesto, lingua }) };
+  } catch {
+    const imprevisto: MotivoDaLeitura = 'memory.list.unexpected';
+    return { leitura: { memorias: [], times: [], faltas: [imprevisto], lidaEm: agora(), entraram: [], guardada: true } };
+  }
+}
+
+/** O arquivo de destinos danificado conta como configurado: a falta dele e dita no GOAL. */
+function temTimeConfigurado(): boolean {
+  try { return lerDestinos().length > 0; } catch { return true; }
+}
+
+/** Quem usa esta maquina, em cada inscricao dos times. A que nao da para ler fica fora. */
+function pessoasDestaMaquina(): Set<string> {
+  const pessoas = new Set<string>();
+  try {
+    for (const { inscricaoId } of lerDestinos()) {
+      try { pessoas.add(personIdDaInscricao(inscricaoId)); } catch { /* sem a inscricao, nenhuma memoria deste time entrou */ }
+    }
+  } catch { /* o arquivo de destinos danificado ja saiu como falta */ }
+  return pessoas;
+}
+
+/** As quantidades do prompt montado, ja com os tres limites. Sem time lido e sem falta, nada a dizer. */
+function resumirOTime({ times, faltas, guardada }: LeituraFeita, { entraram, naoCouberam }: PromptComOTime): ObrigatoriasNoDespacho | undefined {
+  if (times.length + faltas.length === 0) return undefined;
+  const motivos = new Map(faltas.map((motivo) => [motivo, 0]));
+  for (const { motivo } of times) if (motivo !== null) motivos.set(motivo, (motivos.get(motivo) ?? 0) + 1);
+  const eu = entraram.length > 0 ? pessoasDestaMaquina() : new Set<string>();
+  return {
+    times: times.length, obrigatorias: entraram.length, deOutraPessoa: entraram.filter(({ request }) => !eu.has(request.person_id)).length,
+    naoCouberam, naoConferem: times.reduce((n, time) => n + time.naoConferem, 0), comSegredo: times.reduce((n, time) => n + time.comSegredo, 0),
+    motivos: [...motivos].map(([motivo, n]) => ({ motivo, times: n })), guardada,
+  };
+}
+
+/**
+ * Despacha a fase pelo runtime adapter e registra tudo no ledger da thread. As obrigatorias do time sao lidas uma vez,
+ * depois da espera da vez e antes da primeira trava, e valem para todas as passadas.
+ */
 export function rodarFase(carregado: ManifestoCarregado, threadId: string, opcoes: OpcoesRun): ResultadoRun {
-  const rodar = (retida?: ConducaoTomada): ResultadoRunRetido => opcoes.dryRun ? rodarFaseSobLock(carregado, threadId, opcoes) :
-    comLockHitl(carregado.raiz, threadId, () => rodarFaseSobLock(carregado, threadId, opcoes, retida));
+  const rodar = (retida?: ConducaoTomada): ResultadoRunRetido => opcoes.dryRun ? rodarFaseSobLock(carregado, threadId, opcoes, time) :
+    comLockHitl(carregado.raiz, threadId, () => rodarFaseSobLock(carregado, threadId, opcoes, time, retida));
   // I-36 (D2): `--esperar` espera a vez FORA do lock HITL (que serializa respostas do dono) e so
   // depois repete o pedido. Sem ele, a recusa sai na hora.
   // RM-037 (defeito 3): a vaga do projeto espera do mesmo jeito, fora do lock, antes de repetir.
   const prazo = opcoes.esperarMs && opcoes.esperarMs > 0 && !opcoes.dryRun ? Date.now() + opcoes.esperarMs : null;
-  for (;;) {
+  let time: TimeNoDespacho | null = null;
+  for (let primeira = true; ; primeira = false) {
     if (prazo) {
       esperarConducaoLivre(carregado.raiz, threadId, Math.max(0, prazo - Date.now()));
       esperarVaga(carregado, threadId, Math.max(0, prazo - Date.now()));
     }
+    if (primeira) time = lerTimeParaODespacho(carregado, threadId, opcoes);
     let r: ResultadoRunRetido = rodar();
     // RM-037 (defeito 1; N3 e G2 do CHECK 2, B-1 e A-1r do CHECK 4): o despacho so pede a baseline depois de
     // passar por todos os portoes, retendo a conducao que tomou (orfa liberada, sucessao feita, reserva
@@ -946,7 +1045,7 @@ export function rodarFase(carregado: ManifestoCarregado, threadId: string, opcoe
     if (!esperavel || !prazo || Date.now() >= prazo) {
       // RM-117: quem desiste da espera pelo perfil sai da fila da conta; nenhuma entrada fica para tras.
       if (r.motivo === MOTIVO_LIMITE_DO_PERFIL && prazo && !opcoes.dryRun) sairDaFilaDoPerfil(raizDoEstado(carregado.raiz), threadId);
-      return r;
+      return time?.resumo ? { ...r, obrigatoriasDoTime: time.resumo } : r;
     }
     // S-5 do CHECK 3: a vaga pode ter sido tomada entre a espera e a tomada; espera um pouco antes de repetir.
     // RM-117: a vaga do perfil tambem; a entrada da thread na fila da conta e renovada a cada tentativa.
@@ -988,6 +1087,7 @@ function rodarFaseSobLock(
   carregado: ManifestoCarregado,
   threadId: string,
   opcoes: OpcoesRun,
+  time: TimeNoDespacho | null,
   /**
    * A tomada que a primeira passada reteve para a baseline (CHECK 4). Com ela, esta e a repeticao: nao toma a
    * conducao de novo e nao grava de novo os avisos da primeira passada (S-1 do CHECK 3).
@@ -1017,8 +1117,9 @@ function rodarFaseSobLock(
   // Bloco B6: a memoria entra ANTES do hash. O prompt que o ledger carimba e o mesmo que
   // o agente recebe, memoria injetada inclusa.
   const memoria = opcoes.memoria ?? abrirMemoria(carregado);
-  const { prompt, injecao } = montarPromptComMemoria(carregado, thread, fase, opcoes.prompt, memoria);
+  const { prompt, injecao, time: noPrompt } = montarPromptComMemoria(carregado, thread, fase, opcoes.prompt, memoria, time?.leitura);
   const sha = hashDoPrompt(prompt);
+  if (time && noPrompt) time.resumo = resumirOTime(time.leitura, noPrompt);
   const promptPath = path.join(dir, 'prompts', `${slug}-${fase.toLowerCase()}-${sha.slice(0, 8)}.md`);
 
   // Gate tipado do bloco B1: as policies do manifesto valem ANTES do despacho, em
@@ -1202,6 +1303,17 @@ function rodarFaseSobLock(
       registrar(dir, thread.id, TIPOS_DE_EVENTO.promptGravado, { fase, slug, modo: thread.modo, runtime, model, effort, cwd,
         ...promptNoLedger, origem: 'phase.run', canal, ...(opcoes.correlacao ? { correlacao: opcoes.correlacao } : {}), identidade,
         ...(perfilPedido ? { perfilPedido } : {}) });
+    }
+    if (time?.resumo && noPrompt) {
+      const { leitura, resumo } = time;
+      // O limite do prompt inteiro deixou mais alguma fora: o resultado guardado passa a ter os numeros do prompt.
+      if (noPrompt.entraram.length < leitura.entraram.length) resumo.guardada = guardarLeitura(leitura, noPrompt.entraram, leitura.lidaEm);
+      if (!opcoes.dryRun && time.registradoEm !== sha) {
+        const { guardada: _, ...quantidades } = resumo;
+        registrar(dir, thread.id, TIPOS_DE_EVENTO.timeLido, { fase, slug, promptSha256: sha, ...quantidades,
+          hashes: noPrompt.entraram.map(({ request }) => hashDoPedido(request)) });
+        time.registradoEm = sha;
+      }
     }
     const correcaoDoRetry = textoDoCatalogo((m) => m.phase.retryMesmoPrompt(thread.id, sha.slice(0, 12)));
     let contextoRuntime: ContextoRuntime | undefined;
