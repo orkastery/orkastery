@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.28",
-  "publicadoEm": "2026-12-31T12:43:23.627Z",
+  "publicadoEm": "2026-12-31T12:50:09.909Z",
   "threads": [
     {
       "id": "ork-rm121f3",
@@ -23,6 +23,28 @@
       "modelo": "opus",
       "esforco": "high",
       "sessao": null
+    },
+    {
+      "id": "ork-rm121f6a",
+      "nome": "rm121f6a",
+      "modo": "#Auto",
+      "fase": "GOAL",
+      "status": "aberta",
+      "roadmap": null,
+      "branch": "ork/ork-rm121f6a-full",
+      "atualizadaEm": "2026-12-31T12:50:05.807Z",
+      "entregue": null,
+      "esperaVoce": false,
+      "pergunta": null,
+      "paradaDesde": null,
+      "runtime": null,
+      "modelo": null,
+      "esforco": null,
+      "sessao": {
+        "viva": false,
+        "desdeEm": "2026-12-31T12:50:09.312Z",
+        "motivo": "nenhuma sessão despachada na fase GOAL"
+      }
     },
     {
       "id": "ork-roadmapfabri",
