@@ -28,6 +28,13 @@ const PT = {
     importancia: (nome: string) => `importância ${nome}`,
     comoLer: 'Para ler um pedido e decidir, rode `ork memory time revisar <request_hash>`.',
   },
+  /** Os pedidos de quem roda o comando. */
+  meus: {
+    enviados: (n: number, time: string, tenant: string) =>
+      `${n} ${n === 1 ? 'pedido seu' : 'pedidos seus'} no time ${time}, no tenant ${tenant}`,
+    vazia: (time: string, tenant: string) => `Nenhum pedido seu no time ${time}, no tenant ${tenant}.`,
+    soOsUltimos: (n: number) => `A lista mostra os ${n} mais novos.`,
+  },
   /** Um pedido lido da instância, já conferido. */
   pedido: {
     titulo: (requestHash: string) => `Pedido ${requestHash}`,
@@ -68,6 +75,15 @@ const PT = {
     perdida: 'A instância não confirmou a decisão. O `ork` leu o pedido de novo, sem enviar outra decisão.',
     semDecisao: 'Até esta leitura, nenhuma decisão foi gravada. Para decidir, rode o comando de novo.',
   },
+  /** A troca do perfil de uma pessoa do time. A palavra é a mesma nas duas línguas. */
+  perfil: {
+    titulo: 'Troca de perfil',
+    campos: { pessoa: 'pessoa', time: 'time', perfil: 'perfil novo' },
+    timeNoTenant: (time: string, tenant: string) => `${time}, no tenant ${tenant}`,
+    pergunta: (trocar: string) => `Digite \`${trocar}\` para trocar o perfil. Qualquer outra resposta não troca nada.`,
+    trocado: (personId: string, perfil: string, time: string) => `Perfil trocado: ${personId} agora é ${perfil} no time ${time}.`,
+    comoUsar: 'Para enviar memórias com o perfil novo, a pessoa precisa rodar `ork memory time conferir` na máquina dela.',
+  },
 };
 
 export type TextosDaRevisao = typeof PT;
@@ -82,6 +98,11 @@ const EN: TextosDaRevisao = {
     autor: (personId) => `from ${personId}`,
     importancia: (nome) => `importance ${nome}`,
     comoLer: 'To read a request and decide, run `ork memory time revisar <request_hash>`.',
+  },
+  meus: {
+    enviados: (n, time, tenant) => `${n} ${n === 1 ? 'request' : 'requests'} of yours in team ${time}, in tenant ${tenant}`,
+    vazia: (time, tenant) => `No request of yours in team ${time}, in tenant ${tenant}.`,
+    soOsUltimos: (n) => `The list shows the ${n} newest ones.`,
   },
   pedido: {
     titulo: (requestHash) => `Request ${requestHash}`,
@@ -121,6 +142,14 @@ const EN: TextosDaRevisao = {
     jaDecidido: 'This request was already decided, and the decision is final.',
     perdida: 'The instance did not confirm the decision. `ork` read the request again, without sending another decision.',
     semDecisao: 'Up to this reading, no decision was recorded. To decide, run the command again.',
+  },
+  perfil: {
+    titulo: 'Profile change',
+    campos: { pessoa: 'person', time: 'team', perfil: 'new profile' },
+    timeNoTenant: (time, tenant) => `${time}, in tenant ${tenant}`,
+    pergunta: (trocar) => `Type \`${trocar}\` to change the profile. Any other answer changes nothing.`,
+    trocado: (personId, perfil, time) => `Profile changed: ${personId} is now ${perfil} in team ${time}.`,
+    comoUsar: 'To send memories with the new profile, the person needs to run `ork memory time conferir` on their machine.',
   },
 };
 

@@ -13,14 +13,15 @@ import { digest } from '../src/company-brain-contract';
 import { lerListaLocal } from '../src/dado-privado';
 import { formatarDataHoraRotulada } from '../src/horario';
 import { Locale, comLocale } from '../src/locale';
+import { textosDoEnvio } from '../src/locale-envio-ao-time';
 import { personIdDaInscricao } from '../src/team-destination';
 import { chavePublicaDaMaquina, hashDoPedido, machineIdDaChavePublica, montarPedido, textoAssinado } from '../src/team-identity-contract';
 import { lerChaveDaMaquina } from '../src/team-identity-machine';
-import type { ItemDoCatalogo } from '../src/team-memory-contract';
+import { ItemDoCatalogo, PERFIS_DO_TIME, PerfilDoTime } from '../src/team-memory-contract';
 import { textoDaPrevia } from '../src/team-preview';
 import {
-  OpcoesDaDecisao, PedidoRevisado, lerPedidoDaRevisao, lerPedidosQueAguardam, listarNoTerminal, revisarNoTerminal, textoDoPedido, textoDoRevisado,
-  textoDosQueAguardam,
+  OpcoesDaDecisao, PedidoRevisado, lerMeusPedidos, lerPedidoDaRevisao, lerPedidosQueAguardam, listarNoTerminal, revisarNoTerminal, textoDoPedido,
+  textoDoPerfilTrocado, textoDoRevisado, textoDosMeusPedidos, textoDosQueAguardam, trocarPerfilNoTerminal,
 } from '../src/team-review';
 import type { PedidoComMemoria } from '../src/team-review-contract';
 import { enviarAoOrkmind } from '../src/team-transport';
@@ -60,16 +61,16 @@ function instanciaComAutor({ env, orkmind, destino }: CasaDaMarcacao, perfil = '
   return autor;
 }
 
-/** Um envio do autor, assinado na máquina dele. */
-function envioDe({ destino }: CasaDaMarcacao, maquina: Maquina, mudancas: Valor = {}): PedidoComMemoria {
+/** Um envio, assinado na máquina de quem o fez. Sem `personId`, é do autor. */
+function envioDe({ destino }: CasaDaMarcacao, maquina: Pick<Maquina, 'chave' | 'machineId'>, mudancas: Valor = {}, personId = AUTOR): PedidoComMemoria {
   const { tenantId, timeId } = destino;
   return montarPedido({
-    requestId: randomUUID(), tenantId, teamId: timeId, personId: AUTOR, maquina, hora: new Date('2026-12-28T11:00:00Z'),
+    requestId: randomUUID(), tenantId, teamId: timeId, personId, maquina, hora: new Date('2026-12-28T11:00:00Z'),
     operacao: 'memory.submit', catalogo: CATALOGO, registro: {
       schema: 'orkmind.team-memory-record/v1', tenant_id: tenantId, id: randomUUID(), title: 'Usar a fila em disco',
       content: 'A fila guarda o pedido.\nO envio vem depois.', importance: 'important', context: { kind: 'system', id: 'sistema-exemplo' },
       layer_tags: [{ layer: 'architecture', context: { kind: 'platform', id: 'plataforma-exemplo' } }], team_id: timeId,
-      author: { person_id: AUTOR, machine_id: maquina.machineId, profile: 'builder' }, ...mudancas,
+      author: { person_id: personId, machine_id: maquina.machineId, profile: 'builder' }, ...mudancas,
     },
   }) as PedidoComMemoria;
 }
@@ -267,20 +268,59 @@ function comPedido(casa: CasaDaMarcacao, mudancas: Valor = {}) {
 }
 
 const NADA = { decisoes: [], valem: [] };
+const PARA_ARQUITETO = { personId: AUTOR, perfil: 'architect' } as const;
+const NAO_E_PALAVRA = ['', '   ', 'sim', 's', 'aprovar agora', 'APROVAR', 'Recusar', 'TROCAR', 'enviar', null];
+
+/** A pessoa da casa troca o perfil de alguém, com as linhas digitadas. */
+function trocar({ env, relogio, destino, orkmind }: CasaDaMarcacao, troca: { personId: string; perfil: PerfilDoTime }, respostas: (string | null)[],
+  opcoes: OpcoesDaDecisao = {}) {
+  const terminal = terminalCom(respostas), antes = orkmind.entradas().length;
+  let motivo: string | null = null;
+  try { trocarPerfilNoTerminal(destino, troca, { env, relogio, terminal, largura: 200, ...opcoes }); } catch (e) { motivo = (e as Error).message; }
+  const pedidos = orkmind.entradas().slice(antes).map((bytes): Valor => JSON.parse(bytes.toString('utf8')));
+  return { motivo, perguntas: terminal.perguntas, pedidos, operacoes: pedidos.map((p) => p.operation) };
+}
+const perfilDe = ({ orkmind }: CasaDaMarcacao, personId: string): string | undefined => orkmind.estado().members.find((m) => m.person_id === personId)?.profile;
+
+/** Os jeitos de a resposta se perder, e se o pedido foi gravado. */
+const PERDAS: [Reacao, boolean][] = [
+  [{ faz: 'guarda-e-cai' }, true],
+  [{ faz: 'guarda-e-responde', texto: 'nada\n', codigo: 0 }, true],
+  [{ faz: 'guarda-e-cala' }, true],
+  [{ faz: 'responde', texto: 'nada\n', codigo: 0 }, false],
+  [{ faz: 'cala' }, false],
+  // A instância usa este motivo também para o erro no fim da transação.
+  [{ faz: 'recusa', motivo: 'memory.instance.unavailable' }, false],
+  [{ faz: 'recusa', motivo: 'memory.motivo.desconhecido' }, false],
+];
+
+/** Executa com um prazo menor só em `operacao`. Quando a reação é calar, o prazo dobra até o processo ter lido o pedido. */
+function comPrazoCurto<T>({ orkmind }: CasaDaMarcacao, operacao: string, reacao: Reacao, executar: (opcoes: OpcoesDaDecisao) => T): T {
+  if (reacao.faz !== 'cala' && reacao.faz !== 'guarda-e-cala') return executar({});
+  for (let prazoMs = 1_000; ; prazoMs *= 2) {
+    assert.ok(prazoMs <= 64_000, 'o orkmind de teste não chegou a ler o pedido');
+    const calados = orkmind.calados().length;
+    const r = executar({ enviar: (bytes, d, o) => enviarAoOrkmind(bytes, d, JSON.parse(bytes.toString('utf8')).operation === operacao ? { ...o, prazoMs } : o) });
+    if (orkmind.calados().length > calados) return r;
+  }
+}
 
 test('RM121F5-REVISAO semterminal: entrada redirecionada não lista nem decide, mesmo com a palavra certa, e a instância não é chamada', () => comCasaDaMarcacao((casa) => {
   const { env, relogio, destino, orkmind } = casa, c = comPedido(casa);
   const semTerminal = terminalCom(['aprovar'], false);
   assert.equal(c.revisar([], { terminal: semTerminal }).motivo, 'memory.decision.terminal-required');
   assert.throws(() => listarNoTerminal(destino, { env, relogio, terminal: semTerminal }), recusa('memory.decision.terminal-required'));
+  assert.throws(() => trocarPerfilNoTerminal(destino, PARA_ARQUITETO, { env, relogio, terminal: semTerminal }), recusa('memory.decision.terminal-required'));
   assert.deepEqual(semTerminal.perguntas, []);
 
   // O terminal de verdade, num processo com a entrada redirecionada.
   const roteiro = 'const r=require(process.argv[1]),d=JSON.parse(process.argv[2]);' +
-    'for(const f of [()=>r.revisarNoTerminal(d,process.argv[3]),()=>r.listarNoTerminal(d)]){try{f();console.log("passou")}catch(e){console.log(e.message)}}';
-  for (const input of ['aprovar\n', 'recusar\nRepetida.\n', '']) {
-    const filho = spawnSync(process.execPath, ['-e', roteiro, require.resolve('../src/team-review'), JSON.stringify(destino), c.hash], { input, env, encoding: 'utf8' });
-    assert.deepEqual([filho.stdout, filho.stderr, filho.status], ['memory.decision.terminal-required\n'.repeat(2), '', 0], input);
+    'for(const f of [()=>r.revisarNoTerminal(d,process.argv[3]),()=>r.listarNoTerminal(d),()=>r.trocarPerfilNoTerminal(d,JSON.parse(process.argv[4]))])' +
+    '{try{f();console.log("passou")}catch(e){console.log(e.message)}}';
+  for (const input of ['aprovar\n', 'recusar\nRepetida.\n', 'trocar\n', '']) {
+    const argumentos = [require.resolve('../src/team-review'), JSON.stringify(destino), c.hash, JSON.stringify(PARA_ARQUITETO)];
+    const filho = spawnSync(process.execPath, ['-e', roteiro, ...argumentos], { input, env, encoding: 'utf8' });
+    assert.deepEqual([filho.stdout, filho.stderr, filho.status], ['memory.decision.terminal-required\n'.repeat(3), '', 0], input);
   }
   assert.deepEqual([orkmind.chamadas().length, c.situacao()], [0, NADA]);
 
@@ -301,6 +341,7 @@ test('RM121F5-REVISAO despachada: sessão despachada não lista nem decide, e a 
     for (const terminal of [terminalCom(['aprovar']), terminalCom(['aprovar'], false)]) {
       assert.equal(c.revisar([], { env, terminal }).motivo, 'memory.decision.dispatched-session', nome);
       assert.throws(() => listarNoTerminal(destino, { env, relogio, terminal }), recusa('memory.decision.dispatched-session'), nome);
+      assert.throws(() => trocarPerfilNoTerminal(destino, PARA_ARQUITETO, { env, relogio, terminal }), recusa('memory.decision.dispatched-session'), nome);
       assert.deepEqual(terminal.perguntas, [], nome);
     }
   }
@@ -376,32 +417,13 @@ test('RM121F5-REVISAO incerta: sem o aceite, o ork lê o pedido de novo e mostra
     { operacao: 'review.approve', respostas: ['aprovar'], motivo: null, estado: 'approved', nome: 'valendo' },
     { operacao: 'review.refuse', respostas: ['recusar', 'Repetida.'], motivo: 'Repetida.', estado: 'refused', nome: 'recusada' },
   ] as const;
-  const REACOES: [Reacao, boolean][] = [
-    [{ faz: 'guarda-e-cai' }, true],
-    [{ faz: 'guarda-e-responde', texto: 'nada\n', codigo: 0 }, true],
-    [{ faz: 'guarda-e-cala' }, true],
-    [{ faz: 'responde', texto: 'nada\n', codigo: 0 }, false],
-    [{ faz: 'cala' }, false],
-    // A instância usa este motivo também para o erro no fim da transação.
-    [{ faz: 'recusa', motivo: 'memory.instance.unavailable' }, false],
-    [{ faz: 'recusa', motivo: 'memory.motivo.desconhecido' }, false],
-  ];
   const reagirA = (operacao: string, reacao: Reacao, leitura: Reacao = { faz: 'atende' }): void =>
     orkmind.reagir({ padrao: { faz: 'atende' }, porOperacao: { [operacao]: reacao, 'review.read': leitura } });
 
-  for (const { operacao, respostas, motivo, estado, nome } of DECISOES) for (const [reacao, gravada] of REACOES) {
-    const caso = `${operacao} ${JSON.stringify(reacao)}`, calado = reacao.faz === 'cala' || reacao.faz === 'guarda-e-cala';
+  for (const { operacao, respostas, motivo, estado, nome } of DECISOES) for (const [reacao, gravada] of PERDAS) {
+    const caso = `${operacao} ${JSON.stringify(reacao)}`;
     reagirA(operacao, reacao);
-    // O prazo dobra até o processo calado ter lido o pedido. Só a decisão tem prazo menor.
-    let r: ReturnType<typeof c.revisar>;
-    for (let prazoMs = 1_000; ; prazoMs *= 2) {
-      assert.ok(prazoMs <= 64_000, 'o orkmind de teste não chegou a ler o pedido');
-      c.voltar();
-      const calados = orkmind.calados().length;
-      r = c.revisar([...respostas], calado ? { enviar: (bytes, d, o) =>
-        enviarAoOrkmind(bytes, d, JSON.parse(bytes.toString('utf8')).operation === operacao ? { ...o, prazoMs } : o) } : {});
-      if (!calado || orkmind.calados().length > calados) break;
-    }
+    const r = comPrazoCurto(casa, operacao, reacao, (opcoes) => { c.voltar(); return c.revisar([...respostas], opcoes); });
     assert.deepEqual([r.motivo, r.operacoes], [null, ['review.read', operacao, 'review.read']], caso);
     assert.deepEqual([r.revisado?.situacao, r.revisado?.estado], ['resposta-perdida', gravada ? estado : 'pending'], caso);
     assert.equal(orkmind.estado().decisions.length, gravada ? 1 : 0, caso);
@@ -443,6 +465,80 @@ test('RM121F5-REVISAO incerta: sem o aceite, o ork lê o pedido de novo e mostra
     assert.deepEqual([semProcesso.motivo, semProcesso.operacoes], ['memory.transport.unavailable', ['review.read']]);
     assert.deepEqual(c.situacao(), NADA);
   }
+}));
+
+test('RM121F5-REVISAO palavra: só a palavra pedida aprova, recusa ou troca perfil, cada uma na sua pergunta', () => comCasaDaMarcacao((casa) => {
+  const c = comPedido(casa);
+  // A palavra da outra pergunta também não vale.
+  for (const resposta of [...NAO_E_PALAVRA, 'trocar']) {
+    const r = c.revisar([resposta]), nome = `${resposta}`;
+    assert.deepEqual([r.motivo, r.operacoes, r.perguntas.length], ['memory.decision.unconfirmed', ['review.read'], 1], nome);
+  }
+  assert.deepEqual(c.situacao(), NADA);
+  assert.equal(c.revisar(['aprovar']).revisado?.estado, 'approved');
+  assert.deepEqual(c.situacao().valem, [c.pedido.payload]);
+  c.voltar();
+  assert.equal(c.revisar(['recusar', 'Repetida.']).revisado?.estado, 'refused');
+  assert.deepEqual(c.situacao(), { decisoes: [[c.hash, 'Repetida.', null]], valem: [] });
+
+  instanciaComAutor(casa, 'leadership');
+  for (const resposta of [...NAO_E_PALAVRA, 'aprovar', 'recusar']) {
+    const r = trocar(casa, PARA_ARQUITETO, [resposta]);
+    assert.deepEqual([r.motivo, r.operacoes, r.perguntas.length], ['memory.decision.unconfirmed', [], 1], `${resposta}`);
+  }
+  assert.equal(perfilDe(casa, AUTOR), 'builder');
+  assert.deepEqual([trocar(casa, PARA_ARQUITETO, [' trocar\r']).motivo, perfilDe(casa, AUTOR)], [null, 'architect']);
+}));
+
+test('RM121F5-REVISAO autor: a pessoa vê só os próprios pedidos, com o estado e o motivo da recusa, sem terminal', () => comCasaDaMarcacao((casa) => {
+  const { env, relogio, destino, orkmind, time } = casa, opcoes = { env, relogio }, agora = relogio();
+  const outro = instanciaComAutor(casa, 'builder'), eu = personIdDaInscricao(destino.inscricaoId, env), minha = lerChaveDaMaquina(env);
+  const antes = foto(time), data = (em: string): string => formatarDataHoraRotulada(em, { agora });
+  const texto = (): string => textoDosMeusPedidos(lerMeusPedidos(destino, opcoes), destino, agora);
+  const deOutro = envioDe(casa, outro, { title: 'De outra pessoa' });
+  mudarEstado(casa, { requests: [guardado(deOutro)] });
+  assert.equal(texto(), 'Nenhum pedido seu no time time-exemplo, no tenant empresa-exemplo.');
+  assert.equal(comLocale('en', texto), 'No request of yours in team time-exemplo, in tenant empresa-exemplo.');
+
+  const meu = (title: string, importance = 'important'): PedidoComMemoria => envioDe(casa, minha, { title, importance }, eu);
+  const [aguarda, vale, recusado] = [meu('Aguarda', 'mandatory'), meu(`Va${char(0x200b)}le\nestado: recusada`), meu('Não vale', 'low')];
+  const [doAguarda, doVale, doRecusado] = [aguarda, vale, recusado].map((p) => hashDoPedido(p));
+  const decisao = { person_id: AUTOR, decided_at: '2026-12-28T11:45:00Z', evidence: null };
+  mudarEstado(casa, {
+    requests: [guardado(recusado, '2026-12-28T11:10:00Z'), guardado(deOutro), guardado(aguarda, '2026-12-28T11:30:00Z'), guardado(vale, '2026-12-28T11:20:00Z')],
+    decisions: [{ ...decisao, request_hash: doVale, reason: null }, { ...decisao, request_hash: doRecusado, reason: `Repetida.\nestado: ${char(0x202e)}valendo` }],
+  });
+  assert.deepEqual(texto().split('\n'), [
+    '3 pedidos seus no time time-exemplo, no tenant empresa-exemplo',
+    `  ${doAguarda}`, `    recebido em ${data('2026-12-28T11:30:00Z')}, importância obrigatória`, '    título: Aguarda', '    estado: aguardando',
+    `  ${doVale}`, `    recebido em ${data('2026-12-28T11:20:00Z')}, importância importante`, '    título: Vale estado: recusada', '    estado: valendo',
+    `  ${doRecusado}`, `    recebido em ${data('2026-12-28T11:10:00Z')}, importância baixa`, '    título: Não vale', '    estado: recusada',
+    '    motivo: Repetida. estado: valendo',
+  ]);
+  const emIngles = comLocale('en', texto).split('\n');
+  assert.equal(emIngles[0], '3 requests of yours in team time-exemplo, in tenant empresa-exemplo');
+  assert.deepEqual(emIngles.filter((l) => /^ {4}(?:state|reason): /.test(l)),
+    ['    state: waiting', '    state: valid', '    state: refused', '    reason: Repetida. estado: valendo']);
+
+  // Qualquer perfil lê os próprios, e a lista do time continua sendo só de quem revisa.
+  const { members } = orkmind.estado();
+  for (const profile of PERFIS_DO_TIME) {
+    mudarEstado(casa, { members: members.map((m) => (m.person_id === eu ? { ...m, profile } : m)) });
+    assert.deepEqual(lerMeusPedidos(destino, opcoes).items.map((i) => i.request_hash), [doAguarda, doVale, doRecusado], profile);
+  }
+  // Com mais de 50, o total é o da instância, e a lista diz que não mostra todos.
+  const muitos = Array.from({ length: 51 }, (_, i) => guardado(meu(`Pedido ${i}`), `2026-12-28T10:00:${String(i).padStart(2, '0')}Z`));
+  mudarEstado(casa, { requests: muitos, decisions: [] });
+  const longa = texto().split('\n');
+  assert.deepEqual(longa.slice(0, 3), ['51 pedidos seus no time time-exemplo, no tenant empresa-exemplo', 'A lista mostra os 50 mais novos.', `  ${muitos[50].request_hash}`]);
+  assert.equal(longa.filter((l) => /^ {2}[0-9a-f]{64}$/.test(l)).length, 50);
+
+  // A sessão despachada não lê, e nada do que foi lido ficou no disco.
+  const chamadas = orkmind.chamadas().length;
+  assert.throws(() => lerMeusPedidos(destino, { relogio, env: { ...env, ORK_DISPATCH_ID: 'despacho-exemplo' } }), recusa('memory.decision.dispatched-session'));
+  assert.equal(orkmind.chamadas().length, chamadas);
+  assert.deepEqual([...new Set(recebidas(casa))], ['review.list']);
+  assert.deepEqual(foto(time), antes);
 }));
 
 test('RM121F5-REVISAO linha: o terminal lê inteiro um motivo de 500 caracteres de quatro bytes', () => {
@@ -672,4 +768,96 @@ test('RM121F5-MERGE outraconta: o merge da própria pessoa aprova sem pergunta, 
   assert.deepEqual(aprovada.revisado, { requestHash: m.hash, situacao: 'decidido', estado: 'approved' });
   assert.equal(aprovada.pedidos[1].payload.evidence.merged_by, contaDe(OUTRA_CONTA));
   assert.deepEqual(m.situacao().valem, [m.pedido.payload]);
+}));
+
+/* ------------------------------------------------------ troca de perfil */
+
+test('RM121F5-PERFIL lideranca: a Liderança passa um Builder a Arquiteto, e a aprovação que ele não conseguia fazer é aceita', () => comCasaDaMarcacao((casa) => {
+  const { env, destino, relogio, orkmind, time } = casa, antes = foto(time);
+  const autor = instanciaComAutor(casa, 'leadership'), pedido = envioDe(casa, autor), hash = hashDoPedido(pedido);
+  mudarEstado(casa, { requests: [guardado(pedido)] });
+  /** O pedido da outra pessoa, da máquina dela. */
+  const aprovar = () => enviarAoOrkmind(Buffer.from(JSON.stringify(montarPedido({
+    requestId: randomUUID(), tenantId: destino.tenantId, teamId: destino.timeId, personId: AUTOR, maquina: autor, hora: relogio(),
+    operacao: 'review.approve', payload: { request_hash: hash, evidence: null },
+  }))), destino, { env });
+  assert.deepEqual(aprovar(), { tipo: 'recusa', motivo: 'memory.access.profile-forbidden' });
+
+  const inicial = orkmind.estado(), feito = trocar(casa, PARA_ARQUITETO, ['trocar']);
+  assert.deepEqual([feito.motivo, feito.operacoes], [null, ['profile.change']]);
+  assert.deepEqual(feito.pedidos[0].payload, { person_id: AUTOR, profile: 'architect' });
+  // Só o perfil dessa pessoa mudou.
+  assert.deepEqual(orkmind.estado().members, inicial.members.map((m) => (m.person_id === AUTOR ? { ...m, profile: 'architect' } : m)));
+  assert.deepEqual(aprovar(), { tipo: 'ok', resultado: 'aprovado', perfil: null });
+  assert.deepEqual(orkmind.estado().memories.map((m) => m.record), [pedido.payload]);
+
+  // Antes da palavra, a pessoa lê quem muda, em que time e para qual perfil.
+  assert.deepEqual(feito.perguntas, ['Troca de perfil\n' + `  pessoa: ${AUTOR}\n` + '  time: time-exemplo, no tenant empresa-exemplo\n  perfil novo: arquiteto\n\n' +
+    'Digite `trocar` para trocar o perfil. Qualquer outra resposta não troca nada.\n> ']);
+  assert.deepEqual(comLocale('en', () => trocar(casa, PARA_ARQUITETO, [null])).perguntas, ['Profile change\n' + `  person: ${AUTOR}\n` +
+    '  team: time-exemplo, in tenant empresa-exemplo\n  new profile: architect\n\nType `trocar` to change the profile. Any other answer changes nothing.\n> ']);
+  const texto = (): string => textoDoPerfilTrocado(PARA_ARQUITETO, destino, { largura: 200 });
+  assert.equal(texto(), `Perfil trocado: ${AUTOR} agora é arquiteto no time time-exemplo, no tenant empresa-exemplo.\n` +
+    'Para enviar memórias com o perfil novo, a pessoa precisa rodar `ork memory time conferir` na máquina dela.');
+  assert.equal(comLocale('en', texto), `Profile changed: ${AUTOR} is now architect in team time-exemplo, in tenant empresa-exemplo.\n` +
+    'To send memories with the new profile, the person needs to run `ork memory time conferir` on their machine.');
+
+  // Os cinco perfis podem ser dados, e a Liderança pode trocar o próprio.
+  for (const perfil of PERFIS_DO_TIME) {
+    assert.deepEqual([trocar(casa, { personId: AUTOR, perfil }, ['trocar']).motivo, perfilDe(casa, AUTOR)], [null, perfil]);
+  }
+  const eu = personIdDaInscricao(destino.inscricaoId, env);
+  assert.deepEqual([trocar(casa, { personId: eu, perfil: 'reader' }, ['trocar']).motivo, perfilDe(casa, eu)], [null, 'reader']);
+  assert.equal(trocar(casa, { personId: eu, perfil: 'leadership' }, ['trocar']).motivo, 'memory.access.profile-forbidden');
+  assert.deepEqual(foto(time), antes);
+}));
+
+test('RM121F5-PERFIL outros: os outros quatro perfis não trocam, e pessoa sem vínculo continua sem vínculo', () => comCasaDaMarcacao((casa) => {
+  const { orkmind } = casa, semVinculo = 'github:github.com/99';
+  for (const perfil of PERFIS_DO_TIME.filter((p) => p !== 'leadership')) {
+    instanciaComAutor(casa, perfil);
+    const estado = orkmind.estado(), r = trocar(casa, PARA_ARQUITETO, ['trocar']);
+    assert.deepEqual([r.motivo, r.operacoes], ['memory.access.profile-forbidden', ['profile.change']], perfil);
+    assert.deepEqual(orkmind.estado(), estado, perfil);
+  }
+
+  instanciaComAutor(casa, 'leadership');
+  const { members } = orkmind.estado(), [daCasa, doAutor] = members;
+  // Sem vínculo nenhum, com o vínculo encerrado e com vínculo só em outro time.
+  for (const vinculos of [members, [...members, { ...doAutor, person_id: semVinculo, active: false }], [...members, { ...doAutor, person_id: semVinculo, team_id: 'outro-time' }]]) {
+    mudarEstado(casa, { members: vinculos });
+    const estado = orkmind.estado(), r = trocar(casa, { personId: semVinculo, perfil: 'architect' }, ['trocar']);
+    assert.deepEqual([r.motivo, r.operacoes], ['memory.member.unknown', ['profile.change']]);
+    assert.deepEqual(orkmind.estado(), estado);
+  }
+  // Com vínculo ativo neste time, a mesma troca é aceita.
+  mudarEstado(casa, { members: [daCasa, doAutor, { ...doAutor, person_id: semVinculo }] });
+  assert.deepEqual([trocar(casa, { personId: semVinculo, perfil: 'architect' }, ['trocar']).motivo, perfilDe(casa, semVinculo)], [null, 'architect']);
+}));
+
+test('RM121F5-PERFIL incerta: sem o aceite, o ork diz que não sabe se o perfil mudou, não repete sozinho, e rodar de novo resolve', () => comCasaDaMarcacao((casa) => {
+  const { orkmind } = casa, OPERACAO = 'profile.change';
+  instanciaComAutor(casa, 'leadership');
+  const inicial = orkmind.estado();
+  const reagirA = (reacao: Reacao): void => orkmind.reagir({ padrao: { faz: 'atende' }, porOperacao: { [OPERACAO]: reacao } });
+  for (const [reacao, gravada] of PERDAS) {
+    const caso = JSON.stringify(reacao);
+    reagirA(reacao);
+    const r = comPrazoCurto(casa, OPERACAO, reacao, (opcoes) => { orkmind.gravarEstado(inicial); return trocar(casa, PARA_ARQUITETO, ['trocar', 'trocar'], opcoes); });
+    assert.deepEqual([r.motivo, r.operacoes, r.perguntas.length], ['memory.decision.profile-uncertain', [OPERACAO], 1], caso);
+    assert.equal(perfilDe(casa, AUTOR), gravada ? 'architect' : 'builder', caso);
+
+    reagirA({ faz: 'atende' });
+    const deNovo = trocar(casa, PARA_ARQUITETO, ['trocar']);
+    assert.deepEqual([deNovo.motivo, deNovo.operacoes, perfilDe(casa, AUTOR)], [null, [OPERACAO], 'architect'], caso);
+  }
+  assert.deepEqual(textosDoEnvio('pt-BR').motivos['memory.decision.profile-uncertain'],
+    { mensagem: 'a resposta da troca se perdeu, e não se sabe se o perfil mudou', acao: 'rode o mesmo comando de novo; repetir é seguro' });
+  assert.deepEqual(textosDoEnvio('en').motivos['memory.decision.profile-uncertain'],
+    { mensagem: 'the answer to the change was lost, and it is not known whether the profile changed', acao: 'run the same command again; repeating it is safe' });
+
+  // Um processo que nem abriu prova que nada mudou: o motivo é o dele.
+  orkmind.gravarEstado(inicial);
+  const semProcesso = trocar(casa, PARA_ARQUITETO, ['trocar'], { enviar: () => ({ tipo: 'falha', motivo: 'memory.transport.unavailable' }) });
+  assert.deepEqual([semProcesso.motivo, perfilDe(casa, AUTOR)], ['memory.transport.unavailable', 'builder']);
 }));

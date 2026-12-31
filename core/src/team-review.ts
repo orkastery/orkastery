@@ -12,6 +12,9 @@
  *
  * A obrigatória só é aprovada com o merge do PR dela, lido na forja. O merge feito com a conta de quem revisa já é a
  * aprovação dessa pessoa, e o de outra conta pede a palavra.
+ *
+ * O autor acompanha os próprios pedidos sem precisar de terminal. A troca de perfil pede a palavra, como a decisão, e nunca
+ * é repetida sozinha.
  */
 import { randomUUID } from 'node:crypto';
 import { canonical } from './company-brain-contract';
@@ -26,8 +29,9 @@ import { EvidenciaDoMerge, PayloadDoPedido, efeitoDaRecusa, hashDoPedido, montar
 import { lerChaveDaMaquina } from './team-identity-machine';
 import { TerminalDoBuilder, terminalDoProcesso } from './team-identity-publication';
 import { MergeDaMemoria, PrDaMemoria, lerMergeDaMemoria } from './team-mandatory-pr';
+import type { PerfilDoTime } from './team-memory-contract';
 import { Folha, folha, limiteDaTela, linhasDoRegistro } from './team-preview';
-import { EstadoDoPedido, ListaDaRevisao, PedidoLido, pedidoLidoConfere } from './team-review-contract';
+import { EstadoDoPedido, ItemDaRevisao, ListaDaRevisao, PedidoLido, pedidoLidoConfere } from './team-review-contract';
 import { RespostaDoOrkmind, enviarAoOrkmind } from './team-transport';
 
 /** Os motivos das decisões tomadas no terminal. */
@@ -45,6 +49,7 @@ export type MotivoDaDecisao =
 /** O que a pessoa digita para decidir, igual nas duas línguas. */
 export const PALAVRA_APROVAR = 'aprovar';
 export const PALAVRA_RECUSAR = 'recusar';
+export const PALAVRA_TROCAR = 'trocar';
 const LIMITE_DO_MOTIVO = 500;
 
 const recusar = (motivo: MotivoDaDecisao): never => { throw new Error(motivo); };
@@ -61,9 +66,10 @@ export type OpcoesDaDecisao = OpcoesDaRevisao & Pick<OpcoesDaEntrega, 'forja'> &
 type OperacaoCom<O extends keyof PayloadDoPedido> = { [N in O]: { operacao: N; payload: PayloadDoPedido[N] } }[O];
 type Leitura = OperacaoCom<'review.list' | 'review.read'>;
 type Decisao = OperacaoCom<'review.approve' | 'review.refuse'>;
+type Troca = OperacaoCom<'profile.change'>;
 
 /** Assina o pedido, envia uma vez e devolve a resposta. */
-function perguntarAInstancia(operacao: Leitura | Decisao, destino: DestinoDoTime, opcoes: OpcoesDaRevisao): RespostaDoOrkmind {
+function perguntarAInstancia(operacao: Leitura | Decisao | Troca, destino: DestinoDoTime, opcoes: OpcoesDaRevisao): RespostaDoOrkmind {
   const { env = process.env, relogio = () => new Date(), enviar = enviarAoOrkmind } = opcoes;
   const pedido = montarPedido({
     ...operacao, requestId: randomUUID(), tenantId: destino.tenantId, teamId: destino.timeId, hora: relogio(),
@@ -95,9 +101,15 @@ export function lerPedidoDaRevisao(destino: DestinoDoTime, requestHash: string, 
 
 /* --------------------------------------------------------------- decisão */
 
-/** Só uma pessoa, num terminal e fora de sessão despachada, vê ou decide o que aguarda. Roda antes de falar com a instância. */
-function exigirPessoa({ env = process.env, terminal = terminalDoProcesso() }: OpcoesDaDecisao): TerminalDoBuilder {
+/** Uma sessão despachada não lê memória que ainda não vale, nem decide sobre ela. */
+function recusarDespachada({ env = process.env }: OpcoesDaRevisao): void {
   if (sessaoDespachada(env)) recusar('memory.decision.dispatched-session');
+}
+
+/** Só uma pessoa, num terminal e fora de sessão despachada, revisa ou troca perfil. Roda antes de falar com a instância. */
+function exigirPessoa(opcoes: OpcoesDaDecisao): TerminalDoBuilder {
+  recusarDespachada(opcoes);
+  const { terminal = terminalDoProcesso() } = opcoes;
   if (!terminal.interativo) recusar('memory.decision.terminal-required');
   return terminal;
 }
@@ -209,24 +221,83 @@ export function revisarNoTerminal(destino: DestinoDoTime, requestHash: string, o
   return { requestHash, situacao: 'resposta-perdida', estado: depois.status, pedido: depois, ...(depois.status === 'refused' ? daRecusa : {}) };
 }
 
+/* ------------------------------------------------------ autor e perfil */
+
+/** Até 50 pedidos da própria pessoa no time, em qualquer estado, do mais novo para o mais antigo. Não precisa de terminal. */
+export function lerMeusPedidos(destino: DestinoDoTime, opcoes: OpcoesDaRevisao = {}): ListaDaRevisao {
+  recusarDespachada(opcoes);
+  return pedir({ operacao: 'review.list', payload: { scope: 'own' } }, destino, opcoes).lista!;
+}
+
+/** Quem muda de perfil no time do destino, e o perfil novo. */
+export interface TrocaDePerfil { personId: string; perfil: PerfilDoTime }
+
+/**
+ * Mostra a troca no terminal, pede a palavra e envia o pedido uma vez só. Volta quando a instância aceitou, e a recusa dela
+ * sai como `Error` com o motivo. Sem a certeza de que o perfil mudou, o motivo diz isso, e a pessoa decide se repete.
+ */
+export function trocarPerfilNoTerminal(destino: DestinoDoTime, { personId, perfil }: TrocaDePerfil, opcoes: OpcoesDaDecisao = {}): void {
+  const terminal = exigirPessoa(opcoes), { largura = process.stderr.columns } = opcoes;
+  const t = textosDaRevisao().perfil, { linhas, escrever, campo } = folha(limiteDaTela(largura));
+  escrever(t.titulo);
+  campo(t.campos.pessoa, personId);
+  campo(t.campos.time, t.timeNoTenant(destino.timeId, destino.tenantId));
+  campo(t.campos.perfil, textosDaMarcacao().previa.perfis[perfil]);
+  linhas.push('');
+  escrever(t.pergunta(PALAVRA_TROCAR));
+  const palavra = terminal.perguntar(`${linhas.join('\n')}\n> `)?.trim();
+  if (palavra !== PALAVRA_TROCAR) recusar('memory.decision.unconfirmed');
+  const resposta = perguntarAInstancia({ operacao: 'profile.change', payload: { person_id: personId, profile: perfil } }, destino, opcoes);
+  if (resposta.tipo === 'ok') return;
+  if (semCerteza(resposta)) recusar('memory.decision.profile-uncertain');
+  throw new Error(resposta.motivo);
+}
+
 /* ---------------------------------------------------------------- textos */
 
 /** Como o texto aparece: as colunas da tela e a hora de agora, que decide se a data leva o ano. */
 interface Tela { largura?: number; agora?: Date }
 
-/** A lista dos pedidos que aguardam. O título vem de fora e fica numa linha só. */
+/** O hash, os dados e o título de um pedido numa lista. O título vem de fora e fica numa linha só. */
+const linhasDoItem = (item: ItemDaRevisao, dados: readonly string[]): string[] =>
+  [`  ${item.request_hash}`, `    ${dados.join(', ')}`, `    ${textosDaMarcacao().previa.campos.titulo}: ${emUmaLinha(item.title)}`];
+
+/** A lista dos pedidos que aguardam. */
 export function textoDosQueAguardam({ total, items }: ListaDaRevisao, destino: DestinoDoTime, agora?: Date): string {
-  const t = textosDaRevisao().lista, { importancias, campos } = textosDaMarcacao().previa, { tenantId, timeId } = destino;
+  const t = textosDaRevisao().lista, { importancias } = textosDaMarcacao().previa, { tenantId, timeId } = destino;
   if (items.length === 0) return t.vazia(timeId, tenantId);
   return [
     t.aguardam(total, timeId, tenantId), ...(total > items.length ? [t.soOsPrimeiros(items.length)] : []),
-    ...items.flatMap((item) => [
-      `  ${item.request_hash}`,
-      `    ${[t.recebido(formatarDataHoraRotulada(item.received_at, { agora })), t.autor(item.person_id), t.importancia(importancias[item.importance])].join(', ')}`,
-      `    ${campos.titulo}: ${emUmaLinha(item.title)}`,
-    ]),
+    ...items.flatMap((item) => linhasDoItem(item, [
+      t.recebido(formatarDataHoraRotulada(item.received_at, { agora })), t.autor(item.person_id), t.importancia(importancias[item.importance]),
+    ])),
     t.comoLer,
   ].join('\n');
+}
+
+/** Os pedidos da própria pessoa, com o estado de cada um e o motivo dos recusados, que também fica numa linha só. */
+export function textoDosMeusPedidos({ total, items }: ListaDaRevisao, destino: DestinoDoTime, agora?: Date): string {
+  const { lista, meus: t, estados, pedido: { campos } } = textosDaRevisao(), { importancias } = textosDaMarcacao().previa;
+  const { tenantId, timeId } = destino;
+  if (items.length === 0) return t.vazia(timeId, tenantId);
+  return [
+    t.enviados(total, timeId, tenantId), ...(total > items.length ? [t.soOsUltimos(items.length)] : []),
+    ...items.flatMap((item) => {
+      const reason = item.decision?.reason ?? null;
+      return [
+        ...linhasDoItem(item, [lista.recebido(formatarDataHoraRotulada(item.received_at, { agora })), lista.importancia(importancias[item.importance])]),
+        `    ${campos.estado}: ${estados[item.status]}`, ...(reason === null ? [] : [`    ${campos.motivo}: ${emUmaLinha(reason)}`]),
+      ];
+    }),
+  ].join('\n');
+}
+
+/** A troca que a instância aceitou. Sem quebra de linha no fim. */
+export function textoDoPerfilTrocado({ personId, perfil }: TrocaDePerfil, { timeId, tenantId }: DestinoDoTime, { largura }: Tela = {}): string {
+  const t = textosDaRevisao().perfil, { linhas, escrever } = folha(limiteDaTela(largura));
+  escrever(t.trocado(personId, textosDaMarcacao().previa.perfis[perfil], t.timeNoTenant(timeId, tenantId)));
+  escrever(t.comoUsar);
+  return linhas.join('\n');
 }
 
 function escreverEvidencia({ host, endpoint, commit, merged_by }: EvidenciaDoMerge, { campo }: Folha): void {
