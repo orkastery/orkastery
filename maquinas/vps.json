@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.28",
-  "publicadoEm": "2026-12-31T09:15:02.628Z",
+  "publicadoEm": "2026-12-31T09:46:06.025Z",
   "threads": [
     {
       "id": "ork-rm121f3",
@@ -28,23 +28,19 @@
       "id": "ork-rm121f5entre",
       "nome": "RM-121 F5 entrega e revisao",
       "modo": "#Auto",
-      "fase": "CHECK",
+      "fase": "SHIP",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-rm121f5entre-full",
-      "atualizadaEm": "2026-12-31T08:32:15.469Z",
-      "entregue": null,
+      "atualizadaEm": "2026-12-31T09:46:05.567Z",
+      "entregue": "54e2538",
       "esperaVoce": false,
       "pergunta": null,
       "paradaDesde": null,
       "runtime": "claude-bg",
       "modelo": "opus",
       "esforco": "max",
-      "sessao": {
-        "viva": false,
-        "desdeEm": "2026-12-31T09:13:22.585Z",
-        "motivo": "sessão 194c1d5b encerrada (done)"
-      }
+      "sessao": null
     },
     {
       "id": "ork-roadmapfabri",
