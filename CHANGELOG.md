@@ -6,6 +6,12 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+## [0.6.29] - 2026-12-31
+
+A 0.6.29 completa no `ork` o envio da memória ao time com revisão (RM-121 F3 a F5), e o lado do OrkMind sai na versão 0.7.0 dele. Também corrige como a condução reconhece o fim e a vida da sessão (RM-131).
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
 ### Adicionado
 
 - **Identidade e fila offline do envio ao time (RM-121 F3):** `ork memory time` configura o destino, cria a chave da máquina, publica a declaração assinada depois de confirmação no terminal e, do lado do operador, confere o comentário e escreve o cadastro. O envio à instância do Time leva pessoa e máquina assinadas no contrato `orkmind.team-identity/v1`. Com a instância fora do ar, ele fica numa fila local que resiste à queda do processo, o `ork` tenta de novo sozinho, sem duplicar a memória, e o `ork doctor` lista a fila pendente. `ORK_FILA_DO_TIME=0` desliga o início automático da entrega. O OrkMind 0.6.0 ainda não recebe esses pedidos.
