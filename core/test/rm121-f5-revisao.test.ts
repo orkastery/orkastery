@@ -1,12 +1,15 @@
 /**
  * RM-121 F5: a revisão das memórias que aguardam, por quem tem o perfil. Quem responde é a instância de
- * `apoio-instancia-do-time.ts`, e o pedido lido foi assinado por outra pessoa, em outra máquina. Nenhum caso fala com
- * forja, banco ou `orkmind` reais, nem usa a casa do usuário.
+ * `apoio-instancia-do-time.ts`, e o pedido lido foi assinado por outra pessoa, em outra máquina. A forja é a de
+ * `apoio-forja-do-time.ts`, com Git de verdade. Nenhum caso fala com forja, banco ou `orkmind` reais, nem usa a casa do
+ * usuário.
  */
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
 import { createPublicKey, generateKeyPairSync, randomUUID, sign, verify } from 'node:crypto';
+import * as path from 'node:path';
+import { digest } from '../src/company-brain-contract';
 import { lerListaLocal } from '../src/dado-privado';
 import { formatarDataHoraRotulada } from '../src/horario';
 import { Locale, comLocale } from '../src/locale';
@@ -21,9 +24,13 @@ import {
 } from '../src/team-review';
 import type { PedidoComMemoria } from '../src/team-review-contract';
 import { enviarAoOrkmind } from '../src/team-transport';
+import {
+  COLETIVO, CONTA, ForjaDeTeste, HOSTS, Metodo, TipoDaForja, branchesDe, commitarNaForja, criarForjaDeTeste, gitDaForja, pontaDe,
+} from './apoio-forja-do-time';
 import type { EstadoDaInstancia, PedidoGuardado } from './apoio-instancia-do-time';
 import { CATALOGO, CasaDaMarcacao, comCasaDaMarcacao, foto, recusa } from './apoio-marcacao-ao-time';
 import type { Reacao } from './apoio-orkmind-do-time';
+import { http } from './forja-cli-falsa';
 
 type Valor = Record<string, any>;
 const char = String.fromCodePoint;
@@ -352,11 +359,12 @@ test('RM121F5-REVISAO recusa: sem motivo nada é enviado; com motivo, a memória
   assert.deepEqual(c.situacao(), { decisoes: [[c.hash, 'Repetida.', null]], valem: [] });
 
   // A obrigatória sem a evidência do merge só pode ser recusada, e a pergunta diz isso.
-  const obrigatoria = comPedido(casa, { importance: 'mandatory' }), aprovada = obrigatoria.revisar(['aprovar'], { largura: 200 });
-  assert.deepEqual([aprovada.motivo, aprovada.operacoes], ['memory.decision.unconfirmed', ['review.read']]);
+  const forja = criarForjaDeTeste(casa.pasta, 'github', env).opcoes;
+  const obrigatoria = comPedido(casa, { importance: 'mandatory' }), aprovada = obrigatoria.revisar(['aprovar'], { forja, largura: 200 });
+  assert.deepEqual([aprovada.motivo, aprovada.operacoes], ['memory.decision.merge-missing', ['review.read']]);
   assert.ok(aprovada.perguntas[0].endsWith('\n\nEsta memória é obrigatória e só pode ser aprovada depois do merge do PR dela. ' +
     'Digite `recusar` para ela não valer. Qualquer outra resposta não decide nada.\n> '));
-  assert.equal(obrigatoria.revisar(['recusar', 'Repetida.']).revisado?.estado, 'refused');
+  assert.equal(obrigatoria.revisar(['recusar', 'Repetida.'], { forja }).revisado?.estado, 'refused');
   assert.deepEqual(obrigatoria.situacao(), { decisoes: [[obrigatoria.hash, 'Repetida.', null]], valem: [] });
   assert.deepEqual(foto(time), antes);
 }));
@@ -452,3 +460,216 @@ test('RM121F5-REVISAO linha: o terminal lê inteiro um motivo de 500 caracteres 
   assert.equal(lerNoFilho('recusar\nRepetida.\n'), 'recusar');
   assert.equal(lerNoFilho(motivo), null);
 });
+
+/* ------------------------------------------------- merge da obrigatória */
+
+const DAS_MEMORIAS = 'ork/memoria-do-time', OUTRA_CONTA = 77;
+const PERGUNTA_SO_RECUSA = 'Esta memória é obrigatória e só pode ser aprovada depois do merge do PR dela. ' +
+  'Digite `recusar` para ela não valer. Qualquer outra resposta não decide nada.';
+
+/** O documento que o PR mostra, montado aqui sem o código do produto. */
+const documentoDe = ({ payload }: PedidoComMemoria, hash: string): Valor => {
+  const { tenant_id, team_id, title, importance, context, layer_tags } = payload;
+  return { schema: 'orkmind.team-memory-mandatory/v1', tenant_id, team_id, title, importance, context, layer_tags, request_hash: hash };
+};
+
+/** Uma casa em que o revisor é a conta 42 da forja falsa, com os dois repositórios. */
+const comForja = (tipo: TipoDaForja, executar: (c: ReturnType<typeof daForja>) => void): Promise<void> =>
+  comCasaDaMarcacao((casa) => executar(daForja(casa, tipo)));
+async function nasDuasForjas(executar: (c: ReturnType<typeof daForja>) => void): Promise<void> {
+  for (const tipo of ['github', 'gitlab'] as const) await comForja(tipo, executar);
+}
+function daForja(casa: CasaDaMarcacao, tipo: TipoDaForja) {
+  const forja = criarForjaDeTeste(casa.pasta, tipo, casa.env), repo = forja.coletivo, github = tipo === 'github';
+  commitarNaForja(repo, DAS_MEMORIAS, 'README.md', 'leia\n');
+  /** Uma obrigatória à espera. `revisar` já leva a forja. */
+  const memoria = () => {
+    const c = comPedido(casa, { importance: 'mandatory' });
+    return { ...c, revisar: (respostas: (string | null)[], opcoes: OpcoesDaDecisao = {}) => c.revisar(respostas, { forja: forja.opcoes, largura: 200, ...opcoes }) };
+  };
+  /** Abre o PR direto no coletivo, sem o código do produto, e devolve o número dele. */
+  const abrirPr = (hash: string, documento: Valor, { origem = `ork/memoria-obrigatoria-${hash.slice(0, 16)}`, destino = DAS_MEMORIAS } = {}): number => {
+    if (!branchesDe(repo).includes(origem)) {
+      gitDaForja(repo, ['update-ref', `refs/heads/${origem}`, pontaDe(repo, destino)!]);
+      commitarNaForja(repo, origem, `memorias/${hash}.json`, `${JSON.stringify(documento, null, 2)}\n`);
+    }
+    const corpo = github ? { title: 'Título', body: 'Corpo', head: origem, base: destino }
+      : { title: 'Título', description: 'Corpo', source_branch: origem, target_branch: destino };
+    const caminho = github ? `repos/${COLETIVO}/pulls` : `projects/${encodeURIComponent(COLETIVO)}/merge_requests`;
+    const r = forja.opcoes.rodar({ cmd: github ? 'gh' : 'glab', args: ['api', '-i', '--method', 'POST', caminho], prazoMs: 1000, maxBuffer: 1024, entrada: JSON.stringify(corpo) });
+    assert.match(r.stdout, /^HTTP\/\S+ 201/);
+    return forja.prs().length;
+  };
+  const urlDoPr = (numero: number): string => `https://${HOSTS[tipo]}/${COLETIVO}/${github ? 'pull' : '-/merge_requests'}/${numero}`;
+  return { casa, forja, tipo, github, memoria, abrirPr, urlDoPr, contaDe: (id: number): string => `${tipo}:${HOSTS[tipo]}/${id}` };
+}
+
+/** A mesma forja, com outros campos no PR lido inteiro. A lista não muda. */
+const comDetalhe = ({ opcoes }: ForjaDeTeste, mudancas: Valor): ForjaDeTeste['opcoes'] => ({ ...opcoes, rodar: (chamada) => {
+  const r = opcoes.rodar(chamada);
+  if (!chamada.args.some((a) => /\/(?:pulls|merge_requests)\/[0-9]+$/.test(a))) return r;
+  return http(200, { ...JSON.parse(r.stdout.slice(r.stdout.indexOf('\r\n\r\n') + 4)), ...mudancas });
+} });
+
+test('RM121F5-MERGE evidencia: a aprovação leva os sete campos do merge lido no repositório coletivo, com merge commit e com squash', () => nasDuasForjas((c) => {
+  const { casa, forja, tipo, github, memoria, abrirPr, contaDe } = c;
+  for (const metodo of ['merge', 'squash'] as Metodo[]) {
+    const m = memoria(), documento = documentoDe(m.pedido, m.hash), id = abrirPr(m.hash, documento), commit = forja.mesclar(id, metodo);
+    const antes = forja.chamadas().length, feito = m.revisar([]), nome = `${tipo} ${metodo}`;
+    const evidence = {
+      forge: tipo, host: HOSTS[tipo], id, commit, merged_by: contaDe(CONTA), sha256: digest(documento),
+      endpoint: github ? `repos/empresa-exemplo/rede/pulls/${id}` : `projects/empresa-exemplo%2Frede/merge_requests/${id}`,
+    };
+    assert.deepEqual([feito.motivo, feito.operacoes], [null, ['review.read', 'review.approve']], nome);
+    assert.deepEqual(feito.pedidos[1].payload, { request_hash: m.hash, evidence }, nome);
+    assert.deepEqual(m.situacao(), { decisoes: [[m.hash, null, evidence]], valem: [m.pedido.payload] }, nome);
+    // Quem revisa só lê a forja.
+    assert.deepEqual(forja.chamadas().slice(antes).filter((chamada) => !/^(?:GET |pr list$|auth status$)/.test(chamada)), [], nome);
+    // O pedido decidido mostra a evidência, sem ler a forja de novo.
+    const lidas = forja.chamadas().length, texto = textoDoRevisado(m.revisar([]).revisado!, { largura: 200, agora: casa.relogio() });
+    assert.ok(texto.includes(`\n  PR do merge: ${HOSTS[tipo]}, ${evidence.endpoint}\n  commit: ${commit}\n  merge feito por: ${contaDe(CONTA)}\n`), nome);
+    assert.equal(forja.chamadas().length, lidas, nome);
+  }
+}));
+
+test('RM121F5-MERGE trocado: merge de outra branch, com outro documento ou sem a conta não gera aprovação, com o motivo de cada um', () => nasDuasForjas((c) => {
+  const { forja, github, memoria, abrirPr } = c;
+  const conferir = (m: ReturnType<typeof memoria>, motivo: string, nome: string, opcoes: OpcoesDaDecisao = {}): void => {
+    const r = m.revisar(['aprovar'], opcoes);
+    assert.deepEqual([r.motivo, r.operacoes, m.situacao()], [motivo, ['review.read'], NADA], nome);
+    assert.ok(r.perguntas[0].endsWith(`\n\n${motivo === 'memory.decision.merge-missing' ? 'Nenhum PR desta memória tem merge.'
+      : 'O PR com merge não serve de evidência: ele é de outra branch, tem outro documento, ou a forja não diz quem fez o merge.'}\n\n${PERGUNTA_SO_RECUSA}\n> `), nome);
+  };
+
+  // Um campo diferente no commit do merge, um de cada vez.
+  const TROCAS: Valor = {
+    schema: 'orkmind.team-memory-mandatory/v2', tenant_id: 'outra-empresa', team_id: 'outro-time', title: 'Outro título', importance: 'important',
+    context: { kind: 'system', id: 'outro-sistema' }, layer_tags: [], request_hash: 'a'.repeat(64), content: 'campo a mais',
+  };
+  for (const [campo, valor] of Object.entries(TROCAS)) {
+    const m = memoria();
+    forja.mesclar(abrirPr(m.hash, { ...documentoDe(m.pedido, m.hash), [campo]: valor }), 'merge');
+    conferir(m, 'memory.decision.merge-mismatch', campo);
+  }
+
+  // Os leitores da forja tiram da lista o PR de outra origem e o de outro destino.
+  for (const branches of [{ origem: 'outra-origem' }, { destino: 'main' }]) {
+    const m = memoria();
+    forja.mesclar(abrirPr(m.hash, documentoDe(m.pedido, m.hash), branches), 'merge');
+    conferir(m, 'memory.decision.merge-missing', JSON.stringify(branches));
+  }
+
+  // O PR da lista está certo, e o lido inteiro diz outra coisa.
+  const m = memoria();
+  forja.mesclar(abrirPr(m.hash, documentoDe(m.pedido, m.hash)), 'merge');
+  const DETALHES: [string, Valor][] = github
+    ? [['origem', { head: { ref: 'outra-origem', sha: 'a'.repeat(40) } }], ['destino', { base: { ref: 'main' } }], ['conta', { merged_by: null }]]
+    : [['origem', { source_branch: 'outra-origem' }], ['destino', { target_branch: 'main' }], ['conta', { merge_user: null, merged_by: null }]];
+  for (const [nome, mudancas] of DETALHES) conferir(m, 'memory.decision.merge-mismatch', nome, { forja: comDetalhe(forja, mudancas) });
+  // Sem a troca, o mesmo merge aprova.
+  assert.equal(m.revisar([], { forja: comDetalhe(forja, {}) }).revisado?.estado, 'approved');
+}));
+
+test('RM121F5-MERGE busca: a leitura da forja que falha dá o motivo dela, não aprova, e a recusa funciona', () => nasDuasForjas((c) => {
+  const { casa, forja, github, memoria, abrirPr } = c, m = memoria(), id = abrirPr(m.hash, documentoDe(m.pedido, m.hash));
+  forja.mesclar(id, 'merge');
+  const semGit = { ...forja.opcoes, urlDoGit: () => path.join(casa.pasta, 'nao-existe.git') };
+  const FALHAS: [string, () => void, string, OpcoesDaDecisao?][] = [
+    // O `gh pr list` não manda código. Sem ele, o motivo é o da forja que não respondeu.
+    ['busca recusada', () => forja.reagir('busca', 403), github ? 'forja.indisponivel' : 'forja.sem-permissao'],
+    ['busca sem resposta', () => forja.reagir('busca', 'cala'), 'forja.indisponivel'],
+    ['detalhe recusado', () => forja.reagir('leitura', 403), 'forja.sem-permissao'],
+    ['detalhe sem resposta', () => forja.reagir('leitura', 'cala'), 'forja.indisponivel'],
+    ['commit', () => undefined, 'forja.indisponivel', { forja: semGit }],
+    ['commit fora da branch', () => undefined, 'forja.indisponivel', { forja: comDetalhe(forja, { merge_commit_sha: 'a'.repeat(40) }) }],
+  ];
+  for (const [nome, falhar, motivo, opcoes] of FALHAS) {
+    m.voltar();
+    falhar();
+    const aprovar = m.revisar(['aprovar'], opcoes);
+    assert.deepEqual([aprovar.motivo, aprovar.operacoes, m.situacao()], [motivo, ['review.read'], NADA], nome);
+    assert.ok(aprovar.perguntas[0].endsWith(`\n\nO \`ork\` não conseguiu ler na forja o PR desta memória (${motivo}). ` +
+      `Não dá para saber se há um PR aberto, e recusar a memória não o fecha.\n\n${PERGUNTA_SO_RECUSA}\n> `), nome);
+    const recusada = m.revisar(['recusar', 'Repetida.'], opcoes);
+    assert.deepEqual([recusada.motivo, recusada.revisado], [null, { requestHash: m.hash, situacao: 'decidido', estado: 'refused', prAberto: 'nao-lido' }], nome);
+    assert.deepEqual(m.situacao(), { decisoes: [[m.hash, 'Repetida.', null]], valem: [] }, nome);
+    assert.ok(textoDoRevisado(recusada.revisado!, { largura: 200 }).includes('\nO `ork` não conseguiu ver se esta memória tem um PR aberto.'), nome);
+    forja.reagir('busca', null);
+    forja.reagir('leitura', null);
+  }
+  // Com a forja de volta, o mesmo merge aprova, e a memória com o PR ainda aberto fica sem merge.
+  m.voltar();
+  assert.equal(m.revisar([]).revisado?.estado, 'approved');
+  const outra = memoria();
+  abrirPr(outra.hash, documentoDe(outra.pedido, outra.hash));
+  assert.equal(outra.revisar(['aprovar']).motivo, 'memory.decision.merge-missing');
+}));
+
+test('RM121F5-MERGE fechado: PR aberto ou fechado sem merge não aprova, e a recusa funciona e diz qual PR ficou aberto', () => nasDuasForjas((c) => {
+  const { casa, forja, memoria, abrirPr, urlDoPr } = c, m = memoria(), documento = documentoDe(m.pedido, m.hash);
+  const conferir = (nome: string, prAberto?: { numero: number; url: string }): void => {
+    m.voltar();
+    const aprovar = m.revisar(['aprovar']);
+    assert.deepEqual([aprovar.motivo, aprovar.operacoes, m.situacao()], ['memory.decision.merge-missing', ['review.read'], NADA], nome);
+    assert.ok(aprovar.perguntas[0].endsWith(`\n\nNenhum PR desta memória tem merge.\n${prAberto
+      ? `O PR ${prAberto.numero} está aberto, em ${prAberto.url}. Recusar a memória não o fecha.\n` : ''}\n${PERGUNTA_SO_RECUSA}\n> `), nome);
+    const recusada = m.revisar(['recusar', 'Repetida.']);
+    assert.deepEqual(recusada.revisado, { requestHash: m.hash, situacao: 'decidido', estado: 'refused', ...(prAberto ? { prAberto } : {}) }, nome);
+    assert.deepEqual(textoDoRevisado(recusada.revisado!, { largura: 200 }).split('\n').slice(1), prAberto
+      ? [`O PR ${prAberto.numero} continua aberto, em ${prAberto.url}. Feche-o na forja: um merge depois da recusa não faz a memória valer.`] : [], nome);
+    assert.deepEqual(m.situacao(), { decisoes: [[m.hash, 'Repetida.', null]], valem: [] }, nome);
+  };
+  conferir('sem PR');
+  const numero = abrirPr(m.hash, documento), aberto = { numero, url: urlDoPr(numero) };
+  conferir('aberto', aberto);
+
+  // Com a resposta da recusa perdida, o texto também diz qual PR ficou aberto.
+  m.voltar();
+  casa.orkmind.reagir({ padrao: { faz: 'atende' }, porOperacao: { 'review.refuse': { faz: 'guarda-e-cai' } } });
+  const perdida = m.revisar(['recusar', 'Repetida.']).revisado!;
+  assert.deepEqual([perdida.situacao, perdida.estado, perdida.prAberto], ['resposta-perdida', 'refused', aberto]);
+  assert.ok(comLocale('en', () => textoDoRevisado(perdida, { largura: 200 })).endsWith(`\nPR ${numero} is still open, at ${aberto.url}. ` +
+    'Close it on the forge: a merge after the refusal does not make the memory valid.'));
+  casa.orkmind.reagir({ padrao: { faz: 'atende' } });
+
+  forja.fechar(numero);
+  conferir('fechado');
+  // Uma pessoa abriu outro PR da mesma branch, e o merge dele vale.
+  const segundo = abrirPr(m.hash, documento);
+  forja.mesclar(segundo, 'merge');
+  m.voltar();
+  const aprovada = m.revisar([]);
+  assert.deepEqual([aprovada.revisado?.estado, aprovada.pedidos[1].payload.evidence.id], ['approved', segundo]);
+}));
+
+test('RM121F5-MERGE outraconta: o merge da própria pessoa aprova sem pergunta, e o de outra conta só com a palavra', () => nasDuasForjas((c) => {
+  const { casa, forja, memoria, abrirPr, contaDe } = c;
+  const meu = memoria();
+  forja.mesclar(abrirPr(meu.hash, documentoDe(meu.pedido, meu.hash)), 'merge');
+  const feito = meu.revisar(['recusar', 'Repetida.']);
+  assert.deepEqual([feito.motivo, feito.perguntas], [null, []]);
+  assert.deepEqual(feito.revisado, { requestHash: meu.hash, situacao: 'decidido', estado: 'approved', mergeProprio: true });
+  assert.equal(textoDoRevisado(feito.revisado!, { largura: 200 }), 'Memória aprovada. Ela já vale para o time.\n' +
+    'O merge do PR foi feito com a sua conta. Por isso, o `ork` não fez outra pergunta.');
+
+  const m = memoria(), id = abrirPr(m.hash, documentoDe(m.pedido, m.hash)), commit = forja.mesclar(id, 'squash', OUTRA_CONTA);
+  const lido = lerPedidoDaRevisao(casa.destino, m.hash, casa), agora = casa.relogio();
+  for (const resposta of ['', 'sim', 'APROVAR', 'aprovar agora', null]) {
+    const r = m.revisar([resposta]);
+    assert.deepEqual([r.motivo, r.operacoes, m.situacao()], ['memory.decision.unconfirmed', ['review.read'], NADA], `${resposta}`);
+    // A pessoa lê a memória inteira e a conta que fez o merge antes de responder.
+    assert.equal(r.perguntas.length, 1);
+    assert.ok(r.perguntas[0].startsWith(`${textoDoPedido(lido, { largura: 200, agora })}\n\nO PR desta memória já tem merge, feito por outra conta:\n  PR do merge: `));
+    assert.ok(r.perguntas[0].endsWith(`\n  commit: ${commit}\n  merge feito por: ${contaDe(OUTRA_CONTA)}\n\n` +
+      'Digite `aprovar` para a memória valer para o time ou `recusar` para ela não valer. Qualquer outra resposta não decide nada.\n> '));
+  }
+  assert.ok(comLocale('en', () => m.revisar([null])).perguntas[0].includes(`\n  merged by: ${contaDe(OUTRA_CONTA)}\n`));
+
+  // Recusar também funciona, e não há PR aberto para fechar.
+  assert.deepEqual(m.revisar(['recusar', 'Repetida.']).revisado, { requestHash: m.hash, situacao: 'decidido', estado: 'refused' });
+  m.voltar();
+  const aprovada = m.revisar(['aprovar']);
+  assert.deepEqual(aprovada.revisado, { requestHash: m.hash, situacao: 'decidido', estado: 'approved' });
+  assert.equal(aprovada.pedidos[1].payload.evidence.merged_by, contaDe(OUTRA_CONTA));
+  assert.deepEqual(m.situacao().valem, [m.pedido.payload]);
+}));

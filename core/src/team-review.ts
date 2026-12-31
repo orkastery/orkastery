@@ -9,6 +9,9 @@
  * Quem decide é uma pessoa, com a palavra digitada num terminal, fora de sessão despachada. Nenhuma opção, variável ou
  * arquivo substitui a resposta. A decisão cita o hash do pedido que a pessoa leu e é enviada uma vez só: quando a resposta
  * se perde, o `ork` lê o pedido de novo e mostra o estado.
+ *
+ * A obrigatória só é aprovada com o merge do PR dela, lido na forja. O merge feito com a conta de quem revisa já é a
+ * aprovação dessa pessoa, e o de outra conta pede a palavra.
  */
 import { randomUUID } from 'node:crypto';
 import { canonical } from './company-brain-contract';
@@ -19,9 +22,10 @@ import { sessaoDespachada } from './runtime-ambiente';
 import { emUmaLinha } from './saida-segura';
 import type { OpcoesDaEntrega } from './team-delivery';
 import { DestinoDoTime, personIdDaInscricao } from './team-destination';
-import { PayloadDoPedido, efeitoDaRecusa, hashDoPedido, montarPedido } from './team-identity-contract';
+import { EvidenciaDoMerge, PayloadDoPedido, efeitoDaRecusa, hashDoPedido, montarPedido } from './team-identity-contract';
 import { lerChaveDaMaquina } from './team-identity-machine';
 import { TerminalDoBuilder, terminalDoProcesso } from './team-identity-publication';
+import { MergeDaMemoria, PrDaMemoria, lerMergeDaMemoria } from './team-mandatory-pr';
 import { Folha, folha, limiteDaTela, linhasDoRegistro } from './team-preview';
 import { EstadoDoPedido, ListaDaRevisao, PedidoLido, pedidoLidoConfere } from './team-review-contract';
 import { RespostaDoOrkmind, enviarAoOrkmind } from './team-transport';
@@ -48,7 +52,7 @@ const recusar = (motivo: MotivoDaDecisao): never => { throw new Error(motivo); }
 export type OpcoesDaRevisao = Pick<OpcoesDaEntrega, 'env' | 'relogio' | 'enviar'>;
 
 /** O que só vale para quem decide no terminal. */
-export type OpcoesDaDecisao = OpcoesDaRevisao & {
+export type OpcoesDaDecisao = OpcoesDaRevisao & Pick<OpcoesDaEntrega, 'forja'> & {
   terminal?: TerminalDoBuilder;
   /** Colunas da tela. Sem ela, as do terminal deste processo. */
   largura?: number;
@@ -104,9 +108,17 @@ export function listarNoTerminal(destino: DestinoDoTime, opcoes: OpcoesDaDecisao
   return lerPedidosQueAguardam(destino, opcoes);
 }
 
+/** O PR que a recusa deixa aberto na forja, ou `nao-lido` quando não deu para ver se há um. */
+export type PrAberto = PrDaMemoria | 'nao-lido';
+
 /** Como o pedido ficou. `pedido` é o que o `ork` leu por último, e não vem quando a instância aceitou a decisão. */
-export type PedidoRevisado = { requestHash: string } & (
-  | { situacao: 'decidido'; estado: Exclude<EstadoDoPedido, 'pending'> }
+export type PedidoRevisado = {
+  requestHash: string;
+  /** Só na obrigatória recusada, quando há o que fechar ou conferir na forja. */
+  prAberto?: PrAberto;
+} & (
+  /** `mergeProprio`: a aprovação saiu sem pergunta, porque o merge é da conta de quem revisa. */
+  | { situacao: 'decidido'; estado: Exclude<EstadoDoPedido, 'pending'>; mergeProprio?: true }
   /** Já estava decidido quando foi lido: ninguém respondeu nada. */
   | { situacao: 'ja-decidido'; estado: EstadoDoPedido; pedido: PedidoConferido }
   /** A decisão foi enviada, e não se sabe se este `ork` a gravou. O estado é o da leitura seguinte. */
@@ -122,18 +134,49 @@ function perguntarMotivo(terminal: TerminalDoBuilder, tela: number): string {
   return motivo;
 }
 
+/** O que a forja diz de uma obrigatória. Com a leitura que falhou, a aprovação não sai, e a recusa continua disponível. */
+type NaForja = Extract<MergeDaMemoria, { evidencia: object }> | { evidencia: null; motivo: string; aberto: PrAberto | null };
+
+function lerNaForja({ request }: PedidoConferido, { inscricaoId }: DestinoDoTime, { env, forja }: OpcoesDaDecisao): NaForja {
+  try {
+    return lerMergeDaMemoria({ pedido: request, inscricaoId }, { ...forja, env });
+  } catch (e) {
+    const { message: motivo } = e as Error;
+    if (!/^(?:forja|memory)\.[a-z.-]+$/.test(motivo)) throw e;
+    return { evidencia: null, motivo, aberto: 'nao-lido' };
+  }
+}
+
+/** O merge de outra conta, ou por que não há evidência e qual PR a recusa não fecha. */
+function escreverMerge(naForja: NaForja, daFolha: Folha): void {
+  const t = textosDaRevisao().merge, { escrever } = daFolha;
+  if (naForja.evidencia) {
+    escrever(t.deOutraConta);
+    return escreverEvidencia(naForja.evidencia, daFolha);
+  }
+  const { motivo, aberto } = naForja;
+  if (aberto === 'nao-lido') return escrever(t.naoLido(motivo));
+  escrever(motivo === 'memory.decision.merge-mismatch' ? t.naoServe : t.semMerge);
+  if (aberto) escrever(t.aberto(aberto.numero, aberto.url));
+}
+
 /** Mostra o pedido inteiro e espera a palavra. Outra resposta, linha vazia ou fim da entrada não decidem. */
-function perguntarDecisao(pedido: PedidoConferido, terminal: TerminalDoBuilder, opcoes: OpcoesDaDecisao): Decisao {
+function perguntarDecisao(pedido: PedidoConferido, naForja: NaForja | null, terminal: TerminalDoBuilder, opcoes: OpcoesDaDecisao): Decisao {
   const { largura = process.stderr.columns, relogio = () => new Date() } = opcoes;
-  const { pergunta } = textosDaRevisao(), tela = limiteDaTela(largura), { linhas, escrever } = folha(tela);
+  const { pergunta } = textosDaRevisao(), tela = limiteDaTela(largura), daFolha = folha(tela), { linhas, escrever } = daFolha;
+  if (naForja) {
+    escreverMerge(naForja, daFolha);
+    linhas.push('');
+  }
   // Sem a evidência do merge, a instância não aprova uma obrigatória.
-  const podeAprovar = pedido.request.payload.importance !== 'mandatory';
+  const evidence = naForja?.evidencia ?? null, podeAprovar = naForja === null || evidence !== null;
   escrever(podeAprovar ? pergunta.decidir(PALAVRA_APROVAR, PALAVRA_RECUSAR) : pergunta.soRecusar(PALAVRA_RECUSAR));
   const palavra = terminal.perguntar(`${textoDoPedido(pedido, { largura, agora: relogio() })}\n\n${linhas.join('\n')}\n> `)?.trim();
   const request_hash = pedido.requestHash;
   if (palavra === PALAVRA_RECUSAR) return { operacao: 'review.refuse', payload: { request_hash, reason: perguntarMotivo(terminal, tela) } };
-  if (!podeAprovar || palavra !== PALAVRA_APROVAR) recusar('memory.decision.unconfirmed');
-  return { operacao: 'review.approve', payload: { request_hash, evidence: null } };
+  if (palavra !== PALAVRA_APROVAR) recusar('memory.decision.unconfirmed');
+  if (naForja?.evidencia === null) throw new Error(naForja.motivo);
+  return { operacao: 'review.approve', payload: { request_hash, evidence } };
 }
 
 /**
@@ -150,13 +193,20 @@ const semCerteza = (resposta: Exclude<RespostaDoOrkmind, { tipo: 'ok' }>): boole
 export function revisarNoTerminal(destino: DestinoDoTime, requestHash: string, opcoes: OpcoesDaDecisao = {}): PedidoRevisado {
   const terminal = exigirPessoa(opcoes), lido = lerPedidoDaRevisao(destino, requestHash, opcoes);
   if (lido.status !== 'pending') return { requestHash, situacao: 'ja-decidido', estado: lido.status, pedido: lido };
-  const decisao = perguntarDecisao(lido, terminal, opcoes);
+  const naForja = lido.request.payload.importance === 'mandatory' ? lerNaForja(lido, destino, opcoes) : null, evidence = naForja?.evidencia;
+  const mergeProprio = evidence?.merged_by === personIdDaInscricao(destino.inscricaoId, opcoes.env);
+  const decisao: Decisao = evidence && mergeProprio ? { operacao: 'review.approve', payload: { request_hash: lido.requestHash, evidence } }
+    : perguntarDecisao(lido, naForja, terminal, opcoes);
   const resposta = perguntarAInstancia(decisao, destino, opcoes);
-  if (resposta.tipo === 'ok') return { requestHash, situacao: 'decidido', estado: decisao.operacao === 'review.approve' ? 'approved' : 'refused' };
+  const aberto = naForja?.evidencia === null ? naForja.aberto : null, daRecusa = aberto === null ? {} : { prAberto: aberto };
+  if (resposta.tipo === 'ok') {
+    return decisao.operacao === 'review.refuse' ? { requestHash, situacao: 'decidido', estado: 'refused', ...daRecusa }
+      : { requestHash, situacao: 'decidido', estado: 'approved', ...(mergeProprio ? { mergeProprio } : {}) };
+  }
   if (!semCerteza(resposta)) throw new Error(resposta.motivo);
   let depois: PedidoConferido;
   try { depois = lerPedidoDaRevisao(destino, requestHash, opcoes); } catch { return recusar('memory.decision.uncertain'); }
-  return { requestHash, situacao: 'resposta-perdida', estado: depois.status, pedido: depois };
+  return { requestHash, situacao: 'resposta-perdida', estado: depois.status, pedido: depois, ...(depois.status === 'refused' ? daRecusa : {}) };
 }
 
 /* ---------------------------------------------------------------- textos */
@@ -179,8 +229,16 @@ export function textoDosQueAguardam({ total, items }: ListaDaRevisao, destino: D
   ].join('\n');
 }
 
+function escreverEvidencia({ host, endpoint, commit, merged_by }: EvidenciaDoMerge, { campo }: Folha): void {
+  const { campos } = textosDaRevisao().pedido;
+  campo(campos.merge, `${host}, ${endpoint}`);
+  campo(campos.commit, commit);
+  campo(campos.quemFezOMerge, merged_by);
+}
+
 /** O hash, o estado e a decisão, quando há. */
-function escreverSituacao(pedido: PedidoConferido, { escrever, campo }: Folha, agora?: Date): void {
+function escreverSituacao(pedido: PedidoConferido, daFolha: Folha, agora?: Date): void {
+  const { escrever, campo } = daFolha;
   const { estados, pedido: t } = textosDaRevisao(), { campos } = t, { request, decision } = pedido;
   const data = (em: string): string => formatarDataHoraRotulada(em, { agora });
 
@@ -193,11 +251,7 @@ function escreverSituacao(pedido: PedidoConferido, { escrever, campo }: Folha, a
     campo(campos.quem, decision.person_id);
     campo(campos.quando, data(decision.decided_at));
     if (reason !== null) campo(campos.motivo, reason);
-    if (evidence) {
-      campo(campos.merge, `${evidence.host}, ${evidence.endpoint}`);
-      campo(campos.commit, evidence.commit);
-      campo(campos.quemFezOMerge, evidence.merged_by);
-    }
+    if (evidence) escreverEvidencia(evidence, daFolha);
   }
 }
 
@@ -222,9 +276,17 @@ export function textoDoPedido(pedido: PedidoConferido, { largura, agora }: Tela 
 
 /** O que aconteceu com o pedido, para quem estava no terminal. Sem quebra de linha no fim. */
 export function textoDoRevisado(revisado: PedidoRevisado, tela: Tela = {}): string {
-  const t = textosDaRevisao().resultado;
-  if (revisado.situacao === 'decidido') return t.decidido[revisado.estado];
-  const daFolha = folha(limiteDaTela(tela.largura)), { linhas, escrever } = daFolha;
+  const t = textosDaRevisao().resultado, daFolha = folha(limiteDaTela(tela.largura)), { linhas, escrever } = daFolha;
+  const doPr = (): void => {
+    const { prAberto } = revisado;
+    if (prAberto) escrever(prAberto === 'nao-lido' ? t.prNaoLido : t.prAberto(prAberto.numero, prAberto.url));
+  };
+  if (revisado.situacao === 'decidido') {
+    linhas.push(t.decidido[revisado.estado]);
+    if (revisado.mergeProprio) escrever(t.mergeProprio);
+    doPr();
+    return linhas.join('\n');
+  }
   if (revisado.situacao === 'ja-decidido') {
     escrever(t.jaDecidido);
     return `${textoDoPedido(revisado.pedido, tela)}\n\n${linhas.join('\n')}`;
@@ -232,5 +294,6 @@ export function textoDoRevisado(revisado: PedidoRevisado, tela: Tela = {}): stri
   escrever(t.perdida);
   escreverSituacao(revisado.pedido, daFolha, tela.agora);
   if (revisado.estado === 'pending') escrever(t.semDecisao);
+  doPr();
   return linhas.join('\n');
 }

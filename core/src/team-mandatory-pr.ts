@@ -6,17 +6,21 @@
  * nela deixaria inconclusiva a história que a RM-089 lê antes de cada publicação. Cada chamada procura o PR antes de criar
  * qualquer coisa, então repetir depois de uma resposta perdida não abre outro.
  *
+ * Quem revisa lê aqui o merge desse PR, com o documento no commit que ele deixou, e recebe a evidência da aprovação. O `ork`
+ * não faz o merge.
+ *
  * Este módulo não guarda a fila e não decide quando tentar. Toda recusa é um `Error` com o motivo.
  */
 import * as os from 'node:os';
 import { buscarBranch, git, gravarNaBranch } from './branch-de-estado';
 import { canonical } from './company-brain-contract';
 import { ListaLocal, varrerTexto } from './dado-privado';
+import type { ExecutorGitHub } from './entrega-pr';
 import type { ChamadorDaApi, OpcoesDaApi } from './forja/api';
-import type { CodigoDeErroDaForja, RepositorioPrivadoNaForja } from './forja/contrato';
+import type { CodigoDeErroDaForja, PedidoMesclado, RepositorioPrivadoNaForja } from './forja/contrato';
 import { ambienteReduzido, rodarCli } from './forja/executor';
-import { pedidosDaBranchGithub } from './forja/github/pedidos';
-import { pedidosDaBranchGitlab, projetoNaApi } from './forja/gitlab/pedidos';
+import { pedidoMescladoGithub, pedidosDaBranchGithub } from './forja/github/pedidos';
+import { pedidoMescladoGitlab, pedidosDaBranchGitlab, projetoNaApi } from './forja/gitlab/pedidos';
 import { adaptadorDaForja, exigirCapacidade } from './forja/registro';
 import type { ExecutorDoGh, PrDaForja } from './parado-no-condutor';
 import { procurarSegredos } from './policies';
@@ -26,11 +30,13 @@ import { lerRedeColetiva } from './rede-empresa-forja';
 import { normalizarProjeto } from './rede-empresa-projeto';
 import { comGitIsolado, forjaPorNome } from './rede-forja';
 import { personIdDaInscricao } from './team-destination';
-import { hashDoPedido } from './team-identity-contract';
+import { EvidenciaDoMerge, hashDoPedido } from './team-identity-contract';
 import { MotivoDaPublicacao, SEM_RESPOSTA_CLARA, apiDaForja, valorDe } from './team-identity-publication';
 import type { RegistroDeMemoria } from './team-memory-contract';
 import type { DestinoDoPr } from './team-queue';
-import { BRANCH_DAS_MEMORIAS, DocumentoDoPr, PedidoComMemoria, arquivoDoPr, branchDoPr, documentoDoPr, textoDoDocumento } from './team-review-contract';
+import {
+  BRANCH_DAS_MEMORIAS, DocumentoDoPr, PedidoComMemoria, arquivoDoPr, branchDoPr, documentoDoPr, evidenciaDoMerge, textoDoDocumento,
+} from './team-review-contract';
 
 export type MotivoDoPr =
   | 'memory.mandatory.private-data'
@@ -123,6 +129,22 @@ function procurarPrs({ destino, api, gh }: ForjaDoPr, branch: string): PrDaForja
   // No GitLab, o erro começa pelo código. No GitHub, ele é o texto do `gh`.
   const codigo = forja === 'gitlab' ? /^forja\.[a-z-]+(?=: )/.exec(erro)?.[0] : undefined;
   return recusar((codigo as CodigoDeErroDaForja | undefined) ?? 'forja.indisponivel');
+}
+
+/** Um PR lido inteiro. A leitura que falhou sai com o código da forja, e nunca como PR sem merge. */
+function lerPr({ destino, api }: ForjaDoPr, numero: number): PedidoMesclado {
+  let falha: CodigoDeErroDaForja = 'forja.indisponivel';
+  const ler: ChamadorDaApi = (pedido) => {
+    const r = api(pedido);
+    if (!r.ok) falha = r.erro.codigo;
+    return r;
+  };
+  const executor: ExecutorGitHub = (caminho) => {
+    const r = ler({ metodo: 'GET', caminho });
+    return r.ok ? { ok: true, stdout: JSON.stringify(r.valor.corpo), stderr: '', code: 0 } : { ok: false, stdout: '', stderr: '', code: 1 };
+  };
+  const pedido = { repo: destino.repositorio, numero };
+  return (destino.forja === 'github' ? pedidoMescladoGithub({ ...pedido, executor }) : pedidoMescladoGitlab({ ...pedido, api: ler })) ?? recusar(falha);
 }
 
 const campo = (v: unknown, nome: string): unknown => (v !== null && typeof v === 'object' ? (v as Record<string, unknown>)[nome] : undefined);
@@ -249,4 +271,44 @@ export function abrirPrDaMemoria({ pedido, destino, inscricaoId }: { pedido: Ped
   if (existente) return { numero: existente.numero, url: existente.url };
   comCache(conexao, naForja, opcoes, (cache) => prepararBranches(cache, documento));
   return abrirPr(conexao, branch, documento);
+}
+
+/* ---------------------------------------------------------------- revisão */
+
+/** O que a forja mostra de uma obrigatória. Sem a evidência, ela não pode ser aprovada, e `aberto` é o PR que a recusa não fecha. */
+export type MergeDaMemoria =
+  | { evidencia: EvidenciaDoMerge }
+  | { evidencia: null; motivo: 'memory.decision.merge-missing' | 'memory.decision.merge-mismatch'; aberto: PrDaMemoria | null };
+
+/** O documento deste PR está no commit que o merge deixou na branch de destino. Sem conseguir ler o commit, ninguém sabe. */
+function documentoNoMerge(conexao: ForjaDoPr, naForja: RepositorioPrivadoNaForja, opcoes: OpcoesDoPr, commit: string, documento: DocumentoDoPr): boolean {
+  try {
+    return comCache(conexao, naForja, opcoes, (cache) => {
+      const ponta = lerPonta(cache, BRANCH_DAS_MEMORIAS);
+      if (ponta === null || !git(cache, ['merge-base', '--is-ancestor', commit, ponta]).ok) recusar('memory.mandatory.uncertain');
+      return temDocumento(cache, commit, documento);
+    });
+  } catch { return recusar('forja.indisponivel'); }
+}
+
+/**
+ * Lê na forja o merge do PR deste pedido, no repositório coletivo da inscrição de quem revisa. Só há evidência com as duas
+ * branches certas, a conta de quem fez o merge e o mesmo documento no commit. Uma leitura que falhou sai como `Error`.
+ */
+export function lerMergeDaMemoria({ pedido, inscricaoId }: { pedido: PedidoComMemoria; inscricaoId: string }, opcoes: OpcoesDoPr = {}): MergeDaMemoria {
+  const destino = destinoDoPr(inscricaoId, opcoes.env), conexao = conectar(destino, opcoes), naForja = conferirNaForja(conexao);
+  const documento = documentoDoPr(pedido.payload, hashDoPedido(pedido)), branch = branchDoPr(documento.request_hash);
+  const prs = procurarPrs(conexao, branch), aberto = prs.find((pr) => pr.estado === 'aberto');
+  const semEvidencia = (motivo: 'memory.decision.merge-missing' | 'memory.decision.merge-mismatch'): MergeDaMemoria =>
+    ({ evidencia: null, motivo, aberto: aberto ? { numero: aberto.numero, url: aberto.url } : null });
+
+  const mesclado = prs.find((pr) => pr.estado === 'mesclado');
+  if (!mesclado) return semEvidencia('memory.decision.merge-missing');
+  // A conta e o commit só vêm no PR lido inteiro, e a conta é nula quando ele não tem merge.
+  const { branch: origem, base, mergeSha: commit, mescladoPorId: contaId } = lerPr(conexao, mesclado.numero);
+  if (origem !== branch || base !== BRANCH_DAS_MEMORIAS) return semEvidencia('memory.decision.merge-mismatch');
+  if (commit === null || contaId === null) return semEvidencia('memory.decision.merge-mismatch');
+  if (!documentoNoMerge(conexao, naForja, opcoes, commit, documento)) return semEvidencia('memory.decision.merge-mismatch');
+  const { forja, host, repositorio: caminho } = destino;
+  return { evidencia: evidenciaDoMerge({ forja, host, caminho, id: mesclado.numero, commit, contaId, documento }) };
 }

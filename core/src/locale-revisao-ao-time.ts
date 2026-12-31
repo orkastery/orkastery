@@ -39,6 +39,15 @@ const PT = {
     envios: ENVIOS_PT,
     foiAssinado: (contrato: string) => `Foi assinado, no contrato ${contrato}:`,
   },
+  /** O que a forja mostra do PR de uma obrigatória, antes da pergunta. */
+  merge: {
+    deOutraConta: 'O PR desta memória já tem merge, feito por outra conta:',
+    semMerge: 'Nenhum PR desta memória tem merge.',
+    naoServe: 'O PR com merge não serve de evidência: ele é de outra branch, tem outro documento, ou a forja não diz quem fez o merge.',
+    aberto: (numero: number, url: string | null) => `O PR ${numero} está aberto${url === null ? '' : `, em ${url}`}. Recusar a memória não o fecha.`,
+    naoLido: (motivo: string) => `O \`ork\` não conseguiu ler na forja o PR desta memória (${motivo}). Não dá para saber se há um PR aberto, ` +
+      'e recusar a memória não o fecha.',
+  },
   /** As perguntas da decisão. As palavras são as mesmas nas duas línguas. */
   pergunta: {
     decidir: (aprovar: string, recusar: string) => `Digite \`${aprovar}\` para a memória valer para o time ou \`${recusar}\` para ela não valer. ` +
@@ -50,6 +59,11 @@ const PT = {
   /** O que aconteceu com o pedido. */
   resultado: {
     decidido: DECIDIDO_PT,
+    mergeProprio: 'O merge do PR foi feito com a sua conta. Por isso, o `ork` não fez outra pergunta.',
+    prAberto: (numero: number, url: string | null) => `O PR ${numero} continua aberto${url === null ? '' : `, em ${url}`}. ` +
+      'Feche-o na forja: um merge depois da recusa não faz a memória valer.',
+    prNaoLido: 'O `ork` não conseguiu ver se esta memória tem um PR aberto. Se tiver, feche-o na forja: ' +
+      'um merge depois da recusa não faz a memória valer.',
     jaDecidido: 'Este pedido já foi decidido, e a decisão é final.',
     perdida: 'A instância não confirmou a decisão. O `ork` leu o pedido de novo, sem enviar outra decisão.',
     semDecisao: 'Até esta leitura, nenhuma decisão foi gravada. Para decidir, rode o comando de novo.',
@@ -79,6 +93,14 @@ const EN: TextosDaRevisao = {
     envios: { 'memory.submit': 'for review', 'memory.write': 'direct write' },
     foiAssinado: (contrato) => `Was signed, under contract ${contrato}:`,
   },
+  merge: {
+    deOutraConta: 'The PR of this memory was already merged, by another account:',
+    semMerge: 'No PR of this memory was merged.',
+    naoServe: 'The merged PR cannot be used as evidence: it is from another branch, has another document, or the forge does not say who merged it.',
+    aberto: (numero, url) => `PR ${numero} is open${url === null ? '' : `, at ${url}`}. Refusing the memory does not close it.`,
+    naoLido: (motivo) => `\`ork\` could not read the PR of this memory on the forge (${motivo}). It is not known whether a PR is open, ` +
+      'and refusing the memory does not close it.',
+  },
   pergunta: {
     decidir: (aprovar, recusar) => `Type \`${aprovar}\` to make the memory valid for the team or \`${recusar}\` to refuse it. ` +
       'Any other answer decides nothing.',
@@ -91,6 +113,11 @@ const EN: TextosDaRevisao = {
       approved: 'Memory approved. It is now valid for the team.',
       refused: 'Memory refused. It is not valid for the team, and the author can read the reason.',
     },
+    mergeProprio: 'The PR was merged with your account. For that reason, `ork` did not ask another question.',
+    prAberto: (numero, url) => `PR ${numero} is still open${url === null ? '' : `, at ${url}`}. ` +
+      'Close it on the forge: a merge after the refusal does not make the memory valid.',
+    prNaoLido: '`ork` could not see whether this memory has an open PR. If it does, close it on the forge: ' +
+      'a merge after the refusal does not make the memory valid.',
     jaDecidido: 'This request was already decided, and the decision is final.',
     perdida: 'The instance did not confirm the decision. `ork` read the request again, without sending another decision.',
     semDecisao: 'Up to this reading, no decision was recorded. To decide, run the command again.',
