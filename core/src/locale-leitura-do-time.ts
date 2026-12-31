@@ -71,6 +71,11 @@ const PT = {
     semLeitura: 'As regras obrigatórias do time não podem ser lidas agora',
     naoGuardada: 'O resultado da leitura de agora não foi gravado nesta máquina. O que aparece aqui pode ser de uma leitura anterior.',
   },
+  /** Os motivos da instância com texto próprio na leitura. No envio, eles usam `daInstancia`, que fala da fila. */
+  motivos: {
+    'memory.instance.unavailable': { mensagem: 'a conexão com o banco do time falhou',
+      acao: 'confira a rede até a instância e repita; se continuar, avise o operador do time' },
+  },
   /** As ações que, em `textosDoEnvio`, falam do envio que está na fila. A leitura não usa a fila. */
   acoes: {
     'memory.identity.operation-unsupported': 'atualize o `orkmind` desta máquina',
@@ -129,6 +134,10 @@ const EN: TextosDaLeitura = {
     semLeitura: 'The mandatory team rules cannot be read now',
     naoGuardada: 'The result of this read was not saved on this machine. What appears here may come from an earlier read.',
   },
+  motivos: {
+    'memory.instance.unavailable': { mensagem: 'the connection to the team database failed',
+      acao: 'check the network path to the instance and try again; if it keeps failing, tell the team operator' },
+  },
   acoes: {
     'memory.identity.operation-unsupported': 'update `orkmind` on this machine',
     'memory.instance.undeclared': 'ask the team operator to run `declare` on the instance with the current version of `orkmind`',
@@ -142,8 +151,9 @@ export const textosDaLeitura = (locale: Locale = localeAtivo()): TextosDaLeitura
 
 /** A mensagem e a próxima ação de um motivo da leitura. O que a instância manda e o `ork` não conhece usa `daInstancia`. */
 export function textoDoMotivoDaLeitura(motivo: string, locale: Locale = localeAtivo()): TextoDoMotivo {
-  const { motivos, daInstancia } = textosDoEnvio(locale);
-  const acoes: Record<string, string | undefined> = textosDaLeitura(locale).acoes;
-  const texto = (motivos as Record<string, TextoDoMotivo | undefined>)[motivo] ?? { mensagem: daInstancia.mensagem, acao: daInstancia.semEnvio };
+  const { motivos: doEnvio, daInstancia } = textosDoEnvio(locale), daLeitura = textosDaLeitura(locale);
+  const acoes: Record<string, string | undefined> = daLeitura.acoes;
+  const motivos: Record<string, TextoDoMotivo | undefined> = { ...doEnvio, ...daLeitura.motivos };
+  const texto = motivos[motivo] ?? { mensagem: daInstancia.mensagem, acao: daInstancia.semEnvio };
   return { mensagem: texto.mensagem, acao: acoes[motivo] ?? texto.acao };
 }

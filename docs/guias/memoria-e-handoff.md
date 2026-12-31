@@ -693,7 +693,7 @@ Uma memória só vai para o time depois que você a marca, lê a prévia do regi
 grava um rascunho nesta máquina e não envia nada. Antes de começar, prepare a máquina como na seção
 anterior. Todas as opções dos comandos estão na [Referência do CLI](../referencia/cli.md).
 
-Esta parte depende de um `orkmind` com a operação `catalog.read`, que o 0.6.0 ainda não tem. Com ele,
+Esta parte depende de um `orkmind` com a operação `catalog.read`, que chegou na versão 0.7.0. Com o 0.6.0,
 `catalogo` responde `memory.query.invalid` e, sem catálogo guardado, nenhuma memória pode ser marcada.
 
 #### Ver o catálogo
@@ -835,7 +835,7 @@ Arquiteto e Liderança decidem no terminal quais memórias enviadas passam a val
 em [Revisão do time](../referencia/contratos/revisao-do-time-rm121.md), e todas as opções, na
 [Referência do CLI](../referencia/cli.md).
 
-Esta parte depende de um `orkmind` e de uma instância com as operações da revisão, que o 0.6.0 ainda não tem.
+Esta parte depende de um `orkmind` e de uma instância com as operações da revisão, que chegaram na versão 0.7.0.
 
 #### Quando a memória vale
 
@@ -992,8 +992,9 @@ O GOAL de um item do roadmap recebe, com o conteúdo inteiro, as memórias obrig
 - O destino do time e a chave desta máquina, como em [Preparar a máquina](#preparar-a-máquina), e o cadastro dela na
   instância. Qualquer perfil com vínculo ativo no time lê, inclusive Leitor.
 - O projeto na inscrição da rede da empresa. O `ork` compara a inscrição com o remoto `origin` do projeto.
-- Um `orkmind` com a operação `memory.list`, que o 0.6.0 ainda não tem, e uma instância em que o operador do time rodou
-  `declare` com essa versão. Numa instância já declarada, ele precisa rodar `declare` de novo.
+- Um `orkmind` com a operação `memory.list`. A versão 0.7.0 ainda não a tem, e ela chega na versão seguinte do OrkMind.
+- Uma instância em que o operador do time rodou `declare` com essa versão seguinte. Numa instância já declarada, ele
+  precisa rodar `declare` de novo.
 
 Sem isso, o GOAL segue sem as regras. A saída diz o motivo, menos em dois casos: quando nenhum time está configurado e quando a
 inscrição não inclui o projeto. No segundo, quem avisa é o `ork memory status`.
@@ -1070,6 +1071,7 @@ regime da memória local. Com `--json`, o resultado fica no campo `time`. Para o
 | --- | --- |
 | `memory.query.invalid`, `memory.identity.operation-unsupported`, `memory.transport.invalid` e `memory.transport.mismatch` | Atualizar o `orkmind` desta máquina |
 | `memory.instance.undeclared` | Pedir ao operador que rode `declare` na instância com a versão atual do `orkmind` |
+| `memory.instance.unavailable` | Conferir a rede até a instância e repetir. Se continuar, avisar o operador do time: a conexão com o banco falhou |
 | `memory.transport.timeout` | Conferir a rede até a instância |
 | `memory.transport.unavailable` | Instalar o `orkmind`, ou informar o caminho com `ork memory time configurar --orkmind` |
 | `memory.transport.secret` | Atualizar o `orkmind` e avisar o operador: a resposta trazia parte da conexão e foi descartada |

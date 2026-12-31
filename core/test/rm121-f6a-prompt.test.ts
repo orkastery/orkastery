@@ -185,6 +185,10 @@ test('RM121F6A-PROMPT limites: entram até 50 memórias, 40.000 caracteres e 96 
   assert.deepEqual(titulosDe(comCheio.entraram), ['A', 'B']);
   assert.deepEqual(comCheio.dita, { quantidade: 2, titulos: ['│ C', '│ D'], eMais: 0 });
   assert.ok(bytes(comCheio.prompt) <= 98_304, String(bytes(comCheio.prompt)));
+  // Uma pequena que vem depois das que não cabem nos 96 KiB entra.
+  const comPequena = conferir('96 KiB, com uma pequena no fim', cheio, leitura([...acentuadas, comTitulo('E')]));
+  assert.deepEqual(titulosDe(comPequena.entraram), ['A', 'B', 'E']);
+  assert.deepEqual(comPequena.dita, { quantidade: 2, titulos: ['│ C', '│ D'], eMais: 0 });
   // O limite exato: com um byte a mais no pedido, a memória sai.
   const uma = leitura([comTitulo('A', 'é'.repeat(5_000))]), folga = 98_304 - bytes(juntarBloco('x\n', uma, 'pt-BR').prompt);
   const noLimite = conferir('no limite', `${'x'.repeat(folga + 1)}\n`, uma);

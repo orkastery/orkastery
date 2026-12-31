@@ -19,6 +19,8 @@ import { gravarAdesaoRedeEmpresa } from '../src/rede-empresa-config';
 import { preflightCiDoProjeto, preflightDoProjeto } from '../src/rede-empresa-preflight';
 import { projetoNaInscricao, ProjetosDaInscricao } from '../src/rede-empresa-projeto';
 import { BRANCH_DE_RESERVAS, pegarItem } from '../src/roadmap-reservas';
+import { definirLimiteDoPerfil } from '../src/runtime-profiles';
+import * as sessoesContas from '../src/sessoes-contas';
 import { ARQUIVO_DOS_DESTINOS, gravarDestino } from '../src/team-destination';
 import {
   DadosDoPedido, RECUSAS_DO_PEDIDO, chavePublicaDaMaquina, conferirPedido, hashDoPedido, montarPedido, textoAssinado,
@@ -31,7 +33,7 @@ import { enviarAoOrkmind } from '../src/team-transport';
 import { caminhoThread, dirThread, lerThread, novaThread } from '../src/thread';
 import type { Manifesto, Modo } from '../src/types';
 import { exec } from '../src/util';
-import { ajustarManifesto, commitar, dirTemporario, projetoTemporario } from './apoio';
+import { ajustarManifesto, commitar, dirTemporario, projetoTemporario, runtimePorConta } from './apoio';
 import { AUTOR, CasaDaLeitura, DA_CASA, DO_PROJETO, ITEM, TimeDeTeste, comCasaDaLeitura } from './apoio-leitura-do-time';
 import { comCasaDaMarcacao, foto } from './apoio-marcacao-ao-time';
 import { criarOrkmindDeTeste } from './apoio-orkmind-do-time';
@@ -425,14 +427,14 @@ test('RM121F6A-LEITURA prazo: cada time tem até 15 segundos e todos juntos até
   };
   const [a, b, c, d] = nomes;
   assert.deepEqual(ler([0, 0, 0, 0]), { prazos: [15_000, 15_000, 15_000, 15_000], lidos: nomes, semTempo: [], motivos: 0 });
-  // Um time mudo não impede os seguintes, e o que sobra dos 30 segundos é o prazo do próximo.
+  // O time que não responde não impede os seguintes, e o que sobra dos 30 segundos é o prazo do próximo.
   assert.deepEqual(ler([null, 1_000, 2_000, 0]), { prazos: [15_000, 15_000, 14_000, 12_000], lidos: [b, c, d], semTempo: [a], motivos: 1 });
   assert.deepEqual(ler([14_000, 15_000, null, 0]), { prazos: [15_000, 15_000, 1_000], lidos: [a, b], semTempo: [c, d], motivos: 2 });
   assert.deepEqual(ler([14_999, 15_000, 0, 1]), { prazos: [15_000, 15_000, 1, 1], lidos: nomes, semTempo: [], motivos: 0 });
   // Sem tempo nenhum, o time não é chamado.
   assert.deepEqual(ler([null, null, 0, 0]), { prazos: [15_000, 15_000], lidos: [], semTempo: nomes, motivos: 4 });
 
-  // O prazo chega ao processo: com pouco tempo restante, o orkmind mudo é encerrado pelo transporte.
+  // O prazo chega ao processo: com pouco tempo restante, o orkmind que não responde é encerrado pelo transporte.
   casa.times[1].orkmind.reagir({ padrao: { faz: 'cala' } });
   let enviados = 0;
   const lida = casa.ler({ enviar: (bytes, destino, opcoes) => {
@@ -610,6 +612,32 @@ test('RM121F6A-LEITURA trava: a leitura acontece fora da trava da thread e uma v
       codex.restaurar();
       fs.rmSync(codex.dir, { recursive: true, force: true });
     }
+  });
+}));
+
+test('RM121F6A-LEITURA vaga: quem espera a vaga da conta monta o prompt a cada tentativa, lê o time uma vez e grava um evento só, com o sha do despacho', () => comCasaDaLeitura((casa) => {
+  const { projeto: { dir }, times: [time], thread: { id } } = casa;
+  casa.aprovar(time, '2026-12-30T10:00:00Z', { title: 'A regra do time' });
+  casa.noProcesso(() => {
+    const claude = runtimePorConta('rm121-f6a-vaga');
+    // A conta tem uma vaga, ocupada nas duas primeiras consultas e livre na terceira.
+    let consultas = 0;
+    const fonte = mock.method(sessoesContas, 'leiturasDosPerfis', (_raiz: string, _runtime: string, { ids = [] }: { ids?: string[] } = {}) => {
+      consultas += 1;
+      return new Map(ids.map((perfil) => [perfil, { perfil, vivas: consultas <= 2 ? ['sessao-de-outra-thread'] : [], completa: true, fontes: [] }]));
+    });
+    try {
+      claude.conta(dir, 'com-limite');
+      definirLimiteDoPerfil(dir, 'com-limite', 1);
+      const antes = chamadasDe(casa)[0], r = goal(casa, id, { runtime: 'claude-bg', esperarMs: 60_000 });
+      assert.equal(r.bloqueado, false, r.erro);
+      assert.ok(r.sessionId);
+      const quantos = (tipo: string): number => eventos(casa, id, tipo).length;
+      assert.deepEqual([quantos('slot_refused'), quantos('phase_prompt_recorded'), quantos('phase_dispatch'), chamadasDe(casa)[0] - antes], [2, 3, 1, 1]);
+      assert.deepEqual(eventos(casa, id, 'memory_team_read').map((e) => [e.promptSha256, e.obrigatorias]), [[r.promptSha256, 1]]);
+      assert.deepEqual(eventos(casa, id, 'phase_dispatch').map((e) => e.promptSha256), [r.promptSha256]);
+      assert.equal(vezes(textoDoPrompt(r), INICIO_DO_BLOCO), 1);
+    } finally { fonte.mock.restore(); claude.restaurar(); }
   });
 }));
 

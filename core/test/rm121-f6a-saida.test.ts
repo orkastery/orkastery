@@ -203,6 +203,9 @@ test('RM121F6A-SAIDA foradoar: com o Time fora do ar, a recusar ou mal configura
     }],
     ['recusa', 'memory.instance.motivo-novo', 'a instância recusou o pedido. ' +
       'Próxima ação: peça ao operador do time que confira o cadastro da pessoa e da máquina.', reagindo({ faz: 'recusa', motivo: 'memory.instance.motivo-novo' })],
+    ['banco fora do ar', 'memory.instance.unavailable', 'a conexão com o banco do time falhou. ' +
+      'Próxima ação: confira a rede até a instância e repita; se continuar, avise o operador do time.',
+      reagindo({ faz: 'recusa', motivo: 'memory.instance.unavailable' })],
     ['resposta inválida', 'memory.transport.invalid', 'a resposta do `orkmind` está fora do formato. ' +
       'Próxima ação: atualize o `orkmind` desta máquina e repita.', reagindo({ faz: 'responde', texto: 'nada disso\n', codigo: 0 })],
     ['erro não previsto', 'memory.list.unexpected', 'o `ork` teve um erro que não previu ao ler as obrigatórias do time. ' +
@@ -250,6 +253,13 @@ test('RM121F6A-SAIDA foradoar: com o Time fora do ar, a recusar ou mal configura
     const en = ensaiar({ LC_ALL: 'en_US.UTF-8' });
     assert.deepEqual(doTime(en.linhas), ['  mandatory      : 1 team rule in the prompt, 1 submitted by another person', '  Details per team: `ork memory status`']);
     assert.equal(promptDe(en.linhas), promptDe(bom.linhas));
+
+    // Em inglês, a falha do banco também tem mensagem e ação próprias.
+    const religar = reagindo({ faz: 'recusa', motivo: 'memory.instance.unavailable' })();
+    assert.deepEqual(doTime(ensaiar({ LC_ALL: 'en_US.UTF-8' }).linhas), ['  mandatory      : no team rules in the prompt',
+      '  The mandatory rules of 1 team were not read (memory.instance.unavailable): the connection to the team database failed. ' +
+      'Next action: check the network path to the instance and try again; if it keeps failing, tell the team operator.', '  Details per team: `ork memory status`']);
+    religar();
 
     // Só a gravação do resultado falha: uma pasta com o nome do arquivo impede a troca.
     const { tenantId, timeId } = time.destino, guardado = path.join(casa.time, `leitura-${digest([tenantId, timeId]).slice(0, 32)}.json`);

@@ -493,8 +493,8 @@ export function montarPromptComMemoria(
 }
 
 /**
- * RM-121 F6a: o arquivo do prompt com as regras do time so pode ser lido pela conta que rodou o `ork`. Ele nasce em 0600
- * com outro nome e e renomeado, entao o texto nunca fica num arquivo que ja existia com permissao maior.
+ * RM-121 F6a: o arquivo do prompt com as regras do time so pode ser lido pela conta que rodou o `ork`. Ele e criado em
+ * 0600 com outro nome e renomeado, entao o texto nunca fica num arquivo que ja existia com permissao maior.
  */
 function gravarSoParaAConta(destino: string, texto: string): void {
   fs.mkdirSync(path.dirname(destino), { recursive: true });
