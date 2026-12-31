@@ -19,12 +19,13 @@ import type { MotivoDoCadastro } from './team-identity-registration';
 import type { MotivoDoPr } from './team-mandatory-pr';
 import type { MotivoDoCatalogo, MotivoDoRegistro } from './team-memory-contract';
 import type { MotivoDaFila } from './team-queue';
+import type { MotivoDaDecisao } from './team-review';
 import type { MotivoDoTransporte } from './team-transport';
 
 /** Os motivos criados no `ork`. Um motivo novo num destes tipos sem texto aqui não compila. */
 export type MotivoLocal = MotivoDoDestino | MotivoDaChave | MotivoDaFila | MotivoDaEntrega | MotivoDaPublicacao |
   MotivoDoCadastro | MotivoDoTransporte | MotivoDoCatalogoDoTime | MotivoDoRascunho | MotivoDaCandidata | MotivoDaProva |
-  MotivoDaConfirmacao | MotivoDoPr | 'memory.identity.text-invalid' | 'memory.usage.invalid';
+  MotivoDaConfirmacao | MotivoDoPr | MotivoDaDecisao | 'memory.identity.text-invalid' | 'memory.usage.invalid';
 /** Motivos da referência em que a próxima ação é conhecida. Os outros usam o texto de `daInstancia`. */
 type MotivoComAcaoPropria = 'memory.configuration.missing' | 'memory.query.invalid' | 'memory.identity.machine-unknown';
 /** As recusas da revisão, menos as do registro, e os dois motivos de `orkmind` ou instância de versão antiga. */
@@ -142,6 +143,20 @@ const MOTIVOS_PT: TextosPorMotivo = {
     acao: 'o PR é tentado de novo sozinho, e a tentativa procura o que já existe antes de abrir outro; se continuar, confira a rede e rode `git --version`' },
   'memory.mandatory.destination-unreadable': { mensagem: 'o arquivo com o destino do PR está danificado, ou tem outro dono ou outra permissão',
     acao: 'na pasta do usuário do `ork`, `time/pr/<request_id>.json` precisa ser seu, em 0600; depois de corrigir, rode `ork memory time reenviar <request_id>`; se o conteúdo estiver danificado, tire o envio com `ork memory time descartar <request_id> --confirmar` e marque a memória de novo' },
+  'memory.decision.dispatched-session': { mensagem: 'uma sessão despachada não revisa memória nem troca perfil', acao: 'rode o comando você mesmo, num terminal' },
+  'memory.decision.terminal-required': { mensagem: 'este comando precisa de um terminal na entrada e na saída de erro', acao: 'rode o comando num terminal, sem redirecionar as duas' },
+  'memory.decision.unconfirmed': { mensagem: 'a resposta não foi uma das palavras pedidas, e nada foi enviado', acao: 'repita o comando e digite uma das palavras que a pergunta mostra' },
+  'memory.decision.reason-missing': { mensagem: 'o motivo da recusa está vazio ou passa de 500 caracteres, e nada foi enviado',
+    acao: 'repita o comando e escreva um motivo de 1 a 500 caracteres; o autor da memória o lê' },
+  'memory.decision.request-altered': { mensagem: 'o hash, a assinatura ou a máquina do pedido lido não confere, e ele não pode ser decidido',
+    acao: 'avise o operador do time; se a memória ainda for necessária, o autor pode enviá-la de novo' },
+  'memory.decision.merge-missing': { mensagem: 'a memória é obrigatória, e o PR dela não tem merge',
+    acao: 'aprove depois do merge; se a memória não deve valer, recuse o pedido com `ork memory time revisar <request_hash>`' },
+  'memory.decision.merge-mismatch': { mensagem: 'o PR com merge não serve de evidência: ele é de outra branch, tem outro documento, ou a forja não diz quem fez o merge',
+    acao: 'confira o PR na forja com quem administra a rede; o pedido continua aguardando e ainda pode ser recusado com `ork memory time revisar <request_hash>`' },
+  'memory.decision.uncertain': { mensagem: 'a resposta da decisão se perdeu, e o pedido não pôde ser lido de novo',
+    acao: 'a decisão pode já estar gravada: veja o estado do pedido com `ork memory time revisar <request_hash>`' },
+  'memory.decision.profile-uncertain': { mensagem: 'a resposta da troca se perdeu, e não se sabe se o perfil mudou', acao: 'rode o mesmo comando de novo; repetir é seguro' },
   'memory.identity.operation-unsupported': { mensagem: 'o `orkmind` desta máquina ainda não conhece esta operação',
     acao: 'atualize o `orkmind`; depois, mande o envio que ficou na fila com `ork memory time reenviar <request_id>`' },
   'memory.instance.undeclared': { mensagem: 'a instância do time ainda não foi preparada para esta operação',
@@ -380,6 +395,20 @@ const MOTIVOS_EN: TextosPorMotivo = {
     acao: 'the PR is tried again by itself, and the attempt looks for what already exists before opening another one; if it continues, check the network and run `git --version`' },
   'memory.mandatory.destination-unreadable': { mensagem: 'the file with the PR destination is damaged, or has another owner or mode',
     acao: 'in the `ork` user folder, `time/pr/<request_id>.json` must be yours, with mode 0600; after fixing it, run `ork memory time reenviar <request_id>`; if the content is damaged, take the submission out with `ork memory time descartar <request_id> --confirmar` and mark the memory again' },
+  'memory.decision.dispatched-session': { mensagem: 'a dispatched session does not review memories or change profiles', acao: 'run the command yourself, in a terminal' },
+  'memory.decision.terminal-required': { mensagem: 'this command needs a terminal for the input and for the error output', acao: 'run the command in a terminal, without redirecting either of them' },
+  'memory.decision.unconfirmed': { mensagem: 'the answer was not one of the requested words, and nothing was sent', acao: 'run the command again and type one of the words shown in the question' },
+  'memory.decision.reason-missing': { mensagem: 'the reason for the refusal is empty or over 500 characters, and nothing was sent',
+    acao: 'run the command again and write a reason of 1 to 500 characters; the author of the memory reads it' },
+  'memory.decision.request-altered': { mensagem: 'the hash, the signature or the machine of the request does not match, and it cannot be decided',
+    acao: 'tell the team operator; if the memory is still needed, the author can send it again' },
+  'memory.decision.merge-missing': { mensagem: 'the memory is mandatory, and its PR was not merged',
+    acao: 'approve it after the merge; if the memory should not become valid, refuse the request with `ork memory time revisar <request_hash>`' },
+  'memory.decision.merge-mismatch': { mensagem: 'the merged PR cannot be used as evidence: it is from another branch, has another document, or the forge does not say who merged it',
+    acao: 'check the PR on the forge with whoever administers the network; the request is still waiting and can still be refused with `ork memory time revisar <request_hash>`' },
+  'memory.decision.uncertain': { mensagem: 'the answer to the decision was lost, and the request could not be read again',
+    acao: 'the decision may already be recorded: check the state of the request with `ork memory time revisar <request_hash>`' },
+  'memory.decision.profile-uncertain': { mensagem: 'the answer to the change was lost, and it is not known whether the profile changed', acao: 'run the same command again; repeating it is safe' },
   'memory.identity.operation-unsupported': { mensagem: 'the `orkmind` on this machine does not know this operation yet',
     acao: 'update `orkmind`; then send the submission left in the queue with `ork memory time reenviar <request_id>`' },
   'memory.instance.undeclared': { mensagem: 'the team instance was not prepared for this operation yet',

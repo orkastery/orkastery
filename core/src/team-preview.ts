@@ -1,5 +1,6 @@
 /**
- * RM-121 F4: o texto que o builder lê antes de confirmar uma memória, o mesmo no terminal e no diálogo do host.
+ * RM-121 F4: o texto que o builder lê antes de confirmar uma memória, o mesmo no terminal e no diálogo do host. Quem
+ * revisa (F5) lê o registro escrito por `linhasDoRegistro`, do mesmo jeito.
  *
  * Ele mostra o registro inteiro, sem corte. Título, conteúdo e nomes do catálogo vêm de fora: caractere invisível vira
  * código, e toda linha do conteúdo ou que continua a anterior começa por uma marca, para não se passar por outra linha
@@ -84,6 +85,56 @@ function quebrar(prefixo: string, texto: string, limite: number): string[] {
   return [...linhas, atual];
 }
 
+/** Quantas colunas uma linha pode ter. Uma fica livre: há terminal que pula uma linha quando o texto chega à última. */
+export const limiteDaTela = (largura?: number): number => Math.max(LARGURA_MINIMA, largura || LARGURA_PADRAO) - 1;
+
+export interface Folha {
+  linhas: string[];
+  escrever(texto: string, prefixo?: string): void;
+  campo(rotulo: string, valor: string): void;
+}
+/** As linhas de um texto para a pessoa. O que não se vê sai como código, e nenhuma linha passa do limite. */
+export function folha(limite: number): Folha {
+  const linhas: string[] = [];
+  const escrever = (texto: string, prefixo = ''): void => { linhas.push(...quebrar(prefixo, visivel(texto), limite)); };
+  return { linhas, escrever, campo: (rotulo, valor) => escrever(valor, `  ${rotulo}: `) };
+}
+
+/* -------------------------------------------------------------- registro */
+
+const nomeNoCatalogo = (catalogo: readonly ItemDoCatalogo[], { kind, id }: ReferenciaDoCatalogo): string | undefined =>
+  catalogo.find((item) => item.kind === kind && item.id === id)?.title;
+const comNome = (texto: string, nome: string | undefined): string => (nome === undefined ? texto : `${texto}, ${nome}`);
+
+/**
+ * O registro inteiro, sem corte, e quantos caracteres dele não se veem. `catalogo` dá o nome de cada item citado, e o que
+ * falta nele sai só com o id.
+ */
+export function linhasDoRegistro(registro: RegistroDeMemoria, catalogo: readonly ItemDoCatalogo[], limite: number): { linhas: string[]; invisiveis: number } {
+  const t = textosDaMarcacao().previa, { campos } = t, { linhas, escrever, campo } = folha(limite);
+  const nomes = new Set<string>();
+  const doItem = (item: ReferenciaDoCatalogo, texto = `${item.kind}:${item.id}`): string => {
+    const nome = nomeNoCatalogo(catalogo, item);
+    if (nome !== undefined) nomes.add(nome);
+    return comNome(texto, nome);
+  };
+  const comValor = (nome: string, valor: string): string => (nome === valor ? valor : `${nome} (${valor})`);
+
+  campo(campos.id, registro.id);
+  campo(campos.tenant, `${registro.tenant_id}, ${campos.time} ${doItem({ kind: 'team', id: registro.team_id }, registro.team_id)}`);
+  campo(campos.autor, `${registro.author.person_id}, ${campos.perfil} ${comValor(t.perfis[registro.author.profile], registro.author.profile)}`);
+  campo(campos.maquina, registro.author.machine_id);
+  campo(campos.importancia, comValor(t.importancias[registro.importance], registro.importance));
+  campo(campos.contexto, doItem(registro.context));
+  for (const { layer, context } of registro.layer_tags) campo(campos.tag, doItem(context, `${layer}=${context.kind}:${context.id}`));
+  campo(campos.titulo, registro.title);
+  escrever(`${campos.conteudo}:`, '  ');
+  for (const linha of registro.content.split('\n')) escrever(linha, MARGEM);
+  // Cada texto conta uma vez, mesmo o nome que aparece em mais de uma linha. No conteúdo, a quebra de linha é quebra.
+  const invisiveis = [registro.title, ...registro.content.split('\n'), ...nomes].reduce((n, texto) => n + quantosSemForma(texto), 0);
+  return { linhas, invisiveis };
+}
+
 /* ---------------------------------------------------------------- prévia */
 
 /** Onde há dado que parece privado. As exceções do repositório não valem: elas não autorizam mandar o dado para fora. */
@@ -97,22 +148,8 @@ function dadosPrivados(registro: RegistroDeMemoria, lista: ListaLocal) {
 export function textoDaPrevia(dados: DadosDaPrevia): string {
   const { registro, destinos, catalogo, lista, pr, posicao, guardados = {}, pergunta, agora } = dados;
   const t = textosDaMarcacao().previa, { campos } = t;
-  // Uma coluna fica livre: há terminal que pula uma linha quando o texto chega à última.
-  const limite = Math.max(LARGURA_MINIMA, dados.largura || LARGURA_PADRAO) - 1;
-  const linhas: string[] = [];
-  const escrever = (texto: string, prefixo = ''): void => { linhas.push(...quebrar(prefixo, visivel(texto), limite)); };
-  const campo = (rotulo: string, valor: string): void => escrever(valor, `  ${rotulo}: `);
-
-  const nomes = new Set<string>();
-  const comNome = (texto: string, { kind, id }: ReferenciaDoCatalogo): string => {
-    const nome = catalogo.find((item) => item.kind === kind && item.id === id)?.title;
-    if (nome === undefined) return texto;
-    nomes.add(nome);
-    return `${texto}, ${nome}`;
-  };
-  const doTime = (id: string): string => comNome(id, { kind: 'team', id });
-  const doItem = (item: ReferenciaDoCatalogo, antes = ''): string => comNome(`${antes}${item.kind}:${item.id}`, item);
-  const comValor = (nome: string, valor: string): string => (nome === valor ? valor : `${nome} (${valor})`);
+  const limite = limiteDaTela(dados.largura), { linhas, escrever, campo } = folha(limite);
+  const doTime = (id: string): string => comNome(id, nomeNoCatalogo(catalogo, { kind: 'team', id }));
 
   // A mesma regra que escolhe a operação do envio. Gravada direto, a memória não espera aprovação.
   const direta = operacaoDoRegistro(registro) === 'memory.write';
@@ -136,21 +173,11 @@ export function textoDaPrevia(dados: DadosDaPrevia): string {
 
   linhas.push('');
   escrever(t.seraAssinado(registro.schema));
-  campo(campos.id, registro.id);
-  campo(campos.tenant, `${registro.tenant_id}, ${campos.time} ${doTime(registro.team_id)}`);
-  campo(campos.autor, `${registro.author.person_id}, ${campos.perfil} ${comValor(t.perfis[registro.author.profile], registro.author.profile)}`);
-  campo(campos.maquina, registro.author.machine_id);
-  campo(campos.importancia, comValor(t.importancias[registro.importance], registro.importance));
-  campo(campos.contexto, doItem(registro.context));
-  for (const { layer, context } of registro.layer_tags) campo(campos.tag, doItem(context, `${layer}=`));
-  campo(campos.titulo, registro.title);
-  escrever(`${campos.conteudo}:`, '  ');
-  for (const linha of registro.content.split('\n')) escrever(linha, MARGEM);
+  const doRegistro = linhasDoRegistro(registro, catalogo, limite), { invisiveis } = doRegistro;
+  linhas.push(...doRegistro.linhas);
 
   const avisos = dadosPrivados(registro, lista).map((d) => t.dadoPrivado(campos[d.campo], d.linha, t.tiposDeDado[d.padrao]));
   if (lista.recusada) avisos.push(t.listaRecusada);
-  // Cada texto conta uma vez, mesmo o nome que aparece em mais de uma linha. No conteúdo, a quebra de linha é quebra.
-  const invisiveis = [registro.title, ...registro.content.split('\n'), ...nomes].reduce((n, texto) => n + quantosSemForma(texto), 0);
   if (invisiveis > 0) avisos.push(t.invisiveis(invisiveis));
   if (guardados.catalogo) avisos.push(t.catalogoGuardado(formatarDataHoraRotulada(guardados.catalogo, { agora })));
   if (guardados.perfil) avisos.push(t.perfilGuardado(formatarDataHoraRotulada(guardados.perfil, { agora })));
