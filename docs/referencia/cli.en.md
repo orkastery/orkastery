@@ -566,6 +566,9 @@ evidence, the effective redispatch counts normally.
 | `ork memory time previa <id> [--json]` | Shows the record that would be signed, with the destinations, who will be able to read it and the warnings about private data and invisible characters. Asks nothing and sends nothing |
 | `ork memory time confirmar <id>... \| --todos [--json]` | Shows each preview and waits for the answer in the terminal: `enviar` approves and `tirar` keeps the memory as a draft. Any other answer stops the batch, and no memory is sent. After the last answer, it queues the approved ones and starts the delivery. It is refused in a dispatched session and without a terminal |
 | `ork memory time apagar <id> --confirmar [--json]` | Deletes the draft and dismisses the candidate it came from. Warns when the memory may already have been sent. Without `--confirmar`, it exits 2 and changes nothing |
+| `ork memory time revisar [<request_hash>] [--tenant T] [--time ID] [--json]` | For Architects and Leadership. Without the hash, lists up to 50 requests waiting for the team review, with hash, date, author, importance and title. With the full hash, checks the request, shows the record and asks for the decision: `aprovar` makes the memory valid for the team and `recusar` asks for the reason. Any other answer decides nothing, and no option replaces the typed word. A mandatory memory is only approved after its PR is merged; if the merge was made with the account of the person reviewing, the approval is sent without a question |
+| `ork memory time pedidos [--tenant T] [--time ID] [--json]` | Lists up to 50 of your requests in the team, in any state, with the reason for the refused ones |
+| `ork memory time perfil --pessoa ID --perfil NOME [--tenant T] [--time ID] [--json]` | For Leadership: shows the person, the team and the new profile and only changes it with the word `trocar`. `--pessoa` is the `person_id`, such as `github:github.com/9000000000000001`, and `--perfil` takes `leitor`, `builder`, `mantenedor`, `arquiteto` and `lideranca`, or the contract values, such as `reader`. If the answer from the instance is lost, the command says it does not know whether the profile changed; repeating it is safe |
 | `ork brain status\|inventory\|get\|query\|receipts\|context\|dossie\|sync\|reconcile\|apply\|rollback\|bind` | The Company Brain through the CLI ([FEAT-024](../produto/FEAT-024-company-brain-no-cli.md)); without configuration, it answers `brain.configuration.missing` |
 | `ork brain dossie --thread T [--decisao ID]` | Decision dossier: binding, citable context, alternatives, who decided and evidence, with the Brain ids. Read-only ([FEAT-033](../produto/FEAT-033-dossie-de-decisao.md)) |
 
@@ -573,6 +576,10 @@ evidence, the effective redispatch counts normally.
 the queue live in the `ork` user folder. Only `candidatas`, `marcar --candidata` and `marcar --handoff` need
 a project. It exits 0 when done, 1 when it refuses, with a typed reason, and 2 on wrong usage;
 the JSON does not change with the language.
+
+`confirmar`, `revisar` and `perfil` need a person in the terminal, and so does `declarar` with `--issue` or
+`--nova-chave`. In those cases, they are refused in a dispatched session. `pedidos` does not need a terminal, but is also
+refused in a dispatched session.
 
 `memory search --texto` also exits 1 when memory is off or unavailable
 (`modo.files`, `dsn.env-ausente`, `orkmind.indisponivel`), with a typed reason in text and JSON,
