@@ -12,6 +12,7 @@ import { ListaLocal, varrerTexto } from './dado-privado';
 import { formatarDataHoraRotulada } from './horario';
 import { textosDaMarcacao } from './locale-marcacao-ao-time';
 import type { DestinoDoTime } from './team-destination';
+import { enderecosDaDocumentacao } from './team-list-contract';
 import type { ItemDoCatalogo, ReferenciaDoCatalogo, RegistroDeMemoria } from './team-memory-contract';
 import type { DestinoDoPr } from './team-queue';
 import { operacaoDoRegistro } from './team-review-contract';
@@ -180,6 +181,8 @@ export function textoDaPrevia(dados: DadosDaPrevia): string {
   const avisos = dadosPrivados(registro, lista).map((d) => t.dadoPrivado(campos[d.campo], d.linha, t.tiposDeDado[d.padrao]));
   if (lista.recusada) avisos.push(t.listaRecusada);
   if (invisiveis > 0) avisos.push(t.invisiveis(invisiveis));
+  // O GOAL dos projetos do time recebe a obrigatória com o link. A falta dele só avisa.
+  if (registro.importance === 'mandatory' && enderecosDaDocumentacao(registro.content).length === 0) avisos.push(t.semDocumentacao);
   if (guardados.catalogo) avisos.push(t.catalogoGuardado(formatarDataHoraRotulada(guardados.catalogo, { agora })));
   if (guardados.perfil) avisos.push(t.perfilGuardado(formatarDataHoraRotulada(guardados.perfil, { agora })));
   if (avisos.length > 0) linhas.push('');

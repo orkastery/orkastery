@@ -7,21 +7,32 @@ import { mock, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { lerListaLocal } from '../src/dado-privado';
 import { relatorio } from '../src/doctor';
 import { checarLeituraDoTime } from '../src/doctor-leitura-do-time';
 import { main } from '../src/index';
 import { caminhoLedger, lerLedger } from '../src/ledger';
 import { formatarDataHoraRotulada } from '../src/horario';
 import { Locale, comLocale } from '../src/locale';
+import type { ManifestoCarregado } from '../src/manifest';
+import { registrarFerramentasDaMemoriaDoTime } from '../src/mcp-team-memory';
 import { OpcoesRun, ResultadoRun, rodarFase } from '../src/phase';
+import { executarCliDoTime } from '../src/team-cli';
+import { confirmarNoDialogo, confirmarNoTerminal } from '../src/team-confirmation';
 import { ARQUIVO_DOS_DESTINOS, gravarDestino } from '../src/team-destination';
+import { CamposDaMarcacao, criarRascunho, montarRegistro } from '../src/team-draft';
 import { hashDoPedido } from '../src/team-identity-contract';
 import { ARQUIVO_DA_CHAVE } from '../src/team-identity-machine';
 import { OpcoesDaLeitura, guardarLeitura } from '../src/team-list';
+import type { ItemDoCatalogo } from '../src/team-memory-contract';
+import { textoDaPrevia } from '../src/team-preview';
+import { lerItem, listarFila } from '../src/team-queue';
 import { caminhoThread, dirThread, lerThread, novaThread } from '../src/thread';
 import type { Check, Modo } from '../src/types';
 import { ajustarManifesto } from './apoio';
 import { AUTOR, CasaDaLeitura, DA_CASA, ITEM, REVISOR, comCasaDaLeitura } from './apoio-leitura-do-time';
+import { CATALOGO, comCasaDaMarcacao, marcacao } from './apoio-marcacao-ao-time';
 import { comCredencialSimulada } from './hitl-simulado';
 import { EN, PT, cenario, orkEm } from './locale-apoio';
 
@@ -532,3 +543,75 @@ test('RM121F6A-AVISOS sondar: o --sondar lê os times do projeto na hora, com a 
     } finally { espiao.mock.restore(); }
   });
 }, TRES));
+
+/** O aviso inteiro, numa linha. */
+const SEM_LINK: Record<Locale, string> = {
+  'pt-BR': 'Aviso: esta memória obrigatória não cita documentação. Para citar, ponha no conteúdo uma linha na forma Documentação: https://...',
+  en: 'Warning: this mandatory memory cites no documentation. To cite it, add a line to the content in the form Documentation: https://...',
+};
+
+test('RM121F6A-AVISOS previa: a obrigatória sem endereço de documentação avisa no terminal, no diálogo e no rascunho, nas duas línguas, e ainda pode ser confirmada', () => comCasaDaMarcacao(async (casa) => {
+  const { env, relogio, destino, pasta } = casa, itens = CATALOGO as ItemDoCatalogo[], opcoes = { env, relogio, largura: 200 };
+  const LINGUAS = Object.keys(SEM_LINK) as Locale[], SEM = 'A fila guarda o pedido.', LINK = 'https://docs.example.com/fila';
+  casa.guardarCatalogo();
+  /** Os blocos da prévia. Nenhum conteúdo daqui tem linha vazia, então o terceiro só existe quando há aviso. */
+  const blocos = (locale: Locale, campos: CamposDaMarcacao): string[] => {
+    const registro = montarRegistro({ ...marcacao(campos), id: 'memoria-exemplo' }, destino, itens, env);
+    return comLocale(locale, () => textoDaPrevia({ registro, destinos: [destino], catalogo: itens, lista: lerListaLocal(null, null, env), agora: relogio(), largura: 200 })).split('\n\n');
+  };
+
+  const conteudos: [conteudo: string, avisa: boolean][] = [
+    [SEM, true], [`${SEM}\nDocumentação: pergunte ao time.`, true], [`${SEM}\nDocumentação: https://...`, true],
+    [`${SEM}\nDocumentação: ${LINK}`, false], [`${SEM}\nDocumentacao: ${LINK}`, false], [`${SEM}\nDocumentation: ${LINK}`, false],
+    [`${SEM} Leia ${LINK} antes.`, false],
+  ];
+  for (const locale of LINGUAS) {
+    for (const [conteudo, avisa] of conteudos) for (const importancia of ['mandatory', 'important', 'medium', 'low'] as const) {
+      const [, , ...avisos] = blocos(locale, { importancia, conteudo });
+      assert.deepEqual(avisos, avisa && importancia === 'mandatory' ? [SEM_LINK[locale]] : [], `${locale} ${importancia}: ${conteudo}`);
+    }
+    // O exemplo do aviso, com um endereço de verdade no lugar das reticências, tira o aviso.
+    const exemplo = SEM_LINK[locale].split(/ na forma | in the form /)[1].replace('https://...', LINK);
+    assert.equal(blocos(locale, { importancia: 'mandatory', conteudo: `${SEM}\n${exemplo}` }).length, 2, locale);
+  }
+
+  /** Confirma por uma das rotas e devolve a prévia que a pessoa viu. A memória entra na fila com o conteúdo que ela leu. */
+  const confirmar = async (rota: 'terminal' | 'dialogo', locale: Locale, conteudo: string): Promise<string> => {
+    const { id } = criarRascunho(marcacao({ importancia: 'mandatory', conteudo }), { env, relogio }), previas: string[] = [], antes = listarFila(env).length;
+    const { memorias: [{ estado, requestId }], falha } = await comLocale(locale, () => (rota === 'terminal'
+      ? confirmarNoTerminal([id], { ...opcoes, terminal: { interativo: true, perguntar: (texto) => { previas.push(texto); return 'enviar'; } } })
+      : confirmarNoDialogo([id], { signal: new AbortController().signal, conferir: () => undefined,
+        abrir: ({ mensagem }) => { previas.push(mensagem); return Promise.resolve({ action: 'accept', content: { resposta: 'enviar' } }); } }, opcoes)));
+    assert.deepEqual([estado, falha, previas.length, listarFila(env).length], ['enviada', null, 1, antes + 1], `${rota} ${locale}`);
+    const { payload } = lerItem(requestId!, env)!.pedido! as { payload: { importance: string; content: string } };
+    assert.deepEqual([payload.importance, payload.content], ['mandatory', conteudo]);
+    return previas[0];
+  };
+  /** O rascunho pela ferramenta, como o servidor a chama, na língua do dono do projeto. */
+  const raiz = path.join(pasta, 'projeto');
+  fs.mkdirSync(raiz);
+  const rascunho = async (locale: Locale, conteudo: string): Promise<{ ok: boolean; avisos: string[] }> => {
+    let resposta: Promise<CallToolResult> | undefined;
+    registrarFerramentasDaMemoriaDoTime((nome, { inputSchema }, executar) => {
+      if (nome === 'ork_team_memory_draft') resposta = executar(inputSchema.parse(marcacao({ importancia: 'mandatory', conteudo })), { signal: new AbortController().signal });
+    }, {
+      carregar: () => ({ raiz, manifesto: { owner: { language: locale } } }) as unknown as ManifestoCarregado,
+      elicitar: () => assert.fail('o rascunho não abre diálogo'), temFormulario: () => false, opcoes: { env, relogio },
+    });
+    return JSON.parse(((await resposta!).content as { text: string }[])[0].text);
+  };
+  for (const locale of LINGUAS) for (const [conteudo, esperado] of [[SEM, [SEM_LINK[locale]]], [`${SEM}\nDocumentação: ${LINK}`, []]] as const) {
+    const doAviso = (texto: string): string[] => texto.split('\n').filter((linha) => linha === SEM_LINK[locale]);
+    for (const rota of ['terminal', 'dialogo'] as const) assert.deepEqual(doAviso(await confirmar(rota, locale, conteudo)), esperado, `${rota} ${locale}`);
+
+    const { id } = criarRascunho(marcacao({ importancia: 'mandatory', conteudo }), { env, relogio });
+    const { codigo, stdout, stderr } = executarCliDoTime('previa', [id], {}, locale, env, { relogio });
+    assert.deepEqual([codigo, stderr], [0, ''], locale);
+    // Aqui a tela tem 80 colunas, e o aviso continua na linha de baixo.
+    assert.deepEqual(doAviso(stdout.replaceAll('\n  \u2506 ', '')), esperado, `previa ${locale}`);
+
+    // Na ferramenta, o aviso vem inteiro e antes dos dois que dizem que o catálogo e o perfil são os guardados.
+    const { ok, avisos } = await rascunho(locale, conteudo);
+    assert.deepEqual([ok, avisos.slice(0, -2), avisos.length], [true, esperado, esperado.length + 2], `ferramenta ${locale}`);
+  }
+}));
