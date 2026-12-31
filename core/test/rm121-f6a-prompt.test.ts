@@ -1,20 +1,27 @@
 /**
- * RM-121 F6a: o bloco das regras obrigatórias do time no prompt do GOAL. As leituras são escritas à mão, com a memória do
- * exemplo de `docs/referencia/contratos/leitura-do-time-rm121.md`. Nenhum caso fala com forja, banco ou `orkmind` reais,
- * nem usa a casa do usuário.
+ * RM-121 F6a: o bloco das regras obrigatórias do time no prompt do GOAL. Os casos que só montam texto escrevem a leitura à
+ * mão, com a memória do exemplo de `docs/referencia/contratos/leitura-do-time-rm121.md`. Os outros usam o despacho do
+ * produto. Nenhum caso fala com forja, banco ou `orkmind` reais, nem usa a casa do usuário.
  */
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Locale } from '../src/locale';
-import { montarPrompt } from '../src/phase';
-import { threadDeExemplo } from '../src/prompts';
+import { OpcoesRun, ResultadoRun, montarPrompt, rodarFase } from '../src/phase';
+import { procurarSegredos } from '../src/policies';
+import { TEMPLATE_FASE_PADRAO, threadDeExemplo } from '../src/prompts';
+import { ARQUIVO_DOS_DESTINOS } from '../src/team-destination';
+import { leituraGuardada } from '../src/team-list';
 import { LeituraDoTime, TimeLido, enderecosDaDocumentacao } from '../src/team-list-contract';
 import type { RegistroDeMemoria } from '../src/team-memory-contract';
 import { aplicarLimites, escreverMemoria, juntarBloco, retirarBloco } from '../src/team-prompt';
 import type { PedidoLido } from '../src/team-review-contract';
-import './apoio';
+import { dirThread, gravarThread, novaThread } from '../src/thread';
+import type { ProjetoDeTeste } from './apoio';
+import { CasaDaLeitura, ITEM, comCasaDaLeitura } from './apoio-leitura-do-time';
+import { comCredencialSimulada } from './hitl-simulado';
 
 const pagina = fs.readFileSync(path.resolve(__dirname, '../../../docs/referencia/contratos/leitura-do-time-rm121.md'), 'utf8');
 const [, resposta] = [...pagina.matchAll(/```json\n([\s\S]*?)```/g)].map((m) => JSON.parse(m[1]) as { items: PedidoLido[] });
@@ -285,3 +292,166 @@ test('RM121F6A-PROMPT linguas: o bloco sai na língua do prompt, com os mesmos d
   const umMudo = juntarBloco(PROMPT, { ...vazia, times: [time({ motivo: 'memory.transport.timeout' })] }, 'pt-BR');
   assert.match(miolo(umMudo.prompt).join('\n'), /^As regras obrigatórias de 1 time não foram lidas \(memory\.transport\.timeout\): [^\n]+$/);
 });
+
+const PEDIDO = 'Faça o que o item pede.';
+const sha256 = (texto: string): string => createHash('sha256').update(texto, 'utf8').digest('hex');
+/** O GOAL pelo despacho do produto. Roda dentro de `noProcesso`. */
+const goal = ({ projeto }: { projeto: ProjetoDeTeste }, id: string, opcoes: Partial<OpcoesRun> = {}): ResultadoRun => {
+  const r = comCredencialSimulada(() => rodarFase(projeto.carregado, id, { fase: 'GOAL', prompt: PEDIDO, ...opcoes }));
+  assert.equal(r.bloqueado, false, r.erro);
+  return r;
+};
+const textoDe = (r: ResultadoRun): string => fs.readFileSync(r.promptPath, 'utf8');
+/** Uma thread nova. As sessões do teste ficam abertas, então o limite de threads sobe. */
+const nova = ({ projeto: { carregado } }: CasaDaLeitura, nome: string, roadmap?: string): string => {
+  carregado.manifesto.concurrency.max_parallel_threads = 99;
+  return novaThread(carregado, { nome, modo: 'auto', ...(roadmap ? { roadmap } : {}) }).thread.id;
+};
+
+/**
+ * O GOAL de uma thread em que tudo é fixo: ids, data, pedido e uma decisão fechada, com a pasta do projeto trocada por um
+ * texto. Só usa o que o `ork` anterior à F6a também tem.
+ */
+function promptFixo(projeto: ProjetoDeTeste, lingua: 'pt-BR' | 'en-US'): string {
+  const { carregado } = projeto, { manifesto } = carregado;
+  const thread = threadDeExemplo('auto', 'GOAL', { name: 'orkastery', abbrev: 'ork' });
+  gravarThread(projeto.dir, { ...thread, roadmap: ITEM, worktree: projeto.dir,
+    decisoes: [{ id: 'D1', texto: 'Uma decisão fechada.', locked: true, decididaEm: thread.criadaEm, decididaPor: 'humano' }] });
+  const naLingua = { ...projeto, carregado: { ...carregado, manifesto: { ...manifesto, owner: { ...manifesto.owner, language: lingua } } } };
+  return textoDe(goal({ projeto: naLingua }, thread.id, { dryRun: true })).split(projeto.dir).join('/pasta-do-projeto');
+}
+
+/**
+ * O sha256 de `promptFixo` no `ork` anterior à F6a, na `132e64026`. Se o template padrão mudar, só este caso falha. Para
+ * gerar de novo, extraia o merge-base com a `origin/main` por `git archive` numa pasta fora da worktree, copie `promptFixo`
+ * e `goal` para um teste dele, com `projetoTemporario` e `runtimeFalso` de `./apoio`, e imprima o sha256 nas duas línguas.
+ * Depois que a F6a estiver na `main`, uma máquina sem o Time dá o mesmo texto.
+ */
+const DE_ANTES = {
+  'pt-BR': 'c36c7c32e0728be2dcc8405a10831e8f9315c4e9a0cb5915d662f60d4e30776e',
+  'en-US': 'dfa4efd9948b37e438e5bdb27f119777d7c1a23eb3f010f3cd963515bf9722b7',
+};
+
+test('RM121F6A-PROMPT semtime: sem o Time, e com um time sem obrigatória, o prompt do GOAL é o da versão anterior, byte a byte', () => comCasaDaLeitura((casa) => {
+  const { projeto, times: [time] } = casa, destinos = path.join(path.dirname(casa.time), ARQUIVO_DOS_DESTINOS), chamadas = () => time.orkmind.chamadas().length;
+  const linguas = ['pt-BR', 'en-US'] as const, conferir = (nome: string) => {
+    for (const lingua of linguas) assert.equal(sha256(promptFixo(projeto, lingua)), DE_ANTES[lingua], `${nome}, ${lingua}`);
+  };
+  casa.noProcesso(() => {
+    fs.renameSync(destinos, `${destinos}.guardado`);
+    conferir('sem o Time');
+    assert.equal(chamadas(), 0);
+    fs.renameSync(`${destinos}.guardado`, destinos);
+    // O time é lido e só tem uma memória de outra importância.
+    casa.aprovar(time, '2026-12-30T10:00:00Z', { importance: 'important' });
+    conferir('time sem obrigatória');
+    assert.equal(chamadas(), 2);
+
+    // Com uma obrigatória, o texto de antes continua inteiro, e o bloco vem depois.
+    const antes = linguas.map((lingua) => promptFixo(projeto, lingua));
+    casa.aprovar(time, '2026-12-30T11:00:00Z');
+    linguas.forEach((lingua, i) => {
+      const comBloco = promptFixo(projeto, lingua);
+      assert.ok(comBloco.startsWith(`${antes[i]}\n\n${[PT, EN][i].comeco}\n`), lingua);
+    });
+  });
+}));
+
+test('RM121F6A-PROMPT template: o bloco entra com o template do projeto que não tem a memória, e {{pedido}} numa memória sai como foi escrito', () => comCasaDaLeitura((casa) => {
+  const { projeto, times: [time] } = casa, semMemoria = TEMPLATE_FASE_PADRAO.replace('id: fase-padrao', 'id: fase-goal')
+    .replace('memoria_injetada, ', '').replace('{{memoria_injetada}}', 'Este é o template do projeto.');
+  assert.ok(!semMemoria.includes('memoria_injetada'));
+  fs.mkdirSync(path.join(projeto.dir, 'prompts'));
+  fs.writeFileSync(path.join(projeto.dir, 'prompts', 'fase-goal.md'), `${semMemoria}\n`);
+  const conteudo = 'Copie {{pedido}} e {{memoria_injetada}}.\n{{thread}}';
+  casa.aprovar(time, '2026-12-30T10:00:00Z', { title: 'Regra de {{fase}}', content: conteudo });
+
+  casa.noProcesso(() => {
+    const prompt = textoDe(goal(casa, casa.thread.id, { dryRun: true })), linhas = linhasDe(prompt);
+    assert.ok(linhas.includes('Este é o template do projeto.'));
+    const regra = miolo(prompt);
+    assert.ok(regra.includes('│ Título: Regra de {{fase}}'));
+    assert.deepEqual(regra.slice(-2), conteudo.split('\n').map((l) => `│ ${l}`));
+    assert.equal(prompt.split(PEDIDO).length - 1, 1, 'o pedido só está no lugar dele');
+    assert.equal(linhas.indexOf(PT.fim), linhas.length - 2, 'o bloco fecha o prompt');
+  });
+}));
+
+test('RM121F6A-PROMPT arquivo: o prompt com o bloco fica em 0600, mesmo sobre um arquivo que já existia em 0644, e o sem bloco fica como antes', () => comCasaDaLeitura((casa) => {
+  casa.aprovar(casa.times[0], '2026-12-30T10:00:00Z');
+  const modo = (arquivo: string): string => (fs.statSync(arquivo).mode & 0o777).toString(8);
+  const soOPrompt = (arquivo: string) => assert.deepEqual(fs.readdirSync(path.dirname(arquivo)), [path.basename(arquivo)], 'sem temporário');
+  const umaskDeAntes = process.umask();
+  try {
+    casa.noProcesso(() => {
+      for (const [umask, padrao] of [[0o022, '644'], [0o027, '640']] as const) {
+        process.umask(umask);
+        const id = nova(casa, `com item ${padrao}`, ITEM), { promptPath } = goal(casa, id, { dryRun: true });
+        assert.equal(modo(promptPath), '600', `novo, ${padrao}`);
+        soOPrompt(promptPath);
+
+        // O arquivo que já existia é trocado. Quem o tinha aberto continua com o texto antigo.
+        fs.writeFileSync(promptPath, 'texto antigo');
+        fs.chmodSync(promptPath, 0o644);
+        const aberto = fs.openSync(promptPath, 'r');
+        try {
+          const r = goal(casa, id);
+          assert.ok(r.sessionId);
+          assert.equal(r.promptPath, promptPath);
+          assert.equal(modo(promptPath), '600', `sobre outro, ${padrao}`);
+          assert.equal(sha256(textoDe(r)), r.promptSha256);
+          assert.ok(textoDe(r).includes(PT.comeco));
+          assert.equal(fs.readFileSync(aberto, 'utf8'), 'texto antigo');
+          soOPrompt(promptPath);
+        } finally { fs.closeSync(aberto); }
+
+        // Sem o bloco, a permissão é a que a conta já dava, e a do arquivo que existia não muda.
+        const semItem = nova(casa, `sem nada ${padrao}`), sem = goal(casa, semItem, { dryRun: true }).promptPath;
+        assert.ok(!fs.readFileSync(sem, 'utf8').includes(PT.comeco));
+        assert.equal(modo(sem), padrao);
+        fs.chmodSync(sem, 0o604);
+        assert.equal(goal(casa, semItem).promptPath, sem);
+        assert.equal(modo(sem), '604');
+      }
+    });
+  } finally { process.umask(umaskDeAntes); }
+}));
+
+test('RM121F6A-PROMPT suspeita: com segredo_em_prompt em block, a memória com segredo fica fora, o valor não sai em lugar nenhum e o GOAL é despachado', () => comCasaDaLeitura((casa) => {
+  const { env, projeto, times: [time] } = casa;
+  projeto.carregado.manifesto.policies = { segredo_em_prompt: 'block' };
+  const valor = (): string => randomUUID().replaceAll('-', ''), atribuir = (nome: string, meio: string, texto: string) => `${nome}:${meio}"${texto}"`;
+  const noCru = valor(), [antes, depois] = [valor(), valor()], noTitulo = valor();
+  const comQuebra = casa.aprovar(time, '2026-12-30T13:00:00Z', { title: 'Com quebra', content: `Use este acesso.\n${atribuir('senha', '\n', noCru)}\nFim.` });
+  const comEspaco = casa.aprovar(time, '2026-12-30T12:00:00Z', { title: 'Com espaço', content: `Use este acesso.\n${atribuir('senha', ' ', `${antes}\u00a0${depois}`)}` });
+  casa.aprovar(time, '2026-12-30T11:00:00Z', { title: atribuir('token', ' ', noTitulo) });
+  casa.aprovar(time, '2026-12-30T10:00:00Z', { title: 'Limpa' });
+  // Cada uma das duas primeiras só é achada por uma das buscas.
+  const achados = (memoria: PedidoLido) => [memoria.request.payload.content, escreverMemoria(memoria, 'pt-BR')].map((texto) => procurarSegredos(texto).length);
+  assert.deepEqual([achados(comQuebra), achados(comEspaco)], [[1, 0], [0, 1]]);
+
+  casa.noProcesso((runtime) => {
+    // A policy está valendo: o mesmo segredo no pedido recusa o despacho.
+    const recusado = comCredencialSimulada(() => rodarFase(projeto.carregado, nova(casa, 'recusado', ITEM), { fase: 'GOAL', prompt: atribuir('senha', ' ', valor()) }));
+    assert.deepEqual([recusado.bloqueado, recusado.motivo, recusado.sessionId], [true, 'policy.violation', null]);
+
+    const { id } = casa.thread, sessoes = runtime.chamadas().length, r = goal(casa, id), prompt = textoDe(r);
+    assert.ok(r.sessionId);
+    assert.ok(runtime.chamadas().length > sessoes);
+    const ditas = miolo(prompt);
+    assert.deepEqual(ditas.filter((l) => l.startsWith('│ Título: ')), ['│ Título: Limpa']);
+    assert.equal(ditas.filter((l) => l.startsWith('3 regras obrigatórias do time ficaram fora (memory.list.item-secret): ')).length, 1);
+    assert.deepEqual(r.obrigatoriasDoTime, { times: 1, obrigatorias: 1, deOutraPessoa: 1, naoCouberam: 0, naoConferem: 0, comSegredo: 3, motivos: [], guardada: true });
+    const { total, entraram, comSegredo, motivo } = leituraGuardada(time.destino, env)!;
+    assert.deepEqual([total, entraram, comSegredo, motivo], [4, 1, 3, null]);
+
+    const guardados = fs.readdirSync(casa.time).filter((nome) => nome.startsWith('leitura-'));
+    assert.equal(guardados.length, 1);
+    const saidas = { prompt, saida: JSON.stringify(r), ledger: fs.readFileSync(path.join(dirThread(projeto.dir, id), 'ledger.jsonl'), 'utf8'),
+      guardado: fs.readFileSync(path.join(casa.time, guardados[0]), 'utf8') };
+    for (const [onde, texto] of Object.entries(saidas)) {
+      for (const segredo of [noCru, antes, depois, noTitulo]) assert.ok(!texto.includes(segredo), onde);
+      for (const titulo of ['Com quebra', 'Com espaço']) assert.ok(!texto.includes(titulo), `${onde}: ${titulo}`);
+    }
+  });
+}));

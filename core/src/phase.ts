@@ -9,7 +9,7 @@ import { ContextoRuntime, contextoDoProjeto, IdentidadeDeDespacho, novaIdentidad
  * self-report de despacho nao vale como evidencia.
  */
 
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { esperarVaga, vagaDoDespacho, VagaRecusada } from './board';
@@ -479,7 +479,7 @@ export function montarPromptComMemoria(
   pedido: string,
   memoria: Memoria,
   doTime?: LeituraDoTime
-): { prompt: string; injecao: InjecaoDeMemoria; time: PromptComOTime | null } {
+): { prompt: string; injecao: InjecaoDeMemoria; time: PromptComOTime | null; comBloco: boolean } {
   // A dica do grafo fala a lingua do template que conduz a fase, como os valores.
   const locale = linguaDoPrompt(carregado, fase);
   const injecao = injecaoDaFase(carregado, memoria, thread, fase, locale);
@@ -489,7 +489,20 @@ export function montarPromptComMemoria(
   const semBloco = retirarBloco(pedido) ?? pedido;
   const prompt = montarPrompt(thread, fase, pedidoComDicaDoGrafo(semBloco, thread.id, ligado, locale), carregado.raiz, injecao.texto, locale);
   const time = doTime ? juntarBloco(prompt, doTime, locale) : null;
-  return { prompt: time?.prompt ?? prompt, injecao, time };
+  return { prompt: time?.prompt ?? prompt, injecao, time, comBloco: time !== null && time.prompt !== prompt };
+}
+
+/**
+ * RM-121 F6a: o arquivo do prompt com as regras do time so pode ser lido pela conta que rodou o `ork`. Ele nasce em 0600
+ * com outro nome e e renomeado, entao o texto nunca fica num arquivo que ja existia com permissao maior.
+ */
+function gravarSoParaAConta(destino: string, texto: string): void {
+  fs.mkdirSync(path.dirname(destino), { recursive: true });
+  const temporario = `${destino}.${randomUUID()}.tmp`;
+  try {
+    fs.writeFileSync(temporario, texto, { encoding: 'utf8', flag: 'wx', mode: 0o600 });
+    fs.renameSync(temporario, destino);
+  } finally { fs.rmSync(temporario, { force: true }); }
 }
 
 /** sha256 do prompt, o mesmo hash gravado no `thread.json` e no ledger. */
@@ -1117,7 +1130,7 @@ function rodarFaseSobLock(
   // Bloco B6: a memoria entra ANTES do hash. O prompt que o ledger carimba e o mesmo que
   // o agente recebe, memoria injetada inclusa.
   const memoria = opcoes.memoria ?? abrirMemoria(carregado);
-  const { prompt, injecao, time: noPrompt } = montarPromptComMemoria(carregado, thread, fase, opcoes.prompt, memoria, time?.leitura);
+  const { prompt, injecao, time: noPrompt, comBloco } = montarPromptComMemoria(carregado, thread, fase, opcoes.prompt, memoria, time?.leitura);
   const sha = hashDoPrompt(prompt);
   if (time && noPrompt) time.resumo = resumirOTime(time.leitura, noPrompt);
   const promptPath = path.join(dir, 'prompts', `${slug}-${fase.toLowerCase()}-${sha.slice(0, 8)}.md`);
@@ -1297,7 +1310,8 @@ function rodarFaseSobLock(
     // RM-063 (F3): o prompt vai ao disco e ao ledger, com o sha256, ANTES do contexto do runtime e do adaptador. No
     // incidente de 12/10/2026 a fase morreu no despacho e o `ork retry run` saiu com "nao ha despacho falho registrado
     // em GO com prompt gravado"; daqui em diante, toda tentativa deixa o prompt que o retry redespacha sem pedir o texto.
-    gravar(promptPath, prompt);
+    if (comBloco) gravarSoParaAConta(promptPath, prompt);
+    else gravar(promptPath, prompt);
     const promptNoLedger = { promptPath: path.relative(raiz, promptPath), promptSha256: sha };
     if (!opcoes.dryRun) {
       registrar(dir, thread.id, TIPOS_DE_EVENTO.promptGravado, { fase, slug, modo: thread.modo, runtime, model, effort, cwd,
