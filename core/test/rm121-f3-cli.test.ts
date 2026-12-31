@@ -313,8 +313,8 @@ test('RM121F3-CLI textos: todo motivo e todo texto existem nas duas línguas, co
   const exemplos: Record<string, unknown[][]> = {
     'cli.item': [[item], [{ ...item, destino: null }], [{ ...item, tentativas: 0, motivo: null, proxima: null, incerta: false }], [{ ...item, tentativas: 1, esperaBuilder: true }]],
     'cli.perguntaDaPublicacao': [[{ host: 'host', repositorio: 'rede', issue: 5, conta: { id: 42, login: 'conta' }, corpo: '{}' }, 'publicar']],
-    ...Object.fromEntries(['doctor.itens', 'doctor.esperamBuilder', 'doctor.ilegiveis', 'cli.itens'].map((k) => [k, [[0], [1], [2]]])),
-    'cli.rodada': [[1, 0, 0], [2, 1, 3]],
+    ...Object.fromEntries(['doctor.itens', 'doctor.esperamBuilder', 'doctor.esperamSoOPr', 'doctor.ilegiveis', 'cli.itens'].map((k) => [k, [[0], [1], [2]]])),
+    'cli.rodada': [[1, 0, 0], [2, 1, 3], [0, 0, 0, 1], [2, 1, 3, 2]],
   };
   const folhas = (v: unknown, chave = ''): [string, string[]][] => {
     if (typeof v === 'string') return [[chave, [v]]];
@@ -341,10 +341,10 @@ test('RM121F3-CLI textos: todo motivo e todo texto existem nas duas línguas, co
   // Todo motivo que o código do envio escreve e que não é da referência tem texto.
   const fontes = fs.readdirSync(path.join(raiz, 'core/src')).filter((nome) => /^(?:team-(?!memory-contract).*|mcp-team-memory)\.ts$/.test(nome));
   const escritos = new Set(fontes.flatMap((nome) =>
-    [...fs.readFileSync(path.join(raiz, 'core/src', nome), 'utf8').matchAll(/'(memory\.(?:destination|queue|publication|registration|transport|usage|draft|confirmation|candidate|catalog)\.[a-z-]+)'/g)].map((m) => m[1])));
+    [...fs.readFileSync(path.join(raiz, 'core/src', nome), 'utf8').matchAll(/'(memory\.(?:destination|queue|publication|registration|transport|usage|draft|confirmation|candidate|catalog|mandatory|decision)\.[a-z-]+)'/g)].map((m) => m[1])));
   for (const motivo of ['enrollment-missing', 'host-mismatch', 'key-missing', 'key-invalid', 'text-invalid', 'profile-missing']) escritos.add(`memory.identity.${motivo}`);
-  // Os 32 da F3, o perfil que falta, o uso errado e os 19 da F4. Menos que isso é a varredura que deixou de achar.
-  assert.ok(escritos.size >= 53, String(escritos.size));
+  // Os 32 da F3, o perfil que falta, o uso errado, os 19 da F4 e os 6 do PR da F5. Menos que isso é a varredura que deixou de achar.
+  assert.ok(escritos.size >= 59, String(escritos.size));
   for (const locale of LINGUAS) {
     const { motivos, uso } = textosDoEnvio(locale);
     for (const motivo of escritos) assert.ok(Object.hasOwn(motivos, motivo), `${motivo} em ${locale}`);

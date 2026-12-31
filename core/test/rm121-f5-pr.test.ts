@@ -10,7 +10,8 @@ import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { operacoesDeArquivoNoNode } from '../src/acesso-diretorio-validado';
 import { digest } from '../src/company-brain-contract';
-import type { Locale } from '../src/locale';
+import { checarFilaDoTime } from '../src/doctor-fila-do-time';
+import { Locale, comLocale } from '../src/locale';
 import type { ProjetoNoPanorama } from '../src/network-roadmap';
 import { dirDoCache, prepararCache } from '../src/rede';
 import { CONTRATO_INSCRICAO_EMPRESA, CONTRATO_POLITICA_EMPRESA, ReferenciaDaForja } from '../src/rede-empresa-contrato';
@@ -31,7 +32,7 @@ import {
   COLETIVO, CONTA, ForjaDeTeste, HOSTS, Metodo, PESSOAL, TipoDaForja, branchesDe, commitarNaForja, criarDestinoPorOutraPessoa, criarForjaDeTeste,
   gitDaForja, pontaDe,
 } from './apoio-forja-do-time';
-import { CATALOGO, CasaDaMarcacao, comCasaDaMarcacao, marcacao, recusa } from './apoio-marcacao-ao-time';
+import { CATALOGO, CasaDaMarcacao, comCasaDaMarcacao, foto, marcacao, recusa } from './apoio-marcacao-ao-time';
 
 const ITENS = CATALOGO as ItemDoCatalogo[];
 const FORJAS: readonly TipoDaForja[] = ['github', 'gitlab'], METODOS: readonly Metodo[] = ['merge', 'squash'];
@@ -793,4 +794,55 @@ test('RM121F5-PR parada: o PR do que já foi recebido não espera a instância n
   forja.reagir('abertura', 422);
   assert.deepEqual(tentados(), [[aceita.id, 'forja.pedido-recusado'], [espera.id, null]]);
   assert.deepEqual(naFila(c), [recebida.id, aceita.id]);
+}));
+
+test('RM121F5-PR doctor: a linha da fila diz quantas esperam só o PR e o motivo, sem título, sem conteúdo e sem chamar a forja', () => nasDuasForjas((c) => {
+  const { forja, orkmind } = c, textos = {
+    'pt-BR': { uma: '1 espera só o PR, porque a instância já recebeu a memória', duas: '2 esperam só o PR, porque a instância já recebeu as memórias', motivo: 'último motivo' },
+    en: { uma: '1 waits only for the PR, because the instance already has the memory', duas: '2 wait only for the PR, because the instance already has the memories', motivo: 'last reason' },
+  };
+  /** O check nas duas línguas. Ele não muda nada na pasta do teste, onde ficam a fila, a forja falsa e os repositórios. */
+  const conferir = (esperado: (t: typeof textos['en']) => { tem?: string; motivo: string }): void => {
+    for (const locale of LINGUAS) {
+      const antes = foto(c.pasta), t = textos[locale], { tem, motivo } = esperado(t);
+      const checks = comLocale(locale, () => checarFilaDoTime({ env: c.env, agora: c.relogio() }));
+      assert.deepEqual(foto(c.pasta), antes);
+      assert.equal(checks.length, 1);
+      const [{ nivel, detalhe, correcao }] = checks;
+      assert.equal(nivel, 'warn');
+      assert.ok(detalhe.endsWith(`${tem ? `; ${tem}` : ''}; ${t.motivo}: ${motivo}`), detalhe);
+      assert.equal(detalhe.includes('PR'), tem !== undefined, detalhe);
+      for (const privado of [TITULO, ...String(marcacao().conteudo).split('\n')]) assert.ok(!`${detalhe}\n${correcao}`.includes(privado), privado);
+    }
+  };
+
+  // A instância não recebeu: a memória ainda não espera o PR.
+  orkmind.reagir(FORA_DO_AR);
+  const um = enviar(c);
+  entregarFila(opcoesDe(c));
+  conferir(() => ({ motivo: 'memory.transport.invalid' }));
+
+  // Recebida, com a forja fora do ar. A importante na mesma fila não entra na conta.
+  orkmind.reagir(ATENDE);
+  forja.reagir('conta', 'cala');
+  assert.equal(reenviarItem(um.id, opcoesDe(c)).faltaPr, true);
+  const importante = enviar(c, 'important');
+  conferir((t) => ({ tem: t.uma, motivo: 'forja.indisponivel' }));
+  const dois = enviar(c);
+  assert.equal(reenviarItem(dois.id, opcoesDe(c)).faltaPr, true);
+  conferir((t) => ({ tem: t.duas, motivo: 'forja.indisponivel' }));
+
+  // Sem ler o destino, não dá para dizer que a instância já tem a memória.
+  const arquivo = arquivoDoDestino(c, dois), certo = fs.readFileSync(arquivo);
+  fs.writeFileSync(arquivo, '{');
+  conferir((t) => ({ tem: t.uma, motivo: 'forja.indisponivel' }));
+  fs.writeFileSync(arquivo, certo);
+
+  // Com os PRs abertos, a parte some.
+  forja.reagir('conta', null);
+  for (const { id } of [um, dois]) assert.equal(reenviarItem(id, opcoesDe(c)).motivo, null);
+  assert.deepEqual([forja.prs().length, naFila(c)], [2, [importante.id]]);
+  orkmind.reagir(FORA_DO_AR);
+  reenviarItem(importante.id, opcoesDe(c));
+  conferir(() => ({ motivo: 'memory.transport.invalid' }));
 }));

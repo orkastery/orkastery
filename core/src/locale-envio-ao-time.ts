@@ -277,6 +277,8 @@ const PT = {
     itens: (n: number) => `${n} ${n === 1 ? 'envio' : 'envios'} na fila`,
     maisAntigo: (quando: string, idade: string) => `o mais antigo é de ${quando} (há ${idade})`,
     esperamBuilder: (n: number) => n === 0 ? 'nenhum espera o builder' : `${n} ${n === 1 ? 'espera' : 'esperam'} o builder`,
+    /** Só sai com alguma obrigatória que a instância já tem e que espera o PR. */
+    esperamSoOPr: (n: number) => `${n} ${n === 1 ? 'espera' : 'esperam'} só o PR, porque a instância já recebeu ${n === 1 ? 'a memória' : 'as memórias'}`,
     ultimoMotivo: (motivo: string) => `último motivo: ${motivo}`,
     semMotivo: 'nenhuma falha registrada',
     semDestino: 'destino não configurado nesta máquina',
@@ -503,6 +505,7 @@ const EN: TextosDoEnvio = {
     itens: (n) => `${n} ${n === 1 ? 'submission' : 'submissions'} in the queue`,
     maisAntigo: (quando, idade) => `the oldest is from ${quando} (${idade} ago)`,
     esperamBuilder: (n) => n === 0 ? 'none waits for the builder' : `${n} ${n === 1 ? 'waits' : 'wait'} for the builder`,
+    esperamSoOPr: (n) => `${n} ${n === 1 ? 'waits' : 'wait'} only for the PR, because the instance already has the ${n === 1 ? 'memory' : 'memories'}`,
     ultimoMotivo: (motivo) => `last reason: ${motivo}`,
     semMotivo: 'no failure recorded',
     semDestino: 'destination not configured on this machine',
