@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.28",
-  "publicadoEm": "2026-12-31T14:30:03.937Z",
+  "publicadoEm": "2026-12-31T14:33:52.863Z",
   "threads": [
     {
       "id": "ork-rm121f3",
@@ -28,11 +28,11 @@
       "id": "ork-rm121f6a",
       "nome": "rm121f6a",
       "modo": "#Auto",
-      "fase": "PLAN",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-rm121f6a-full",
-      "atualizadaEm": "2026-12-31T14:22:50.018Z",
+      "atualizadaEm": "2026-12-31T14:33:51.926Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
