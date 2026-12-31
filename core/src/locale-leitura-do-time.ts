@@ -52,6 +52,8 @@ const PT = {
     semItem: (item: string, thread: string) => 'As regras obrigatórias do time não entraram neste GOAL, porque a thread não está ligada a um item do roadmap. ' +
       `Para ligar: \`ork roadmap pegar ${item} --thread ${thread}\``,
   },
+  /** O check `leitura do time` do `ork doctor`. O que faltou é a parte do bloco, e o destino é o do check da fila. */
+  doctor: { ultima: (quando: string) => `última leitura em ${quando}` },
   /** As ações que, em `textosDoEnvio`, falam do envio que está na fila. A leitura não usa a fila. */
   acoes: {
     'memory.identity.operation-unsupported': 'atualize o `orkmind` desta máquina',
@@ -96,6 +98,7 @@ const EN: TextosDaLeitura = {
     semItem: (item, thread) => 'The mandatory team rules are not in this GOAL, because the thread is not linked to a roadmap item. ' +
       `To link it: \`ork roadmap pegar ${item} --thread ${thread}\``,
   },
+  doctor: { ultima: (quando) => `last read at ${quando}` },
   acoes: {
     'memory.identity.operation-unsupported': 'update `orkmind` on this machine',
     'memory.instance.undeclared': 'ask the team operator to run `declare` on the instance with the current version of `orkmind`',

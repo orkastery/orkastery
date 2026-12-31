@@ -7,16 +7,21 @@ import { mock, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { relatorio } from '../src/doctor';
+import { checarLeituraDoTime } from '../src/doctor-leitura-do-time';
 import { main } from '../src/index';
 import { caminhoLedger, lerLedger } from '../src/ledger';
+import { Locale, comLocale } from '../src/locale';
 import { OpcoesRun, ResultadoRun, rodarFase } from '../src/phase';
-import { ARQUIVO_DOS_DESTINOS } from '../src/team-destination';
+import { ARQUIVO_DOS_DESTINOS, gravarDestino } from '../src/team-destination';
 import { hashDoPedido } from '../src/team-identity-contract';
+import { guardarLeitura } from '../src/team-list';
 import { caminhoThread, dirThread, lerThread, novaThread } from '../src/thread';
-import type { Modo } from '../src/types';
+import type { Check, Modo } from '../src/types';
 import { ajustarManifesto } from './apoio';
 import { AUTOR, CasaDaLeitura, DA_CASA, ITEM, REVISOR, comCasaDaLeitura } from './apoio-leitura-do-time';
 import { comCredencialSimulada } from './hitl-simulado';
+import { EN, PT, cenario, orkEm } from './locale-apoio';
 
 const DOIS = ['outro-time', 'time-exemplo'];
 
@@ -165,3 +170,124 @@ test('RM121F6A-AVISOS semitem: o GOAL de thread sem item que cita RM-NNN no nome
     assert.equal(time.orkmind.chamadas().length, 1, 'só a thread com item chama o orkmind');
   });
 }));
+
+test('RM121F6A-AVISOS doctor: o ork doctor avisa, por time, por que a última leitura falhou ou deixou memória fora e o que fazer, sem chamar o orkmind nem reprovar', async () => {
+  await comCasaDaLeitura((casa) => {
+    const { env, times: [outro, exemplo] } = casa, pasta = casa.time;
+    const checar = (lingua: Locale = 'pt-BR'): Check[] => comLocale(lingua, () => checarLeituraDoTime({ env }));
+    const linha = (detalhe: string, correcao: string): Check => ({ nome: 'leitura do time', nivel: 'warn', detalhe, correcao });
+    const chamadas = (): number => outro.orkmind.chamadas().length + exemplo.orkmind.chamadas().length;
+    const foto = (): unknown[] => fs.readdirSync(pasta).sort().map((nome) => {
+      const st = fs.statSync(path.join(pasta, nome));
+      return [nome, st.ino, st.mode, st.size, st.mtimeMs];
+    });
+
+    // Sem leitura nenhuma e com a leitura inteira, não há o que avisar.
+    assert.deepEqual(checar(), []);
+    casa.aprovar(exemplo, '2026-12-30T10:00:00Z', { title: 'Título da boa', content: 'Conteúdo da boa.' });
+    casa.ler();
+    assert.deepEqual([checar(), chamadas()], [[], 2]);
+
+    // Um time recusa. No outro, uma memória não confere e duas têm segredo: é uma linha só, com os dois motivos.
+    const segredo = 'v4l0r'.repeat(4), nome = ['sen', 'ha'].join('');
+    for (const hora of ['11', '12']) casa.aprovar(exemplo, `2026-12-30T${hora}:00:00Z`, { title: 'Título da suspeita', content: `${nome}: "${segredo}"` });
+    const trocada = casa.aprovar(exemplo, '2026-12-30T13:00:00Z', { title: 'Título da trocada', content: 'Conteúdo da trocada.' });
+    const certo = exemplo.orkmind.estado();
+    exemplo.orkmind.gravarEstado({ ...certo, decisions: certo.decisions.map((d) =>
+      (d.request_hash === hashDoPedido(trocada.request) ? { ...d, evidence: { ...d.evidence!, sha256: '0'.repeat(64) } } : d)) });
+    outro.orkmind.reagir({ padrao: { faz: 'recusa', motivo: 'memory.instance.undeclared' } });
+    casa.andar(60_000);
+    casa.ler();
+    const [antes, chamadasAntes] = [foto(), chamadas()], pt = checar(), en = checar('en');
+    assert.deepEqual(pt, [
+      linha('time outro-time (tenant empresa-exemplo): última leitura em 2026-12-31T12:01:00.000Z. ' +
+        'As regras obrigatórias do time não foram lidas (memory.instance.undeclared): a instância do time ainda não foi preparada para esta operação',
+      'peça ao operador do time que rode `declare` na instância com a versão atual do `orkmind`'),
+      linha('time time-exemplo (tenant empresa-exemplo): última leitura em 2026-12-31T12:01:00.000Z. ' +
+        '1 regra obrigatória do time ficou fora (memory.list.item-mismatch): a memória não confere com o pedido assinado, a assinatura ou a evidência do merge. ' +
+        '2 regras obrigatórias do time ficaram fora (memory.list.item-secret): o `ork` reconheceu um segredo na memória',
+      'avise o operador do time; avise quem aprovou a memória, para o time tirar o segredo dela'),
+    ]);
+    assert.deepEqual(en, [
+      linha('team outro-time (tenant empresa-exemplo): last read at 2026-12-31T12:01:00.000Z. ' +
+        'The mandatory team rules were not read (memory.instance.undeclared): the team instance was not prepared for this operation yet',
+      'ask the team operator to run `declare` on the instance with the current version of `orkmind`'),
+      linha('team time-exemplo (tenant empresa-exemplo): last read at 2026-12-31T12:01:00.000Z. ' +
+        '1 mandatory team rule was left out (memory.list.item-mismatch): the memory does not match the signed request, the signature or the merge evidence. ' +
+        '2 mandatory team rules were left out (memory.list.item-secret): `ork` recognized a secret in the memory',
+      'tell the team operator; tell whoever approved the memory, so that the team removes the secret from it'),
+    ]);
+    // O check só lê: nada na pasta do time muda, e o `orkmind` não é chamado.
+    assert.deepEqual([foto(), chamadas()], [antes, chamadasAntes]);
+    const impresso = JSON.stringify([pt, en]);
+    assert.deepEqual([segredo, 'Título da', 'Conteúdo da', AUTOR, REVISOR, DA_CASA, casa.maquina.machineId, outro.conexao, exemplo.conexao, casa.pasta]
+      .filter((texto) => impresso.includes(texto)), []);
+
+    // No relatório, o aviso não reprova, e a hora sai no fuso do dono.
+    const texto = comLocale('pt-BR', () => relatorio(pt));
+    assert.match(texto, /\[warn\] leitura do time +time outro-time /);
+    assert.match(texto, /PRONTO/);
+    assert.doesNotMatch(texto, /BLOQUEADO|2026-12-31T/);
+    assert.match(comLocale('en', () => relatorio(en)), /\[warn\] team reading +team outro-time /);
+
+    // Arquivo danificado vale como leitura que não aconteceu. O de destinos danificado é do check `fila do time`.
+    const [doOutro, doExemplo] = [outro, exemplo].map(({ destino }) => fs.readdirSync(pasta).map((n) => path.join(pasta, n))
+      .find((arquivo) => path.basename(arquivo).startsWith('leitura-') && fs.readFileSync(arquivo, 'utf8').includes(`"${destino.timeId}"`))!);
+    const bom = fs.readFileSync(doOutro, 'utf8');
+    fs.writeFileSync(doOutro, bom.slice(0, -5));
+    assert.deepEqual(checar(), [pt[1]]);
+    fs.writeFileSync(doOutro, bom);
+    const destinos = path.join(path.dirname(pasta), ARQUIVO_DOS_DESTINOS), configurados = fs.readFileSync(destinos, 'utf8');
+    fs.writeFileSync(destinos, '{');
+    assert.deepEqual(checar(), []);
+    fs.writeFileSync(destinos, configurados);
+    assert.deepEqual(checar(), pt);
+
+    // O que só não coube não é aviso daqui.
+    const guardado = JSON.parse(fs.readFileSync(doExemplo, 'utf8')) as Record<string, unknown>;
+    fs.writeFileSync(doExemplo, JSON.stringify({ ...guardado, total: 4, entraram: 1, naoCouberam: 3, naoConferem: 0, comSegredo: 0 }));
+    assert.deepEqual(checar(), [pt[0]]);
+
+    // A leitura seguinte que dá certo tira o aviso.
+    outro.orkmind.reagir({ padrao: { faz: 'atende' } });
+    exemplo.orkmind.gravarEstado({ ...certo, requests: certo.requests.slice(0, 1), decisions: certo.decisions.slice(0, 1), memories: certo.memories.slice(0, 1) });
+    casa.ler();
+    assert.deepEqual(checar(), []);
+  }, DOIS);
+
+  // O comando de verdade. Sem o Time, um resultado que ficou na pasta não muda a saída. Com ele, só entra a linha do aviso.
+  const c = cenario('leitura-doctor');
+  try {
+    const usuario = path.join(c.casa, '.orkastery'), env = { HOME: c.casa, ORK_USUARIO_DIR: usuario }, time = { tenantId: 'empresa-exemplo', timeId: 'time-exemplo' };
+    const rodar = (locale: Record<string, string> = PT): string[] => {
+      const r = orkEm(c, c.dir, locale, false, 'doctor');
+      return [String(r.status), ...r.stdout.split('\n')];
+    };
+    const guardar = (motivo: string | null): void => {
+      assert.ok(guardarLeitura({ memorias: [], times: [{ ...time, motivo, total: 0, naoConferem: 0, comSegredo: 0 }], faltas: [] }, [], '2026-12-31T12:00:00.000Z', env));
+    };
+    const sem = rodar();
+    guardar('memory.transport.timeout');
+    assert.deepEqual(rodar(), sem);
+    gravarDestino({ inscricaoId: 'inscricao-exemplo', ...time, orkmind: '/bin/false', segredo: 'time-exemplo' }, env);
+    const daLeitura = (linhas: string[]): number => linhas.findIndex((l) => /leitura do time|team reading/.test(l));
+    const com = rodar(), onde = daLeitura(com);
+    assert.match(com[onde], /\[warn\] leitura do time +time time-exemplo \(tenant empresa-exemplo\): última leitura em .*\(memory\.transport\.timeout\): o `orkmind` não respondeu no prazo$/);
+    assert.match(com[onde + 1], /: confira a rede até a instância e repita$/);
+    assert.match(com[onde - 1], /fila do time/);
+    guardar(null);
+    const inteira = rodar();
+    assert.equal(daLeitura(inteira), -1);
+    // Fora as duas linhas do aviso, a do fuso e um aviso a mais na contagem, nada muda, nem o código de saída nem as falhas.
+    const resto = com.filter((l, i) => i !== onde && i !== onde + 1 && !inteira.includes(l));
+    const veredito = inteira.find((l) => l.startsWith('Veredito: '))!;
+    const contado = veredito.replace(/(\d+) warn/, (_, n: string) => `${Number(n) + 1} warn`);
+    assert.notEqual(contado, veredito);
+    assert.equal(com[0], inteira[0]);
+    assert.deepEqual(inteira.filter((l) => !com.includes(l)), [veredito]);
+    assert.deepEqual([resto.length, resto[1]], [2, contado], resto.join('\n'));
+    assert.match(resto[0], /hor[aá]rio/i);
+    guardar('memory.transport.timeout');
+    assert.match(rodar(EN).join('\n'), /\[warn\] team reading +team time-exemplo .*: `orkmind` did not answer in time\n.*: check the network path to the instance and try again\n/);
+  } finally { c.limpar(); }
+});

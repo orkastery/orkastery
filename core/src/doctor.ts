@@ -43,6 +43,7 @@ import { COMANDO_CONFIRMAR_WORKTREE, recusaDePastaDasWorktrees } from './worktre
 import { avisoDaFabricaPedida, ConfigDaMaquina, lerConfigDaMaquina, nomeDaMaquina } from './maquina';
 import { checarRede } from './doctor-rede';
 import { checarFilaDoTime } from './doctor-fila-do-time';
+import { checarLeituraDoTime } from './doctor-leitura-do-time';
 import { msg, nomeDoCheck } from './locale';
 import { comTravaPortatil } from './trava-portatil';
 import { resolverShellDoVerify } from './shell-do-verify';
@@ -911,6 +912,8 @@ export function checar(dirInicial: string = process.cwd(), nomesHerdados = nomes
   checks.push(checarRede());
   // RM-121 F3: a fila de envios ao time também é da pessoa; sem destino e sem item, nenhuma linha.
   checks.push(...checarFilaDoTime());
+  // RM-121 F6a: a última leitura das obrigatórias de cada time, só quando falhou ou deixou memória fora.
+  checks.push(...checarLeituraDoTime());
 
   return checks;
 }
