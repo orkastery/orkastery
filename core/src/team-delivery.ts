@@ -5,6 +5,9 @@
  * um destino fora do ar para na segunda falha seguida. Antes de abrir o `orkmind`, o item é marcado como entrega
  * incerta: se o processo cair no meio, ninguém assina de novo um pedido que a instância pode ter guardado.
  *
+ * Uma obrigatória com PR (F5) só sai da fila quando o PR existe. A instância vem primeiro: sem o aceite dela, a forja não é
+ * chamada. Depois do aceite, só o PR é tentado, e o que acontece com ele não diz nada da instância.
+ *
  * `enfileirarMemoria` é a função que a confirmação (F4) chama. Sem a prova de que uma pessoa confirmou, ela não grava.
  */
 import * as fs from 'node:fs';
@@ -13,16 +16,21 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import type { InjecaoDoAcessoRelativo } from './acesso-diretorio-validado';
 import { canonical, digest } from './company-brain-contract';
+import type { CodigoDeErroDaForja } from './forja/contrato';
 import { pastaDoUsuario } from './maquina';
 import { ProvaDaConfirmacao, consumirProva } from './team-confirmation-proof';
 import { DestinoDoTime, escolherDestino, personIdDaInscricao } from './team-destination';
 import { EfeitoDaRecusa, RECUSA_DESCONHECIDA, efeitoDaRecusa, hashDoPedido, montarPedido } from './team-identity-contract';
 import { PASTA_DO_TIME, lerChaveDaMaquina } from './team-identity-machine';
-import type { RegistroDeMemoria } from './team-memory-contract';
+import { SEM_RESPOSTA_CLARA } from './team-identity-publication';
+import { MotivoDoPr, OpcoesDoPr, PRAZO_DO_PR_MS, abrirPrDaMemoria } from './team-mandatory-pr';
+import type { PerfilDoTime, RegistroDeMemoria } from './team-memory-contract';
 import {
-  EstadoDoItem, ItemDaFila, ItemLegivel, acrescentarNoLog, bytesDoPedido, gravarEstado, gravarNaPastaDoTime, gravarPedido,
-  lerDaPastaDoTime, lerItem, limparFila, listarFila, removerItem, temFila, terminarTrocas,
+  DestinoDoPr, DestinoGuardado, EstadoDoItem, ItemDaFila, ItemLegivel, PedidoDeMemoria, acrescentarNoLog, bytesDoPedido,
+  gravarDestinoDoPr, gravarEstado, gravarNaPastaDoTime, gravarPedido, lerDaPastaDoTime, lerDestinoDoPr, lerItem, limparFila, listarFila,
+  removerItem, temFila, terminarTrocas,
 } from './team-queue';
+import { operacaoDoRegistro } from './team-review-contract';
 import { MotivoDoTransporte, enviarAoOrkmind } from './team-transport';
 import { ErroDaTravaPortatil, adquirirTravaPortatil, comTravaPortatil } from './trava-portatil';
 
@@ -32,9 +40,12 @@ export const CONTRATO_DOS_PERFIS = 'ork.time-perfis/v1' as const;
 export const VARIAVEL_DA_FILA = 'ORK_FILA_DO_TIME';
 const PRIMEIRA_ESPERA_MS = 60_000;
 export const ESPERA_MAXIMA_MS = 6 * 60 * 60_000;
-/** Quem entrega espera a trava por mais que duas tentativas no prazo do transporte. */
-const ESPERA_DA_RODADA_MS = 40_000;
-const ESPERA_DO_COMANDO_MS = 20_000;
+/**
+ * O PR é aberto com a trava. Por isso, as duas esperas cobrem a abertura de um PR com todos os prazos da forja e do Git
+ * esgotados e, além dela, os prazos do transporte: dois para quem entrega e um para os outros comandos.
+ */
+const ESPERA_DA_RODADA_MS = 40_000 + PRAZO_DO_PR_MS;
+const ESPERA_DO_COMANDO_MS = 20_000 + PRAZO_DO_PR_MS;
 const FALHAS_SEGUIDAS = 2;
 const LIMITE_DOS_PERFIS = 1024 * 1024;
 
@@ -51,9 +62,11 @@ export interface OpcoesDaEntrega {
   env?: NodeJS.ProcessEnv;
   relogio?: () => Date;
   enviar?: typeof enviarAoOrkmind;
-  /** Quanto esperar a trava. Sem ele, 40 segundos na rodada e 20 nos outros comandos. */
+  /** Quanto esperar a trava. Sem ele, `ESPERA_DA_RODADA_MS` na rodada e `ESPERA_DO_COMANDO_MS` nos outros comandos. */
   esperarTravaMs?: number;
   injecao?: InjecaoDoAcessoRelativo;
+  /** Como falar com a forja, para abrir o PR da obrigatória. */
+  forja?: Omit<OpcoesDoPr, 'env'>;
 }
 export interface OpcoesDoInicio {
   env?: NodeJS.ProcessEnv;
@@ -62,8 +75,15 @@ export interface OpcoesDoInicio {
   cli?: string;
 }
 
-/** O que aconteceu com um item. `motivo` nulo é entrega confirmada, e o item saiu da fila. */
-export interface Tentativa { requestId: string; motivo: string | null; resultado: string | null; estado: EstadoDoItem | null }
+/**
+ * O que aconteceu com um item. `motivo` nulo é entrega confirmada, e o item saiu da fila. Nesse caso, `resultado` nulo diz
+ * que a instância já tinha a memória e que só o PR foi aberto agora.
+ */
+export interface Tentativa {
+  requestId: string; motivo: string | null; resultado: string | null; estado: EstadoDoItem | null;
+  /** A instância já tem a memória, e o PR ainda não foi aberto. Nos outros casos, o campo não existe. */
+  faltaPr?: true;
+}
 export interface Rodada {
   /** Outro processo estava entregando durante toda a espera. Nada foi feito. */
   ocupada: boolean;
@@ -74,7 +94,7 @@ export interface Rodada {
 
 type AcaoDoLog = 'entregar' | 'reenviar' | 'refazer' | 'descartar' | 'conferir';
 
-const recusar = (motivo: MotivoDaEntrega): never => { throw new Error(motivo); };
+const recusar = (motivo: MotivoDaEntrega | MotivoDoPr): never => { throw new Error(motivo); };
 const ehObjeto = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** R15 para o que não é resposta da instância. O destino que falta é daqui mesmo: nenhum processo é aberto. */
@@ -82,6 +102,14 @@ const PROCESSO_NAO_ABRIU: EfeitoDaRecusa = { fila: 'tenta-de-novo', marca: 'volt
 const RESPOSTA_PERDIDA: EfeitoDaRecusa = { fila: 'tenta-de-novo', marca: 'fica', rodada: 'conta' };
 const efeitoDaFalha = (motivo: MotivoDoTransporte): EfeitoDaRecusa =>
   motivo === 'memory.transport.unavailable' ? PROCESSO_NAO_ABRIU : RESPOSTA_PERDIDA;
+
+/** Sem ler o destino do PR, não dá para saber se a instância já tem a memória. Nada é enviado. */
+const DESTINO_ILEGIVEL: EfeitoDaRecusa = { fila: 'espera-o-builder', marca: 'fica', rodada: 'segue' };
+/** Só estes motivos do PR são tentados de novo sozinhos. A instância já aceitou, então a entrega não é incerta. */
+const efeitoDoPr = (motivo: string): EfeitoDaRecusa => ({
+  fila: /^(?:forja\.|memory\.destination\.|memory\.mandatory\.(?:uncertain|branch-refused)$)/.test(motivo) ? 'tenta-de-novo' : 'espera-o-builder',
+  marca: 'sai', rodada: 'segue',
+});
 
 /** 1 minuto depois da primeira falha, dobrando até 6 horas. */
 export const esperaDepoisDe = (tentativas: number): number =>
@@ -99,7 +127,7 @@ export function estaVencido({ estado }: ItemDaFila, agora: Date): boolean {
 
 /** O log ajuda a entender a fila; uma falha nele não muda a entrega. */
 function registrar(acao: AcaoDoLog, item: { requestId: string; pedido: object | null }, motivo: string | null,
-  o: { env: NodeJS.ProcessEnv; relogio: () => Date }, mais: { resultado?: string; substituto?: string } = {}): void {
+  o: { env: NodeJS.ProcessEnv; relogio: () => Date }, mais: { resultado?: string; substituto?: string; pr?: number } = {}): void {
   try {
     acrescentarNoLog({ em: o.relogio().toISOString(), acao, requestId: item.requestId,
       requestHash: item.pedido && hashDoPedido(item.pedido), motivo, ...mais }, o.env);
@@ -109,7 +137,7 @@ function registrar(acao: AcaoDoLog, item: { requestId: string; pedido: object | 
 type Contexto = Required<Omit<OpcoesDaEntrega, 'esperarTravaMs'>> & Pick<OpcoesDaEntrega, 'esperarTravaMs'>;
 const contexto = (o: OpcoesDaEntrega): Contexto => ({
   env: o.env ?? process.env, relogio: o.relogio ?? (() => new Date()), enviar: o.enviar ?? enviarAoOrkmind,
-  injecao: o.injecao ?? {}, esperarTravaMs: o.esperarTravaMs,
+  injecao: o.injecao ?? {}, forja: o.forja ?? {}, esperarTravaMs: o.esperarTravaMs,
 });
 
 /** Roda com a trava da entrega, depois de terminar a troca que uma queda interrompeu. Trava ocupada devolve `null`. */
@@ -139,8 +167,39 @@ const legivelOuRecusa = (item: ItemDaFila): ItemLegivel => item.pedido ? item : 
 const destinoDoItem = ({ pedido }: ItemLegivel, env: NodeJS.ProcessEnv): DestinoDoTime =>
   escolherDestino({ tenantId: pedido.tenant_id, timeId: pedido.team_id }, env);
 
-/** Envia os bytes do item uma vez e aplica a resposta. Quem chama segura a trava. */
-function tentar(item: ItemLegivel, acao: 'entregar' | 'reenviar', o: Contexto): { tentativa: Tentativa; rodada: EfeitoDaRecusa['rodada'] } {
+/** O que se sabe do recebimento de um item: `faltaPr` é certeza de que a instância o tem, e `incerta` é dúvida. */
+export function recebimentoDoItem({ requestId, estado }: ItemDaFila, env: NodeJS.ProcessEnv = process.env): { incerta: boolean; faltaPr?: true } {
+  const pr = lerDestinoDoPr(requestId, env);
+  if (pr === 'ilegivel') return { incerta: true };
+  return pr?.recebidoEm ? { incerta: false, faltaPr: true } : { incerta: estado?.incerta ?? false };
+}
+
+const repositorioDe = ({ forja, host, repositorio }: DestinoDoPr): string => JSON.stringify([forja, host, repositorio]);
+
+/**
+ * Abre o PR, ou acha o que já existe, e devolve o número dele ou o motivo da falha. `semForja` tem os repositórios cuja
+ * forja não respondeu nesta rodada: neles, a forja não é chamada de novo.
+ */
+function tentarPr(item: ItemLegivel, { recebidoEm: _, ...destino }: DestinoGuardado, o: Contexto, semForja: Set<string>): number | string {
+  const repositorio = repositorioDe(destino);
+  if (semForja.has(repositorio)) return 'forja.indisponivel';
+  try {
+    const { inscricaoId } = destinoDoItem(item, o.env);
+    return abrirPrDaMemoria({ pedido: item.pedido, destino, inscricaoId }, { ...o.forja, env: o.env }).numero;
+  } catch (e) {
+    // Um erro sem motivo tipado também é incerto. Se ele subisse, os outros envios da rodada não sairiam.
+    const { message } = e as Error, motivo = /^(?:forja|memory)\.[a-z.-]+$/.test(message) ? message : 'memory.mandatory.uncertain';
+    if (motivo === 'memory.mandatory.uncertain' || SEM_RESPOSTA_CLARA.has(motivo as CodigoDeErroDaForja)) semForja.add(repositorio);
+    return motivo;
+  }
+}
+
+/**
+ * Envia os bytes do item uma vez, aplica a resposta e abre o PR da obrigatória que a instância já tem. `rodada` nula diz que
+ * a instância não foi chamada. Quem chama segura a trava.
+ */
+function tentar(item: ItemLegivel, acao: 'entregar' | 'reenviar', o: Contexto, semForja: Set<string>):
+  { tentativa: Tentativa; rodada: EfeitoDaRecusa['rodada'] | null } {
   const { requestId, estado: anterior } = item;
   const tentativas = (anterior?.tentativas ?? 0) + 1;
   const inicio = o.relogio();
@@ -160,16 +219,31 @@ function tentar(item: ItemLegivel, acao: 'entregar' | 'reenviar', o: Contexto): 
     return { tentativa: { requestId, motivo, resultado: null, estado }, rodada: efeito.rodada };
   };
 
+  /** Com a memória já na instância, o item só sai da fila quando o PR existe. */
+  const terminarComPr = (pr: DestinoGuardado, resultado: string | null): Tentativa => {
+    const feito = tentarPr(item, pr, o, semForja);
+    if (typeof feito === 'string') return { ...falhou(feito, efeitoDoPr(feito)).tentativa, faltaPr: true };
+    removerItem(requestId, o.env, o.injecao);
+    registrar(acao, item, null, o, { pr: feito });
+    return { requestId, motivo: null, resultado, estado: null };
+  };
+
+  const pr = lerDestinoDoPr(requestId, o.env);
+  if (pr === 'ilegivel') return { ...falhou('memory.mandatory.destination-unreadable', DESTINO_ILEGIVEL), rodada: null };
+  if (pr?.recebidoEm) return { tentativa: terminarComPr(pr, null), rodada: null };
+
   let destino: DestinoDoTime;
   try { destino = destinoDoItem(item, o.env); }
   catch (e) { return falhou((e as Error).message, PROCESSO_NAO_ABRIU); }
   gravarEstado(requestId, marcado, o.env, o.injecao);
   const resposta = o.enviar(item.bytes, destino, { env: o.env });
   if (resposta.tipo === 'falha') return falhou(resposta.motivo, efeitoDaFalha(resposta.motivo));
-  if (resposta.tipo === 'recusa') return falhou(resposta.motivo, efeitoDaRecusa(resposta.motivo));
-  removerItem(requestId, o.env, o.injecao);
+  if (resposta.tipo === 'recusa') return falhou(resposta.motivo, efeitoDaRecusa(resposta.motivo, item.pedido.operation));
+  if (pr) gravarDestinoDoPr(requestId, { ...pr, recebidoEm: o.relogio().toISOString() }, o.env, o.injecao);
+  else removerItem(requestId, o.env, o.injecao);
   registrar(acao, item, null, o, { resultado: resposta.resultado });
-  return { tentativa: { requestId, motivo: null, resultado: resposta.resultado, estado: null }, rodada: 'segue' };
+  const recebida: Tentativa = { requestId, motivo: null, resultado: resposta.resultado, estado: null };
+  return { tentativa: pr ? terminarComPr(pr, resposta.resultado) : recebida, rodada: 'segue' };
 }
 
 const destinoDe = ({ pedido }: ItemLegivel): string => JSON.stringify([pedido.tenant_id, pedido.team_id]);
@@ -181,26 +255,32 @@ const vezDoItem = ({ pedido, requestId, estado }: ItemLegivel): string =>
 /** Uma rodada de entrega, com a trava. `todos` inclui o que espera o builder ou a próxima tentativa. */
 function rodar(acao: 'entregar' | 'reenviar', todos: boolean, o: Contexto): Rodada {
   limparFila(o.relogio(), o.env);
-  const tentados = new Set<string>(), parados = new Set<string>(), seguidas = new Map<string, number>();
+  const tentados = new Set<string>(), parados = new Set<string>(), seguidas = new Map<string, number>(), semForja = new Set<string>();
   const tentativas: Tentativa[] = [];
   // A fila é relida a cada item: um envio que chega durante a rodada entra nela.
   const naVez = (): ItemLegivel[] => listarFila(o.env)
     .filter((item): item is ItemLegivel => item.pedido !== null && !tentados.has(item.requestId) && (todos || estaVencido(item, o.relogio())))
     .sort((a, b) => (vezDoItem(a) < vezDoItem(b) ? -1 : 1));
+  // O que só espera o PR depende da forja, e o resto, da instância.
+  const podeIr = (item: ItemLegivel): boolean => {
+    const pr = lerDestinoDoPr(item.requestId, o.env);
+    return pr !== null && pr !== 'ilegivel' && pr.recebidoEm ? !semForja.has(repositorioDe(pr)) : !parados.has(destinoDe(item));
+  };
   for (;;) {
-    const item = naVez().find((i) => !parados.has(destinoDe(i)));
+    const item = naVez().find(podeIr);
     if (!item) return { ocupada: false, tentativas, semEnvio: naVez().length };
     tentados.add(item.requestId);
-    const destino = destinoDe(item), { tentativa, rodada } = tentar(item, acao, o);
+    const destino = destinoDe(item), { tentativa, rodada } = tentar(item, acao, o, semForja);
     tentativas.push(tentativa);
+    if (rodada === null) continue;
     const falhas = rodada === 'conta' ? (seguidas.get(destino) ?? 0) + 1 : 0;
     seguidas.set(destino, falhas);
     if (rodada === 'termina' || falhas >= FALHAS_SEGUIDAS) parados.add(destino);
-    // A instância respondeu: o que esperava a próxima tentativa neste destino pode ir agora.
-    if (tentativa.motivo === null) {
+    // A instância aceitou: o que esperava por ela neste destino pode ir agora. Quem só espera o PR continua esperando.
+    if (tentativa.motivo === null || tentativa.faltaPr) {
       for (const outro of listarFila(o.env)) {
         if (!outro.pedido || !outro.estado || outro.estado.esperaBuilder || destinoDe(outro) !== destino ||
-          tentados.has(outro.requestId) || estaVencido(outro, o.relogio())) continue;
+          tentados.has(outro.requestId) || estaVencido(outro, o.relogio()) || recebimentoDoItem(outro, o.env).faltaPr) continue;
         gravarEstado(outro.requestId, { ...outro.estado, proximaTentativaEm: null }, o.env, o.injecao);
       }
     }
@@ -218,7 +298,7 @@ export function entregarFila(opcoes: OpcoesDaEntrega = {}): Rodada {
 /** Envia agora os mesmos bytes de um item, mesmo que ele espere o builder ou a próxima tentativa. */
 export function reenviarItem(requestId: string, opcoes: OpcoesDaEntrega = {}): Tentativa {
   const o = contexto(opcoes);
-  return comando(o, () => tentar(legivelOuRecusa(itemOuRecusa(requestId, o.env)), 'reenviar', o).tentativa);
+  return comando(o, () => tentar(legivelOuRecusa(itemOuRecusa(requestId, o.env)), 'reenviar', o, new Set()).tentativa);
 }
 
 /** Envia agora todos os itens, na ordem e com a parada da rodada. */
@@ -228,14 +308,17 @@ export function reenviarTodos(opcoes: OpcoesDaEntrega = {}): Rodada {
   return comando(o, () => rodar('reenviar', true, o));
 }
 
-/** Tira o item da fila, legível ou não. `incerta` diz que a instância pode já ter o pedido. */
-export function descartarItem(requestId: string, opcoes: OpcoesDaEntrega = {}): { requestId: string; incerta: boolean } {
+/**
+ * Tira o item da fila, legível ou não. `incerta` diz que a instância pode já ter o pedido, e `faltaPr`, que ela tem e que a
+ * memória fica sem PR.
+ */
+export function descartarItem(requestId: string, opcoes: OpcoesDaEntrega = {}): { requestId: string; incerta: boolean; faltaPr?: true } {
   const o = contexto(opcoes);
   return comando(o, () => {
-    const item = itemOuRecusa(requestId, o.env);
+    const item = itemOuRecusa(requestId, o.env), recebimento = recebimentoDoItem(item, o.env);
     removerItem(requestId, o.env, o.injecao);
     registrar('descartar', item, item.estado?.ultimoMotivo ?? null, o);
-    return { requestId, incerta: item.estado?.incerta ?? false };
+    return { requestId, ...recebimento };
   });
 }
 
@@ -253,7 +336,11 @@ export interface Enfileirado { requestId: string; requestHash: string; entregaIn
 
 /**
  * Troca um item recusado por outro pedido, com a data, a chave e o perfil de agora. Item incerto é recusado, porque a
- * instância pode já ter a memória. Repetir depois de uma queda usa o mesmo substituto.
+ * instância pode já ter a memória, e o que só espera o PR também, porque ela já tem. Repetir depois de uma queda usa o mesmo
+ * substituto, e o PR da obrigatória é o que a pessoa confirmou.
+ *
+ * Uma gravação direta de quem não pode mais gravar assim vira envio para a revisão. O contrário não acontece: a pessoa
+ * confirmou que a memória passaria pela revisão.
  */
 export function refazerItem(requestId: string, opcoes: OpcoesDaEntrega & OpcoesDoInicio = {}): Enfileirado {
   const o = contexto(opcoes);
@@ -261,7 +348,9 @@ export function refazerItem(requestId: string, opcoes: OpcoesDaEntrega & OpcoesD
     const trocado = trocas.get(requestId);
     if (trocado) return legivelOuRecusa(itemOuRecusa(trocado, o.env)).pedido;
     const item = legivelOuRecusa(itemOuRecusa(requestId, o.env));
-    const { pedido: antigo, estado } = item;
+    const { pedido: antigo, estado } = item, pr = lerDestinoDoPr(requestId, o.env);
+    if (pr === 'ilegivel') return recusar('memory.mandatory.destination-unreadable');
+    if (pr?.recebidoEm) return recusar('memory.queue.item-not-refused');
     if (estado?.incerta) recusar('memory.queue.item-uncertain');
     // Motivo desconhecido sempre deixa a marca, então aqui só falta separar o que não veio da instância.
     if (!estado?.ultimoMotivo || efeitoDaRecusa(estado.ultimoMotivo) === RECUSA_DESCONHECIDA) return recusar('memory.queue.item-not-refused');
@@ -272,14 +361,16 @@ export function refazerItem(requestId: string, opcoes: OpcoesDaEntrega & OpcoesD
     const perfil = perfilGuardado(destino, o.env) ?? recusar('memory.identity.profile-missing');
     const personId = personIdDaInscricao(destino.inscricaoId, o.env), maquina = lerChaveDaMaquina(o.env);
     const substituto = estado.substituto ?? randomUUID();
+    const registro = { ...antigo.payload, author: { person_id: personId, machine_id: maquina.machineId, profile: perfil as PerfilDoTime } };
+    const operacao = antigo.operation === 'memory.write' ? operacaoDoRegistro(registro) : 'memory.submit';
     const pedido = montarPedido({
       requestId: substituto, tenantId: destino.tenantId, teamId: destino.timeId, personId, maquina, hora: o.relogio(),
-      operacao: 'memory.submit', catalogo: catalogoCitado(antigo.payload),
-      registro: { ...antigo.payload, author: { person_id: personId, machine_id: maquina.machineId, profile: perfil } },
+      operacao, registro, catalogo: catalogoCitado(antigo.payload),
     });
     bytesDoPedido(pedido);
     // A ordem importa: o antigo aponta o substituto antes de ele existir, e só sai depois de ele estar no disco.
     gravarEstado(requestId, { ...estado, substituto }, o.env, o.injecao);
+    if (pr) gravarDestinoDoPr(substituto, pr, o.env, o.injecao);
     gravarPedido(pedido, o.env, o.injecao);
     removerItem(requestId, o.env, o.injecao);
     registrar('refazer', item, estado.ultimoMotivo, o, { substituto });
@@ -351,24 +442,34 @@ export interface MemoriaParaAFila {
   registro: unknown; catalogo: readonly unknown[]; destino: DestinoDoTime;
   /** Guardados por quem confirma antes de chamar: repetir depois de uma queda leva os mesmos bytes. */
   requestId: string; criadoEm: string;
+  /** O que a prévia mostrou. Sem ela, `memory.submit`. */
+  operacao?: PedidoDeMemoria['operation'];
+  /** O PR da obrigatória que a prévia mostrou. Sem ele, nenhum. */
+  pr?: DestinoDoPr | null;
   prova: ProvaDaConfirmacao;
 }
 
 /**
- * Põe uma memória na fila do time. A prova da confirmação deste registro, para este destino, é consumida antes de tudo.
- * O registro passa pela F1 com o catálogo recebido, e autor, time ou tenant diferente do destino é recusado antes de
- * assinar. Não espera a instância. Num lote, `iniciar: false` deixa quem chama abrir uma entrega só no fim, com
- * `iniciarEntrega`.
+ * Põe uma memória na fila do time. A prova da confirmação deste registro, para este destino, com esta operação e este PR,
+ * é consumida antes de tudo. O registro passa pela F1 com o catálogo recebido, e autor, time ou tenant diferente do
+ * destino é recusado antes de assinar. Não espera a instância. Num lote, `iniciar: false` deixa quem chama abrir uma
+ * entrega só no fim, com `iniciarEntrega`.
+ *
+ * O destino do PR é gravado antes do pedido. Repetir uma obrigatória que já está na fila só completa o destino que falta.
  */
 export function enfileirarMemoria(memoria: MemoriaParaAFila, opcoes: OpcoesDoInicio & { iniciar?: boolean } = {}): Enfileirado {
-  const { env = process.env, iniciar = true } = opcoes, { destino, requestId, criadoEm, prova } = memoria;
+  const { env = process.env, iniciar = true } = opcoes, { destino, requestId, criadoEm, operacao = 'memory.submit', pr = null, prova } = memoria;
   const registroSha256 = digest(memoria.registro ?? null);
-  consumirProva(prova, { registroSha256, tenantId: destino.tenantId, timeId: destino.timeId });
+  consumirProva(prova, { registroSha256, tenantId: destino.tenantId, timeId: destino.timeId, operacao, pr });
   const pedido = montarPedido({
     requestId, tenantId: destino.tenantId, teamId: destino.timeId, hora: new Date(criadoEm),
     personId: personIdDaInscricao(destino.inscricaoId, env), maquina: lerChaveDaMaquina(env),
-    operacao: 'memory.submit', registro: memoria.registro, catalogo: memoria.catalogo,
+    operacao, registro: memoria.registro, catalogo: memoria.catalogo,
   });
-  gravarPedido(pedido, env);
-  return { requestId: pedido.request_id, requestHash: hashDoPedido(pedido), entregaIniciada: iniciar && iniciarEntrega(opcoes) };
+  const requestHash = hashDoPedido(pedido), naFila = pr && lerItem(requestId, env);
+  const repetido = !!naFila?.pedido && hashDoPedido(naFila.pedido) === requestHash;
+  // Outro pedido com este `request_id` mantém o destino dele, e `gravarPedido` recusa.
+  if (pr && (repetido ? lerDestinoDoPr(requestId, env) === null : !naFila)) gravarDestinoDoPr(requestId, { ...pr, recebidoEm: null }, env);
+  if (!repetido) gravarPedido(pedido, env);
+  return { requestId, requestHash, entregaIniciada: iniciar && iniciarEntrega(opcoes) };
 }

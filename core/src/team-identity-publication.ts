@@ -42,7 +42,8 @@ export interface TerminalDoBuilder {
   perguntar(texto: string): string | null;
 }
 
-const LIMITE_DA_LINHA = 1024;
+/** Cabe o motivo de uma recusa (F5): 500 caracteres de quatro bytes. O terminal do Linux aceita até 4.095 bytes por linha. */
+const LIMITE_DA_LINHA = 4096;
 
 function lerLinha(): string | null {
   const bytes = Buffer.alloc(LIMITE_DA_LINHA);
@@ -88,19 +89,20 @@ export interface PedidoDePublicacao {
   textoDaPergunta: (previa: PreviaDaPublicacao) => string;
 }
 
-function apiDaForja(rede: ReferenciaDaForja, env: NodeJS.ProcessEnv, opcoes: OpcoesDaApi): ChamadorDaApi {
+/** O PR da memória obrigatória usa esta função, `valorDe` e `SEM_RESPOSTA_CLARA` do mesmo jeito. */
+export function apiDaForja(rede: ReferenciaDaForja, env: NodeJS.ProcessEnv, opcoes: OpcoesDaApi): ChamadorDaApi {
   const [host, porta] = rede.host.split(':');
   return chamadorDaApi({ tipo: rede.forja, host, porta: porta ? Number(porta) : null, caminhoBase: '', ca: null },
     { rodar: (c) => rodarCli({ ...c, base: ambienteReduzido(env) }), ...opcoes });
 }
 
-function valorDe<T>(r: Resultado<T>): T {
+export function valorDe<T>(r: Resultado<T>): T {
   if (r.ok) return r.valor;
   return recusar(r.erro.detalhe === 'rede-empresa.repositorio-publico' ? 'memory.registration.repository-public' : r.erro.codigo);
 }
 
-/** Com estes erros não se sabe se a forja gravou o comentário. Os outros são recusa dela, ou a CLI nem falou com ela. */
-const SEM_RESPOSTA_CLARA: ReadonlySet<CodigoDeErroDaForja> = new Set(['forja.indisponivel', 'forja.resposta-invalida', 'forja.incompleto']);
+/** Com estes erros não se sabe se a forja gravou o que foi pedido. Os outros são recusa dela, ou a CLI nem falou com ela. */
+export const SEM_RESPOSTA_CLARA: ReadonlySet<CodigoDeErroDaForja> = new Set(['forja.indisponivel', 'forja.resposta-invalida', 'forja.incompleto']);
 
 const campo = (v: unknown, nome: string): unknown =>
   (v !== null && typeof v === 'object' ? (v as Record<string, unknown>)[nome] : undefined);

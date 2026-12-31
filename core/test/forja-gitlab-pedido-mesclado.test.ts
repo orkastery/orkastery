@@ -33,7 +33,7 @@ test('pedidoMesclado do GitLab lê o MR mesclado gravado de cada versão: o comm
     const { api: chamar } = api({ [`${P}/merge_requests/1`]: mr });
     const pr = exigirCapacidade(gl, 'pedidoMesclado')({ repo: 'root/matriz', numero: 1, executor: SEM_GH, api: chamar });
     assert.deepEqual(pr, { numero: 1, mesclado: true, mergeSha: mr.merge_commit_sha, headSha: mr.sha, base: 'main', branch: 'ork/ork-teste',
-      titulo: 'ship(ork-teste): teste', corpo: null, url: mr.web_url }, v);
+      titulo: 'ship(ork-teste): teste', corpo: null, url: mr.web_url, mescladoPorId: 1 }, v);
   }
 });
 
@@ -61,6 +61,24 @@ test('MR aberto não é mesclado, e não tem merge; MR que não se lê é null, 
   assert.equal(pr?.mergeSha, null);
   assert.equal(exigirCapacidade(gl, 'pedidoMesclado')({ repo: 'root/matriz', numero: 9, executor: SEM_GH, api: api({}).api }), null);
   assert.equal(exigirCapacidade(gl, 'pedidoMesclado')({ repo: 'root/matriz', numero: 1, executor: SEM_GH }), null);
+});
+
+test('RM121F5-FORJA gitlab: o MR mesclado traz a conta que fez o merge, por merge_user ou merged_by, e o MR aberto traz nulo', () => {
+  const ler = (mr: unknown) => {
+    const pr = exigirCapacidade(gl, 'pedidoMesclado')({ repo: 'root/matriz', numero: 1, executor: SEM_GH, api: api({ [`${P}/merge_requests/1`]: mr }).api });
+    assert.ok(pr);
+    return pr.mescladoPorId;
+  };
+  // Derivados do MR gravado: so mudam o estado e os dois campos da conta.
+  const { merge_user: _novo, merged_by: _antigo, ...semConta } = gravado('gitlab/19.4/mr') as Mr & { merge_user: unknown; merged_by: unknown };
+  assert.equal(ler({ ...semConta, merge_user: { id: 42 }, merged_by: { id: 7 } }), 42);
+  assert.equal(ler({ ...semConta, merged_by: { id: 7 } }), 7);
+  assert.equal(ler({ ...semConta, merge_user: null, merged_by: { id: 7 } }), 7);
+  assert.equal(ler(semConta), null);
+  for (const id of [0, -1, 1.5, '42', null, 2 ** 53]) assert.equal(ler({ ...semConta, merge_user: { id }, merged_by: { id } }), null, String(id));
+  assert.equal(ler({ ...semConta, state: 'opened', merge_commit_sha: null, merge_user: null, merged_by: null }), null);
+  // O MR que nao foi mesclado nunca traz conta, mesmo que a resposta tenha uma.
+  assert.equal(ler({ ...semConta, state: 'opened', merge_commit_sha: null, merge_user: { id: 42 } }), null);
 });
 
 test('branchPadrao do GitLab pelo projeto gravado de cada versão; sem o campo, texto vazio; sem leitura, null', () => {

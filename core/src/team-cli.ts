@@ -1,5 +1,6 @@
 /**
- * RM-121 F3 e F4: os comandos `ork memory time`, que configuram o envio ao time, cuidam da fila e marcam memórias.
+ * RM-121 F3, F4 e F5: os comandos `ork memory time`, que configuram o envio ao time, cuidam da fila, marcam memórias e as
+ * revisam.
  *
  * Este módulo confere os argumentos, chama quem faz e escreve a resposta. Código 0 é feito, 1 é recusa com motivo
  * tipado e 2 é uso errado. Com `--json`, a resposta tem só dados e não muda com a língua. Nenhuma saída leva a conexão.
@@ -9,6 +10,9 @@
  * O título sai em `marcar --json`, `rascunhos`, `candidatas`, `previa` e na lista de itens de um handoff. O conteúdo sai
  * só em `previa`. `confirmar` mostra os dois no terminal, antes da pergunta, e a resposta dele não leva nenhum. As ações da
  * F3, `catalogo` e `apagar` não mostram título nem conteúdo de memória.
+ *
+ * Em `revisar` e `pedidos`, a saída padrão leva o título e o motivo da recusa. O conteúdo de um pedido lido só vai para a
+ * saída de erro, junto da pergunta. Com `--json`, o pedido já decidido traz só o estado e a decisão.
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -16,12 +20,12 @@ import { canonical } from './company-brain-contract';
 import { ListaLocal, lerListaLocal } from './dado-privado';
 import { PREFIXO_DO_ARQUIVO_DA_DSN, resolverDsn } from './dsn-da-memoria';
 import { raizDoEstado } from './estado-thread';
-import type { OpcoesDaApi } from './forja/api';
 import { formatarDataHoraRotulada } from './horario';
 import { Locale, comLocale } from './locale';
 import { TextoDoMotivo, TextosDoEnvio, textosDoEnvio } from './locale-envio-ao-time';
 import { EstadoDaMemoria, TextosDaMarcacao, textosDaMarcacao } from './locale-marcacao-ao-time';
 import { textoDaFalhaEmpresa } from './locale-network-empresa';
+import { textosDaRevisao } from './locale-revisao-ao-time';
 import { acharRaiz, carregarManifesto, diretorioDoProjeto } from './manifest';
 import { sessaoDespachada } from './runtime-ambiente';
 import { emUmaLinha, jsonSemInvisivel } from './saida-segura';
@@ -31,8 +35,8 @@ import {
 import { catalogoGuardado, lerCatalogoDoTime } from './team-catalog';
 import { MemoriaRespondida, confirmarNoTerminal, perfilConferidoEm } from './team-confirmation';
 import {
-  OpcoesDaEntrega, OpcoesDoInicio, Rodada, Tentativa, conferirIdentidade, descartarItem, entregarFila, refazerItem, reenviarItem,
-  reenviarTodos,
+  OpcoesDaEntrega, OpcoesDoInicio, Rodada, Tentativa, conferirIdentidade, descartarItem, entregarFila, recebimentoDoItem, refazerItem,
+  reenviarItem, reenviarTodos,
 } from './team-delivery';
 import { DestinoDoTime, escolherDestino, gravarDestino, lerDestinos, personIdDaInscricao } from './team-destination';
 import {
@@ -43,9 +47,15 @@ import { efeitoDaRecusa } from './team-identity-contract';
 import { declararMaquina } from './team-identity-machine';
 import { CONFIRMACAO_DA_PUBLICACAO, TerminalDoBuilder, publicarDeclaracao, terminalDoProcesso } from './team-identity-publication';
 import { cadastrarMaquina } from './team-identity-registration';
-import { CAMADAS, IMPORTANCIAS, TIPOS_DO_CATALOGO } from './team-memory-contract';
+import { destinoDoPr } from './team-mandatory-pr';
+import { CAMADAS, IMPORTANCIAS, PERFIS_DO_TIME, PerfilDoTime, TIPOS_DO_CATALOGO } from './team-memory-contract';
 import { textoDaPrevia } from './team-preview';
 import { ItemDaFila, lerItem, listarFila } from './team-queue';
+import {
+  lerMeusPedidos, listarNoTerminal, revisarNoTerminal, textoDoPedido, textoDoPerfilTrocado, textoDoRevisado, textoDosMeusPedidos,
+  textoDosQueAguardam, trocarPerfilNoTerminal,
+} from './team-review';
+import type { DecisaoDoPedido, ListaDaRevisao } from './team-review-contract';
 import { listarIds } from './thread';
 import { FASES, Fase } from './types';
 import { noPath } from './util';
@@ -75,6 +85,9 @@ const FORMAS = {
   previa: { valores: [], marcas: [], posicionais: 1 },
   confirmar: { valores: [], marcas: ['todos'], posicionais: Number.POSITIVE_INFINITY },
   apagar: { valores: [], marcas: ['confirmar'], posicionais: 1 },
+  revisar: { valores: ['tenant', 'time'], marcas: [], posicionais: 1 },
+  pedidos: { valores: ['tenant', 'time'], marcas: [], posicionais: 0 },
+  perfil: { valores: ['pessoa', 'perfil', 'tenant', 'time'], marcas: [], posicionais: 0 },
 } as const satisfies Record<string, Forma>;
 export type AcaoDoTime = keyof typeof FORMAS;
 export const ACOES_DO_TIME = Object.keys(FORMAS) as AcaoDoTime[];
@@ -83,7 +96,6 @@ export interface SaidaCliDoTime { codigo: number; stdout: string; stderr: string
 
 /** O que os testes trocam: relógio, trava, processo do `orkmind`, CLI da forja, terminal e pasta do projeto. */
 export interface DependenciasCliDoTime extends Omit<OpcoesDaEntrega, 'env'>, Omit<OpcoesDoInicio, 'env' | 'relogio'> {
-  forja?: OpcoesDaApi;
   terminal?: TerminalDoBuilder;
   /** De onde o projeto é procurado. Sem ela, o projeto-alvo do comando. */
   pastaDoProjeto?: string;
@@ -128,6 +140,8 @@ function conferirArgumentos(forma: Forma, posicionais: readonly string[], opcoes
 }
 
 const nomeDoDestino = (t: TextosDoEnvio, d: { timeId: string; tenantId: string }): string => t.doctor.destino(d.timeId, d.tenantId);
+/** O destino de `--tenant` e `--time`, que só podem faltar quando sobra um. */
+const destinoPedido = ({ valor, env }: Pedido): DestinoDoTime => escolherDestino({ tenantId: valor('tenant'), timeId: valor('time') }, env);
 
 function configurar({ valor, exigir, env, t }: Pedido): Feito {
   const inscricaoId = exigir('inscricao'), tenantId = exigir('tenant'), timeId = exigir('time'), segredo = exigir('segredo');
@@ -183,24 +197,24 @@ function cadastro({ exigir, valor, env, dependencias }: Pedido): Feito {
   return { dados: { cadastro: feito }, saida: [canonical(feito)] };
 }
 
-function conferir({ valor, env, t, daEntrega }: Pedido): Feito {
-  const r = conferirIdentidade(escolherDestino({ tenantId: valor('tenant'), timeId: valor('time') }, env), daEntrega);
+function conferir(pedido: Pedido): Feito {
+  const { t, daEntrega } = pedido, r = conferirIdentidade(destinoPedido(pedido), daEntrega);
   return { dados: { identidade: r }, saida: [
     t.cli.identidade(r.timeId, r.tenantId), t.cli.pessoa(r.personId), t.cli.maquina(r.machineId), t.cli.perfil(r.perfil),
   ] };
 }
 
 /** O que se mostra de um item. Título e conteúdo ficam de fora. */
-const resumoDoItem = ({ requestId, pedido, estado }: ItemDaFila) => ({
+const resumoDoItem = ({ requestId, pedido, estado }: ItemDaFila, { incerta, faltaPr }: ReturnType<typeof recebimentoDoItem>) => ({
   requestId, legivel: pedido !== null, tenantId: pedido?.tenant_id ?? null, timeId: pedido?.team_id ?? null,
   criadoEm: pedido?.created_at ?? null, tentativas: estado?.tentativas ?? 0,
   motivo: pedido ? estado?.ultimoMotivo ?? null : 'memory.queue.item-unreadable',
   ultimaTentativaEm: estado?.ultimaTentativaEm ?? null, proximaTentativaEm: estado?.proximaTentativaEm ?? null,
-  esperaBuilder: estado?.esperaBuilder ?? false, incerta: estado?.incerta ?? false,
+  esperaBuilder: estado?.esperaBuilder ?? false, incerta, faltaPr: faltaPr ?? false,
 });
 
 function fila({ env, locale, t, agora }: Pedido): Feito {
-  const itens = listarFila(env).map(resumoDoItem);
+  const itens = listarFila(env).map((item) => resumoDoItem(item, recebimentoDoItem(item, env)));
   const data = (em: string | null) => em && formatarDataHoraRotulada(em, { locale, agora });
   const linhas = itens.map(({ tenantId, timeId, criadoEm, proximaTentativaEm, motivo, ...item }) => t.cli.item({
     ...item, destino: tenantId !== null && timeId !== null ? nomeDoDestino(t, { tenantId, timeId }) : null,
@@ -209,14 +223,17 @@ function fila({ env, locale, t, agora }: Pedido): Feito {
   return { dados: { itens }, saida: itens.length ? [t.cli.itens(itens.length), ...linhas] : [t.cli.filaVazia] };
 }
 
-const linhaDaTentativa = (t: TextosDoEnvio, { requestId, motivo, resultado }: Tentativa): string => motivo === null
-  ? t.cli.enviado(requestId, emUmaLinha(resultado ?? '')) : t.cli.naoEnviado(requestId, motivo);
+function linhaDaTentativa({ cli }: TextosDoEnvio, { requestId, motivo, resultado, faltaPr }: Tentativa): string {
+  if (motivo === null) return resultado === null ? cli.prAberto(requestId) : cli.enviado(requestId, emUmaLinha(resultado));
+  return faltaPr ? cli.recebidaSemPr(requestId, motivo) : cli.naoEnviado(requestId, motivo);
+}
 const ultimaFalha = (r: Rodada): string | null => r.tentativas.filter(({ motivo }) => motivo !== null).at(-1)?.motivo ?? null;
 
 function textoDaRodada(t: TextosDoEnvio, r: Rodada): string[] {
   if (r.ocupada) return [t.cli.entregaOcupada];
-  const enviados = r.tentativas.filter(({ motivo }) => motivo === null).length;
-  return [...r.tentativas.map((tentativa) => linhaDaTentativa(t, tentativa)), t.cli.rodada(enviados, r.tentativas.length - enviados, r.semEnvio)];
+  const enviados = r.tentativas.filter(({ motivo }) => motivo === null).length, semPr = r.tentativas.filter(({ faltaPr }) => faltaPr).length;
+  return [...r.tentativas.map((tentativa) => linhaDaTentativa(t, tentativa)),
+    t.cli.rodada(enviados, r.tentativas.length - enviados - semPr, r.semEnvio, semPr)];
 }
 
 function reenviar({ posicionais, marca, id, t, daEntrega }: Pedido): Feito {
@@ -227,7 +244,7 @@ function reenviar({ posicionais, marca, id, t, daEntrega }: Pedido): Feito {
     return { dados: rodada, saida };
   }
   const envio = reenviarItem(id(), daEntrega);
-  if (envio.motivo) throw new Recusa(envio.motivo, { dados: { envio }, comEnvio: true });
+  if (envio.motivo) throw new Recusa(envio.motivo, { dados: { envio }, saida: envio.faltaPr && [linhaDaTentativa(t, envio)], comEnvio: true });
   return { dados: { envio }, saida: [linhaDaTentativa(t, envio)] };
 }
 
@@ -239,15 +256,16 @@ function refazer({ id, t, daEntrega }: Pedido): Feito {
 
 function descartar({ id, marca, env, t, daEntrega }: Pedido): Feito {
   const requestId = id();
-  const avisos = (incerta: boolean) => (incerta ? [t.cli.descarteIncerto] : []);
+  const avisos = ({ incerta, faltaPr }: ReturnType<typeof recebimentoDoItem>): string[] =>
+    faltaPr ? [t.cli.descarteSemPr] : incerta ? [t.cli.descarteIncerto] : [];
   if (!marca('confirmar')) {
     const item = lerItem(requestId, env);
     if (!item) throw new Recusa('memory.queue.item-missing');
-    const incerta = item.estado?.incerta ?? false;
-    return usoErrado({ dados: { requestId, incerta }, avisos: [t.cli.descarteSemConfirmar, ...avisos(incerta)] });
+    const recebimento = recebimentoDoItem(item, env);
+    return usoErrado({ dados: { requestId, ...recebimento }, avisos: [t.cli.descarteSemConfirmar, ...avisos(recebimento)] });
   }
   const feito = descartarItem(requestId, daEntrega);
-  return { dados: feito, saida: [t.cli.descartado(requestId)], avisos: avisos(feito.incerta).map((aviso) => `${t.aviso}: ${aviso}`) };
+  return { dados: feito, saida: [t.cli.descartado(requestId)], avisos: avisos(feito).map((aviso) => `${t.aviso}: ${aviso}`) };
 }
 
 /** A rodada é o próprio trabalho: uma falha nela fica no item, e o comando termina com 0. */
@@ -262,8 +280,7 @@ function entregar({ t, daEntrega }: Pedido): Feito {
 const dataPara = ({ locale, agora }: Pedido, em: string): string => formatarDataHoraRotulada(em, { locale, agora });
 
 function catalogo(pedido: Pedido): Feito {
-  const { valor, marca, env, t, m, daEntrega } = pedido;
-  const destino = escolherDestino({ tenantId: valor('tenant'), timeId: valor('time') }, env);
+  const { marca, env, t, m, daEntrega } = pedido, destino = destinoPedido(pedido);
   const lido = marca('guardado') ? catalogoGuardado(destino, env) : lerCatalogoDoTime(destino, daEntrega);
   if (!lido) throw new Recusa('memory.catalog.missing');
   const { tenantId, timeId, lidoEm } = lido, itens = lido.itens.map(({ kind, id, title }) => ({ kind, id, title }));
@@ -279,6 +296,7 @@ const NOMES: Readonly<Record<string, string>> = {
   baixa: 'low', media: 'medium', importante: 'important', obrigatoria: 'mandatory',
   arquitetura: 'architecture', engenharia: 'engineering', fabrica: 'factory',
   sistema: 'system', plataforma: 'platform', componente: 'component', ambiente: 'environment', time: 'team',
+  leitor: 'reader', mantenedor: 'maintainer', arquiteto: 'architect', lideranca: 'leadership',
 };
 /** O valor do contrato para o que foi digitado, com ou sem acento, ou `undefined` quando não é nenhum dos aceitos. */
 function valorDoContrato(texto: string, aceitos: readonly string[]): string | undefined {
@@ -399,8 +417,9 @@ function previa(pedido: Pedido): Feito {
   if (!guardado) throw new Recusa('memory.catalog.missing');
   const registro = montarRegistro(rascunho, destino, guardado.itens, env), perfilEm = perfilConferidoEm(destino, env);
   const { tenantId, timeId } = destino, { lidoEm } = guardado;
+  const pr = registro.importance === 'mandatory' ? destinoDoPr(destino.inscricaoId, env) : null;
   return { dados: { registro, destinos: [{ tenantId, timeId }], catalogoLidoEm: lidoEm, perfilConferidoEm: perfilEm ?? null }, saida: [textoDaPrevia({
-    registro, destinos: [destino], catalogo: guardado.itens, lista: listaDaPrevia(pedido), agora, largura: process.stdout.columns,
+    registro, destinos: [destino], catalogo: guardado.itens, lista: listaDaPrevia(pedido), pr, agora, largura: process.stdout.columns,
     guardados: { catalogo: lidoEm, perfil: perfilEm },
   })] };
 }
@@ -445,9 +464,64 @@ function apagar({ id: pedirId, marca, env, t, m, daEntrega }: Pedido): Feito {
     avisos: avisos(dados.incerta).map((aviso) => `${t.aviso}: ${aviso}`) };
 }
 
+/* --------------------------------------------------------------- revisão */
+
+const resumoDaDecisao = (decisao: DecisaoDoPedido | null) => decisao &&
+  { personId: decisao.person_id, decididoEm: decisao.decided_at, motivo: decisao.reason, evidencia: decisao.evidence };
+
+/** Uma lista de pedidos no JSON. Estado, importância e evidência têm os valores do contrato. */
+const resumoDaLista = ({ tenantId, timeId }: DestinoDoTime, { total, items }: ListaDaRevisao) => ({
+  tenantId, timeId, total, itens: items.map((item) => ({
+    requestHash: item.request_hash, recebidoEm: item.received_at, estado: item.status, personId: item.person_id, titulo: item.title,
+    importancia: item.importance, contexto: item.context, tags: item.layer_tags, decisao: resumoDaDecisao(item.decision),
+  })),
+});
+
+/** Sem hash, lista o que aguarda. Com hash, mostra o pedido, pergunta e envia a decisão. */
+function revisar(pedido: Pedido): Feito {
+  const { posicionais: [hash], dependencias: { terminal }, daEntrega, agora } = pedido;
+  if (hash !== undefined && !/^[0-9a-f]{64}$/.test(hash)) usoErrado({ causa: 'request_hash' });
+  const destino = destinoPedido(pedido), opcoes = { ...daEntrega, terminal };
+  if (hash === undefined) {
+    const lista = listarNoTerminal(destino, opcoes);
+    return { dados: resumoDaLista(destino, lista), saida: [textoDosQueAguardam(lista, destino, agora)] };
+  }
+  const revisado = revisarNoTerminal(destino, hash, opcoes);
+  if (revisado.situacao === 'decidido') return { dados: revisado, saida: [textoDoRevisado(revisado, { largura: process.stdout.columns, agora })] };
+  const { pedido: lido, ...resto } = revisado, dados = { ...resto, decisao: resumoDaDecisao(lido.decision) };
+  return revisado.situacao === 'ja-decidido'
+    ? { dados, saida: [textosDaRevisao().resultado.jaDecidido], avisos: [textoDoPedido(lido, { largura: process.stderr.columns, agora })] }
+    // Sem decisão gravada, o que a pessoa pediu não foi feito.
+    : { ...(revisado.estado === 'pending' && { codigo: 1 }), dados, saida: [textoDoRevisado(revisado, { largura: process.stdout.columns, agora })] };
+}
+
+function pedidos(pedido: Pedido): Feito {
+  const { daEntrega, agora } = pedido, destino = destinoPedido(pedido), lista = lerMeusPedidos(destino, daEntrega);
+  return { dados: resumoDaLista(destino, lista), saida: [textoDosMeusPedidos(lista, destino, agora)] };
+}
+
+/** O `person_id` do contrato. O número da conta vai só até o maior inteiro seguro. */
+const ehPessoa = (texto: string): boolean => {
+  const [, conta] = /^(?:github|gitlab):[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::[1-9][0-9]{0,4})?\/([1-9][0-9]{0,15})$/.exec(texto) ?? [];
+  return conta !== undefined && texto.length <= 160 && Number.isSafeInteger(Number(conta));
+};
+
+function trocarPerfil(pedido: Pedido): Feito {
+  const { exigir, dependencias: { terminal }, daEntrega } = pedido, personId = exigir('pessoa').trim();
+  const perfil = valorDoContrato(exigir('perfil'), PERFIS_DO_TIME) as PerfilDoTime | undefined;
+  // Conferidos aqui, para que ninguém digite a palavra de uma troca que não poderia ser enviada.
+  if (!ehPessoa(personId)) return usoErrado({ causa: '--pessoa' });
+  if (!perfil) return usoErrado({ causa: '--perfil' });
+  const destino = destinoPedido(pedido), troca = { personId, perfil };
+  trocarPerfilNoTerminal(destino, troca, { ...daEntrega, terminal });
+  return { dados: { tenantId: destino.tenantId, timeId: destino.timeId, ...troca },
+    saida: [textoDoPerfilTrocado(troca, destino, { largura: process.stdout.columns })] };
+}
+
 const EXECUTAR: Record<AcaoDoTime, (pedido: Pedido) => Feito> = {
   configurar, declarar, cadastro, conferir, fila, reenviar, refazer, descartar, entregar,
   catalogo, marcar, candidatas, rascunhos, previa, confirmar, apagar,
+  revisar, pedidos, perfil: trocarPerfil,
 };
 
 /** A mensagem e a próxima ação de um motivo: do `ork`, da forja ou da instância. */
@@ -494,7 +568,7 @@ function executar(acaoBruta: string | undefined, posicionais: readonly string[],
       ? { codigo, stdout: `${jsonSemInvisivel({ contrato: CONTRATO_CLI_DO_TIME, ok: codigo === 0, operacao: acao ?? null, ...dados })}\n`, stderr: '' }
       : { codigo, stdout: emLinhas(saida), stderr: emLinhas(erro) };
   };
-  const { forja: _forja, terminal: _terminal, pastaDoProjeto: _pasta, ...daEntrega } = dependencias;
+  const { terminal: _terminal, pastaDoProjeto: _pasta, ...daEntrega } = dependencias;
   try {
     if (!acao) return usoErrado();
     conferirArgumentos(FORMAS[acao], posicionais, opcoes);

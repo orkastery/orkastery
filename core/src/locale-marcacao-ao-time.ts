@@ -30,11 +30,21 @@ const PT = {
   /** O texto que o builder lê antes de confirmar, no terminal e no diálogo. */
   previa: {
     posicao: (atual: number, total: number) => `Memória ${atual} de ${total}`,
-    instancia: (time: string, tenant: string) => `Vai para a instância do time ${time}, no tenant ${tenant}`,
+    paraRevisao: (time: string, tenant: string) => `Vai para a revisão do time ${time}, no tenant ${tenant}`,
+    gravadaDireto: (time: string, tenant: string) => `Vale assim que chegar ao time ${time}, no tenant ${tenant}`,
     quemLe: (tenant: string) => `Quem lê na organização ${tenant}:`,
-    antesDaRevisao: 'antes da revisão, só o autor e quem opera a instância',
+    antesDaRevisao: 'antes da aprovação: autor, Arquiteto, Liderança e quem opera a instância',
     conteudoDepois: (time: string) => `depois dela, leem o conteúdo os membros ativos de ${time}`,
     indiceDepois: 'depois dela, todos veem título, contexto, tags, importância e time',
+    conteudoDaDireta: (time: string) => `depois de chegar, leem o conteúdo os membros ativos de ${time}`,
+    indiceDaDireta: 'depois de chegar, todos veem título, contexto, tags, importância e time',
+    /** O PR de uma memória obrigatória. Os campos são os de `documentoDoPr`. */
+    pr: {
+      quando: 'Quando a instância receber a memória, será aberto um PR:',
+      repositorio: 'repositório', conta: 'conta', campos: 'campos',
+      osCampos: 'tenant, time, título, importância, contexto, tags e hash do envio',
+      seRecusada: 'se ela for recusada, quem lê o repositório continua vendo esses campos',
+    },
     seraAssinado: (contrato: string) => `Será assinado, no contrato ${contrato}:`,
     campos: {
       id: 'id', tenant: 'tenant', time: 'time', autor: 'autor', perfil: 'perfil', maquina: 'máquina',
@@ -49,10 +59,19 @@ const PT = {
       'acima como código, na forma <U+XXXX>.',
     catalogoGuardado: (quando: string) => `O catálogo é o guardado nesta máquina, lido em ${quando}.`,
     perfilGuardado: (quando: string) => `O perfil é o guardado nesta máquina, conferido em ${quando}.`,
-    perguntaNoTerminal: (enviar: string, tirar: string) => `Digite \`${enviar}\` para aprovar esta memória ou \`${tirar}\` para deixá-la fora. ` +
-      'Qualquer outra resposta interrompe o lote, e nenhuma memória é enviada.',
-    perguntaNoDialogo: (enviar: string, tirar: string) => `\`${enviar}\` aprova e \`${tirar}\` deixa fora. ` +
-      'Se recusar ou cancelar, nada é enviado.',
+    /** A pergunta da memória que vai para a revisão e a da que vale assim que chega. No diálogo, cada uma cabe em 79 colunas. */
+    perguntas: {
+      revisao: {
+        terminal: (enviar: string, tirar: string) => `Digite \`${enviar}\` para mandar esta memória para a aprovação de Arquiteto ou Liderança, ` +
+          `ou \`${tirar}\` para deixá-la fora. Qualquer outra resposta interrompe o lote, e nenhuma memória é enviada.`,
+        dialogo: (enviar: string, tirar: string) => `Só \`${enviar}\` manda para Arquiteto ou Liderança aprovar; \`${tirar}\` deixa fora.`,
+      },
+      direta: {
+        terminal: (enviar: string, tirar: string) => `Digite \`${enviar}\` para enviar esta memória ao time ou \`${tirar}\` para deixá-la fora. ` +
+          'Qualquer outra resposta interrompe o lote, e nenhuma memória é enviada.',
+        dialogo: (enviar: string, tirar: string) => `\`${enviar}\` envia e \`${tirar}\` deixa fora. Se recusar ou cancelar, nada é enviado.`,
+      },
+    },
   },
   /** O diálogo do host. A mensagem dele é a prévia. */
   dialogo: { campo: 'O que fazer com esta memória' },
@@ -90,11 +109,20 @@ const EN: TextosDaMarcacao = {
   conteudoDaDecisao: (decidido, porque, comoMudar) => `${decidido}\n\nWhy: ${porque}\nHow to change it: ${comoMudar}`,
   previa: {
     posicao: (atual, total) => `Memory ${atual} of ${total}`,
-    instancia: (time, tenant) => `Goes to the instance of team ${time}, in tenant ${tenant}`,
+    paraRevisao: (time, tenant) => `Goes to the review of team ${time}, in tenant ${tenant}`,
+    gravadaDireto: (time, tenant) => `Takes effect as soon as it reaches team ${time}, in tenant ${tenant}`,
     quemLe: (tenant) => `Who can read it in organization ${tenant}:`,
-    antesDaRevisao: 'before the review, only the author and whoever operates the instance',
+    antesDaRevisao: 'before approval: author, Architect, Leadership and the instance operator',
     conteudoDepois: (time) => `after it, the content is read by active members of ${time}`,
     indiceDepois: 'after it, everyone sees title, context, tags, importance and team',
+    conteudoDaDireta: (time) => `after it arrives, the content is read by active members of ${time}`,
+    indiceDaDireta: 'after it arrives, everyone sees title, context, tags, importance and team',
+    pr: {
+      quando: 'Once the instance receives the memory, a PR will be opened:',
+      repositorio: 'repository', conta: 'account', campos: 'fields',
+      osCampos: 'tenant, team, title, importance, context, tags and submission hash',
+      seRecusada: 'if it is refused, whoever reads the repository still sees these fields',
+    },
     seraAssinado: (contrato) => `Will be signed, under contract ${contrato}:`,
     campos: {
       id: 'id', tenant: 'tenant', time: 'team', autor: 'author', perfil: 'profile', maquina: 'machine',
@@ -109,10 +137,18 @@ const EN: TextosDaMarcacao = {
       'shown above as a code, in the form <U+XXXX>.',
     catalogoGuardado: (quando) => `The catalog is the one saved on this machine, read on ${quando}.`,
     perfilGuardado: (quando) => `The profile is the one saved on this machine, checked on ${quando}.`,
-    perguntaNoTerminal: (enviar, tirar) => `Type \`${enviar}\` to approve this memory or \`${tirar}\` to leave it out. ` +
-      'Any other answer stops the batch, and no memory is sent.',
-    perguntaNoDialogo: (enviar, tirar) => `\`${enviar}\` approves, \`${tirar}\` leaves out. ` +
-      'Decline or cancel, and nothing is sent.',
+    perguntas: {
+      revisao: {
+        terminal: (enviar, tirar) => `Type \`${enviar}\` to send this memory for approval by an Architect or Leadership, ` +
+          `or \`${tirar}\` to leave it out. Any other answer stops the batch, and no memory is sent.`,
+        dialogo: (enviar, tirar) => `Only \`${enviar}\` sends it for Architect or Leadership approval; \`${tirar}\` does not.`,
+      },
+      direta: {
+        terminal: (enviar, tirar) => `Type \`${enviar}\` to send this memory to the team or \`${tirar}\` to leave it out. ` +
+          'Any other answer stops the batch, and no memory is sent.',
+        dialogo: (enviar, tirar) => `\`${enviar}\` sends, \`${tirar}\` leaves out. Decline or cancel, and nothing is sent.`,
+      },
+    },
   },
   dialogo: { campo: 'What to do with this memory' },
   mcp: { escolherDestino: 'pick one with the fields `tenantId` and `timeId`' },

@@ -540,7 +540,8 @@ em [Identidade do time](../referencia/contratos/identidade-do-time-rm121.md), e 
 [Referência do CLI](../referencia/cli.md).
 
 Esta seção prepara a máquina e cuida da fila. Para escolher o que enviar, veja
-[Marcar memória para o time](#marcar-memória-para-o-time-rm-121-f4).
+[Marcar memória para o time](#marcar-memória-para-o-time-rm-121-f4). Para decidir sobre o que chegou, veja
+[Revisar a memória do time](#revisar-a-memória-do-time-rm-121-f5).
 
 O OrkMind 0.6.0 ainda não tem `add-machine` nem `request`. Com ele, `conferir` responde
 `memory.query.invalid`, e o cadastro da máquina não pode ser concluído.
@@ -628,7 +629,12 @@ há envio esperando, nunca reprova por causa da fila e não envia nada.
 
 A entrega começa em outro processo logo depois que o envio entra na fila, e de novo na batida do
 `ork pulse`. A espera entre tentativas começa em 1 minuto e dobra até 6 horas, sem desistir. Um envio
-só sai da fila com a entrega confirmada ou por um comando seu.
+só sai da fila com a entrega confirmada ou por um comando seu. A memória obrigatória fica na fila até o PR dela
+existir.
+
+Só uma entrega roda por vez, e os três comandos abaixo esperam a que está em andamento. Em geral são segundos. Se a forja
+não responde enquanto um PR é aberto, a espera pode chegar a uns 13 minutos; interromper o comando nesse tempo não muda nada.
+Se ela acaba antes da entrega, a resposta é `memory.queue.busy`: repita depois.
 
 | Comando | Quando usar |
 | --- | --- |
@@ -640,12 +646,13 @@ só sai da fila com a entrega confirmada ou por um comando seu.
 
 | Motivo | O que fazer |
 | --- | --- |
-| `memory.instance.*`, menos `tenant-mismatch`, e `memory.transport.timeout` | Nada: o `ork` tenta de novo. Se continuar, confira a rede até a instância |
+| `memory.instance.*`, menos `tenant-mismatch` e `undeclared`, e `memory.transport.timeout` | Nada: o `ork` tenta de novo. Se continuar, confira a rede até a instância |
 | `memory.transport.unavailable` | Instalar o `orkmind`, ou informar o caminho com `configurar --orkmind` |
 | `memory.query.invalid`, `memory.transport.invalid` e `memory.transport.mismatch` | Atualizar o `orkmind` desta máquina |
 | `memory.transport.secret` | Atualizar o `orkmind` e avisar o operador: a resposta trazia parte da conexão e foi descartada |
 | `memory.configuration.missing` | Conferir o arquivo do segredo: seu, em 0600 e com uma linha só |
 | `memory.identity.machine-unknown`, `memory.identity.person-unknown` e `memory.access.forbidden` | Pedir ao operador o cadastro da máquina, da pessoa ou do vínculo. O `ork` tenta de novo |
+| `memory.instance.undeclared` | Pedir ao operador que rode `declare` na instância com a versão atual do `orkmind`. O `ork` tenta de novo |
 | `memory.instance.tenant-mismatch` | Conferir com o operador o tenant e a conexão do destino |
 | `memory.identity.person-mismatch` | Usar a conexão com o seu próprio login e reenviar |
 | `memory.identity.profile-mismatch` | Rodar `conferir` e depois `refazer` |
@@ -742,12 +749,14 @@ prévia de novo e espera a resposta:
 
 | Resposta | O que acontece |
 | --- | --- |
-| `enviar` | A memória é aprovada |
+| `enviar` | A memória vai para a fila depois da última resposta do lote |
 | `tirar` | A memória fica fora do envio e continua rascunho |
 | Qualquer outra, ou linha vazia | O lote para, e nenhuma memória é enviada |
 
 `confirmar` aceita vários ids, ou `--todos`. Cada memória tem a própria prévia e a própria resposta, e
-nenhuma entra na fila antes da última. Depois disso, as aprovadas seguem pela fila da seção anterior.
+nenhuma entra na fila antes da última. Depois disso, as que receberam `enviar` seguem pela fila da seção
+anterior. `enviar` confirma o envio, e não aprova a memória para o time: quem aprova é um Arquiteto ou a
+Liderança, como diz [Revisar a memória do time](#revisar-a-memória-do-time-rm-121-f5).
 
 `confirmar` pede um terminal e é recusado em sessão despachada pelo `ork`.
 
@@ -770,14 +779,15 @@ abre diálogo. A recusa traz o comando pronto para você confirmar no terminal. 
 recusadas em sessão despachada.
 
 Sem contar o conteúdo, a prévia ocupa ao menos 19 linhas com uma tag, 20 com duas e 21 com três: das
-3.892 decisões registradas no projeto do Orkastery até 29/12/2026, cabem no diálogo 86%, 65% e 44%,
-nessa ordem.
+3.966 decisões registradas no projeto do Orkastery até 31/12/2026, cabem no diálogo 86%, 64% e 43%,
+nessa ordem. A prévia da obrigatória tem ao menos cinco linhas a mais, sobre o PR, e quase sempre
+precisa do terminal.
 
 #### O que a confirmação não garante
 
 - Quem controla o terminal ou o cliente MCP controla a resposta. O `ork` não distingue você de um agente
   que digite no seu terminal ou responda ao diálogo no seu lugar.
-- `enviar` digitado antes de a prévia aparecer aprova a memória sem leitura. Espere a pergunta.
+- `enviar` digitado antes de a prévia aparecer envia a memória sem leitura. Espere a pergunta.
 
 #### O que cada recusa da marcação pede
 
@@ -808,11 +818,165 @@ Rascunhos, recibos e catálogo ficam em `time/`, na pasta do usuário do `ork`, 
 arquivos 0600. O rascunho tem título e conteúdo sem cifra. Depois do envio, um recibo sem título nem
 conteúdo toma o lugar dele, e o texto fica na fila até a entrega.
 
+Na memória obrigatória, `time/pr/` guarda também o repositório e a conta do PR até o envio sair da fila.
+
 `ork memory time rascunhos` lista os dois. Para apagar um rascunho, use
 `ork memory time apagar <id> --confirmar`; a candidata que deu origem a ele também sai da lista.
 
 A marcação não grava título nem conteúdo no ledger da thread. O texto de uma decisão que já estava lá
 continua lá.
+
+### Revisar a memória do time (RM-121 F5)
+
+Arquiteto e Liderança decidem no terminal quais memórias enviadas passam a valer para o time. O contrato está
+em [Revisão do time](../referencia/contratos/revisao-do-time-rm121.md), e todas as opções, na
+[Referência do CLI](../referencia/cli.md).
+
+Esta parte depende de um `orkmind` e de uma instância com as operações da revisão, que o 0.6.0 ainda não tem.
+
+#### Quando a memória vale
+
+| Importância | Enviada por Builder ou Mantenedor | Enviada por Arquiteto ou Liderança |
+| --- | --- | --- |
+| Baixa, média e importante | Depois da aprovação de Arquiteto ou Liderança | Assim que chega à instância |
+| Obrigatória | Depois do merge do PR e da aprovação | Igual |
+
+A primeira linha da prévia diz se a memória vai para a revisão ou se vale assim que chegar. Antes da aprovação,
+só leem a memória o autor, Arquiteto, Liderança e quem opera a instância.
+
+#### O que cada perfil faz
+
+| Perfil | Enviar memória | Ver os próprios pedidos | Aprovar e recusar | Trocar perfil |
+| --- | --- | --- | --- | --- |
+| Leitor | Não | Sim | Não | Não |
+| Builder e Mantenedor | Para a revisão | Sim | Não | Não |
+| Arquiteto | Direto, menos a obrigatória | Sim | Sim | Não |
+| Liderança | Direto, menos a obrigatória | Sim | Sim | Sim |
+
+Arquiteto e Liderança podem aprovar a própria memória. Quem confere o perfil é a instância. O `ork` usa o perfil
+guardado por `ork memory time conferir` só para escolher entre a revisão e a gravação direta.
+
+#### Aprovar ou recusar
+
+```bash
+ork memory time revisar
+ork memory time revisar <request_hash>
+```
+
+Sem o hash, o comando lista até 50 pedidos que aguardam, do mais antigo para o mais novo. Com o hash inteiro,
+ele confere o hash, a assinatura e a máquina do pedido, mostra o registro e espera a resposta:
+
+| Resposta | O que acontece |
+| --- | --- |
+| `aprovar` | A memória passa a valer para o time |
+| `recusar` | O `ork` pede o motivo numa linha, de 1 a 500 caracteres. O autor o lê, e a memória não vale |
+| Qualquer outra, ou linha vazia | Nada é decidido, e o pedido continua aguardando |
+
+A decisão é final. Para tentar de novo depois de uma recusa, o autor envia outra memória.
+
+Se a resposta da instância se perde, o `ork` lê o pedido de novo e mostra o estado, sem repetir a decisão. Quando o pedido
+continua aguardando, o comando sai 1: rode-o de novo para decidir.
+
+`revisar` e `perfil` pedem um terminal. Nenhuma opção do comando substitui a palavra digitada, e não há ferramenta
+MCP para a revisão. Os três comandos desta seção são recusados em sessão despachada pelo `ork`.
+
+Quem controla o terminal controla a resposta. O `ork` não distingue você de um agente que digite no seu terminal.
+
+#### Acompanhar os próprios pedidos
+
+```bash
+ork memory time pedidos
+```
+
+A lista mostra até 50 pedidos seus, do mais novo para o mais antigo, com o estado de cada um: aguardando, valendo
+ou recusada. Nos recusados, ela traz também o motivo. Um envio que ainda está na fila não aparece aqui: veja-o com
+`ork memory time fila`.
+
+#### Trocar o perfil de uma pessoa
+
+```bash
+ork memory time perfil --pessoa github:github.com/9000000000000001 --perfil arquiteto
+```
+
+Só a Liderança troca perfil. O comando mostra a pessoa, o time e o perfil novo e só troca com a palavra `trocar`. Ele
+não cria vínculo: a pessoa já precisa estar no time, e quem a inclui é o operador. Depois da troca, ela roda
+`ork memory time conferir` na máquina dela, para os próximos envios saírem com o perfil novo.
+
+#### Memória obrigatória
+
+1. **Envio:** a prévia mostra o repositório da rede, a conta e os campos que vão para o PR. Depois que a instância
+   recebe a memória, o `ork` abre o PR com a conta do autor na forja, para a branch `ork/memoria-do-time`.
+2. **Leitura:** antes do merge, um Arquiteto ou a Liderança lê o conteúdo com o comando que está no texto do PR. Nesse
+   momento, a memória pode ser recusada, mas ainda não pode ser aprovada.
+3. **Merge:** uma pessoa faz o merge na forja, com qualquer método. O `ork` não faz merge. O merge sozinho não faz a
+   memória valer.
+4. **Aprovação:** um Arquiteto ou a Liderança roda `ork memory time revisar <request_hash>` de novo. O `ork` confere o
+   merge na forja. Se ele foi feito com a conta de quem roda o comando, a aprovação sai sem outra pergunta. Se foi com
+   outra conta, o `ork` mostra qual é e espera a palavra.
+
+Recusar a memória não fecha o PR. O `ork` diz qual é, e uma pessoa o fecha na forja. Se o PR for fechado sem merge, o
+`ork` não abre outro: recuse o pedido e, se a memória ainda for necessária, envie outra.
+
+##### O que fica visível no repositório da rede
+
+O repositório da rede é privado, e todos os maestros da empresa o leem. O PR mostra:
+
+- tenant, time, título, importância, contexto, tags e hash do envio;
+- a conta que o abriu, que é a do autor.
+
+O conteúdo não vai para o PR. Os campos aparecem antes da aprovação e continuam visíveis se a memória for recusada ou se
+o PR for fechado. Não ponha no título o que só o time pode ler.
+
+##### Quando o PR não é aberto
+
+Se a instância recebeu a memória e o PR falhou, ela continua na fila. `ork memory time fila` e o `ork doctor` dizem que
+falta só o PR.
+
+| Situação | O que fazer |
+| --- | --- |
+| `memory.mandatory.branch-refused`: a forja recusou a branch | Conferir se a sua conta pode criar branches no repositório da rede. O `ork` tenta de novo |
+| `forja.*`: a forja recusou o PR, ou o `ork` não conseguiu ler o repositório | Conferir o login e a permissão da sua conta na forja. O `ork` tenta de novo |
+| `memory.mandatory.uncertain`: a forja não respondeu, ou o Git desta máquina falhou | Nada: o `ork` tenta de novo e procura o PR antes de abrir outro. Se continuar, conferir a rede e rodar `git --version` |
+| `memory.publication.account-mismatch`: a conta com login na forja não é a da inscrição | Entrar na forja com a conta da inscrição e rodar `reenviar` |
+| `memory.registration.repository-public`: o repositório da rede está público | Pedir a quem administra a rede que o torne privado e rodar `reenviar` |
+| `memory.mandatory.repository-changed`: a inscrição aponta outro repositório | Conferir a inscrição com `ork network empresa status`. Se ela não voltar ao repositório da prévia, descartar o envio e marcar a memória de novo |
+| `memory.mandatory.branch-conflict`: a branch do PR já existe com outro documento | Pedir a quem administra a rede que confira e apague a branch, e rodar `reenviar` |
+
+Nas quatro últimas situações, o `ork` não tenta de novo sozinho. Para tentar na hora, rode
+`ork memory time reenviar <request_id>`. `descartar` tira o envio da fila, mas não apaga a
+memória da instância. Sem o PR, ela só pode ser recusada na revisão.
+
+##### Quando um dado privado impede a confirmação
+
+`confirmar` recusa a obrigatória com `memory.mandatory.private-data` quando reconhece dado privado ou segredo num campo
+do PR. A recusa sai antes da pergunta e diz o campo e o tipo, sem o valor:
+
+- **No título, no contexto ou nas tags:** mude o campo com `ork memory time marcar --rascunho <id>` e confirme de novo.
+- **Em `tenant_id` ou `team_id`:** esses valores vêm do destino. Em geral, o nome da empresa ou do time está na sua lista
+  de dados privados. Tire o termo da lista, ou indique outra com `ORK_TERMOS_PRIVADOS`.
+
+O formato de nome de máquina, como o que termina em `-desktop`, só é recusado no título. Nos outros campos ele é aceito,
+porque um sistema ou um time pode ter um id assim. Para recusar o nome de uma máquina neles, ponha-o na sua lista.
+
+Nas outras importâncias, o dado privado gera só um aviso na prévia, porque nada vai para a forja.
+
+#### O que cada recusa da revisão pede
+
+| Motivo | O que fazer |
+| --- | --- |
+| `memory.identity.operation-unsupported` | Atualizar o `orkmind` desta máquina |
+| `memory.instance.undeclared` | Pedir ao operador que rode `declare` na instância com a versão atual do `orkmind` |
+| `memory.access.profile-forbidden` | Conferir o seu perfil com `conferir`. Se o envio está na fila, rodar depois `refazer`: a gravação direta de quem virou Builder ou Mantenedor segue para a revisão |
+| `memory.review.request-unknown` | Copiar o hash inteiro de `revisar` ou, se a memória é sua, de `pedidos` |
+| `memory.review.already-decided` | Rodar `revisar` com o hash, para ver a decisão. A primeira vale |
+| `memory.decision.request-altered` e `memory.review.request-invalid` | Avisar o operador. O pedido não pode ser aprovado, e o autor pode enviar a memória de novo |
+| `memory.decision.merge-missing` | Aprovar depois do merge, ou recusar a memória |
+| `memory.decision.merge-mismatch` | Conferir o PR com quem administra a rede. O pedido continua aguardando |
+| `memory.decision.uncertain` | Rodar `revisar` com o hash, porque a decisão pode já estar gravada |
+| `memory.decision.profile-uncertain` | Rodar o mesmo `perfil` de novo. Repetir é seguro |
+| `memory.member.unknown` | Conferir o `person_id`. Se a pessoa não está no time, pedir o vínculo ao operador |
+
+O que `revisar` lê da instância não é gravado em disco nem no ledger da thread.
 
 ---
 

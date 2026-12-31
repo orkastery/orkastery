@@ -1,16 +1,16 @@
 /**
- * RM-121 F3: o check `fila do time` do `ork doctor`.
+ * RM-121 F3 e F5: o check `fila do time` do `ork doctor`.
  *
  * Sai uma linha por destino, só com destino configurado ou item na fila. O check lê os arquivos da pasta do usuário e
- * mais nada: não envia, não toma a trava da entrega, não limpa a fila e não termina troca. O pior nível é `warn`,
- * porque o doctor é conferido antes de despachar uma fase e a fila não pode parar uma.
+ * mais nada: não envia, não chama a forja, não toma a trava da entrega, não limpa a fila e não termina troca. O pior
+ * nível é `warn`, porque o doctor é conferido antes de despachar uma fase e a fila não pode parar uma.
  */
 import { Check } from './types';
 import { textosDoEnvio } from './locale-envio-ao-time';
 import { duracao } from './rede-status';
 import { emUmaLinha } from './saida-segura';
 import { lerDestinos } from './team-destination';
-import { ItemDaFila, ItemLegivel, listarFila } from './team-queue';
+import { ItemDaFila, ItemLegivel, lerDestinoDoPr, listarFila } from './team-queue';
 
 const NOME = 'fila do time';
 /** O que um `orkmind` sem o comando `request` responde: a recusa da 0.6.0 ou uma saída que não é do contrato. */
@@ -33,17 +33,25 @@ function ultimoMotivo(itens: readonly ItemLegivel[]): string | null {
     ultimo && instante(ultimo.ultimaTentativaEm) >= instante(estado.ultimaTentativaEm) ? ultimo : estado, null)?.ultimoMotivo ?? null;
 }
 
-function checarGrupo({ tenantId, timeId, configurado, itens }: Grupo, agora: Date): Check {
+/** A instância já tem a memória, e só falta o PR. Com o destino ilegível não dá para saber, e o motivo da fila diz isso. */
+function esperaSoOPr({ requestId }: ItemLegivel, env: NodeJS.ProcessEnv): boolean {
+  const pr = lerDestinoDoPr(requestId, env);
+  return pr !== null && pr !== 'ilegivel' && pr.recebidoEm !== null;
+}
+
+function checarGrupo({ tenantId, timeId, configurado, itens }: Grupo, agora: Date, env: NodeJS.ProcessEnv): Check {
   const t = textosDoEnvio().doctor;
   const destino = t.destino(timeId, tenantId);
   if (!itens.length) return { nome: NOME, nivel: 'ok', detalhe: `${destino}: ${t.vazia}` };
   // `listarFila` devolve os itens do mais antigo ao mais novo. A data fica em ISO: quem imprime a localiza.
   const criado = itens[0].pedido.created_at;
   const esperam = itens.filter(({ estado }) => estado?.esperaBuilder).length;
+  const semPr = itens.filter((item) => esperaSoOPr(item, env)).length;
   const motivo = ultimoMotivo(itens);
   const partes = [
     t.itens(itens.length), t.maisAntigo(criado, duracao(agora.getTime() - Date.parse(criado))), t.esperamBuilder(esperam),
-    motivo ? t.ultimoMotivo(emUmaLinha(motivo)) : t.semMotivo, ...(configurado ? [] : [t.semDestino]),
+    ...(semPr ? [t.esperamSoOPr(semPr)] : []), motivo ? t.ultimoMotivo(emUmaLinha(motivo)) : t.semMotivo,
+    ...(configurado ? [] : [t.semDestino]),
   ];
   const correcao = !configurado ? t.correcaoDestino
     : motivo && ORKMIND_ANTIGO.has(motivo) ? t.correcaoAtualizar
@@ -86,5 +94,5 @@ export function checarFilaDoTime(opcoes: { env?: NodeJS.ProcessEnv; agora?: Date
   }
   const ilegiveis = itens.filter((item) => !item.pedido).length;
   if (ilegiveis) avisar(t.ilegiveis(ilegiveis), t.correcaoIlegiveis);
-  return [...[...grupos.values()].map((grupo) => checarGrupo(grupo, agora)), ...avisos];
+  return [...[...grupos.values()].map((grupo) => checarGrupo(grupo, agora, env)), ...avisos];
 }

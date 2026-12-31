@@ -103,6 +103,11 @@ function lerObjeto<T>(api: ChamadorDaApi | undefined, caminho: string): T | null
 }
 
 const sha = (v: unknown): string | null => (typeof v === 'string' && SHA.test(v) ? v : null);
+/** O id de uma conta da resposta; `null` quando nao e inteiro positivo. */
+const idDaConta = (v: unknown): number | null => {
+  const id = v && typeof v === 'object' ? (v as Record<string, unknown>).id : null;
+  return Number.isSafeInteger(id) && Number(id) > 0 ? Number(id) : null;
+};
 
 /**
  * O MR da entrega externa, pelo `iid`; `null` quando a consulta falha. O merge e o commit de merge (metodos `merge` e
@@ -121,6 +126,8 @@ export function pedidoMescladoGitlab(e: { repo: string; numero: number; api?: Ch
     branch: typeof mr.source_branch === 'string' ? mr.source_branch : null,
     titulo: typeof mr.title === 'string' ? mr.title : null, corpo: typeof mr.description === 'string' ? mr.description : null,
     url: typeof mr.web_url === 'string' && /^https?:\/\/\S+$/.test(mr.web_url) ? mr.web_url : null,
+    // As versoes antigas so tem `merged_by`.
+    mescladoPorId: mesclado ? idDaConta(mr.merge_user) ?? idDaConta(mr.merged_by) : null,
   };
 }
 

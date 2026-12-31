@@ -30,6 +30,7 @@ import { escolherDestino } from './team-destination';
 import {
   FonteDoRascunho, ItemDosRascunhos, RecusaDaMarcacao, criarRascunho, listarRascunhos, montarRegistro, mudarRascunho,
 } from './team-draft';
+import { destinoDoPr } from './team-mandatory-pr';
 import { CAMADAS, IMPORTANCIAS, TIPOS_DO_CATALOGO } from './team-memory-contract';
 import { textoDaPrevia } from './team-preview';
 import { listarIds } from './thread';
@@ -192,8 +193,10 @@ export function registrarFerramentasDaMemoriaDoTime(registrar: Registrar, o: Opc
       : handoff !== undefined ? fonteDoHandoff(raiz, handoff, item) : undefined;
     const rascunho = rascunhoId === undefined ? criarRascunho(campos, opcoes, fonte) : mudarRascunho(rascunhoId, campos, opcoes, fonte);
     const destino = escolherDestino(rascunho, env), catalogo = catalogoGuardado(destino, env) ?? recusar('memory.catalog.missing');
+    const registro = montarRegistro(rascunho, destino, catalogo.itens, env);
     const previa = textoDaPrevia({
-      registro: montarRegistro(rascunho, destino, catalogo.itens, env), destinos: [destino], catalogo: catalogo.itens, lista: opcoes.lista!,
+      registro, destinos: [destino], catalogo: catalogo.itens, lista: opcoes.lista!,
+      pr: registro.importance === 'mandatory' ? destinoDoPr(destino.inscricaoId, env) : null,
       guardados: { catalogo: catalogo.lidoEm, perfil: perfilConferidoEm(destino, env) }, largura: opcoes.largura, agora: relogio(),
     });
     return { ...resumoDaMemoria({ id: rascunho.id, rascunho }), avisos: avisosDaPrevia(previa), previa };

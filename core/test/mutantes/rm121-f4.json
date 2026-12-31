@@ -5,8 +5,8 @@
       "id": "catalogo-64k",
       "descricao": "a resposta de catalog.read continua limitada a 64 KiB",
       "modulo": "team-transport",
-      "de": "maxBuffer: pedido.operation === 'catalog.read' ? exports.LIMITE_DA_RESPOSTA_DO_CATALOGO : LIMITE_DA_RESPOSTA,",
-      "para": "maxBuffer: LIMITE_DA_RESPOSTA,",
+      "de": "'catalog.read': exports.LIMITE_DA_RESPOSTA_DO_CATALOGO,",
+      "para": "'catalog.read': LIMITE_DA_RESPOSTA,",
       "teste": "rm121-f4-catalogo",
       "nome": "^RM121F4-CATALOGO grande:"
     },
@@ -14,7 +14,7 @@
       "id": "catalogo-sem-limite",
       "descricao": "o limite de 1.048.576 bytes vale para todas as operações",
       "modulo": "team-transport",
-      "de": "maxBuffer: pedido.operation === 'catalog.read' ? exports.LIMITE_DA_RESPOSTA_DO_CATALOGO : LIMITE_DA_RESPOSTA,",
+      "de": "maxBuffer: LIMITES_MAIORES[pedido.operation] ?? LIMITE_DA_RESPOSTA,",
       "para": "maxBuffer: exports.LIMITE_DA_RESPOSTA_DO_CATALOGO,",
       "teste": "rm121-f3-fila",
       "nome": "^RM121F3-TRANSPORTE formato:"
@@ -41,7 +41,7 @@
       "id": "prova-dispensada",
       "descricao": "a memória entra na fila sem a prova da confirmação",
       "modulo": "team-delivery",
-      "de": "(0, team_confirmation_proof_1.consumirProva)(prova, { registroSha256, tenantId: destino.tenantId, timeId: destino.timeId });",
+      "de": "(0, team_confirmation_proof_1.consumirProva)(prova, { registroSha256, tenantId: destino.tenantId, timeId: destino.timeId, operacao, pr });",
       "para": "",
       "teste": "rm121-f4-saida",
       "nome": "^RM121F4-SAIDA unica:"

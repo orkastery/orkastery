@@ -1,5 +1,5 @@
 /**
- * RM-121 F3 e F4: os textos do envio de memória ao time, com o uso e os motivos de todas as ações de `ork memory time`.
+ * RM-121 F3, F4 e F5: os textos do envio de memória ao time, com o uso e os motivos de todas as ações de `ork memory time`.
  * O pt-BR é a fonte, e o inglês tem o mesmo tipo.
  *
  * Tenant, time, motivo e nome de comando são dados e saem iguais nas duas línguas. Nenhum texto leva título, conteúdo
@@ -16,32 +16,52 @@ import type { MotivoDoRascunho } from './team-draft';
 import type { MotivoDaChave } from './team-identity-machine';
 import type { MotivoDaPublicacao, PreviaDaPublicacao } from './team-identity-publication';
 import type { MotivoDoCadastro } from './team-identity-registration';
+import type { MotivoDoPr } from './team-mandatory-pr';
 import type { MotivoDoCatalogo, MotivoDoRegistro } from './team-memory-contract';
 import type { MotivoDaFila } from './team-queue';
+import type { MotivoDaDecisao } from './team-review';
 import type { MotivoDoTransporte } from './team-transport';
 
 /** Os motivos criados no `ork`. Um motivo novo num destes tipos sem texto aqui não compila. */
 export type MotivoLocal = MotivoDoDestino | MotivoDaChave | MotivoDaFila | MotivoDaEntrega | MotivoDaPublicacao |
   MotivoDoCadastro | MotivoDoTransporte | MotivoDoCatalogoDoTime | MotivoDoRascunho | MotivoDaCandidata | MotivoDaProva |
-  MotivoDaConfirmacao | 'memory.identity.text-invalid' | 'memory.usage.invalid';
+  MotivoDaConfirmacao | MotivoDoPr | MotivoDaDecisao | 'memory.identity.text-invalid' | 'memory.usage.invalid';
 /** Motivos da referência em que a próxima ação é conhecida. Os outros usam o texto de `daInstancia`. */
 type MotivoComAcaoPropria = 'memory.configuration.missing' | 'memory.query.invalid' | 'memory.identity.machine-unknown';
-/** Motivos com texto próprio só para quem marca. Num item da fila, valem os de `daInstancia`. */
+/** As recusas da revisão, menos as do registro, e os dois motivos de `orkmind` ou instância de versão antiga. */
+type MotivoDaRevisao =
+  | 'memory.identity.operation-unsupported'
+  | 'memory.instance.undeclared'
+  | 'memory.identity.request-conflict'
+  | 'memory.identity.author-mismatch'
+  | 'memory.identity.profile-mismatch'
+  | 'memory.access.profile-forbidden'
+  | 'memory.review.request-unknown'
+  | 'memory.review.already-decided'
+  | 'memory.review.request-invalid'
+  | 'memory.review.record-exists'
+  | 'memory.review.merge-required'
+  | 'memory.review.evidence-mismatch'
+  | 'memory.member.unknown';
+/** Motivos com texto próprio só para quem marca. Num item da fila, os do registro usam o de `registroNaFila`. */
 export type MotivoNaMarcacao = MotivoDoRegistro | MotivoDoCatalogo | 'memory.catalog.too-large' | 'memory.identity.operation-unsupported';
 
 export interface TextoDoMotivo { mensagem: string; acao: string }
+type TextosPorMotivo = Record<MotivoLocal | MotivoComAcaoPropria | MotivoDaRevisao, TextoDoMotivo>;
 
 /** O que `fila` mostra de um item, já com as datas escritas para a pessoa. */
 export interface LinhaDoItem {
   requestId: string; destino: string | null; criado: string | null; tentativas: number; motivo: string | null;
   /** Nula quando não há próxima tentativa marcada. */
   proxima: string | null; esperaBuilder: boolean; incerta: boolean;
+  /** A instância já tem a memória, e só falta o PR. */
+  faltaPr?: boolean;
 }
 
-const CORRECAO_DA_FILA_PT = 'na pasta do usuário do `ork`, `time`, `time/fila`, `time/estado` e `time/rascunhos` precisam ser pastas suas, em 0700 e sem link simbólico';
-const CORRECAO_DA_FILA_EN = 'in the `ork` user folder, `time`, `time/fila`, `time/estado` and `time/rascunhos` must be folders you own, with mode 0700 and no symbolic link';
+const CORRECAO_DA_FILA_PT = 'na pasta do usuário do `ork`, `time`, `time/fila`, `time/estado`, `time/pr` e `time/rascunhos` precisam ser pastas suas, em 0700 e sem link simbólico';
+const CORRECAO_DA_FILA_EN = 'in the `ork` user folder, `time`, `time/fila`, `time/estado`, `time/pr` and `time/rascunhos` must be folders you own, with mode 0700 and no symbolic link';
 
-const MOTIVOS_PT: Record<MotivoLocal | MotivoComAcaoPropria, TextoDoMotivo> = {
+const MOTIVOS_PT: TextosPorMotivo = {
   'memory.usage.invalid': { mensagem: 'os argumentos não são os deste comando', acao: 'confira o uso e repita; nada foi feito' },
   'memory.destination.missing': { mensagem: 'este time não tem destino configurado nesta máquina',
     acao: 'rode `ork memory time configurar` com a inscrição, o tenant, o time e o nome do segredo' },
@@ -73,7 +93,7 @@ const MOTIVOS_PT: Record<MotivoLocal | MotivoComAcaoPropria, TextoDoMotivo> = {
   'memory.publication.dispatched-session': { mensagem: 'uma sessão despachada não publica a declaração nem troca a chave', acao: 'rode o comando você mesmo, num terminal' },
   'memory.publication.terminal-required': { mensagem: 'este comando pede confirmação, e a entrada não é um terminal', acao: 'rode o comando num terminal, sem redirecionar a entrada' },
   'memory.publication.unconfirmed': { mensagem: 'a confirmação não foi digitada', acao: 'repita o comando e digite a palavra pedida' },
-  'memory.publication.account-mismatch': { mensagem: 'a conta com login na forja não é a da inscrição', acao: 'entre na forja com a conta da inscrição e repita; nada foi publicado' },
+  'memory.publication.account-mismatch': { mensagem: 'a conta com login na forja não é a da inscrição', acao: 'entre na forja com a conta da inscrição e repita; nada foi publicado na forja' },
   'memory.publication.issue-missing': { mensagem: 'a issue não existe no repositório da rede, ou as issues dele estão desligadas',
     acao: 'confira o número. No GitHub, `ork network empresa criar` cria o repositório com as issues desligadas: peça a quem administra a rede que as ligue e abra uma issue para as declarações. Nada foi publicado, e a chave não mudou' },
   'memory.publication.uncertain': { mensagem: 'a forja não confirmou o comentário', acao: 'olhe a issue antes de repetir: o comentário pode já estar lá' },
@@ -111,6 +131,58 @@ const MOTIVOS_PT: Record<MotivoLocal | MotivoComAcaoPropria, TextoDoMotivo> = {
   'memory.confirmation.busy': { mensagem: 'outro comando está usando os rascunhos', acao: 'espere ele terminar e repita; nada mudou' },
   'memory.confirmation.form-unavailable': { mensagem: 'este cliente não abre o formulário da confirmação', acao: 'rode `ork memory time confirmar <id>` num terminal' },
   'memory.confirmation.dialog-limit': { mensagem: 'a prévia não pode ser mostrada inteira no diálogo', acao: 'rode `ork memory time confirmar <id>` num terminal' },
+  'memory.mandatory.private-data': { mensagem: 'um campo que o PR da memória obrigatória mostra tem dado privado ou segredo',
+    acao: 'mude o campo com `ork memory time marcar --rascunho <id>` e confirme de novo; `tenant_id` e `team_id` vêm do destino: se o termo é um deles, tire-o da sua lista de dados privados ou indique outra com `ORK_TERMOS_PRIVADOS`' },
+  'memory.mandatory.repository-changed': { mensagem: 'o repositório da rede na sua inscrição não é mais o que a prévia mostrou, e o PR não foi aberto',
+    acao: 'confira a inscrição com `ork network empresa status`; se ela voltar ao repositório da prévia, rode `ork memory time reenviar <request_id>`; senão, tire o envio com `ork memory time descartar <request_id> --confirmar` e marque a memória de novo' },
+  'memory.mandatory.branch-conflict': { mensagem: 'a branch do PR desta memória já existe na forja com outro documento, e o PR não foi aberto',
+    acao: 'peça a quem administra a rede que confira a branch `ork/memoria-obrigatoria-*` desta memória e a apague; depois, rode `ork memory time reenviar <request_id>`' },
+  'memory.mandatory.branch-refused': { mensagem: 'a forja não aceitou a branch do PR da memória obrigatória',
+    acao: 'confira se a sua conta pode criar branches no repositório da rede; o PR é tentado de novo sozinho, e `ork memory time reenviar <request_id>` tenta agora' },
+  'memory.mandatory.uncertain': { mensagem: 'não se sabe se a branch ou o PR foi criado: a forja não respondeu, ou o Git desta máquina falhou',
+    acao: 'o PR é tentado de novo sozinho, e a tentativa procura o que já existe antes de abrir outro; se continuar, confira a rede e rode `git --version`' },
+  'memory.mandatory.destination-unreadable': { mensagem: 'o arquivo com o destino do PR está danificado, ou tem outro dono ou outra permissão',
+    acao: 'na pasta do usuário do `ork`, `time/pr/<request_id>.json` precisa ser seu, em 0600; depois de corrigir, rode `ork memory time reenviar <request_id>`; se o conteúdo estiver danificado, tire o envio com `ork memory time descartar <request_id> --confirmar` e marque a memória de novo' },
+  'memory.decision.dispatched-session': { mensagem: 'uma sessão despachada não revisa memória nem troca perfil', acao: 'rode o comando você mesmo, num terminal' },
+  'memory.decision.terminal-required': { mensagem: 'este comando precisa de um terminal na entrada e na saída de erro', acao: 'rode o comando num terminal, sem redirecionar as duas' },
+  'memory.decision.unconfirmed': { mensagem: 'a resposta não foi uma das palavras pedidas, e nada foi enviado', acao: 'repita o comando e digite uma das palavras que a pergunta mostra' },
+  'memory.decision.reason-missing': { mensagem: 'o motivo da recusa está vazio ou passa de 500 caracteres, e nada foi enviado',
+    acao: 'repita o comando e escreva um motivo de 1 a 500 caracteres; o autor da memória o lê' },
+  'memory.decision.request-altered': { mensagem: 'o hash, a assinatura ou a máquina do pedido lido não confere, e ele não pode ser decidido',
+    acao: 'avise o operador do time; se a memória ainda for necessária, o autor pode enviá-la de novo' },
+  'memory.decision.merge-missing': { mensagem: 'a memória é obrigatória, e o PR dela não tem merge',
+    acao: 'aprove depois do merge; se a memória não deve valer, recuse o pedido com `ork memory time revisar <request_hash>`' },
+  'memory.decision.merge-mismatch': { mensagem: 'o PR com merge não serve de evidência: ele é de outra branch, tem outro documento, ou a forja não diz quem fez o merge',
+    acao: 'confira o PR na forja com quem administra a rede; o pedido continua aguardando e ainda pode ser recusado com `ork memory time revisar <request_hash>`' },
+  'memory.decision.uncertain': { mensagem: 'a resposta da decisão se perdeu, e o pedido não pôde ser lido de novo',
+    acao: 'a decisão pode já estar gravada: veja o estado do pedido com `ork memory time revisar <request_hash>`' },
+  'memory.decision.profile-uncertain': { mensagem: 'a resposta da troca se perdeu, e não se sabe se o perfil mudou', acao: 'rode o mesmo comando de novo; repetir é seguro' },
+  'memory.identity.operation-unsupported': { mensagem: 'o `orkmind` desta máquina ainda não conhece esta operação',
+    acao: 'atualize o `orkmind`; depois, mande o envio que ficou na fila com `ork memory time reenviar <request_id>`' },
+  'memory.instance.undeclared': { mensagem: 'a instância do time ainda não foi preparada para esta operação',
+    acao: 'peça ao operador do time que rode `declare` na instância com a versão atual do `orkmind`; o que está na fila é tentado de novo sozinho' },
+  'memory.identity.request-conflict': { mensagem: 'a instância já recebeu outro pedido com este `request_id`',
+    acao: 'para um envio da fila, rode `ork memory time refazer <request_id>`, que usa outro; fora da fila, repita o comando' },
+  'memory.identity.author-mismatch': { mensagem: 'a memória está no nome de outra pessoa, máquina, time ou tenant',
+    acao: 'confira quem você é na instância com `ork memory time conferir`; depois, rode `ork memory time refazer <request_id>`, que põe a pessoa e a máquina de agora' },
+  'memory.identity.profile-mismatch': { mensagem: 'o perfil escrito na memória não é o que você tem hoje no time',
+    acao: 'rode `ork memory time conferir`, que guarda o perfil de hoje, e depois `ork memory time refazer <request_id>`' },
+  'memory.access.profile-forbidden': { mensagem: 'o seu perfil neste time não permite esta operação',
+    acao: 'rode `ork memory time conferir`, que guarda o perfil de hoje; para um envio da fila, rode depois `ork memory time refazer <request_id>`' },
+  'memory.review.request-unknown': { mensagem: 'não há neste time um pedido de memória com este hash que você possa ler',
+    acao: 'copie o hash inteiro de `ork memory time revisar` ou, se a memória é sua, de `ork memory time pedidos`' },
+  'memory.review.already-decided': { mensagem: 'este pedido já foi decidido, e a primeira decisão vale',
+    acao: 'veja quem decidiu e quando com `ork memory time revisar <request_hash>`' },
+  'memory.review.request-invalid': { mensagem: 'a assinatura ou o hash do pedido que a instância guarda não confere, e ele não pode ser aprovado',
+    acao: 'avise o operador do time e recuse o pedido com `ork memory time revisar <request_hash>`; o autor pode enviar a memória de novo' },
+  'memory.review.record-exists': { mensagem: 'a instância já tem uma memória com este `id`',
+    acao: 'para um envio da fila, tire-o com `ork memory time descartar <request_id> --confirmar` e, se o texto mudou, marque uma memória nova; para um pedido em revisão, recuse-o' },
+  'memory.review.merge-required': { mensagem: 'a memória é obrigatória e só vale depois do merge do PR dela',
+    acao: 'para um pedido em revisão, aprove depois do merge; para um envio da fila, rode `ork memory time refazer <request_id>`, que o manda para a revisão' },
+  'memory.review.evidence-mismatch': { mensagem: 'a evidência do merge não é a deste pedido, que continua aguardando',
+    acao: 'leia o pedido e o PR de novo com `ork memory time revisar <request_hash>`; se a recusa continuar, avise o operador do time' },
+  'memory.member.unknown': { mensagem: 'a pessoa não tem vínculo ativo neste time',
+    acao: 'confira o `person_id`; quem cria o vínculo é o operador do time, com `add-member`' },
 };
 
 /** Os motivos da F1 e da instância, para quem está marcando: o texto diz qual opção corrigir. */
@@ -135,10 +207,16 @@ const DA_MARCACAO_PT: Record<MotivoNaMarcacao, TextoDoMotivo> = {
   'memory.identity.operation-unsupported': { mensagem: 'o `orkmind` desta máquina ou a instância ainda não atende este pedido', acao: 'atualize o `orkmind` e repita; se continuar, avise o operador do time' },
 };
 
+/** Num envio já assinado, as opções da marcação não corrigem o registro: todo motivo dele tem o mesmo texto. */
+const registroNaFila = (texto: TextoDoMotivo): Record<MotivoDoRegistro, TextoDoMotivo> => Object.fromEntries(
+  Object.keys(DA_MARCACAO_PT).filter((motivo) => motivo.startsWith('memory.record.')).map((motivo) => [motivo, texto]),
+) as Record<MotivoDoRegistro, TextoDoMotivo>;
+
 const PT = {
   acao: 'Ação',
   aviso: 'Aviso',
-  motivos: MOTIVOS_PT,
+  motivos: { ...MOTIVOS_PT, ...registroNaFila({ mensagem: 'a instância recusou o pedido',
+    acao: 'o envio espera você, porque o registro não passa nas regras ou no catálogo atual do time: se falta um item no catálogo, peça-o ao operador e rode `ork memory time reenviar <request_id>`; senão, tire o envio com `ork memory time descartar <request_id> --confirmar` e marque a memória de novo' }) },
   daMarcacao: DA_MARCACAO_PT,
   /** Recusa da instância sem texto próprio. */
   daInstancia: {
@@ -166,6 +244,9 @@ const PT = {
     previa: 'ork memory time previa <id> [--json]',
     confirmar: 'ork memory time confirmar <id>... | --todos [--json]',
     apagar: 'ork memory time apagar <id> --confirmar [--json]',
+    revisar: 'ork memory time revisar [<request_hash>] [--tenant T] [--time ID] [--json]',
+    pedidos: 'ork memory time pedidos [--tenant T] [--time ID] [--json]',
+    perfil: 'ork memory time perfil --pessoa ID --perfil NOME [--tenant T] [--time ID] [--json]',
   },
   cli: {
     destinoGravado: (timeId: string, tenantId: string) => `Destino gravado: time ${timeId} (tenant ${tenantId}).`,
@@ -188,11 +269,15 @@ const PT = {
         i.tentativas === 0 ? 'nenhuma tentativa' : `${i.tentativas} ${i.tentativas === 1 ? 'tentativa' : 'tentativas'}`,
         ...(i.motivo ? [`último motivo: ${i.motivo}`] : []),
         i.esperaBuilder ? 'espera o builder' : i.proxima ? `próxima tentativa em ${i.proxima}` : 'pronto para sair',
-        ...(i.incerta ? ['a instância pode já ter recebido'] : []),
+        ...(i.faltaPr ? ['a instância recebeu a memória, e falta o PR'] : i.incerta ? ['a instância pode já ter recebido'] : []),
       ].join('; '),
     enviado: (requestId: string, resultado: string) => `Enviado: ${requestId} (${resultado}).`,
     naoEnviado: (requestId: string, motivo: string) => `Não enviado: ${requestId} (${motivo}).`,
-    rodada: (enviados: number, falhas: number, semEnvio: number) => `${enviados} ${enviados === 1 ? 'enviado' : 'enviados'}, ${falhas} com falha, ` +
+    recebidaSemPr: (requestId: string, motivo: string) => `A instância recebeu a memória, e falta o PR: ${requestId} (${motivo}).`,
+    prAberto: (requestId: string) => `PR aberto: ${requestId}. A instância já tinha a memória.`,
+    /** `semPr` são as memórias que a instância já tem e que esperam o PR. */
+    rodada: (enviados: number, falhas: number, semEnvio: number, semPr = 0) => `${enviados} ${enviados === 1 ? 'enviado' : 'enviados'}, ` +
+      `${semPr === 0 ? '' : `${semPr} ${semPr === 1 ? 'recebida' : 'recebidas'} pela instância sem o PR, `}${falhas} com falha, ` +
       `${semEnvio} sem tentativa nesta rodada.`,
     entregaOcupada: 'Outra entrega está em andamento. Nada foi feito.',
     refeito: (antigo: string, novo: string) => `Refeito: ${antigo} saiu da fila, e ${novo} entrou no lugar.`,
@@ -201,6 +286,7 @@ const PT = {
     descartado: (requestId: string) => `Descartado: ${requestId}.`,
     descarteSemConfirmar: 'nada foi descartado; repita com `--confirmar` para tirar o envio da fila',
     descarteIncerto: 'a instância pode já ter recebido este envio, e descartar não o apaga de lá',
+    descarteSemPr: 'a instância já tem esta memória, e descartar não a apaga de lá; sem o PR, ela só pode ser recusada na revisão',
   },
   /** O check `fila do time` do `ork doctor`. */
   doctor: {
@@ -209,6 +295,8 @@ const PT = {
     itens: (n: number) => `${n} ${n === 1 ? 'envio' : 'envios'} na fila`,
     maisAntigo: (quando: string, idade: string) => `o mais antigo é de ${quando} (há ${idade})`,
     esperamBuilder: (n: number) => n === 0 ? 'nenhum espera o builder' : `${n} ${n === 1 ? 'espera' : 'esperam'} o builder`,
+    /** Só sai com alguma obrigatória que a instância já tem e que espera o PR. */
+    esperamSoOPr: (n: number) => `${n} ${n === 1 ? 'espera' : 'esperam'} só o PR, porque a instância já recebeu ${n === 1 ? 'a memória' : 'as memórias'}`,
     ultimoMotivo: (motivo: string) => `último motivo: ${motivo}`,
     semMotivo: 'nenhuma falha registrada',
     semDestino: 'destino não configurado nesta máquina',
@@ -228,7 +316,7 @@ const PT = {
 
 export type TextosDoEnvio = typeof PT;
 
-const MOTIVOS_EN: TextosDoEnvio['motivos'] = {
+const MOTIVOS_EN: TextosPorMotivo = {
   'memory.usage.invalid': { mensagem: 'these are not the arguments of this command', acao: 'check the usage and try again; nothing was done' },
   'memory.destination.missing': { mensagem: 'this team has no destination configured on this machine',
     acao: 'run `ork memory time configurar` with the enrollment, the tenant, the team and the name of the secret' },
@@ -260,7 +348,7 @@ const MOTIVOS_EN: TextosDoEnvio['motivos'] = {
   'memory.publication.dispatched-session': { mensagem: 'a dispatched session does not publish the declaration or replace the key', acao: 'run the command yourself, in a terminal' },
   'memory.publication.terminal-required': { mensagem: 'this command asks for confirmation, and the input is not a terminal', acao: 'run the command in a terminal, without redirecting the input' },
   'memory.publication.unconfirmed': { mensagem: 'the confirmation was not typed', acao: 'run the command again and type the requested word' },
-  'memory.publication.account-mismatch': { mensagem: 'the account logged in to the forge is not the enrollment account', acao: 'log in to the forge with the enrollment account and try again; nothing was published' },
+  'memory.publication.account-mismatch': { mensagem: 'the account logged in to the forge is not the enrollment account', acao: 'log in to the forge with the enrollment account and try again; nothing was published on the forge' },
   'memory.publication.issue-missing': { mensagem: 'the issue does not exist in the network repository, or issues are turned off there',
     acao: 'check the number. On GitHub, `ork network empresa criar` creates the repository with issues turned off: ask whoever administers the network to turn them on and open an issue for the declarations. Nothing was published, and the key did not change' },
   'memory.publication.uncertain': { mensagem: 'the forge did not confirm the comment', acao: 'look at the issue before trying again: the comment may already be there' },
@@ -298,6 +386,58 @@ const MOTIVOS_EN: TextosDoEnvio['motivos'] = {
   'memory.confirmation.busy': { mensagem: 'another command is using the drafts', acao: 'wait for it to finish and try again; nothing changed' },
   'memory.confirmation.form-unavailable': { mensagem: 'this client does not open the confirmation form', acao: 'run `ork memory time confirmar <id>` in a terminal' },
   'memory.confirmation.dialog-limit': { mensagem: 'the preview cannot be shown whole in the dialog', acao: 'run `ork memory time confirmar <id>` in a terminal' },
+  'memory.mandatory.private-data': { mensagem: 'a field shown by the PR of the mandatory memory has private data or a secret',
+    acao: 'change the field with `ork memory time marcar --rascunho <id>` and confirm again; `tenant_id` and `team_id` come from the destination: if the term is one of them, take it out of your private data list or point to another one with `ORK_TERMOS_PRIVADOS`' },
+  'memory.mandatory.repository-changed': { mensagem: 'the network repository in your enrollment is no longer the one the preview showed, and the PR was not opened',
+    acao: 'check the enrollment with `ork network empresa status`; if it goes back to the repository in the preview, run `ork memory time reenviar <request_id>`; otherwise, take the submission out with `ork memory time descartar <request_id> --confirmar` and mark the memory again' },
+  'memory.mandatory.branch-conflict': { mensagem: 'the PR branch of this memory already exists on the forge with another document, and the PR was not opened',
+    acao: 'ask whoever administers the network to check the `ork/memoria-obrigatoria-*` branch of this memory and delete it; then run `ork memory time reenviar <request_id>`' },
+  'memory.mandatory.branch-refused': { mensagem: 'the forge did not accept the PR branch of the mandatory memory',
+    acao: 'check whether your account can create branches in the network repository; the PR is tried again by itself, and `ork memory time reenviar <request_id>` tries it now' },
+  'memory.mandatory.uncertain': { mensagem: 'it is not known whether the branch or the PR was created: the forge did not answer, or Git failed on this machine',
+    acao: 'the PR is tried again by itself, and the attempt looks for what already exists before opening another one; if it continues, check the network and run `git --version`' },
+  'memory.mandatory.destination-unreadable': { mensagem: 'the file with the PR destination is damaged, or has another owner or mode',
+    acao: 'in the `ork` user folder, `time/pr/<request_id>.json` must be yours, with mode 0600; after fixing it, run `ork memory time reenviar <request_id>`; if the content is damaged, take the submission out with `ork memory time descartar <request_id> --confirmar` and mark the memory again' },
+  'memory.decision.dispatched-session': { mensagem: 'a dispatched session does not review memories or change profiles', acao: 'run the command yourself, in a terminal' },
+  'memory.decision.terminal-required': { mensagem: 'this command needs a terminal for the input and for the error output', acao: 'run the command in a terminal, without redirecting either of them' },
+  'memory.decision.unconfirmed': { mensagem: 'the answer was not one of the requested words, and nothing was sent', acao: 'run the command again and type one of the words shown in the question' },
+  'memory.decision.reason-missing': { mensagem: 'the reason for the refusal is empty or over 500 characters, and nothing was sent',
+    acao: 'run the command again and write a reason of 1 to 500 characters; the author of the memory reads it' },
+  'memory.decision.request-altered': { mensagem: 'the hash, the signature or the machine of the request does not match, and it cannot be decided',
+    acao: 'tell the team operator; if the memory is still needed, the author can send it again' },
+  'memory.decision.merge-missing': { mensagem: 'the memory is mandatory, and its PR was not merged',
+    acao: 'approve it after the merge; if the memory should not become valid, refuse the request with `ork memory time revisar <request_hash>`' },
+  'memory.decision.merge-mismatch': { mensagem: 'the merged PR cannot be used as evidence: it is from another branch, has another document, or the forge does not say who merged it',
+    acao: 'check the PR on the forge with whoever administers the network; the request is still waiting and can still be refused with `ork memory time revisar <request_hash>`' },
+  'memory.decision.uncertain': { mensagem: 'the answer to the decision was lost, and the request could not be read again',
+    acao: 'the decision may already be recorded: check the state of the request with `ork memory time revisar <request_hash>`' },
+  'memory.decision.profile-uncertain': { mensagem: 'the answer to the change was lost, and it is not known whether the profile changed', acao: 'run the same command again; repeating it is safe' },
+  'memory.identity.operation-unsupported': { mensagem: 'the `orkmind` on this machine does not know this operation yet',
+    acao: 'update `orkmind`; then send the submission left in the queue with `ork memory time reenviar <request_id>`' },
+  'memory.instance.undeclared': { mensagem: 'the team instance was not prepared for this operation yet',
+    acao: 'ask the team operator to run `declare` on the instance with the current `orkmind` version; what is in the queue is tried again by itself' },
+  'memory.identity.request-conflict': { mensagem: 'the instance already has another request with this `request_id`',
+    acao: 'for a submission in the queue, run `ork memory time refazer <request_id>`, which uses another one; outside the queue, run the command again' },
+  'memory.identity.author-mismatch': { mensagem: 'the memory is in the name of another person, machine, team or tenant',
+    acao: 'check who you are in the instance with `ork memory time conferir`; then run `ork memory time refazer <request_id>`, which sets the current person and machine' },
+  'memory.identity.profile-mismatch': { mensagem: 'the profile written in the memory is not the one you have in the team today',
+    acao: 'run `ork memory time conferir`, which saves your current profile, and then `ork memory time refazer <request_id>`' },
+  'memory.access.profile-forbidden': { mensagem: 'your profile in this team does not allow this operation',
+    acao: 'run `ork memory time conferir`, which saves your current profile; for a submission in the queue, then run `ork memory time refazer <request_id>`' },
+  'memory.review.request-unknown': { mensagem: 'this team has no memory request with this hash that you can read',
+    acao: 'copy the whole hash from `ork memory time revisar` or, if the memory is yours, from `ork memory time pedidos`' },
+  'memory.review.already-decided': { mensagem: 'this request was already decided, and the first decision stands',
+    acao: 'see who decided and when with `ork memory time revisar <request_hash>`' },
+  'memory.review.request-invalid': { mensagem: 'the signature or the hash of the request the instance keeps does not match, and it cannot be approved',
+    acao: 'tell the team operator and refuse the request with `ork memory time revisar <request_hash>`; the author can send the memory again' },
+  'memory.review.record-exists': { mensagem: 'the instance already has a memory with this `id`',
+    acao: 'for a submission in the queue, take it out with `ork memory time descartar <request_id> --confirmar` and, if the text changed, mark a new memory; for a request under review, refuse it' },
+  'memory.review.merge-required': { mensagem: 'the memory is mandatory and only becomes valid after its PR is merged',
+    acao: 'for a request under review, approve it after the merge; for a submission in the queue, run `ork memory time refazer <request_id>`, which sends it to the review' },
+  'memory.review.evidence-mismatch': { mensagem: 'the merge evidence is not the one for this request, which is still waiting',
+    acao: 'read the request and the PR again with `ork memory time revisar <request_hash>`; if the refusal continues, tell the team operator' },
+  'memory.member.unknown': { mensagem: 'the person has no active membership in this team',
+    acao: 'check the `person_id`; the team operator creates the membership with `add-member`' },
 };
 
 const DA_MARCACAO_EN: TextosDoEnvio['daMarcacao'] = {
@@ -324,7 +464,8 @@ const DA_MARCACAO_EN: TextosDoEnvio['daMarcacao'] = {
 const EN: TextosDoEnvio = {
   acao: 'Action',
   aviso: 'Warning',
-  motivos: MOTIVOS_EN,
+  motivos: { ...MOTIVOS_EN, ...registroNaFila({ mensagem: 'the instance refused the request',
+    acao: 'the submission waits for you, because the record does not pass the current rules or catalog of the team: if the catalog lacks an item, ask the operator for it and run `ork memory time reenviar <request_id>`; otherwise, take the submission out with `ork memory time descartar <request_id> --confirmar` and mark the memory again' }) },
   daMarcacao: DA_MARCACAO_EN,
   daInstancia: {
     mensagem: 'the instance refused the request',
@@ -351,6 +492,9 @@ const EN: TextosDoEnvio = {
     previa: 'ork memory time previa <id> [--json]',
     confirmar: 'ork memory time confirmar <id>... | --todos [--json]',
     apagar: 'ork memory time apagar <id> --confirmar [--json]',
+    revisar: 'ork memory time revisar [<request_hash>] [--tenant T] [--time ID] [--json]',
+    pedidos: 'ork memory time pedidos [--tenant T] [--time ID] [--json]',
+    perfil: 'ork memory time perfil --pessoa ID --perfil NAME [--tenant T] [--time ID] [--json]',
   },
   cli: {
     destinoGravado: (timeId, tenantId) => `Destination saved: team ${timeId} (tenant ${tenantId}).`,
@@ -373,11 +517,14 @@ const EN: TextosDoEnvio = {
         i.tentativas === 0 ? 'no attempt' : `${i.tentativas} ${i.tentativas === 1 ? 'attempt' : 'attempts'}`,
         ...(i.motivo ? [`last reason: ${i.motivo}`] : []),
         i.esperaBuilder ? 'waits for the builder' : i.proxima ? `next attempt at ${i.proxima}` : 'ready to leave',
-        ...(i.incerta ? ['the instance may already have it'] : []),
+        ...(i.faltaPr ? ['the instance received the memory, and the PR is missing'] : i.incerta ? ['the instance may already have it'] : []),
       ].join('; '),
     enviado: (requestId, resultado) => `Sent: ${requestId} (${resultado}).`,
     naoEnviado: (requestId, motivo) => `Not sent: ${requestId} (${motivo}).`,
-    rodada: (enviados, falhas, semEnvio) => `${enviados} sent, ${falhas} failed, ${semEnvio} not tried in this round.`,
+    recebidaSemPr: (requestId, motivo) => `The instance received the memory, and the PR is missing: ${requestId} (${motivo}).`,
+    prAberto: (requestId) => `PR opened: ${requestId}. The instance already had the memory.`,
+    rodada: (enviados, falhas, semEnvio, semPr = 0) => `${enviados} sent, ${semPr === 0 ? '' : `${semPr} received by the instance without the PR, `}` +
+      `${falhas} failed, ${semEnvio} not tried in this round.`,
     entregaOcupada: 'Another delivery is in progress. Nothing was done.',
     refeito: (antigo, novo) => `Redone: ${antigo} left the queue, and ${novo} took its place.`,
     entregaIniciada: 'The delivery started in the background.',
@@ -385,6 +532,7 @@ const EN: TextosDoEnvio = {
     descartado: (requestId) => `Discarded: ${requestId}.`,
     descarteSemConfirmar: 'nothing was discarded; repeat with `--confirmar` to take the submission out of the queue',
     descarteIncerto: 'the instance may already have this submission, and discarding it does not delete it there',
+    descarteSemPr: 'the instance already has this memory, and discarding it does not delete it there; without the PR, the review can only refuse it',
   },
   doctor: {
     destino: (timeId, tenantId) => `team ${timeId} (tenant ${tenantId})`,
@@ -392,6 +540,7 @@ const EN: TextosDoEnvio = {
     itens: (n) => `${n} ${n === 1 ? 'submission' : 'submissions'} in the queue`,
     maisAntigo: (quando, idade) => `the oldest is from ${quando} (${idade} ago)`,
     esperamBuilder: (n) => n === 0 ? 'none waits for the builder' : `${n} ${n === 1 ? 'waits' : 'wait'} for the builder`,
+    esperamSoOPr: (n) => `${n} ${n === 1 ? 'waits' : 'wait'} only for the PR, because the instance already has the ${n === 1 ? 'memory' : 'memories'}`,
     ultimoMotivo: (motivo) => `last reason: ${motivo}`,
     semMotivo: 'no failure recorded',
     semDestino: 'destination not configured on this machine',

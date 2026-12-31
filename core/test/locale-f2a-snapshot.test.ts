@@ -52,9 +52,12 @@ const BLOCO_MEMORY_TIME = [
   '  memory time previa <id> [--json]          Mostra o registro que seria assinado; não envia',
   '  memory time confirmar <id>... | --todos [--json]  Mostra cada prévia, espera a resposta no terminal e põe na fila as aprovadas',
   '  memory time apagar <id> --confirmar [--json]  Apaga o rascunho e dispensa a candidata dele',
+  '  memory time revisar [<request_hash>] [--tenant T] [--time ID] [--json]  Lista os pedidos que aguardam a revisão do time; com o hash, mostra o pedido e pede a decisão no terminal',
+  '  memory time pedidos [--tenant T] [--time ID] [--json]  Lista os seus pedidos ao time, com o estado e o motivo da recusa',
+  '  memory time perfil --pessoa ID --perfil NOME [--tenant T] [--time ID] [--json]  Troca o perfil de uma pessoa do time, com confirmação no terminal',
 ].map((linha) => `${linha}\n`).join('');
 
-/** A RM-121, nas fatias F3 e F4, acrescenta `memory time`, com uma linha por ação; a base congelada da F2a continua sem elas. */
+/** A RM-121, nas fatias F3, F4 e F5, acrescenta `memory time`, com uma linha por ação; a base congelada da F2a continua sem elas. */
 function semMemoryTime(texto: string): string {
   const partes = texto.split(BLOCO_MEMORY_TIME);
   assert.equal(partes.length, 2, 'ajuda de memory time existe uma vez, com os bytes esperados');

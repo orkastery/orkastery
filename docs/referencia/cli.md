@@ -563,8 +563,11 @@ o redespacho efetivo conta normalmente.
 | `ork memory time candidatas [<thread>] [--fase FASE] [--dispensar ID] [--json]` | Lista as decisões e lições do projeto que podem virar memória do time. Sem thread, só as dos últimos 7 dias; com a thread, todas as dela. `--fase` filtra pela fase e `--dispensar` tira uma da lista |
 | `ork memory time rascunhos [--json]` | Lista os rascunhos e as memórias já enviadas, com id, destino e estado. O título só sai nos rascunhos, e o conteúdo não sai |
 | `ork memory time previa <id> [--json]` | Mostra o registro que seria assinado, com os destinos, quem poderá ler e os avisos de dado privado e de caractere invisível. Não pergunta e não envia |
-| `ork memory time confirmar <id>... \| --todos [--json]` | Mostra cada prévia e espera a resposta no terminal: `enviar` aprova e `tirar` deixa a memória como rascunho. Qualquer outra resposta interrompe o lote, e nenhuma memória é enviada. Depois da última resposta, põe as aprovadas na fila e inicia a entrega. É recusado em sessão despachada e sem terminal |
+| `ork memory time confirmar <id>... \| --todos [--json]` | Mostra cada prévia e espera a resposta no terminal: `enviar` manda a memória para a aprovação de Arquiteto ou Liderança, ou direto para o time quando a prévia diz que ela vale assim que chegar, e `tirar` a deixa como rascunho. Qualquer outra resposta interrompe o lote, e nenhuma memória é enviada. Depois da última resposta, põe na fila as que receberam `enviar` e inicia a entrega. É recusado em sessão despachada e sem terminal |
 | `ork memory time apagar <id> --confirmar [--json]` | Apaga o rascunho e dispensa a candidata que deu origem a ele. Avisa quando a memória pode já ter sido enviada. Sem `--confirmar`, sai 2 e não muda nada |
+| `ork memory time revisar [<request_hash>] [--tenant T] [--time ID] [--json]` | Para Arquiteto e Liderança. Sem o hash, lista até 50 pedidos que aguardam a revisão do time, com hash, data, autor, importância e título. Com o hash inteiro, confere o pedido, mostra o registro e pede a decisão: `aprovar` faz a memória valer para o time e `recusar` pede o motivo. Qualquer outra resposta não decide nada, e nenhuma opção substitui a palavra digitada. A obrigatória só é aprovada depois do merge do PR dela; se o merge foi feito com a conta de quem revisa, a aprovação sai sem pergunta. Se a resposta da instância se perde, o comando lê o pedido de novo e mostra o estado: sai 0 quando há decisão gravada e 1 quando o pedido continua aguardando |
+| `ork memory time pedidos [--tenant T] [--time ID] [--json]` | Lista até 50 pedidos seus no time, em qualquer estado, com o motivo dos recusados |
+| `ork memory time perfil --pessoa ID --perfil NOME [--tenant T] [--time ID] [--json]` | Para a Liderança: mostra a pessoa, o time e o perfil novo e só troca com a palavra `trocar`. `--pessoa` é o `person_id`, como `github:github.com/9000000000000001`, e `--perfil` aceita `leitor`, `builder`, `mantenedor`, `arquiteto` e `lideranca`, ou os valores do contrato, como `reader`. Se a resposta da instância se perde, o comando diz que não sabe se o perfil mudou; repetir é seguro |
 | `ork brain status\|inventory\|get\|query\|receipts\|context\|dossie\|sync\|reconcile\|apply\|rollback\|bind` | O Company Brain pelo CLI ([FEAT-024](../produto/FEAT-024-company-brain-no-cli.md)); sem configuração, responde `brain.configuration.missing` |
 | `ork brain dossie --thread T [--decisao ID]` | Dossiê de decisão: vínculo, contexto citável, alternativas, quem decidiu e evidência, com os ids do Brain. Só leitura ([FEAT-033](../produto/FEAT-033-dossie-de-decisao.md)) |
 
@@ -572,6 +575,10 @@ o redespacho efetivo conta normalmente.
 fila ficam na pasta do usuário do `ork`. Só `candidatas`, `marcar --candidata` e `marcar --handoff` precisam
 de um projeto. Sai 0 quando faz, 1 quando recusa, com motivo tipado, e 2 no uso errado; o JSON
 não muda com a língua.
+
+`confirmar`, `revisar` e `perfil` pedem uma pessoa no terminal, e `declarar` também, com `--issue` ou
+`--nova-chave`. Nesses casos, são recusados em sessão despachada. `pedidos` não precisa de terminal, mas também é
+recusado em sessão despachada.
 
 `memory search --texto` também sai 1 quando a memória está desligada ou indisponível
 (`modo.files`, `dsn.env-ausente`, `orkmind.indisponivel`), com motivo tipado em texto e JSON,

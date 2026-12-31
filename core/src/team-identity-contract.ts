@@ -1,22 +1,26 @@
 /**
  * RM-121 F3: quem envia uma memória à instância do Time e de qual máquina, no contrato
  * `orkmind.team-identity/v1`. A referência é `docs/referencia/contratos/identidade-do-time-rm121.md`. A operação
- * `catalog.read`, da F4, está em `docs/referencia/contratos/catalogo-do-time-rm121.md`.
+ * `catalog.read`, da F4, está em `docs/referencia/contratos/catalogo-do-time-rm121.md`, e as seis da F5, em
+ * `docs/referencia/contratos/revisao-do-time-rm121.md`.
  *
- * Este módulo confere forma, assinatura e evidência, monta o pedido e guarda a tabela das recusas.
+ * Este módulo confere forma, assinatura e evidência, monta o pedido e guarda as tabelas das recusas.
  * Ele não lê a chave do disco, não fala com a forja e não chama o `orkmind`.
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { KeyObject, createHash, createPublicKey, sign, verify } from 'node:crypto';
 import { canonical, digest, matchesSchema } from './company-brain-contract';
-import { RegistroDeMemoria, validarRegistroDeMemoria } from './team-memory-contract';
+import { PerfilDoTime, RegistroDeMemoria, validarRegistroDeMemoria } from './team-memory-contract';
 
 export const CONTRATO_DE_IDENTIDADE = 'orkmind.team-identity/v1';
 export const SCHEMA_DA_DECLARACAO = 'orkmind.team-identity-machine/v1';
 export const SCHEMA_DO_CADASTRO = 'orkmind.team-identity-registration/v1';
 export const SCHEMA_DO_PEDIDO = 'orkmind.team-identity-request/v1';
-export const OPERACOES_DO_PEDIDO = ['identity.check', 'memory.submit', 'catalog.read'] as const;
+export const OPERACOES_DO_PEDIDO = [
+  'identity.check', 'memory.submit', 'catalog.read',
+  'review.list', 'review.read', 'review.approve', 'review.refuse', 'memory.write', 'profile.change',
+] as const;
 /** Tamanho máximo do pedido em UTF-8, na entrada do `orkmind`. */
 export const LIMITE_DO_PEDIDO_EM_BYTES = 262_144;
 
@@ -36,13 +40,26 @@ interface CabecalhoDoPedido {
   schema: typeof SCHEMA_DO_PEDIDO; request_id: string; tenant_id: string; team_id: string;
   person_id: string; machine_id: string; created_at: string; signature: string;
 }
-export type PedidoIdentificado = CabecalhoDoPedido & (
-  | { operation: 'identity.check'; payload: null }
-  | { operation: 'catalog.read'; payload: null }
-  | { operation: 'memory.submit'; payload: RegistroDeMemoria }
-);
+/** O merge do PR de uma memória obrigatória, lido na forja por quem a aprova. */
+export interface EvidenciaDoMerge {
+  forge: 'github' | 'gitlab'; host: string; id: number; endpoint: string; commit: string; merged_by: string; sha256: string;
+}
+/** O `payload` de cada operação. */
+export interface PayloadDoPedido {
+  'identity.check': null;
+  'catalog.read': null;
+  'memory.submit': RegistroDeMemoria;
+  'memory.write': RegistroDeMemoria;
+  'review.list': { scope: 'team' | 'own' };
+  'review.read': { request_hash: string };
+  'review.approve': { request_hash: string; evidence: EvidenciaDoMerge | null };
+  'review.refuse': { request_hash: string; reason: string };
+  'profile.change': { person_id: string; profile: PerfilDoTime };
+}
+export type PedidoIdentificado = CabecalhoDoPedido &
+  { [O in OperacaoDoPedido]: { operation: O; payload: PayloadDoPedido[O] } }[OperacaoDoPedido];
 
-/** Motivos que dependem só do documento. Os que dependem da instância estão em `RECUSAS_DO_PEDIDO`. */
+/** Motivos que dependem só do documento. Os que dependem da instância estão nas duas tabelas de recusas. */
 export type MotivoDaIdentidade =
   | 'memory.identity.request-invalid'
   | 'memory.identity.person-missing'
@@ -68,6 +85,8 @@ const confere = (def: string, v: unknown) => matchesSchema(schema, v, { $ref: `#
 /** A definição do schema que cada operação usa. */
 const FORMA_DO_PEDIDO: Record<OperacaoDoPedido, string> = {
   'identity.check': 'IdentityCheck', 'memory.submit': 'MemorySubmit', 'catalog.read': 'CatalogRead',
+  'review.list': 'ReviewList', 'review.read': 'ReviewRead', 'review.approve': 'ReviewApprove', 'review.refuse': 'ReviewRefuse',
+  'memory.write': 'MemoryWrite', 'profile.change': 'ProfileChange',
 };
 
 /** U+0000 ou surrogate sem par, que o PostgreSQL recusa em `jsonb`. Com `u`, o par completo não casa. */
@@ -151,9 +170,19 @@ export function conferirCadastro(valor: unknown): CadastroDaMaquina {
   return cadastro;
 }
 
+/** O que o schema não diz do `payload`: motivo que não é só espaço e contas até o maior inteiro seguro. */
+function payloadConfere(pedido: PedidoIdentificado): boolean {
+  switch (pedido.operation) {
+    case 'review.refuse': return pedido.payload.reason.trim() !== '';
+    case 'review.approve': return pedido.payload.evidence === null || contaValida(pedido.payload.evidence.merged_by);
+    case 'profile.change': return contaValida(pedido.payload.person_id);
+    default: return true;
+  }
+}
+
 /**
  * Ordens 1 a 6 da referência. A falta de pessoa, máquina ou assinatura vem antes do resto da forma,
- * para que a recusa diga o que falta. De `payload` se confere só se é nulo ou objeto.
+ * para que a recusa diga o que falta. O `payload` é conferido inteiro, menos o registro de memória, que é da F1.
  */
 export function conferirFormaDoPedido(valor: unknown): PedidoIdentificado {
   if (!ehObjeto(valor) || valor.schema !== SCHEMA_DO_PEDIDO) return recusar('memory.identity.request-invalid');
@@ -163,19 +192,20 @@ export function conferirFormaDoPedido(valor: unknown): PedidoIdentificado {
   if (typeof valor.operation !== 'string') return recusar('memory.identity.request-invalid');
   if (!(OPERACOES_DO_PEDIDO as readonly string[]).includes(valor.operation)) recusar('memory.identity.operation-unsupported');
   if (!confere(FORMA_DO_PEDIDO[valor.operation as OperacaoDoPedido], valor) ||
-    !textoPermitido(valor) || !contaValida(valor.person_id)) recusar('memory.identity.request-invalid');
+    !textoPermitido(valor) || !contaValida(valor.person_id) ||
+    !payloadConfere(valor as PedidoIdentificado)) recusar('memory.identity.request-invalid');
   return structuredClone(valor) as PedidoIdentificado;
 }
 
 const autorConfere = (pedido: PedidoIdentificado): boolean => {
-  if (pedido.operation !== 'memory.submit') return true;
+  if (pedido.operation !== 'memory.submit' && pedido.operation !== 'memory.write') return true;
   const registro: Valor = pedido.payload;
   return registro.tenant_id === pedido.tenant_id && registro.team_id === pedido.team_id &&
     registro.author?.person_id === pedido.person_id && registro.author?.machine_id === pedido.machine_id;
 };
 
 /**
- * Forma, assinatura (ordem 13) e autor (ordem 17). `publicKey` é a chave cadastrada da máquina.
+ * Forma, assinatura (ordem 13) e autor (ordem 17, ou 21 em `memory.write`). `publicKey` é a chave cadastrada da máquina.
  * O registro não passa pela F1 aqui, porque ela precisa do catálogo da instância.
  */
 export function conferirPedido(valor: unknown, publicKey: string): PedidoIdentificado {
@@ -185,12 +215,16 @@ export function conferirPedido(valor: unknown, publicKey: string): PedidoIdentif
   return pedido;
 }
 
+/** As operações em que quem chama entrega o `payload` pronto. */
+type OperacaoComPayload = 'review.list' | 'review.read' | 'review.approve' | 'review.refuse' | 'profile.change';
+
 export type DadosDoPedido = {
   requestId: string; tenantId: string; teamId: string; personId: string; hora: Date;
   maquina: { machineId: string; chave: KeyObject };
 } & (
   | { operacao: 'identity.check' | 'catalog.read' }
-  | { operacao: 'memory.submit'; registro: unknown; catalogo: readonly unknown[] }
+  | { operacao: 'memory.submit' | 'memory.write'; registro: unknown; catalogo: readonly unknown[] }
+  | { [O in OperacaoComPayload]: { operacao: O; payload: PayloadDoPedido[O] } }[OperacaoComPayload]
 );
 
 /** Monta e assina um pedido. Toda recusa acontece antes da assinatura. */
@@ -201,10 +235,11 @@ export function montarPedido(dados: DadosDoPedido): PedidoIdentificado {
   const documento = {
     schema: SCHEMA_DO_PEDIDO, request_id: dados.requestId, tenant_id: dados.tenantId, team_id: dados.teamId,
     person_id: dados.personId, machine_id: maquina.machineId, operation: dados.operacao,
-    created_at: dataDoContrato(dados.hora), payload: dados.operacao === 'memory.submit' ? dados.registro : null,
+    created_at: dataDoContrato(dados.hora),
+    payload: 'registro' in dados ? dados.registro : 'payload' in dados ? dados.payload : null,
   };
   if (!textoPermitido(documento)) recusar('memory.identity.text-invalid');
-  if (dados.operacao === 'memory.submit') documento.payload = validarRegistroDeMemoria(dados.registro, dados.catalogo);
+  if ('registro' in dados) documento.payload = validarRegistroDeMemoria(dados.registro, dados.catalogo);
   // A forma e o autor são conferidos com uma assinatura de tamanho certo, sem usar a chave.
   const conferido = conferirFormaDoPedido({ ...documento, signature: Buffer.alloc(64).toString('base64') });
   if (!autorConfere(conferido)) recusar('memory.identity.author-mismatch');
@@ -251,12 +286,36 @@ export const RECUSAS_DO_PEDIDO: readonly RecusaDoPedido[] = [
   recusa(null, 'memory.query.invalid', 'tenta-de-novo', 'volta', 'termina'),
 ];
 
+/** As recusas das operações da revisão, na ordem de `revisao-do-time-rm121.md`. As 14 primeiras são as da tabela acima. */
+export const RECUSAS_DA_REVISAO: readonly RecusaDoPedido[] = [
+  recusa(15, 'memory.identity.request-conflict', 'espera-o-builder', 'sai', 'segue'),
+  recusa(16, 'memory.access.profile-forbidden', 'espera-o-builder', 'sai', 'segue'),
+  recusa(17, 'memory.review.request-unknown', 'espera-o-builder', 'sai', 'segue'),
+  recusa(18, 'memory.review.already-decided', 'espera-o-builder', 'sai', 'segue'),
+  recusa(19, 'memory.review.request-invalid', 'espera-o-builder', 'sai', 'segue'),
+  recusa(20, 'memory.record.*', 'espera-o-builder', 'sai', 'segue'),
+  recusa(21, 'memory.identity.author-mismatch', 'espera-o-builder', 'sai', 'segue'),
+  recusa(22, 'memory.identity.profile-mismatch', 'espera-o-builder', 'sai', 'segue'),
+  recusa(23, 'memory.review.record-exists', 'espera-o-builder', 'sai', 'segue'),
+  recusa(24, 'memory.review.merge-required', 'espera-o-builder', 'sai', 'segue'),
+  recusa(25, 'memory.review.evidence-mismatch', 'espera-o-builder', 'sai', 'segue'),
+  recusa(26, 'memory.member.unknown', 'espera-o-builder', 'sai', 'segue'),
+];
+
+/**
+ * `memory.instance.undeclared` numa das seis operações da revisão: a instância responde, mas foi declarada por uma versão
+ * sem elas. Os envios para a revisão continuam entrando, então isto não conta como falha dela. Nada foi gravado.
+ */
+const REVISAO_NAO_DECLARADA: EfeitoDaRecusa = { fila: 'tenta-de-novo', marca: 'volta', rodada: 'segue' };
+
 /** Motivo que o `ork` não conhece: espera o builder, e a entrega continua incerta. */
 export const RECUSA_DESCONHECIDA: EfeitoDaRecusa = { fila: 'espera-o-builder', marca: 'fica', rodada: 'segue' };
 
-/** O efeito de uma recusa da instância. O motivo exato vale antes da família. */
-export function efeitoDaRecusa(motivo: string): EfeitoDaRecusa {
-  return RECUSAS_DO_PEDIDO.find(r => r.motivo === motivo) ??
-    RECUSAS_DO_PEDIDO.find(r => r.motivo.endsWith('.*') && motivo.startsWith(r.motivo.slice(0, -1))) ??
+/** O efeito de uma recusa da instância a um pedido desta operação. O motivo exato vale antes da família. */
+export function efeitoDaRecusa(motivo: string, operacao?: OperacaoDoPedido): EfeitoDaRecusa {
+  if (operacao !== undefined && operacao !== 'memory.submit' && motivo === 'memory.instance.undeclared') return REVISAO_NAO_DECLARADA;
+  const recusas = [...RECUSAS_DO_PEDIDO, ...RECUSAS_DA_REVISAO];
+  return recusas.find(r => r.motivo === motivo) ??
+    recusas.find(r => r.motivo.endsWith('.*') && motivo.startsWith(r.motivo.slice(0, -1))) ??
     RECUSA_DESCONHECIDA;
 }

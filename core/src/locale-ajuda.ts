@@ -260,6 +260,9 @@ Uso: ork [--projeto <nome|caminho>] <comando> [argumentos]
   memory time previa <id> [--json]          Mostra o registro que seria assinado; não envia
   memory time confirmar <id>... | --todos [--json]  Mostra cada prévia, espera a resposta no terminal e põe na fila as aprovadas
   memory time apagar <id> --confirmar [--json]  Apaga o rascunho e dispensa a candidata dele
+  memory time revisar [<request_hash>] [--tenant T] [--time ID] [--json]  Lista os pedidos que aguardam a revisão do time; com o hash, mostra o pedido e pede a decisão no terminal
+  memory time pedidos [--tenant T] [--time ID] [--json]  Lista os seus pedidos ao time, com o estado e o motivo da recusa
+  memory time perfil --pessoa ID --perfil NOME [--tenant T] [--time ID] [--json]  Troca o perfil de uma pessoa do time, com confirmação no terminal
 
   grafo indexar [--verificar] [--forcar]    Indice do grafo de codigo do HEAD limpo (RM-031 KG3) no estado do projeto:
         [--json]                                 pastas 0700, chave por revisao e extrator, idempotente; incremental (KG4)
@@ -712,6 +715,9 @@ Usage: ork [--projeto <name|path>] <command> [arguments]
   memory time previa <id> [--json]          Shows the record that would be signed; does not send it
   memory time confirmar <id>... | --todos [--json]  Shows each preview, waits for the answer in the terminal and queues the approved ones
   memory time apagar <id> --confirmar [--json]  Deletes the draft and dismisses its candidate
+  memory time revisar [<request_hash>] [--tenant T] [--time ID] [--json]  Lists the requests waiting for the team review; with the hash, shows the request and asks for the decision in the terminal
+  memory time pedidos [--tenant T] [--time ID] [--json]  Lists your requests to the team, with the state and the reason for a refusal
+  memory time perfil --pessoa ID --perfil NAME [--tenant T] [--time ID] [--json]  Changes the profile of a person in the team, with confirmation in the terminal
 
   grafo indexar [--verificar] [--forcar]    Code graph index of the clean HEAD (RM-031 KG3) in the project state:
         [--json]                                 folders 0700, key per revision and extractor, idempotent; incremental (KG4)

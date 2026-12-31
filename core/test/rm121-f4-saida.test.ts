@@ -111,7 +111,7 @@ type Opcoes = Record<string, string | boolean>;
 type Valor = Record<string, any>;
 const TITULO = 'Título de teste da memória', CONTEUDO = 'Conteúdo de teste da memória.\nCom duas linhas.';
 /** As opções de `marcar` que o catálogo do apoio aceita, com os nomes que o builder digita. */
-const MARCAR: Opcoes = { titulo: TITULO, conteudo: CONTEUDO, importancia: 'Obrigatória', contexto: 'sistema:sistema-exemplo',
+const MARCAR: Opcoes = { titulo: TITULO, conteudo: CONTEUDO, importancia: 'Importante', contexto: 'sistema:sistema-exemplo',
   tags: 'arquitetura=plataforma:plataforma-exemplo, fábrica=component:componente-exemplo' };
 const LINGUAS: readonly Locale[] = ['pt-BR', 'en'];
 
@@ -176,7 +176,7 @@ test('RM121F4-SAIDA terminal: do comando à instância, nada sai antes da respos
   // Sem catálogo guardado, `marcar` o pede uma vez.
   const marcada = JSON.parse(rodar('marcar', [], { ...MARCAR, json: true }).stdout) as Valor, { id } = marcada.rascunho;
   assert.deepEqual([marcada.rascunho.estado, marcada.rascunho.importancia, marcada.rascunho.contexto, marcada.rascunho.tags],
-    ['rascunho', 'mandatory', { kind: 'system', id: 'sistema-exemplo' }, [
+    ['rascunho', 'important', { kind: 'system', id: 'sistema-exemplo' }, [
       { layer: 'architecture', context: { kind: 'platform', id: 'plataforma-exemplo' } },
       { layer: 'factory', context: { kind: 'component', id: 'componente-exemplo' } }]]);
 
@@ -404,8 +404,8 @@ test('RM121F4-CLI json: um resultado e uma recusa de cada ação são iguais nas
   assert.deepEqual(nasDuas('previa', [falta]), recusado('memory.draft.missing'));
   // Em texto, a prévia sai na língua do comando, e a língua ativa volta.
   const [pt, en] = LINGUAS.map((locale) => rodar('previa', [id], {}, locale).stdout);
-  assert.match(pt, /^Vai para a instância do time time-exemplo.*\n[^]*O catálogo é o guardado nesta máquina/);
-  assert.match(en, /^Goes to the instance of team time-exemplo.*\n[^]*The catalog is the one saved on this machine/);
+  assert.match(pt, /^Vai para a revisão do time time-exemplo.*\n[^]*O catálogo é o guardado nesta máquina/);
+  assert.match(en, /^Goes to the review of team time-exemplo.*\n[^]*The catalog is the one saved on this machine/);
   assert.equal(localeAtivo(), 'pt-BR');
 
   const naoLida = randomUUID();

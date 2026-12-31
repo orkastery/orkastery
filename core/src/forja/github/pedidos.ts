@@ -15,8 +15,9 @@ function lerJson<T>(r: ReturnType<ExecutorGitHub>): T | null {
 
 export function pedidoMescladoGithub(e: { repo: string; numero: number; executor: ExecutorGitHub }): PedidoMesclado | null {
   const pr = lerJson<{ merged?: boolean; merge_commit_sha?: string | null; html_url?: string; title?: string | null; body?: string | null;
-    base?: { ref?: string }; head?: { sha?: string; ref?: string } }>(e.executor(`repos/${e.repo}/pulls/${e.numero}`));
+    base?: { ref?: string }; head?: { sha?: string; ref?: string }; merged_by?: { id?: unknown } | null }>(e.executor(`repos/${e.repo}/pulls/${e.numero}`));
   if (!pr) return null;
+  const autorId = pr.merged_by?.id;
   return {
     numero: e.numero, mesclado: pr.merged === true,
     mergeSha: typeof pr.merge_commit_sha === 'string' && SHA.test(pr.merge_commit_sha) ? pr.merge_commit_sha : null,
@@ -25,6 +26,7 @@ export function pedidoMescladoGithub(e: { repo: string; numero: number; executor
     branch: typeof pr.head?.ref === 'string' ? pr.head.ref : null,
     titulo: typeof pr.title === 'string' ? pr.title : null, corpo: typeof pr.body === 'string' ? pr.body : null,
     url: typeof pr.html_url === 'string' ? pr.html_url : null,
+    mescladoPorId: pr.merged === true && Number.isSafeInteger(autorId) && Number(autorId) > 0 ? Number(autorId) : null,
   };
 }
 
