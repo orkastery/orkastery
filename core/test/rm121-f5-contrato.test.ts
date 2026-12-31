@@ -1,6 +1,6 @@
 /**
  * RM-121 F5: as seis operações da revisão no contrato de identidade. Os exemplos são os da página do contrato, e o
- * corpus comum é o que o OrkMind copia.
+ * corpus comum é o que o OrkMind copia. As recusas são provadas na fila, com o texto que a pessoa lê.
  * Nenhum caso fala com forja, banco ou `orkmind` reais, nem usa a casa do usuário.
  */
 import { test } from 'node:test';
@@ -11,17 +11,24 @@ import * as path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { KeyObject, createPrivateKey, randomUUID, sign } from 'node:crypto';
 import { canonical, digest, matchesSchema } from '../src/company-brain-contract';
+import { textosDoEnvio } from '../src/locale-envio-ao-time';
+import { executarCliDoTime } from '../src/team-cli';
+import { conferirIdentidade, entregarFila, reenviarItem } from '../src/team-delivery';
+import { personIdDaInscricao } from '../src/team-destination';
 import {
-  DadosDoPedido, OPERACOES_DO_PEDIDO, chavePublicaDaMaquina, conferirFormaDoPedido, conferirPedido, hashDoPedido,
-  machineIdDaChavePublica, montarPedido, textoAssinado,
+  DadosDoPedido, OPERACOES_DO_PEDIDO, RECUSAS_DA_REVISAO, chavePublicaDaMaquina, conferirFormaDoPedido, conferirPedido, efeitoDaRecusa,
+  hashDoPedido, machineIdDaChavePublica, montarPedido, textoAssinado,
 } from '../src/team-identity-contract';
+import { lerChaveDaMaquina } from '../src/team-identity-machine';
 import { IMPORTANCIAS, PERFIS_DO_TIME, RegistroDeMemoria } from '../src/team-memory-contract';
+import { EstadoDoItem, PedidoDeMemoria, gravarEstado, gravarPedido, lerItem, listarFila } from '../src/team-queue';
 import {
   BRANCH_DAS_MEMORIAS, arquivoDoPr, branchDoPr, conferirFormaDoPedidoLido, conferirLista, documentoDoPr, evidenciaDoMerge,
   operacaoDoRegistro, pedidoLidoConfere, textoDoDocumento,
 } from '../src/team-review-contract';
 import { enviarAoOrkmind } from '../src/team-transport';
 import { EstadoDaInstancia, responderPelaInstancia } from './apoio-instancia-do-time';
+import { CATALOGO, CasaDaMarcacao, comCasaDaMarcacao } from './apoio-marcacao-ao-time';
 import { criarOrkmindDeTeste } from './apoio-orkmind-do-time';
 
 type Valor = Record<string, any>;
@@ -505,4 +512,173 @@ test('RM121F5-CONTRATO respostas: a lista e o pedido lido saem do transporte só
   const { received_at } = orkmind.estado().requests[0];
   assert.deepEqual(enviar(doTime), comLista(1, [{ ...item, received_at }]));
   assert.deepEqual(enviar(leitura), { tipo: 'ok', resultado: 'lido', perfil: null, lido: { ...lido, received_at } });
+}));
+
+/** Uma casa com a fila do time, em que a mesma pessoa tem envios de Builder e gravações diretas de Arquiteto. */
+interface FilaDaRevisao {
+  casa: CasaDaMarcacao;
+  /** Põe um envio na fila, depois dos que já estão nela. */
+  enfileirar(operacao: PedidoDeMemoria['operation'], mudancas?: Partial<EstadoDoItem>): PedidoDeMemoria;
+  /** Uma rodada: o motivo e o resultado de cada tentativa, na ordem, e quantos ficaram sem envio. */
+  rodada(): { tentativas: [requestId: string, motivo: string | null, resultado: string | null][]; semEnvio: number };
+  /** O orkmind e a instância passam a ter a revisão, com a pessoa neste perfil. */
+  atualizar(perfil: string): void;
+  estado(pedido: PedidoDeMemoria): EstadoDoItem | null | undefined;
+  ids(): string[];
+  /** O que a pessoa lê num envio que falha: o motivo com a mensagem e a próxima ação. */
+  lidoAoReenviar(pedido: PedidoDeMemoria, locale: 'pt-BR' | 'en'): string;
+}
+const MINUTO = 60_000;
+const comFila = (executar: (fila: FilaDaRevisao) => void): Promise<void> => comCasaDaMarcacao((casa) => {
+  const { env, relogio, orkmind, destino } = casa, chaveDaMaquina = lerChaveDaMaquina(env);
+  const pessoa = personIdDaInscricao(destino.inscricaoId, env), context = { kind: 'system', id: 'sistema-exemplo' };
+  let feitos = 0;
+  executar({
+    casa, estado: (pedido) => lerItem(pedido.request_id, env)?.estado, ids: () => listarFila(env).map((i) => i.requestId),
+    enfileirar: (operacao, mudancas) => {
+      const requestId = randomUUID(), profile = operacao === 'memory.write' ? 'architect' : 'builder';
+      const pedido = montarPedido({
+        requestId, tenantId: destino.tenantId, teamId: destino.timeId, personId: pessoa, maquina: chaveDaMaquina,
+        hora: new Date(relogio().getTime() + 1000 * feitos++), operacao, catalogo: CATALOGO,
+        registro: { ...envio.payload, id: requestId, importance: 'important', context, layer_tags: [{ layer: 'architecture', context }],
+          author: { person_id: pessoa, machine_id: chaveDaMaquina.machineId, profile } },
+      }) as PedidoDeMemoria;
+      gravarPedido(pedido, env);
+      if (mudancas) {
+        gravarEstado(requestId, { tentativas: 1, ultimoMotivo: 'memory.transport.timeout', ultimaTentativaEm: relogio().toISOString(),
+          proximaTentativaEm: null, incerta: false, esperaBuilder: false, substituto: null, ...mudancas }, env);
+      }
+      return pedido;
+    },
+    rodada: () => {
+      const { tentativas, semEnvio } = entregarFila({ env, relogio });
+      return { tentativas: tentativas.map((r) => [r.requestId, r.motivo, r.resultado]), semEnvio };
+    },
+    atualizar: (perfil) => {
+      orkmind.reagir({ padrao: { faz: 'atende' } });
+      orkmind.gravarEstado({
+        tenant_id: destino.tenantId, catalog: CATALOGO, requests: [], decisions: [], memories: [],
+        members: [{ team_id: destino.timeId, person_id: pessoa, profile: perfil, active: true }],
+        machines: [{ person_id: pessoa, machine_id: chaveDaMaquina.machineId, public_key: chavePublicaDaMaquina(chaveDaMaquina.chave), revoked: false }],
+      });
+    },
+    lidoAoReenviar: (pedido, locale) => {
+      const { codigo, stderr } = executarCliDoTime('reenviar', [pedido.request_id], {}, locale, env, { relogio });
+      assert.equal(codigo, 1, stderr);
+      return stderr;
+    },
+  });
+});
+const LINGUAS = ['pt-BR', 'en'] as const;
+/** Os comandos citados num texto, que são os mesmos nas duas línguas. */
+const comandos = (texto: string): string[] => [...texto.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+
+test('RM121F5-CONTRATO recusas: as recusas 15 a 26 seguem a página, têm texto nas duas línguas e deixam a gravação direta na fila à espera do builder', () => comFila((f) => {
+  const { recusas } = tabelasDaPagina(), { env, relogio, orkmind, destino } = f.casa;
+  assert.equal(recusas.length, 12);
+  assert.deepEqual(RECUSAS_DA_REVISAO.map((r) => [r.ordem, r.motivo]), recusas.map((r) => [r.ordem, r.motivo]));
+  // Na família do registro, um motivo por regra da F1.
+  const doRegistro = Object.keys(textosDoEnvio('pt-BR').daMarcacao).filter((m) => m.startsWith('memory.record.'));
+  assert.equal(doRegistro.length, 13);
+  const motivos = (motivo: string) => motivo === 'memory.record.*' ? doRegistro : [motivo];
+
+  for (const motivo of recusas.flatMap((r) => motivos(r.motivo))) {
+    const [pt, en] = LINGUAS.map((locale) => (textosDoEnvio(locale).motivos as Record<string, { mensagem: string; acao: string }>)[motivo]);
+    assert.ok(pt?.mensagem && pt.acao && en?.mensagem && en.acao, motivo);
+    assert.ok(pt.mensagem !== en.mensagem && pt.acao !== en.acao, motivo);
+    assert.deepEqual(comandos(pt.acao), comandos(en.acao), motivo);
+    assert.doesNotMatch([pt.mensagem, pt.acao, en.mensagem, en.acao].join(), /[\u2013\u2014]/, motivo);
+    if (['memory.access.profile-forbidden', 'memory.identity.profile-mismatch'].includes(motivo)) {
+      assert.deepEqual(comandos(pt.acao), ['ork memory time conferir', 'ork memory time refazer <request_id>'], motivo);
+    }
+  }
+
+  // Cada recusa que `memory.write` pode receber. A incerteza de uma tentativa anterior acaba, porque nada foi gravado.
+  const daDireta = recusas.filter((r) => r.operacoes.includes('memory.write')).flatMap((r) => motivos(r.motivo));
+  assert.equal(daDireta.length, 6 + 13);
+  for (const motivo of daDireta) {
+    orkmind.reagir({ padrao: { faz: 'atende' }, porOperacao: { 'memory.write': { faz: 'recusa', motivo } } });
+    const direta = f.enfileirar('memory.write', { incerta: true, ultimaTentativaEm: null }), revisao = f.enfileirar('memory.submit', { incerta: true });
+    assert.deepEqual(f.rodada(), { semEnvio: 0, tentativas: [[direta.request_id, motivo, null], [revisao.request_id, null, 'recebido']] }, motivo);
+    assert.deepEqual(f.ids(), [direta.request_id], motivo);
+    assert.deepEqual(f.estado(direta), { tentativas: 2, ultimoMotivo: motivo, ultimaTentativaEm: relogio().toISOString(), proximaTentativaEm: null,
+      incerta: false, esperaBuilder: true, substituto: null }, motivo);
+    f.casa.andar(30 * 24 * 60 * MINUTO);
+    assert.deepEqual(f.rodada(), { tentativas: [], semEnvio: 0 }, motivo);
+    for (const locale of LINGUAS) {
+      const t = textosDoEnvio(locale), { mensagem, acao } = t.motivos[motivo as keyof typeof t.motivos];
+      assert.equal(f.lidoAoReenviar(direta, locale), `${motivo}: ${mensagem}\n${t.acao}: ${acao}\n`);
+    }
+    executarCliDoTime('descartar', [direta.request_id], { confirmar: true }, 'pt-BR', env, { relogio });
+    assert.deepEqual(f.ids(), [], motivo);
+  }
+
+  // Motivo que o `ork` não conhece, mesmo de família parecida: sem nova tentativa sozinha, e a entrega continua incerta.
+  for (const motivo of ['memory.review.novo', 'memory.member.novo', 'memory.access.novo', 'memory.novo.motivo']) {
+    assert.deepEqual(efeitoDaRecusa(motivo, 'memory.write'), { fila: 'espera-o-builder', marca: 'fica', rodada: 'segue' }, motivo);
+    orkmind.reagir({ padrao: { faz: 'recusa', motivo } });
+    const direta = f.enfileirar('memory.write');
+    f.rodada();
+    assert.deepEqual([f.estado(direta)?.esperaBuilder, f.estado(direta)?.proximaTentativaEm, f.estado(direta)?.incerta], [true, null, true], motivo);
+    executarCliDoTime('descartar', [direta.request_id], { confirmar: true }, 'pt-BR', env, { relogio });
+  }
+
+  // A recusa da própria instância, com o próximo passo que o texto pede. O par que passa é o de quem ainda é Arquiteto.
+  f.atualizar('builder');
+  const recusada = f.enfileirar('memory.write');
+  assert.deepEqual(f.rodada().tentativas, [[recusada.request_id, 'memory.access.profile-forbidden', null]]);
+  conferirIdentidade(destino, { env, relogio });
+  assert.equal(executarCliDoTime('refazer', [recusada.request_id], {}, 'pt-BR', env, { relogio }).codigo, 0);
+  assert.deepEqual(f.rodada().tentativas.map(([, motivo, resultado]) => [motivo, resultado]), [[null, 'recebido']]);
+  assert.deepEqual([f.ids(), orkmind.estado().memories], [[], []]);
+  f.atualizar('architect');
+  const aceita = f.enfileirar('memory.write');
+  assert.deepEqual(f.rodada().tentativas, [[aceita.request_id, null, 'gravado']]);
+  assert.deepEqual([f.ids(), orkmind.estado().memories.length], [[], 1]);
+}));
+
+test('RM121F5-CONTRATO antiga: com um orkmind sem a revisão, o envio de Builder é entregue, e a gravação direta fica na fila e pede a atualização', () => comFila((f) => {
+  const { env, relogio, orkmind } = f.casa, motivo = 'memory.identity.operation-unsupported';
+  orkmind.reagir({ padrao: { faz: 'atende' }, porOperacao: { 'memory.write': { faz: 'recusa', motivo } } });
+  const direta = f.enfileirar('memory.write'), revisao = f.enfileirar('memory.submit');
+  assert.deepEqual(f.rodada(), { semEnvio: 0, tentativas: [[direta.request_id, motivo, null], [revisao.request_id, null, 'recebido']] });
+  assert.deepEqual(f.ids(), [direta.request_id]);
+  assert.deepEqual([f.estado(direta)?.esperaBuilder, f.estado(direta)?.incerta], [true, false]);
+  const [pt, en] = LINGUAS.map((locale) => f.lidoAoReenviar(direta, locale));
+  assert.match(pt, /`orkmind` desta máquina.*\nAção: atualize o `orkmind`/);
+  assert.match(en, /`orkmind` on this machine.*\nAction: update `orkmind`/);
+  assert.deepEqual(lerItem(direta.request_id, env)?.pedido, direta);
+
+  // Depois da atualização, os mesmos bytes entram com o comando que o texto diz.
+  f.atualizar('architect');
+  assert.equal(reenviarItem(direta.request_id, { env, relogio }).resultado, 'gravado');
+  assert.deepEqual([f.ids(), orkmind.estado().requests.map((g) => g.request)], [[], [direta]]);
+}));
+
+test('RM121F5-CONTRATO semdeclare: com a instância sem declare, duas gravações diretas não param o envio de Builder, e saem sozinhas depois dele', () => comFila((f) => {
+  const { relogio, orkmind, andar } = f.casa, motivo = 'memory.instance.undeclared';
+  orkmind.reagir({ padrao: { faz: 'atende' }, porOperacao: { 'memory.write': { faz: 'recusa', motivo } } });
+  // A segunda já podia ter chegado antes: isso esta recusa não desfaz.
+  const diretas = [f.enfileirar('memory.write', { tentativas: 0 }), f.enfileirar('memory.write', { tentativas: 0, incerta: true })];
+  const revisao = f.enfileirar('memory.submit', { tentativas: 0 });
+  assert.deepEqual(f.rodada(), { semEnvio: 0,
+    tentativas: [...diretas.map((d) => [d.request_id, motivo, null]), [revisao.request_id, null, 'recebido']] });
+  assert.deepEqual(f.ids(), diretas.map((d) => d.request_id));
+  diretas.forEach((d, i) => assert.deepEqual(f.estado(d), { tentativas: 1, ultimoMotivo: motivo, ultimaTentativaEm: relogio().toISOString(),
+    proximaTentativaEm: new Date(relogio().getTime() + MINUTO).toISOString(), incerta: i === 1, esperaBuilder: false, substituto: null }));
+  const [pt, en] = LINGUAS.map((locale) => f.lidoAoReenviar(diretas[0], locale));
+  assert.match(pt, /\nAção: peça ao operador do time que rode `declare`/);
+  assert.match(en, /\nAction: ask the team operator to run `declare`/);
+
+  // Depois do `declare`, elas saem na hora marcada, sem comando do builder.
+  f.atualizar('architect');
+  andar(2 * MINUTO);
+  assert.deepEqual(f.rodada().tentativas.map(([, m, resultado]) => [m, resultado]), [[null, 'gravado'], [null, 'gravado']]);
+  assert.deepEqual([f.ids(), orkmind.estado().memories.length], [[], 2]);
+
+  // Em `memory.submit`, o mesmo motivo continua sendo falha da instância: a segunda seguida para a rodada.
+  orkmind.reagir({ padrao: { faz: 'recusa', motivo } });
+  const envios = [1, 2, 3].map(() => f.enfileirar('memory.submit'));
+  assert.deepEqual(f.rodada(), { semEnvio: 1, tentativas: envios.slice(0, 2).map((p) => [p.request_id, motivo, null]) });
+  assert.deepEqual([f.estado(envios[0])?.incerta, f.estado(envios[0])?.esperaBuilder], [true, false]);
 }));

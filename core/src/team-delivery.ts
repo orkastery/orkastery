@@ -167,7 +167,7 @@ function tentar(item: ItemLegivel, acao: 'entregar' | 'reenviar', o: Contexto): 
   gravarEstado(requestId, marcado, o.env, o.injecao);
   const resposta = o.enviar(item.bytes, destino, { env: o.env });
   if (resposta.tipo === 'falha') return falhou(resposta.motivo, efeitoDaFalha(resposta.motivo));
-  if (resposta.tipo === 'recusa') return falhou(resposta.motivo, efeitoDaRecusa(resposta.motivo));
+  if (resposta.tipo === 'recusa') return falhou(resposta.motivo, efeitoDaRecusa(resposta.motivo, item.pedido.operation));
   removerItem(requestId, o.env, o.injecao);
   registrar(acao, item, null, o, { resultado: resposta.resultado });
   return { tentativa: { requestId, motivo: null, resultado: resposta.resultado, estado: null }, rodada: 'segue' };

@@ -4,7 +4,7 @@
  * `catalog.read`, da F4, está em `docs/referencia/contratos/catalogo-do-time-rm121.md`, e as seis da F5, em
  * `docs/referencia/contratos/revisao-do-time-rm121.md`.
  *
- * Este módulo confere forma, assinatura e evidência, monta o pedido e guarda a tabela das recusas.
+ * Este módulo confere forma, assinatura e evidência, monta o pedido e guarda as tabelas das recusas.
  * Ele não lê a chave do disco, não fala com a forja e não chama o `orkmind`.
  */
 import * as fs from 'node:fs';
@@ -59,7 +59,7 @@ export interface PayloadDoPedido {
 export type PedidoIdentificado = CabecalhoDoPedido &
   { [O in OperacaoDoPedido]: { operation: O; payload: PayloadDoPedido[O] } }[OperacaoDoPedido];
 
-/** Motivos que dependem só do documento. Os que dependem da instância estão em `RECUSAS_DO_PEDIDO`. */
+/** Motivos que dependem só do documento. Os que dependem da instância estão nas duas tabelas de recusas. */
 export type MotivoDaIdentidade =
   | 'memory.identity.request-invalid'
   | 'memory.identity.person-missing'
@@ -286,12 +286,36 @@ export const RECUSAS_DO_PEDIDO: readonly RecusaDoPedido[] = [
   recusa(null, 'memory.query.invalid', 'tenta-de-novo', 'volta', 'termina'),
 ];
 
+/** As recusas das operações da revisão, na ordem de `revisao-do-time-rm121.md`. As 14 primeiras são as da tabela acima. */
+export const RECUSAS_DA_REVISAO: readonly RecusaDoPedido[] = [
+  recusa(15, 'memory.identity.request-conflict', 'espera-o-builder', 'sai', 'segue'),
+  recusa(16, 'memory.access.profile-forbidden', 'espera-o-builder', 'sai', 'segue'),
+  recusa(17, 'memory.review.request-unknown', 'espera-o-builder', 'sai', 'segue'),
+  recusa(18, 'memory.review.already-decided', 'espera-o-builder', 'sai', 'segue'),
+  recusa(19, 'memory.review.request-invalid', 'espera-o-builder', 'sai', 'segue'),
+  recusa(20, 'memory.record.*', 'espera-o-builder', 'sai', 'segue'),
+  recusa(21, 'memory.identity.author-mismatch', 'espera-o-builder', 'sai', 'segue'),
+  recusa(22, 'memory.identity.profile-mismatch', 'espera-o-builder', 'sai', 'segue'),
+  recusa(23, 'memory.review.record-exists', 'espera-o-builder', 'sai', 'segue'),
+  recusa(24, 'memory.review.merge-required', 'espera-o-builder', 'sai', 'segue'),
+  recusa(25, 'memory.review.evidence-mismatch', 'espera-o-builder', 'sai', 'segue'),
+  recusa(26, 'memory.member.unknown', 'espera-o-builder', 'sai', 'segue'),
+];
+
+/**
+ * `memory.instance.undeclared` numa gravação direta: a instância responde, mas foi declarada por uma versão sem a revisão.
+ * Os envios para a revisão continuam entrando, então isto não conta como falha dela. Nada foi gravado.
+ */
+const REVISAO_NAO_DECLARADA: EfeitoDaRecusa = { fila: 'tenta-de-novo', marca: 'volta', rodada: 'segue' };
+
 /** Motivo que o `ork` não conhece: espera o builder, e a entrega continua incerta. */
 export const RECUSA_DESCONHECIDA: EfeitoDaRecusa = { fila: 'espera-o-builder', marca: 'fica', rodada: 'segue' };
 
-/** O efeito de uma recusa da instância. O motivo exato vale antes da família. */
-export function efeitoDaRecusa(motivo: string): EfeitoDaRecusa {
-  return RECUSAS_DO_PEDIDO.find(r => r.motivo === motivo) ??
-    RECUSAS_DO_PEDIDO.find(r => r.motivo.endsWith('.*') && motivo.startsWith(r.motivo.slice(0, -1))) ??
+/** O efeito de uma recusa da instância a um pedido desta operação. O motivo exato vale antes da família. */
+export function efeitoDaRecusa(motivo: string, operacao?: OperacaoDoPedido): EfeitoDaRecusa {
+  if (operacao === 'memory.write' && motivo === 'memory.instance.undeclared') return REVISAO_NAO_DECLARADA;
+  const recusas = [...RECUSAS_DO_PEDIDO, ...RECUSAS_DA_REVISAO];
+  return recusas.find(r => r.motivo === motivo) ??
+    recusas.find(r => r.motivo.endsWith('.*') && motivo.startsWith(r.motivo.slice(0, -1))) ??
     RECUSA_DESCONHECIDA;
 }
