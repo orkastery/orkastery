@@ -1,8 +1,9 @@
 /**
  * RM-121 F3: quem envia uma memória à instância do Time e de qual máquina, no contrato
  * `orkmind.team-identity/v1`. A referência é `docs/referencia/contratos/identidade-do-time-rm121.md`. A operação
- * `catalog.read`, da F4, está em `docs/referencia/contratos/catalogo-do-time-rm121.md`, e as seis da F5, em
- * `docs/referencia/contratos/revisao-do-time-rm121.md`.
+ * `catalog.read`, da F4, está em `docs/referencia/contratos/catalogo-do-time-rm121.md`, as seis da F5, em
+ * `docs/referencia/contratos/revisao-do-time-rm121.md`, e `memory.list`, da F6a, em
+ * `docs/referencia/contratos/leitura-do-time-rm121.md`.
  *
  * Este módulo confere forma, assinatura e evidência, monta o pedido e guarda as tabelas das recusas.
  * Ele não lê a chave do disco, não fala com a forja e não chama o `orkmind`.
@@ -11,7 +12,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { KeyObject, createHash, createPublicKey, sign, verify } from 'node:crypto';
 import { canonical, digest, matchesSchema } from './company-brain-contract';
-import { PerfilDoTime, RegistroDeMemoria, validarRegistroDeMemoria } from './team-memory-contract';
+import { Importancia, PerfilDoTime, RegistroDeMemoria, validarRegistroDeMemoria } from './team-memory-contract';
 
 export const CONTRATO_DE_IDENTIDADE = 'orkmind.team-identity/v1';
 export const SCHEMA_DA_DECLARACAO = 'orkmind.team-identity-machine/v1';
@@ -20,6 +21,7 @@ export const SCHEMA_DO_PEDIDO = 'orkmind.team-identity-request/v1';
 export const OPERACOES_DO_PEDIDO = [
   'identity.check', 'memory.submit', 'catalog.read',
   'review.list', 'review.read', 'review.approve', 'review.refuse', 'memory.write', 'profile.change',
+  'memory.list',
 ] as const;
 /** Tamanho máximo do pedido em UTF-8, na entrada do `orkmind`. */
 export const LIMITE_DO_PEDIDO_EM_BYTES = 262_144;
@@ -55,6 +57,7 @@ export interface PayloadDoPedido {
   'review.approve': { request_hash: string; evidence: EvidenciaDoMerge | null };
   'review.refuse': { request_hash: string; reason: string };
   'profile.change': { person_id: string; profile: PerfilDoTime };
+  'memory.list': { importance: Importancia[] };
 }
 export type PedidoIdentificado = CabecalhoDoPedido &
   { [O in OperacaoDoPedido]: { operation: O; payload: PayloadDoPedido[O] } }[OperacaoDoPedido];
@@ -87,6 +90,7 @@ const FORMA_DO_PEDIDO: Record<OperacaoDoPedido, string> = {
   'identity.check': 'IdentityCheck', 'memory.submit': 'MemorySubmit', 'catalog.read': 'CatalogRead',
   'review.list': 'ReviewList', 'review.read': 'ReviewRead', 'review.approve': 'ReviewApprove', 'review.refuse': 'ReviewRefuse',
   'memory.write': 'MemoryWrite', 'profile.change': 'ProfileChange',
+  'memory.list': 'MemoryList',
 };
 
 /** U+0000 ou surrogate sem par, que o PostgreSQL recusa em `jsonb`. Com `u`, o par completo não casa. */
@@ -170,12 +174,13 @@ export function conferirCadastro(valor: unknown): CadastroDaMaquina {
   return cadastro;
 }
 
-/** O que o schema não diz do `payload`: motivo que não é só espaço e contas até o maior inteiro seguro. */
+/** O que o schema não diz do `payload`: motivo que não é só espaço, contas até o maior inteiro seguro e importância sem repetir. */
 function payloadConfere(pedido: PedidoIdentificado): boolean {
   switch (pedido.operation) {
     case 'review.refuse': return pedido.payload.reason.trim() !== '';
     case 'review.approve': return pedido.payload.evidence === null || contaValida(pedido.payload.evidence.merged_by);
     case 'profile.change': return contaValida(pedido.payload.person_id);
+    case 'memory.list': return new Set(pedido.payload.importance).size === pedido.payload.importance.length;
     default: return true;
   }
 }
@@ -216,7 +221,7 @@ export function conferirPedido(valor: unknown, publicKey: string): PedidoIdentif
 }
 
 /** As operações em que quem chama entrega o `payload` pronto. */
-type OperacaoComPayload = 'review.list' | 'review.read' | 'review.approve' | 'review.refuse' | 'profile.change';
+type OperacaoComPayload = 'review.list' | 'review.read' | 'review.approve' | 'review.refuse' | 'profile.change' | 'memory.list';
 
 export type DadosDoPedido = {
   requestId: string; tenantId: string; teamId: string; personId: string; hora: Date;
