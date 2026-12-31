@@ -58,7 +58,8 @@ const SEM_FORMA = /(?! )[\p{Cc}\p{Cf}\p{Z}\p{Default_Ignorable_Code_Point}\u2800
 /** O começo de um código que alguém digitou. Trocado, ele não se confunde com um caractere invisível. */
 const CODIGO_DIGITADO = /<(?=[Uu]\+[0-9A-Fa-f]{4,6}>)/g;
 const codigo = (c: string): string => `<U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}>`;
-const visivel = (texto: string): string => texto.replace(CODIGO_DIGITADO, codigo).replace(SEM_FORMA, codigo);
+/** O texto com um código no lugar de cada caractere que não se vê. */
+export const visivel = (texto: string): string => texto.replace(CODIGO_DIGITADO, codigo).replace(SEM_FORMA, codigo);
 const quantosSemForma = (texto: string): number => texto.match(SEM_FORMA)?.length ?? 0;
 
 /** Conta a mais quando há dúvida: a partir de U+1100, muitos caracteres ocupam duas colunas. */

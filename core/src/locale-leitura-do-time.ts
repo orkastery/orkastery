@@ -1,0 +1,88 @@
+/**
+ * RM-121 F6a: os textos da leitura das memórias obrigatórias do time. O pt-BR é a fonte, e o inglês tem o mesmo tipo.
+ *
+ * Tenant, time, motivo e id são dados e saem iguais nas duas línguas, assim como `time`, o valor da origem.
+ */
+import { Locale, localeAtivo } from './locale';
+import { TextoDoMotivo, textosDoEnvio } from './locale-envio-ao-time';
+import type { Camada, TipoDoCatalogo } from './team-memory-contract';
+
+const TIPOS_PT: Record<TipoDoCatalogo, string> = {
+  system: 'sistema', platform: 'plataforma', component: 'componente', environment: 'ambiente', team: 'time',
+};
+const CAMADAS_PT: Record<Camada, string> = { architecture: 'arquitetura', engineering: 'engenharia', factory: 'fábrica' };
+
+const PT = {
+  /** O bloco que vai no fim do prompt do GOAL. */
+  bloco: {
+    /** As duas linhas que cercam o bloco. Quem o retira de um texto procura estas linhas inteiras, nas duas línguas. */
+    comeco: '===== REGRAS OBRIGATÓRIAS DO TIME: INÍCIO =====',
+    fim: '===== REGRAS OBRIGATÓRIAS DO TIME: FIM =====',
+    instrucao: 'O time aprovou estas regras. Siga cada uma. Registre no GOAL como ela se aplica e cite a documentação, sem copiar o texto.',
+    regra: (atual: number, total: number) => `Regra obrigatória ${atual} de ${total}`,
+    campos: { titulo: 'Título', origem: 'Origem', contexto: 'Contexto', camadas: 'Camadas', documentacao: 'Documentação' },
+    tipos: TIPOS_PT,
+    camadas: CAMADAS_PT,
+    semDocumentacao: 'esta memória não cita documentação',
+    naoCouberam: (n: number) => (n === 1
+      ? '1 regra obrigatória do time não coube neste texto e ficou fora. Registre isso no GOAL.'
+      : `${n} regras obrigatórias do time não couberam neste texto e ficaram fora. Registre isso no GOAL.`),
+    eMais: (n: number) => `e mais ${n}`,
+    /** O que faltou por um motivo. `semTime` é a falta que não é de um time só. */
+    faltou: {
+      times: (n: number) => (n === 1 ? 'As regras obrigatórias de 1 time não foram lidas' : `As regras obrigatórias de ${n} times não foram lidas`),
+      memorias: (n: number) => (n === 1 ? '1 regra obrigatória do time ficou fora' : `${n} regras obrigatórias do time ficaram fora`),
+      semTime: 'As regras obrigatórias do time não foram lidas',
+      motivo: (oQue: string, motivo: string, { mensagem, acao }: TextoDoMotivo) =>
+        `${oQue} (${motivo}): ${mensagem}. Registre isso no GOAL. Próxima ação do builder: ${acao}.`,
+    },
+  },
+  /** As ações que, em `textosDoEnvio`, falam do envio que está na fila. A leitura não usa a fila. */
+  acoes: {
+    'memory.identity.operation-unsupported': 'atualize o `orkmind` desta máquina',
+    'memory.instance.undeclared': 'peça ao operador do time que rode `declare` na instância com a versão atual do `orkmind`',
+  },
+};
+
+export type TextosDaLeitura = typeof PT;
+
+const EN: TextosDaLeitura = {
+  bloco: {
+    comeco: '===== MANDATORY TEAM RULES: START =====',
+    fim: '===== MANDATORY TEAM RULES: END =====',
+    instrucao: 'The team approved these rules. Follow each one. Record in the GOAL how it applies and cite the documentation, without copying the text.',
+    regra: (atual, total) => `Mandatory rule ${atual} of ${total}`,
+    campos: { titulo: 'Title', origem: 'Source', contexto: 'Context', camadas: 'Layers', documentacao: 'Documentation' },
+    tipos: { system: 'system', platform: 'platform', component: 'component', environment: 'environment', team: 'team' },
+    camadas: { architecture: 'architecture', engineering: 'engineering', factory: 'factory' },
+    semDocumentacao: 'this memory cites no documentation',
+    naoCouberam: (n) => (n === 1
+      ? '1 mandatory team rule did not fit in this text and was left out. Record this in the GOAL.'
+      : `${n} mandatory team rules did not fit in this text and were left out. Record this in the GOAL.`),
+    eMais: (n) => `and ${n} more`,
+    faltou: {
+      times: (n) => `The mandatory rules of ${n} ${n === 1 ? 'team' : 'teams'} were not read`,
+      memorias: (n) => (n === 1 ? '1 mandatory team rule was left out' : `${n} mandatory team rules were left out`),
+      semTime: 'The mandatory team rules were not read',
+      motivo: (oQue, motivo, { mensagem, acao }) =>
+        `${oQue} (${motivo}): ${mensagem}. Record this in the GOAL. Next action for the builder: ${acao}.`,
+    },
+  },
+  acoes: {
+    'memory.identity.operation-unsupported': 'update `orkmind` on this machine',
+    'memory.instance.undeclared': 'ask the team operator to run `declare` on the instance with the current version of `orkmind`',
+  },
+};
+
+const TEXTOS: Readonly<Record<Locale, TextosDaLeitura>> = { 'pt-BR': PT, en: EN };
+
+/** Os textos na língua pedida ou, sem ela, na língua ativa. */
+export const textosDaLeitura = (locale: Locale = localeAtivo()): TextosDaLeitura => TEXTOS[locale];
+
+/** A mensagem e a próxima ação de um motivo da leitura. O que a instância manda e o `ork` não conhece usa `daInstancia`. */
+export function textoDoMotivoDaLeitura(motivo: string, locale: Locale = localeAtivo()): TextoDoMotivo {
+  const { motivos, daInstancia } = textosDoEnvio(locale);
+  const acoes: Record<string, string | undefined> = textosDaLeitura(locale).acoes;
+  const texto = (motivos as Record<string, TextoDoMotivo | undefined>)[motivo] ?? { mensagem: daInstancia.mensagem, acao: daInstancia.semEnvio };
+  return { mensagem: texto.mensagem, acao: acoes[motivo] ?? texto.acao };
+}

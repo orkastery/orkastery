@@ -3,7 +3,8 @@
  * referência é `docs/referencia/contratos/leitura-do-time-rm121.md`.
  *
  * Este módulo confere a forma da resposta e, depois, cada memória dela. A forma errada descarta a resposta inteira, e a
- * memória que não confere fica fora sozinha. Ele não fala com o `orkmind`, e os contratos que ele usa não o importam.
+ * memória que não confere fica fora sozinha. Ele também tem o tipo da leitura e acha os endereços que uma memória cita.
+ * Ele não fala com o `orkmind`, e os contratos que ele usa não o importam.
  */
 import { digest } from './company-brain-contract';
 import { hashDoPedido } from './team-identity-contract';
@@ -55,4 +56,47 @@ export function memoriaConfere(memoria: PedidoLido,
   if (!pedidoLidoConfere(memoria, { requestHash: hashDoPedido(request), tenantId, teamId })) return false;
   if (request.payload.importance === 'mandatory' && !evidenciaConfere(memoria)) return false;
   return true;
+}
+
+/** O que um time respondeu numa leitura. Quando ela falhou, `motivo` diz por quê, e os números são 0. */
+export interface TimeLido {
+  tenantId: string; timeId: string; motivo: string | null;
+  /** Quantas obrigatórias a instância diz que o time tem, inclusive as que não vieram. */
+  total: number;
+  /** Quantas ficaram fora por não conferir e por ter um segredo. */
+  naoConferem: number; comSegredo: number;
+}
+
+/** A leitura das obrigatórias de todos os times do projeto num despacho. */
+export interface LeituraDoTime {
+  /** As aceitas, antes dos limites do prompt: da aprovação mais nova para a mais antiga e, no mesmo segundo, pelo hash. */
+  memorias: PedidoLido[];
+  times: TimeLido[];
+  /** Motivos que não são de um time só, como o arquivo de destinos danificado. */
+  faltas: string[];
+}
+
+const LINHA_DA_DOCUMENTACAO = /^(?:Documentação|Documentacao|Documentation):/;
+const ENDERECO = /https?:\/\/[^\s<>"`]+/gi;
+const SO_O_ESQUEMA = /^https?:\/\/$/i;
+
+/** O endereço sem a pontuação da frase em volta dele. O parêntese final fica quando o endereço abriu um. */
+function semPontuacao(endereco: string): string {
+  const sobra = endereco.includes('(') ? '.,;:!?\'*]}' : '.,;:!?\'*]})';
+  let fim = endereco.length;
+  while (sobra.includes(endereco[fim - 1])) fim--;
+  return endereco.slice(0, fim);
+}
+
+/**
+ * Os endereços da documentação que o conteúdo cita, sem repetir: os das linhas que começam pelo rótulo ou, sem nenhum
+ * nelas, os do resto do texto.
+ */
+export function enderecosDaDocumentacao(conteudo: string): string[] {
+  const linhas = conteudo.split(/[\r\n\u2028\u2029]/);
+  const enderecos = (textos: string[]): string[] =>
+    [...new Set(textos.flatMap((texto) => texto.match(ENDERECO) ?? []).map(semPontuacao))].filter((e) => !SO_O_ESQUEMA.test(e));
+  const daDocumentacao = enderecos(linhas.filter((linha) => LINHA_DA_DOCUMENTACAO.test(linha)));
+  if (daDocumentacao.length > 0) return daDocumentacao;
+  return enderecos(linhas);
 }
