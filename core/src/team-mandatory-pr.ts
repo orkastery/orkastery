@@ -16,7 +16,7 @@ import { buscarBranch, git, gravarNaBranch } from './branch-de-estado';
 import { canonical } from './company-brain-contract';
 import { ListaLocal, varrerTexto } from './dado-privado';
 import type { ExecutorGitHub } from './entrega-pr';
-import type { ChamadorDaApi, OpcoesDaApi } from './forja/api';
+import { ChamadorDaApi, ESPERA_MAXIMA_DO_LIMITE_MS, OpcoesDaApi, PRAZO_DA_API_MS } from './forja/api';
 import type { CodigoDeErroDaForja, PedidoMesclado, RepositorioPrivadoNaForja } from './forja/contrato';
 import { ambienteReduzido, rodarCli } from './forja/executor';
 import { pedidoMescladoGithub, pedidosDaBranchGithub } from './forja/github/pedidos';
@@ -74,6 +74,9 @@ export interface DadoPrivadoNoPr { campo: 'tenant_id' | 'team_id' | 'title' | 'c
 /**
  * O dado privado e o segredo reconhecidos nos campos de texto do documento. O título e o corpo do PR só repetem esses
  * campos, o hash e texto fixo. As exceções do repositório não valem: elas não autorizam mandar o dado para a forja.
+ *
+ * O padrão de nome de máquina só vale no título. Os outros campos são ids do cadastro do time, e o de um sistema pode
+ * terminar em `-desktop`. Para recusar neles o nome de uma máquina, ele entra na lista local, que vale em todos.
  */
 export function dadosPrivadosNoPr(registro: RegistroDeMemoria, lista: ListaLocal): DadoPrivadoNoPr[] {
   const contexto = { raiz: '', excecoes: { presente: false, emailsPermitidos: [], excecoes: [] }, lista };
@@ -85,7 +88,8 @@ export function dadosPrivadosNoPr(registro: RegistroDeMemoria, lista: ListaLocal
     ...registro.layer_tags.map(({ context }): ['layer_tags', string] => ['layer_tags', context.id]),
   ];
   const achados = campos.flatMap(([campo, texto]) => [
-    ...varrerTexto(contexto, campo, texto).achados.map(({ padrao }) => ({ campo, tipo: padrao as string })),
+    ...varrerTexto(contexto, campo, texto).achados.filter(({ padrao }) => campo === 'title' || padrao !== 'hostname')
+      .map(({ padrao }) => ({ campo, tipo: padrao as string })),
     ...procurarSegredos(texto).map(({ nome }) => ({ campo, tipo: nome })),
   ]);
   // Cada campo e tipo conta uma vez.
@@ -94,7 +98,15 @@ export function dadosPrivadosNoPr(registro: RegistroDeMemoria, lista: ListaLocal
 
 /* ---------------------------------------------------------------- forja */
 
-const PRAZO_DA_BUSCA_MS = 30_000;
+const PRAZO_DA_BUSCA_MS = PRAZO_DA_API_MS;
+/** O de cada `fetch` e de cada `push`. */
+const PRAZO_DO_GIT_MS = 60_000;
+/**
+ * O máximo que abrir um PR espera pela rede, com todos os prazos esgotados. Na forja: o login, a conta, o repositório, a
+ * busca e a abertura, e as três leituras repetidas depois da espera do limite de uso. No Git: em cada uma das duas branches,
+ * a leitura, o push e a leitura depois do push recusado. O Git que não usa a rede leva milissegundos e fica fora da soma.
+ */
+export const PRAZO_DO_PR_MS = 5 * PRAZO_DA_API_MS + 3 * (ESPERA_MAXIMA_DO_LIMITE_MS + PRAZO_DA_API_MS) + 6 * PRAZO_DO_GIT_MS;
 const TETO_DA_BUSCA = 16 * 1024 * 1024;
 
 interface ForjaDoPr { destino: DestinoDoPr; api: ChamadorDaApi; gh: ExecutorDoGh }
@@ -190,16 +202,16 @@ const PREFIXO = 'time-pr', REMOTO = 'origin';
 const AUTOR = { nome: 'Orkastery Network', email: 'network@users.noreply.invalid' };
 const LEIA_ME = `# Memórias obrigatórias / Mandatory memories
 
-O \`ork\` abre nesta branch os PRs das memórias obrigatórias dos times. Cada arquivo de \`memorias/\` mostra os campos
-públicos de uma memória, sem o conteúdo.
+O \`ork\` abre nesta branch os PRs das memórias obrigatórias dos times. Cada arquivo de \`memorias/\` mostra o tenant, o
+time, o título, a importância, o contexto, as tags e o hash do envio de uma memória, sem o conteúdo.
 
-\`ork\` opens the PRs of the teams' mandatory memories against this branch. Each file in \`memorias/\` shows the public
-fields of one memory, without its content.
+\`ork\` opens the PRs of the teams' mandatory memories against this branch. Each file in \`memorias/\` shows the tenant,
+team, title, importance, context, tags and submission hash of one memory, without its content.
 `;
 
 /** A ponta da branch no repositório agora, ou `null` quando ela não existe. A cópia antiga da máquina não serve. */
 function lerPonta(cache: string, branch: string): string | null {
-  const { ponta, atualizado } = buscarBranch(cache, REMOTO, branch, PREFIXO);
+  const { ponta, atualizado } = buscarBranch(cache, REMOTO, branch, PREFIXO, PRAZO_DO_GIT_MS);
   return atualizado ? ponta : recusar('memory.mandatory.uncertain');
 }
 
@@ -210,7 +222,7 @@ function lerPonta(cache: string, branch: string): string | null {
 function criarBranch(cache: string, branch: string, pai: string | null, arquivo: { caminho: string; conteudo: string }, mensagem: string): string {
   let commit: string | false;
   try {
-    commit = gravarNaBranch(cache, REMOTO, branch, pai, [arquivo], mensagem, PREFIXO, {}, AUTOR);
+    commit = gravarNaBranch(cache, REMOTO, branch, pai, [arquivo], mensagem, PREFIXO, { timeoutMs: PRAZO_DO_GIT_MS }, AUTOR);
   } catch (e) {
     // Sem permissão ou sem rede, o push lança este erro. Os outros são do Git desta máquina.
     if (!(e as Error).message.startsWith(`${PREFIXO}.sem-remoto`)) throw e;

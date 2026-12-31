@@ -632,6 +632,10 @@ A entrega começa em outro processo logo depois que o envio entra na fila, e de 
 só sai da fila com a entrega confirmada ou por um comando seu. A memória obrigatória fica na fila até o PR dela
 existir.
 
+Só uma entrega roda por vez, e os três comandos abaixo esperam a que está em andamento. Em geral são segundos. Se a forja
+não responde enquanto um PR é aberto, a espera pode chegar a uns 13 minutos; interromper o comando nesse tempo não muda nada.
+Se ela acaba antes da entrega, a resposta é `memory.queue.busy`: repita depois.
+
 | Comando | Quando usar |
 | --- | --- |
 | `ork memory time reenviar <request_id>` | Enviar agora os mesmos bytes. Repetir não duplica a memória. Com `--todos`, vale para a fila inteira |
@@ -870,6 +874,9 @@ ele confere o hash, a assinatura e a máquina do pedido, mostra o registro e esp
 
 A decisão é final. Para tentar de novo depois de uma recusa, o autor envia outra memória.
 
+Se a resposta da instância se perde, o `ork` lê o pedido de novo e mostra o estado, sem repetir a decisão. Quando o pedido
+continua aguardando, o comando sai 1: rode-o de novo para decidir.
+
 `revisar` e `perfil` pedem um terminal. Nenhuma opção do comando substitui a palavra digitada, e não há ferramenta
 MCP para a revisão. Os três comandos desta seção são recusados em sessão despachada pelo `ork`.
 
@@ -947,6 +954,9 @@ do PR. A recusa sai antes da pergunta e diz o campo e o tipo, sem o valor:
 - **No título, no contexto ou nas tags:** mude o campo com `ork memory time marcar --rascunho <id>` e confirme de novo.
 - **Em `tenant_id` ou `team_id`:** esses valores vêm do destino. Em geral, o nome da empresa ou do time está na sua lista
   de dados privados. Tire o termo da lista, ou indique outra com `ORK_TERMOS_PRIVADOS`.
+
+O formato de nome de máquina, como o que termina em `-desktop`, só é recusado no título. Nos outros campos ele é aceito,
+porque um sistema ou um time pode ter um id assim. Para recusar o nome de uma máquina neles, ponha-o na sua lista.
 
 Nas outras importâncias, o dado privado gera só um aviso na prévia, porque nada vai para a forja.
 

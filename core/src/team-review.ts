@@ -193,10 +193,11 @@ function perguntarDecisao(pedido: PedidoConferido, naForja: NaForja | null, term
 
 /**
  * A decisão pode ter sido gravada mesmo sem o aceite. A instância usa `memory.instance.*` até para o erro do fim da
- * transação, e um motivo que o `ork` não conhece também não diz se ela gravou.
+ * transação, e um motivo que o `ork` não conhece também não diz se ela gravou. `memory.instance.undeclared` é a exceção:
+ * a operação ainda não existe nela, e só o operador resolve.
  */
-const semCerteza = (resposta: Exclude<RespostaDoOrkmind, { tipo: 'ok' }>): boolean => (resposta.tipo === 'falha'
-  ? resposta.motivo !== 'memory.transport.unavailable' : efeitoDaRecusa(resposta.motivo).marca === 'fica');
+const semCerteza = (resposta: Exclude<RespostaDoOrkmind, { tipo: 'ok' }>, { operacao }: Decisao | Troca): boolean => (resposta.tipo === 'falha'
+  ? resposta.motivo !== 'memory.transport.unavailable' : efeitoDaRecusa(resposta.motivo, operacao).marca === 'fica');
 
 /**
  * Lê um pedido, mostra-o no terminal, pergunta e envia a decisão. A recusa da instância sai como `Error` com o motivo dela.
@@ -215,7 +216,7 @@ export function revisarNoTerminal(destino: DestinoDoTime, requestHash: string, o
     return decisao.operacao === 'review.refuse' ? { requestHash, situacao: 'decidido', estado: 'refused', ...daRecusa }
       : { requestHash, situacao: 'decidido', estado: 'approved', ...(mergeProprio ? { mergeProprio } : {}) };
   }
-  if (!semCerteza(resposta)) throw new Error(resposta.motivo);
+  if (!semCerteza(resposta, decisao)) throw new Error(resposta.motivo);
   let depois: PedidoConferido;
   try { depois = lerPedidoDaRevisao(destino, requestHash, opcoes); } catch { return recusar('memory.decision.uncertain'); }
   return { requestHash, situacao: 'resposta-perdida', estado: depois.status, pedido: depois, ...(depois.status === 'refused' ? daRecusa : {}) };
@@ -247,9 +248,10 @@ export function trocarPerfilNoTerminal(destino: DestinoDoTime, { personId, perfi
   escrever(t.pergunta(PALAVRA_TROCAR));
   const palavra = terminal.perguntar(`${linhas.join('\n')}\n> `)?.trim();
   if (palavra !== PALAVRA_TROCAR) recusar('memory.decision.unconfirmed');
-  const resposta = perguntarAInstancia({ operacao: 'profile.change', payload: { person_id: personId, profile: perfil } }, destino, opcoes);
+  const troca: Troca = { operacao: 'profile.change', payload: { person_id: personId, profile: perfil } };
+  const resposta = perguntarAInstancia(troca, destino, opcoes);
   if (resposta.tipo === 'ok') return;
-  if (semCerteza(resposta)) recusar('memory.decision.profile-uncertain');
+  if (semCerteza(resposta, troca)) recusar('memory.decision.profile-uncertain');
   throw new Error(resposta.motivo);
 }
 

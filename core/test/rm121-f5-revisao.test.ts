@@ -465,6 +465,9 @@ test('RM121F5-REVISAO incerta: sem o aceite, o ork lê o pedido de novo e mostra
     reagirA(operacao, { faz: 'recusa', motivo: 'memory.access.profile-forbidden' });
     const recusado = c.revisar([...respostas]);
     assert.deepEqual([recusado.motivo, recusado.operacoes], ['memory.access.profile-forbidden', ['review.read', operacao]]);
+    reagirA(operacao, { faz: 'recusa', motivo: 'memory.instance.undeclared' });
+    const semDeclare = c.revisar([...respostas]);
+    assert.deepEqual([semDeclare.motivo, semDeclare.operacoes], ['memory.instance.undeclared', ['review.read', operacao]]);
     reagirA(operacao, { faz: 'atende' });
     const semProcesso = c.revisar([...respostas], { enviar: (bytes, d, o) => (JSON.parse(bytes.toString('utf8')).operation === operacao
       ? { tipo: 'falha', motivo: 'memory.transport.unavailable' } : enviarAoOrkmind(bytes, d, o)) });
@@ -862,6 +865,19 @@ test('RM121F5-PERFIL incerta: sem o aceite, o ork diz que não sabe se o perfil 
   assert.deepEqual(textosDoEnvio('en').motivos['memory.decision.profile-uncertain'],
     { mensagem: 'the answer to the change was lost, and it is not known whether the profile changed', acao: 'run the same command again; repeating it is safe' });
 
+  // A instância ainda sem as operações da revisão não perdeu a resposta: repetir não resolve, e o motivo pede o operador.
+  orkmind.gravarEstado(inicial);
+  reagirA({ faz: 'recusa', motivo: 'memory.instance.undeclared' });
+  const semDeclare = trocar(casa, PARA_ARQUITETO, ['trocar', 'trocar']);
+  assert.deepEqual([semDeclare.motivo, semDeclare.operacoes, semDeclare.perguntas.length, perfilDe(casa, AUTOR)],
+    ['memory.instance.undeclared', [OPERACAO], 1, 'builder']);
+  for (const [locale, pede] of [['pt-BR', /peça ao operador do time que rode `declare`/], ['en', /ask the team operator to run `declare`/]] as const) {
+    const r = noCli(casa, 'perfil', [], { pessoa: AUTOR, perfil: 'arquiteto' }, { locale, respostas: ['trocar'] });
+    assert.deepEqual([r.codigo, r.stdout, r.stderr.split(':')[0]], [1, '', 'memory.instance.undeclared'], locale);
+    assert.match(r.stderr, pede, locale);
+  }
+  reagirA({ faz: 'atende' });
+
   // Um processo que nem abriu prova que nada mudou: o motivo é o dele.
   orkmind.gravarEstado(inicial);
   const semProcesso = trocar(casa, PARA_ARQUITETO, ['trocar'], { enviar: () => ({ tipo: 'falha', motivo: 'memory.transport.unavailable' }) });
@@ -1036,6 +1052,12 @@ test('RM121F5-CLI json: o resultado e a recusa de cada ação são iguais em por
   orkmind.reagir({ padrao: { faz: 'atende' }, porOperacao: { 'review.approve': { faz: 'guarda-e-cai' } } });
   assert.deepEqual(revisar(doAguarda, 'aprovar'),
     { codigo: 0, requestHash: doAguarda, situacao: 'resposta-perdida', estado: 'approved', decisao: decisaoDe(eu, HORA, null) });
+  // Sem decisão gravada, nada foi feito: sai 1, e `nasDuas` confere que `ok` é falso.
+  for (const [operacao, ...respostas] of [['review.approve', 'aprovar'], ['review.refuse', 'recusar', 'Repetida.']]) {
+    orkmind.reagir({ padrao: { faz: 'atende' }, porOperacao: { [operacao]: { faz: 'responde', texto: 'nada\n', codigo: 0 } } });
+    assert.deepEqual(revisar(doAguarda, ...respostas),
+      { codigo: 1, requestHash: doAguarda, situacao: 'resposta-perdida', estado: 'pending', decisao: null }, operacao);
+  }
   orkmind.reagir({ padrao: { faz: 'atende' } });
 
   // pedidos e perfil.

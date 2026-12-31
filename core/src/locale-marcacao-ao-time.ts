@@ -59,10 +59,19 @@ const PT = {
       'acima como código, na forma <U+XXXX>.',
     catalogoGuardado: (quando: string) => `O catálogo é o guardado nesta máquina, lido em ${quando}.`,
     perfilGuardado: (quando: string) => `O perfil é o guardado nesta máquina, conferido em ${quando}.`,
-    perguntaNoTerminal: (enviar: string, tirar: string) => `Digite \`${enviar}\` para aprovar esta memória ou \`${tirar}\` para deixá-la fora. ` +
-      'Qualquer outra resposta interrompe o lote, e nenhuma memória é enviada.',
-    perguntaNoDialogo: (enviar: string, tirar: string) => `\`${enviar}\` aprova e \`${tirar}\` deixa fora. ` +
-      'Se recusar ou cancelar, nada é enviado.',
+    /** A pergunta da memória que vai para a revisão e a da que vale assim que chega. No diálogo, cada uma cabe em 79 colunas. */
+    perguntas: {
+      revisao: {
+        terminal: (enviar: string, tirar: string) => `Digite \`${enviar}\` para mandar esta memória para a aprovação de Arquiteto ou Liderança, ` +
+          `ou \`${tirar}\` para deixá-la fora. Qualquer outra resposta interrompe o lote, e nenhuma memória é enviada.`,
+        dialogo: (enviar: string, tirar: string) => `Só \`${enviar}\` manda para Arquiteto ou Liderança aprovar; \`${tirar}\` deixa fora.`,
+      },
+      direta: {
+        terminal: (enviar: string, tirar: string) => `Digite \`${enviar}\` para enviar esta memória ao time ou \`${tirar}\` para deixá-la fora. ` +
+          'Qualquer outra resposta interrompe o lote, e nenhuma memória é enviada.',
+        dialogo: (enviar: string, tirar: string) => `\`${enviar}\` envia e \`${tirar}\` deixa fora. Se recusar ou cancelar, nada é enviado.`,
+      },
+    },
   },
   /** O diálogo do host. A mensagem dele é a prévia. */
   dialogo: { campo: 'O que fazer com esta memória' },
@@ -128,10 +137,18 @@ const EN: TextosDaMarcacao = {
       'shown above as a code, in the form <U+XXXX>.',
     catalogoGuardado: (quando) => `The catalog is the one saved on this machine, read on ${quando}.`,
     perfilGuardado: (quando) => `The profile is the one saved on this machine, checked on ${quando}.`,
-    perguntaNoTerminal: (enviar, tirar) => `Type \`${enviar}\` to approve this memory or \`${tirar}\` to leave it out. ` +
-      'Any other answer stops the batch, and no memory is sent.',
-    perguntaNoDialogo: (enviar, tirar) => `\`${enviar}\` approves, \`${tirar}\` leaves out. ` +
-      'Decline or cancel, and nothing is sent.',
+    perguntas: {
+      revisao: {
+        terminal: (enviar, tirar) => `Type \`${enviar}\` to send this memory for approval by an Architect or Leadership, ` +
+          `or \`${tirar}\` to leave it out. Any other answer stops the batch, and no memory is sent.`,
+        dialogo: (enviar, tirar) => `Only \`${enviar}\` sends it for Architect or Leadership approval; \`${tirar}\` does not.`,
+      },
+      direta: {
+        terminal: (enviar, tirar) => `Type \`${enviar}\` to send this memory to the team or \`${tirar}\` to leave it out. ` +
+          'Any other answer stops the batch, and no memory is sent.',
+        dialogo: (enviar, tirar) => `\`${enviar}\` sends, \`${tirar}\` leaves out. Decline or cancel, and nothing is sent.`,
+      },
+    },
   },
   dialogo: { campo: 'What to do with this memory' },
   mcp: { escolherDestino: 'pick one with the fields `tenantId` and `timeId`' },

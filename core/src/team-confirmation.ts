@@ -1,7 +1,7 @@
 /**
  * RM-121 F4: a confirmação de memórias do time, da prévia até a fila.
  *
- * Só a palavra digitada no terminal, ou escolhida no diálogo do host, aprova, e sempre depois da prévia. Nenhuma opção,
+ * Só a palavra digitada no terminal, ou escolhida no diálogo do host, envia, e sempre depois da prévia. Nenhuma opção,
  * variável, arquivo ou argumento de ferramenta substitui a resposta. Cada memória do lote tem a própria prévia e a própria
  * resposta, e nada entra na fila antes da última. Depois dela, tudo é lido de novo, e o que vai para a fila são os
  * registros que as prévias mostraram.
@@ -249,7 +249,7 @@ function previaDoLote(lote: readonly MemoriaMostrada[], i: number, pergunta: 'te
 /* ---------------------------------------------------------------- terminal */
 
 /**
- * Mostra no terminal a prévia de cada memória e espera a palavra. `enviar` aprova e `tirar` deixa a memória fora. Outra
+ * Mostra no terminal a prévia de cada memória e espera a palavra. `enviar` envia e `tirar` deixa a memória fora. Outra
  * resposta para o lote, e nenhuma memória é enviada, nem as já aprovadas.
  */
 export function confirmarNoTerminal(quais: MemoriasDoLote, opcoes: OpcoesDaConfirmacao = {}): LoteRespondido {

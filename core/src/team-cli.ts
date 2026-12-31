@@ -491,7 +491,8 @@ function revisar(pedido: Pedido): Feito {
   const { pedido: lido, ...resto } = revisado, dados = { ...resto, decisao: resumoDaDecisao(lido.decision) };
   return revisado.situacao === 'ja-decidido'
     ? { dados, saida: [textosDaRevisao().resultado.jaDecidido], avisos: [textoDoPedido(lido, { largura: process.stderr.columns, agora })] }
-    : { dados, saida: [textoDoRevisado(revisado, { largura: process.stdout.columns, agora })] };
+    // Sem decisão gravada, o que a pessoa pediu não foi feito.
+    : { ...(revisado.estado === 'pending' && { codigo: 1 }), dados, saida: [textoDoRevisado(revisado, { largura: process.stdout.columns, agora })] };
 }
 
 function pedidos(pedido: Pedido): Feito {

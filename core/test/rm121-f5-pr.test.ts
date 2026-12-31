@@ -7,9 +7,11 @@ import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { performance } from 'node:perf_hooks';
 import { randomUUID } from 'node:crypto';
 import { operacoesDeArquivoNoNode } from '../src/acesso-diretorio-validado';
 import { digest } from '../src/company-brain-contract';
+import { lerListaLocal } from '../src/dado-privado';
 import { checarFilaDoTime } from '../src/doctor-fila-do-time';
 import { Locale, comLocale } from '../src/locale';
 import type { ProjetoNoPanorama } from '../src/network-roadmap';
@@ -25,15 +27,21 @@ import { personIdDaInscricao } from '../src/team-destination';
 import { CamposDaMarcacao, RecusaDaMarcacao, criarRascunho, montarRegistro } from '../src/team-draft';
 import { hashDoPedido, montarPedido } from '../src/team-identity-contract';
 import { lerChaveDaMaquina } from '../src/team-identity-machine';
-import { abrirPrDaMemoria, destinoDoPr } from '../src/team-mandatory-pr';
+import { abrirPrDaMemoria, dadosPrivadosNoPr, destinoDoPr } from '../src/team-mandatory-pr';
 import type { ItemDoCatalogo } from '../src/team-memory-contract';
 import { DestinoDoPr, EstadoDoItem, gravarDestinoDoPr, lerDestinoDoPr, lerItem, listarFila } from '../src/team-queue';
 import type { PedidoComMemoria } from '../src/team-review-contract';
+import { PRAZO_DO_ORKMIND_MS } from '../src/team-transport';
+import { adquirirTravaPortatil } from '../src/trava-portatil';
 import {
   COLETIVO, CONTA, ForjaDeTeste, HOSTS, Metodo, PESSOAL, TipoDaForja, branchesDe, commitarNaForja, criarDestinoPorOutraPessoa, criarForjaDeTeste,
   gitDaForja, pontaDe,
 } from './apoio-forja-do-time';
+import { http } from './forja-cli-falsa';
 import { CATALOGO, CasaDaMarcacao, comCasaDaMarcacao, foto, itemDoCatalogo, marcacao, recusa } from './apoio-marcacao-ao-time';
+
+/** O mesmo objeto que o produto importa, para o teste poder observar as chamadas. */
+const childProcess: typeof import('node:child_process') = require('node:child_process');
 
 const ITENS = CATALOGO as ItemDoCatalogo[];
 const FORJAS: readonly TipoDaForja[] = ['github', 'gitlab'], METODOS: readonly Metodo[] = ['merge', 'squash'];
@@ -195,6 +203,10 @@ test('RM121F5-PR campos: nada do que é só do time ou da pessoa vai para o PR, 
   assert.match(fora, /O conteúdo dela não está neste PR\.[\s\S]*Arquiteto ou Liderança[\s\S]*Its content is not in this PR\.[\s\S]*Architect or a Lead/);
   const leiaMe = gitDaForja(repo, ['show', `${DESTINO}:README.md`]);
   assert.match(leiaMe, /abre nesta branch os PRs das memórias obrigatórias[\s\S]*opens the PRs of the teams' mandatory memories/);
+  // O repositório é privado: o texto diz quais campos o arquivo mostra, e não que eles são públicos.
+  assert.doesNotMatch(leiaMe, /públic|public/i);
+  assert.match(leiaMe.replace(/\s+/g, ' '), new RegExp('mostra o tenant, o time, o título, a importância, o contexto, as tags e o hash do envio de uma memória, sem o conteúdo.*' +
+    'shows the tenant, team, title, importance, context, tags and submission hash of one memory, without its content'));
 }));
 
 test('RM121F5-PR ponta: a branch do PR parte de ork/memoria-do-time, e o PR mostra só a memória', async () => {
@@ -923,6 +935,77 @@ test('RM121F5-PR tenant: o termo da lista igual ao tenant ou ao time recusa a ob
   guardarTermos(c, [['termo', 'ausente'].join('-')]);
   const { memorias: [{ requestId }] } = confirmar(c, [id]).executar();
   assert.deepEqual(lerDestinoDoPr(requestId!, c.env), { ...destinoDoPr(INSCRICAO, c.env), recebidoEm: null });
+}));
+
+test('RM121F5-PR maquina: um id com o formato de nome de máquina é aceito no tenant, no time, no contexto e nas tags, e no título não', () => nasDuasForjas((c) => {
+  const { env } = c, comFormato = (nome: string): string => [nome, 'desktop'].join('-'), sistema = comFormato('app'), nada = lerListaLocal(null, null, env);
+  const registro = { ...c.memoria().pedido.payload, tenant_id: comFormato('empresa'), team_id: comFormato('time'), context: { kind: 'system' as const, id: sistema },
+    layer_tags: [{ layer: 'architecture' as const, context: { kind: 'platform' as const, id: sistema } }] };
+  assert.deepEqual(dadosPrivadosNoPr(registro, nada), []);
+  assert.deepEqual(dadosPrivadosNoPr({ ...registro, title: `Avisar ${sistema}` }, nada), [{ campo: 'title', tipo: 'hostname' }]);
+  // O e-mail continua recusado nos mesmos campos.
+  const email = ['fulano', 'empresa-ficticia.com.br'].join('@');
+  assert.deepEqual(dadosPrivadosNoPr({ ...registro, team_id: email, context: { kind: 'system', id: email } }, nada),
+    [{ campo: 'team_id', tipo: 'email' }, { campo: 'context', tipo: 'email' }]);
+
+  c.guardarCatalogo('builder', [...CATALOGO, itemDoCatalogo('system', sistema), itemDoCatalogo('platform', sistema)]);
+  const campos: CamposDaMarcacao = { contexto: { kind: 'system', id: sistema }, tags: [{ layer: 'architecture', context: { kind: 'platform', id: sistema } }] };
+  // A lista local continua valendo nesses campos.
+  guardarTermos(c, [sistema]);
+  conferirRecusaDoLote(c, rascunhoDe(c, campos), sistema, 'memory.mandatory.private-data', { causa: 'context: lista-local, layer_tags: lista-local' });
+  guardarTermos(c, [['termo', 'ausente'].join('-')]);
+  conferirRecusaDoLote(c, rascunhoDe(c, { titulo: `Avisar ${sistema}` }), sistema, 'memory.mandatory.private-data', { causa: 'title: hostname' });
+  const { memorias: [{ estado, requestId }] } = confirmar(c, [rascunhoDe(c, campos)]).executar();
+  assert.equal(estado, 'enviada');
+  assert.deepEqual(lerDestinoDoPr(requestId!, env), { ...destinoDoPr(INSCRICAO, env), recebidoEm: null });
+}));
+
+test('RM121F5-PR trava: quem espera a fila espera mais que um PR com todos os prazos da forja e do Git esgotados', (t) => nasDuasForjas((c) => {
+  const { env, forja, tipo } = c, { pedido } = c.memoria(), limitadas = new Set<string>();
+  // Tudo o que a abertura pode esperar pela rede: os prazos da CLI da forja, a espera do limite de uso e o `fetch` e o `push` do Git.
+  let daForja = 0, doGit = 0;
+  const original = childProcess.spawnSync;
+  const espiao = t.mock.method(childProcess, 'spawnSync', ((cmd: string, args: string[], opcoes: { timeout?: number }) => {
+    if (cmd === 'git' && ['fetch', 'push'].includes(args[0])) doGit += opcoes.timeout ?? Infinity;
+    return original(cmd, args, opcoes);
+  }) as typeof childProcess.spawnSync);
+  // Cada leitura pela API bate uma vez no limite de uso.
+  const rodar: typeof forja.opcoes.rodar = (chamada) => {
+    daForja += chamada.prazoMs;
+    const nome = chamada.args.join(' ');
+    if (chamada.args.includes('GET') && !limitadas.has(nome)) {
+      limitadas.add(nome);
+      return http(429, { message: 'limite' }, { 'retry-after': '60' });
+    }
+    return forja.opcoes.rodar(chamada);
+  };
+  try {
+    abrirPrDaMemoria({ pedido, inscricaoId: INSCRICAO, destino: destinoDoPr(INSCRICAO, env) },
+      { ...forja.opcoes, logins: new Map(), rodar, agoraMs: () => 0, esperar: (ms) => { daForja += ms; }, env });
+  } finally { espiao.mock.restore(); }
+  assert.equal(forja.prs().length, 1);
+  assert.ok(limitadas.size >= 2 && daForja >= 300_000 && doGit >= 240_000, `${tipo}: ${daForja} e ${doGit}`);
+  // Aqui os dois pushes são aceitos. Cada um que fosse recusado pediria mais uma leitura da branch.
+  const doPr = daForja + doGit + 2 * 60_000;
+
+  // Com a trava ocupada e um relógio que anda 10 segundos por consulta, cada um desiste só depois desse tempo.
+  const envio = enviar(c), trava = adquirirTravaPortatil(path.join(c.time, 'entrega'), 'outro entregador')!;
+  const esperaDe = (executar: () => void): number => {
+    const horas: number[] = [];
+    const relogio = t.mock.method(performance, 'now', () => { horas.push(horas.length * 10_000); return horas.at(-1)!; });
+    try { executar(); } finally { relogio.mock.restore(); }
+    return horas.at(-1)! - horas[0];
+  };
+  try {
+    const opcoes = opcoesDe(c);
+    const daRodada = esperaDe(() => assert.deepEqual(entregarFila(opcoes), { ocupada: true, tentativas: [], semEnvio: 0 }));
+    assert.ok(daRodada >= doPr + 2 * PRAZO_DO_ORKMIND_MS, `rodada ${daRodada}, PR ${doPr}`);
+    for (const executar of [() => reenviarItem(envio.id, opcoes), () => refazerItem(envio.id, opcoes), () => descartarItem(envio.id, opcoes)]) {
+      const doComando = esperaDe(() => assert.throws(executar, recusa('memory.queue.busy')));
+      assert.ok(doComando >= doPr + PRAZO_DO_ORKMIND_MS, `comando ${doComando}, PR ${doPr}`);
+    }
+  } finally { trava.liberar(); }
+  assert.deepEqual(naFila(c), [envio.id]);
 }));
 
 test('RM121F5-PR aviso: a obrigatória só abre PR quando a prévia confirmada o mostrou', () => nasDuasForjas((c) => {

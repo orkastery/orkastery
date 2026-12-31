@@ -182,10 +182,11 @@ test('RM121F5-PREVIA refazer: a gravação direta de quem virou Builder sai para
 /* ---------------------------------------------------------------- prévia */
 
 /** As linhas da prévia que o diálogo mostra para esta memória, com o perfil guardado. */
-function previaDe(casa: CasaDaMarcacao, campos: CamposDaMarcacao, { locale = 'pt-BR' as Locale, largura = 200, itens = ITENS, pr = undefined as DestinoDoPr | undefined } = {}): string[] {
+function previaDe(casa: CasaDaMarcacao, campos: CamposDaMarcacao, { locale = 'pt-BR' as Locale, largura = 200, itens = ITENS, pr = undefined as DestinoDoPr | undefined,
+  pergunta = 'dialogo' as 'terminal' | 'dialogo' } = {}): string[] {
   const { env, destino, relogio } = casa, registro = montarRegistro({ ...marcacao(campos), id: randomUUID() }, destino, itens, env);
   return comLocale(locale, () => textoDaPrevia({ registro, destinos: [destino], catalogo: itens, lista: lerListaLocal(null, null, env), pr,
-    agora: relogio(), pergunta: 'dialogo', largura })).split('\n');
+    agora: relogio(), pergunta, largura })).split('\n');
 }
 const IMPORTANCIAS: readonly Importancia[] = ['low', 'medium', 'important', 'mandatory'];
 const PERFIS = ['builder', 'maintainer', 'architect', 'leadership'];
@@ -199,6 +200,23 @@ const PRIMEIRA: Record<Locale, { revisao: string; direta: string }> = {
     direta: 'Takes effect as soon as it reaches team time-exemplo, in tenant empresa-exemplo' },
 };
 const LINGUAS = Object.keys(PRIMEIRA) as Locale[];
+/** A última linha: o que `enviar` faz com a memória que vai para a revisão e com a que vale assim que chega. */
+const PERGUNTA: Record<Locale, Record<'terminal' | 'dialogo', { revisao: string; direta: string }>> = {
+  'pt-BR': {
+    terminal: { revisao: 'Digite `enviar` para mandar esta memória para a aprovação de Arquiteto ou Liderança, ou `tirar` para deixá-la fora. ' +
+      'Qualquer outra resposta interrompe o lote, e nenhuma memória é enviada.',
+    direta: 'Digite `enviar` para enviar esta memória ao time ou `tirar` para deixá-la fora. Qualquer outra resposta interrompe o lote, e nenhuma memória é enviada.' },
+    dialogo: { revisao: 'Só `enviar` manda para Arquiteto ou Liderança aprovar; `tirar` deixa fora.',
+      direta: '`enviar` envia e `tirar` deixa fora. Se recusar ou cancelar, nada é enviado.' },
+  },
+  en: {
+    terminal: { revisao: 'Type `enviar` to send this memory for approval by an Architect or Leadership, or `tirar` to leave it out. ' +
+      'Any other answer stops the batch, and no memory is sent.',
+    direta: 'Type `enviar` to send this memory to the team or `tirar` to leave it out. Any other answer stops the batch, and no memory is sent.' },
+    dialogo: { revisao: 'Only `enviar` sends it for Architect or Leadership approval; `tirar` does not.',
+      direta: '`enviar` sends, `tirar` leaves out. Decline or cancel, and nothing is sent.' },
+  },
+};
 
 test('RM121F5-PREVIA operacao: a primeira linha diz se a memória vai para a revisão ou se vale assim que chegar, e a prévia não cresce', () => comCasaDaMarcacao((casa) => {
   for (const perfil of PERFIS) {
@@ -231,6 +249,16 @@ test('RM121F5-PREVIA operacao: a primeira linha diz se a memória vai para a rev
   assert.deepEqual(tamanhos('builder', 'en'), [19, 20, 21]);
   // A gravação direta não tem a linha de quem lê antes da aprovação.
   assert.deepEqual(tamanhos('architect'), [18, 19, 20]);
+}));
+
+test('RM121F5-PREVIA pergunta: enviar manda a memória para a aprovação de Arquiteto ou Liderança, e só a gravação direta não fala em aprovação', () => comCasaDaMarcacao((casa) => {
+  for (const perfil of PERFIS) {
+    casa.guardarCatalogo(perfil);
+    for (const importancia of IMPORTANCIAS) for (const locale of LINGUAS) for (const pergunta of ['terminal', 'dialogo'] as const) {
+      const caminho = gravaDireto(perfil, importancia) ? 'direta' : 'revisao', nome = `${perfil} ${importancia} ${locale} ${pergunta}`;
+      assert.equal(previaDe(casa, { importancia }, { locale, pergunta, largura: 400 }).at(-1), PERGUNTA[locale][pergunta][caminho], nome);
+    }
+  }
 }));
 
 test('RM121F5-PREVIA leitores: diz quem lê antes e depois da aprovação, e na gravação direta só quem lê depois de chegar', () => comCasaDaMarcacao((casa) => {

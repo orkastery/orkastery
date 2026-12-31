@@ -303,8 +303,8 @@ export const RECUSAS_DA_REVISAO: readonly RecusaDoPedido[] = [
 ];
 
 /**
- * `memory.instance.undeclared` numa gravação direta: a instância responde, mas foi declarada por uma versão sem a revisão.
- * Os envios para a revisão continuam entrando, então isto não conta como falha dela. Nada foi gravado.
+ * `memory.instance.undeclared` numa das seis operações da revisão: a instância responde, mas foi declarada por uma versão
+ * sem elas. Os envios para a revisão continuam entrando, então isto não conta como falha dela. Nada foi gravado.
  */
 const REVISAO_NAO_DECLARADA: EfeitoDaRecusa = { fila: 'tenta-de-novo', marca: 'volta', rodada: 'segue' };
 
@@ -313,7 +313,7 @@ export const RECUSA_DESCONHECIDA: EfeitoDaRecusa = { fila: 'espera-o-builder', m
 
 /** O efeito de uma recusa da instância a um pedido desta operação. O motivo exato vale antes da família. */
 export function efeitoDaRecusa(motivo: string, operacao?: OperacaoDoPedido): EfeitoDaRecusa {
-  if (operacao === 'memory.write' && motivo === 'memory.instance.undeclared') return REVISAO_NAO_DECLARADA;
+  if (operacao !== undefined && operacao !== 'memory.submit' && motivo === 'memory.instance.undeclared') return REVISAO_NAO_DECLARADA;
   const recusas = [...RECUSAS_DO_PEDIDO, ...RECUSAS_DA_REVISAO];
   return recusas.find(r => r.motivo === motivo) ??
     recusas.find(r => r.motivo.endsWith('.*') && motivo.startsWith(r.motivo.slice(0, -1))) ??

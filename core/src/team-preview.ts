@@ -186,7 +186,7 @@ export function textoDaPrevia(dados: DadosDaPrevia): string {
 
   if (pergunta) {
     linhas.push('');
-    escrever((pergunta === 'terminal' ? t.perguntaNoTerminal : t.perguntaNoDialogo)(RESPOSTA_ENVIAR, RESPOSTA_TIRAR));
+    escrever(t.perguntas[direta ? 'direta' : 'revisao'][pergunta](RESPOSTA_ENVIAR, RESPOSTA_TIRAR));
   }
   return linhas.join('\n');
 }

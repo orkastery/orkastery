@@ -555,7 +555,7 @@ test('RM121F4-PREVIA linguas: os textos têm as mesmas chaves, e a prévia traz 
       'O catálogo é o guardado nesta máquina, lido em 27/12 12:30 (horário de Brasília).',
       'O perfil é o guardado nesta máquina, conferido em 31/12/2025 09:00 (horário de Brasília).',
       '',
-      'Digite `enviar` para aprovar esta memória ou `tirar` para deixá-la fora. Qualquer outra resposta interrompe o lote, e nenhuma memória é enviada.',
+      'Digite `enviar` para mandar esta memória para a aprovação de Arquiteto ou Liderança, ou `tirar` para deixá-la fora. Qualquer outra resposta interrompe o lote, e nenhuma memória é enviada.',
     ]);
     const ingles = na('en');
     assert.deepEqual(ingles, [
@@ -582,7 +582,7 @@ test('RM121F4-PREVIA linguas: os textos têm as mesmas chaves, e a prévia traz 
       'The catalog is the one saved on this machine, read on 2026-12-27 12:30 (Brasília time).',
       'The profile is the one saved on this machine, checked on 2025-12-31 09:00 (Brasília time).',
       '',
-      'Type `enviar` to approve this memory or `tirar` to leave it out. Any other answer stops the batch, and no memory is sent.',
+      'Type `enviar` to send this memory for approval by an Architect or Leadership, or `tirar` to leave it out. Any other answer stops the batch, and no memory is sent.',
     ]);
     // O diálogo só troca a pergunta. Sem pergunta, a prévia acaba antes dela.
     for (const locale of ['pt-BR', 'en'] as const) {

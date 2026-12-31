@@ -329,8 +329,8 @@
       "id": "pr-autor-do-ambiente",
       "descricao": "as branches são gravadas sem o autor da rede",
       "modulo": "team-mandatory-pr",
-      "de": "[arquivo], mensagem, PREFIXO, {}, AUTOR);",
-      "para": "[arquivo], mensagem, PREFIXO, {});",
+      "de": "[arquivo], mensagem, PREFIXO, { timeoutMs: PRAZO_DO_GIT_MS }, AUTOR);",
+      "para": "[arquivo], mensagem, PREFIXO, { timeoutMs: PRAZO_DO_GIT_MS });",
       "teste": "rm121-f5-pr",
       "nome": "^RM121F5-PR campos:"
     },
@@ -540,6 +540,69 @@
       "para": "const dir = dirDoCache(casa);",
       "teste": "rm121-f5-pr",
       "nome": "^RM121F5-PR casa:"
+    },
+    {
+      "id": "perfil-sem-declare",
+      "descricao": "a troca recusada por falta de declare aparece como resposta perdida",
+      "modulo": "team-identity-contract",
+      "de": "if (operacao !== undefined && operacao !== 'memory.submit' && motivo === 'memory.instance.undeclared')",
+      "para": "if (operacao === 'memory.write' && motivo === 'memory.instance.undeclared')",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-PERFIL incerta:"
+    },
+    {
+      "id": "revisao-pendente-sai-0",
+      "descricao": "revisar sai 0 quando nenhuma decisão foi gravada",
+      "modulo": "team-cli",
+      "de": "...(revisado.estado === 'pending' && { codigo: 1 }), ",
+      "para": "",
+      "teste": "rm121-f5-revisao",
+      "nome": "^RM121F5-CLI json:"
+    },
+    {
+      "id": "pergunta-trocada",
+      "descricao": "a memória que vai para a revisão recebe a pergunta da gravação direta",
+      "modulo": "team-preview",
+      "de": "t.perguntas[direta ? 'direta' : 'revisao']",
+      "para": "t.perguntas['direta']",
+      "teste": "rm121-f5-previa",
+      "nome": "^RM121F5-PREVIA pergunta:"
+    },
+    {
+      "id": "id-como-maquina",
+      "descricao": "um id com o formato de nome de máquina recusa a obrigatória",
+      "modulo": "team-mandatory-pr",
+      "de": "campo === 'title' || padrao !== 'hostname'",
+      "para": "true",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR maquina:"
+    },
+    {
+      "id": "titulo-com-maquina",
+      "descricao": "um nome de máquina no título do PR é aceito",
+      "modulo": "team-mandatory-pr",
+      "de": "campo === 'title' || padrao !== 'hostname'",
+      "para": "padrao !== 'hostname'",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR maquina:"
+    },
+    {
+      "id": "rodada-sem-prazo-do-pr",
+      "descricao": "a rodada espera a trava por menos que a abertura de um PR",
+      "modulo": "team-delivery",
+      "de": "40_000 + team_mandatory_pr_1.PRAZO_DO_PR_MS",
+      "para": "40_000",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR trava:"
+    },
+    {
+      "id": "comando-sem-prazo-do-pr",
+      "descricao": "os comandos da fila esperam a trava por menos que a abertura de um PR",
+      "modulo": "team-delivery",
+      "de": "20_000 + team_mandatory_pr_1.PRAZO_DO_PR_MS",
+      "para": "20_000",
+      "teste": "rm121-f5-pr",
+      "nome": "^RM121F5-PR trava:"
     }
   ]
 }

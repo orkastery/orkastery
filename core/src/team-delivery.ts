@@ -23,7 +23,7 @@ import { DestinoDoTime, escolherDestino, personIdDaInscricao } from './team-dest
 import { EfeitoDaRecusa, RECUSA_DESCONHECIDA, efeitoDaRecusa, hashDoPedido, montarPedido } from './team-identity-contract';
 import { PASTA_DO_TIME, lerChaveDaMaquina } from './team-identity-machine';
 import { SEM_RESPOSTA_CLARA } from './team-identity-publication';
-import { MotivoDoPr, OpcoesDoPr, abrirPrDaMemoria } from './team-mandatory-pr';
+import { MotivoDoPr, OpcoesDoPr, PRAZO_DO_PR_MS, abrirPrDaMemoria } from './team-mandatory-pr';
 import type { PerfilDoTime, RegistroDeMemoria } from './team-memory-contract';
 import {
   DestinoDoPr, DestinoGuardado, EstadoDoItem, ItemDaFila, ItemLegivel, PedidoDeMemoria, acrescentarNoLog, bytesDoPedido,
@@ -40,9 +40,12 @@ export const CONTRATO_DOS_PERFIS = 'ork.time-perfis/v1' as const;
 export const VARIAVEL_DA_FILA = 'ORK_FILA_DO_TIME';
 const PRIMEIRA_ESPERA_MS = 60_000;
 export const ESPERA_MAXIMA_MS = 6 * 60 * 60_000;
-/** Quem entrega espera a trava por mais que duas tentativas no prazo do transporte. */
-const ESPERA_DA_RODADA_MS = 40_000;
-const ESPERA_DO_COMANDO_MS = 20_000;
+/**
+ * O PR é aberto com a trava. Por isso, as duas esperas cobrem a abertura de um PR com todos os prazos da forja e do Git
+ * esgotados e, além dela, os prazos do transporte: dois para quem entrega e um para os outros comandos.
+ */
+const ESPERA_DA_RODADA_MS = 40_000 + PRAZO_DO_PR_MS;
+const ESPERA_DO_COMANDO_MS = 20_000 + PRAZO_DO_PR_MS;
 const FALHAS_SEGUIDAS = 2;
 const LIMITE_DOS_PERFIS = 1024 * 1024;
 
@@ -59,7 +62,7 @@ export interface OpcoesDaEntrega {
   env?: NodeJS.ProcessEnv;
   relogio?: () => Date;
   enviar?: typeof enviarAoOrkmind;
-  /** Quanto esperar a trava. Sem ele, 40 segundos na rodada e 20 nos outros comandos. */
+  /** Quanto esperar a trava. Sem ele, `ESPERA_DA_RODADA_MS` na rodada e `ESPERA_DO_COMANDO_MS` nos outros comandos. */
   esperarTravaMs?: number;
   injecao?: InjecaoDoAcessoRelativo;
   /** Como falar com a forja, para abrir o PR da obrigatória. */
