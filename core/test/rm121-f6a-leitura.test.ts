@@ -7,9 +7,13 @@ import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { randomUUID, sign } from 'node:crypto';
+import { encerrarController } from '../src/adapters/codex-controller';
 import { canonical, digest } from '../src/company-brain-contract';
 import { retratoDaMaquina } from '../src/fabrica-estado';
+import { comLockHitl } from '../src/hitl-gates';
 import { itemDaThread, itemParaLerOTime, reservasPorThread } from '../src/item-da-thread';
+import { lerLedger } from '../src/ledger';
+import { OpcoesRun, ResultadoRun, rodarFase } from '../src/phase';
 import { gravarAdesaoRedeEmpresa } from '../src/rede-empresa-config';
 import { preflightCiDoProjeto, preflightDoProjeto } from '../src/rede-empresa-preflight';
 import { projetoNaInscricao, ProjetosDaInscricao } from '../src/rede-empresa-projeto';
@@ -19,17 +23,19 @@ import {
   DadosDoPedido, RECUSAS_DO_PEDIDO, chavePublicaDaMaquina, conferirPedido, hashDoPedido, montarPedido, textoAssinado,
 } from '../src/team-identity-contract';
 import { ARQUIVO_DA_CHAVE, lerChaveDaMaquina, trocarChaveDaMaquina } from '../src/team-identity-machine';
-import { leituraGuardada, lerObrigatoriasDoTime, situacaoDosTimes } from '../src/team-list';
+import { OpcoesDaLeitura, leituraGuardada, lerObrigatoriasDoTime, situacaoDosTimes } from '../src/team-list';
 import { listarFila } from '../src/team-queue';
 import { PedidoLido, documentoDoPr } from '../src/team-review-contract';
 import { enviarAoOrkmind } from '../src/team-transport';
-import { caminhoThread, novaThread } from '../src/thread';
-import type { Manifesto } from '../src/types';
+import { caminhoThread, dirThread, lerThread, novaThread } from '../src/thread';
+import type { Manifesto, Modo } from '../src/types';
 import { exec } from '../src/util';
 import { commitar, dirTemporario, projetoTemporario } from './apoio';
-import { AUTOR, CasaDaLeitura, DA_CASA, DO_PROJETO, TimeDeTeste, comCasaDaLeitura } from './apoio-leitura-do-time';
+import { AUTOR, CasaDaLeitura, DA_CASA, DO_PROJETO, ITEM, TimeDeTeste, comCasaDaLeitura } from './apoio-leitura-do-time';
 import { comCasaDaMarcacao, foto } from './apoio-marcacao-ao-time';
 import { criarOrkmindDeTeste } from './apoio-orkmind-do-time';
+import { controllerSimulado } from './controller-simulado';
+import { aprovarSimulado, comCredencialSimulada } from './hitl-simulado';
 
 const DOIS = ['outro-time', 'time-exemplo'];
 const titulos = (memorias: readonly PedidoLido[]): string[] => memorias.map((m) => m.request.payload.title);
@@ -38,6 +44,19 @@ const chamadasDe = ({ times }: CasaDaLeitura): number[] => times.map((t) => t.or
 const arquivoGuardado = ({ time }: CasaDaLeitura, { destino: { tenantId, timeId } }: TimeDeTeste): string =>
   path.join(time, `leitura-${digest([tenantId, timeId]).slice(0, 32)}.json`);
 const lerJson = (arquivo: string): Record<string, unknown> => JSON.parse(fs.readFileSync(arquivo, 'utf8'));
+const PEDIDO = 'Faça o que o item pede.';
+const INICIO_DO_BLOCO = '===== REGRAS OBRIGATÓRIAS DO TIME: INÍCIO =====';
+/** O GOAL pelo despacho do produto. Roda dentro de `noProcesso`. */
+const goal = ({ projeto }: CasaDaLeitura, id: string, opcoes: Partial<OpcoesRun> = {}): ResultadoRun =>
+  comCredencialSimulada(() => rodarFase(projeto.carregado, id, { fase: 'GOAL', prompt: PEDIDO, ...opcoes }));
+/** Uma thread nova do projeto. As sessões do teste ficam abertas, então o limite de threads sobe. */
+const novaNoProjeto = ({ projeto: { carregado } }: CasaDaLeitura, nome: string, roadmap?: string, modo: Modo = 'auto'): string => {
+  carregado.manifesto.concurrency.max_parallel_threads = 99;
+  return novaThread(carregado, { nome, modo, ...(roadmap ? { roadmap } : {}) }).thread.id;
+};
+const eventos = ({ projeto }: CasaDaLeitura, id: string, tipo: string) => lerLedger(dirThread(projeto.dir, id)).filter((e) => e.tipo === tipo);
+const textoDoPrompt = (r: ResultadoRun): string => fs.readFileSync(r.promptPath, 'utf8');
+const vezes = (texto: string, parte: string): number => texto.split(parte).length - 1;
 /** O envio do produto, com a lista que a instância devolveu trocada antes de o `ork` a conferir. */
 const trocandoALista = (trocar: (items: PedidoLido[]) => PedidoLido[], total = (n: number) => n): typeof enviarAoOrkmind => (...args) => {
   const r = enviarAoOrkmind(...args);
@@ -520,3 +539,271 @@ test('RM121F6A-LEITURA guardado: o resultado de cada time fica em 0600, com hora
     assert.ok(!fs.readdirSync(casa.time).some((n) => n.endsWith('.tmp')));
   }, DOIS);
 });
+
+test('RM121F6A-LEITURA trava: a leitura acontece fora da trava da thread e uma vez por despacho, também quando ele grava a baseline ou espera a vez', () => comCasaDaLeitura((casa) => {
+  const { projeto, times: [time] } = casa, { carregado } = projeto;
+  casa.aprovar(time, '2026-12-30T10:00:00Z', { title: 'a primeira' });
+
+  casa.noProcesso(() => {
+    // Durante a leitura, a trava não existe e uma resposta do dono é aceita. O GOAL de #Classic é o que pausa.
+    // Um erro dentro de `lerTime` viraria motivo, então o que ela vê é conferido depois.
+    const id = novaNoProjeto(casa, 'fora da trava', ITEM, 'classic'), trava = path.join(dirThread(projeto.dir, id), '.hitl.lock');
+    const travada: boolean[] = [];
+    const r = goal(casa, id, { lerTime: (o) => {
+      travada.push(fs.existsSync(trava));
+      aprovarSimulado(projeto.dir, id, 'GOAL');
+      return casa.ler(o);
+    } });
+    assert.deepEqual([r.bloqueado, travada], [false, [false]], r.erro);
+    assert.deepEqual(eventos(casa, id, 'human_gate').filter((e) => e.source === 'human').map((e) => e.estado), ['aprovado']);
+    assert.ok(textoDoPrompt(r).includes('│ Título: a primeira'));
+    // O par: com a trava tomada, a mesma resposta é recusada.
+    comLockHitl(projeto.dir, id, () => assert.throws(() => aprovarSimulado(projeto.dir, id, 'GOAL'), /ocupado/));
+
+    // Quem espera a vez tenta de novo com a mesma leitura. A vez é tomada durante a leitura, por outro pedido da thread.
+    const disputada = novaNoProjeto(casa, 'espera a vez', ITEM);
+    let leituras = 0, outro: ResultadoRun | undefined;
+    const antes = chamadasDe(casa)[0];
+    const semVez = goal(casa, disputada, { esperarMs: 1_500, lerTime: (o) => {
+      leituras += 1;
+      outro = goal(casa, disputada, { fase: 'PLAN', prompt: 'Outro pedido.' });
+      return casa.ler(o);
+    } });
+    assert.equal(outro?.bloqueado, false, outro?.erro);
+    assert.deepEqual([semVez.motivo, leituras, chamadasDe(casa)[0]], ['conducao.em-andamento', 1, antes + 1]);
+    assert.equal(eventos(casa, disputada, 'conducao_recusada').length, 2, 'o pedido foi tentado duas vezes');
+  });
+
+  // Com a baseline gravada pelo despacho, o prompt é montado duas vezes, e a leitura é uma só.
+  carregado.manifesto.verify.build = 'node -e "process.exit(0)"';
+  carregado.manifesto.verify.test = 'node -e "process.exit(0)"';
+  carregado.manifesto.runtime.sandbox = 'workspace-write';
+  casa.noProcesso(() => {
+    const codex = controllerSimulado(), id = novaNoProjeto(casa, 'com baseline', ITEM), dir = dirThread(projeto.dir, id);
+    try {
+      let leituras = 0;
+      const r = goal(casa, id, { runtime: 'codex', model: 'modelo-SIMULADO', prompt: `${PEDIDO} FINALIZAR-SIMULADO`, lerTime: (o) => {
+        leituras += 1;
+        const lida = casa.ler(o);
+        // Uma segunda leitura traria esta também.
+        casa.aprovar(time, '2026-12-30T11:00:00Z', { title: 'a segunda' });
+        return lida;
+      } });
+      assert.equal(r.bloqueado, false, r.erro);
+      assert.equal(leituras, 1);
+      const tipos = lerLedger(dir).map((e) => e.tipo), posicao = (tipo: string) => tipos.indexOf(tipo);
+      assert.ok(posicao('baseline_recorded') >= 0 && posicao('baseline_recorded') < posicao('phase_dispatch'));
+      const prompt = textoDoPrompt(r);
+      assert.deepEqual([vezes(prompt, INICIO_DO_BLOCO), prompt.includes('│ Título: a primeira'), prompt.includes('a segunda')], [1, true, false]);
+      assert.deepEqual(eventos(casa, id, 'memory_team_read').map((e) => [e.promptSha256, e.obrigatorias]), [[r.promptSha256, 1]]);
+      assert.deepEqual(eventos(casa, id, 'phase_dispatch').map((e) => e.promptSha256), [r.promptSha256]);
+      assert.deepEqual(titulos(casa.ler().memorias), ['a segunda', 'a primeira']);
+    } finally {
+      for (const e of lerLedger(dir)) {
+        if (e.tipo !== 'phase_dispatch' || typeof e.controlador !== 'string') continue;
+        try {
+          const { vinculo, instancia } = JSON.parse(fs.readFileSync(path.join(e.controlador, 'launch.json'), 'utf8'));
+          encerrarController(e.controlador, vinculo, instancia, 8000);
+        } catch { /* a sessão simulada já terminou */ }
+      }
+      codex.restaurar();
+      fs.rmSync(codex.dir, { recursive: true, force: true });
+    }
+  });
+}));
+
+test('RM121F6A-LEITURA repetido: o mesmo pedido com a sessão aberta devolve a sessão e, se a resposta do time mudou, recebe conducao.em-andamento', () => comCasaDaLeitura((casa) => {
+  const { times: [time], thread: { id } } = casa;
+  casa.aprovar(time, '2026-12-30T10:00:00Z', { title: 'a primeira' });
+  casa.noProcesso((runtime) => {
+    const primeiro = goal(casa, id);
+    assert.equal(primeiro.bloqueado, false, primeiro.erro);
+    assert.ok(primeiro.sessionId);
+
+    // A resposta do time é a mesma: a sessão aberta atende.
+    const igual = goal(casa, id);
+    assert.deepEqual([igual.bloqueado, igual.idempotente, igual.sessionId, igual.promptSha256], [false, true, primeiro.sessionId, primeiro.promptSha256]);
+
+    // Com outra memória aprovada, o texto é outro, e a sessão aberta não o recebeu.
+    casa.aprovar(time, '2026-12-30T11:00:00Z', { title: 'a segunda' });
+    const mudou = goal(casa, id);
+    assert.deepEqual([mudou.bloqueado, mudou.motivo, mudou.sessionId], [true, 'conducao.em-andamento', null]);
+    assert.notEqual(mudou.promptSha256, primeiro.promptSha256);
+    assert.equal(mudou.conducao?.sessao, primeiro.sessionId);
+
+    assert.deepEqual([runtime.chamadas().length, chamadasDe(casa)], [1, [3]], 'três leituras e uma sessão');
+    assert.deepEqual(['phase_dispatch', 'despacho_idempotente', 'conducao_recusada', 'memory_team_read'].map((tipo) => eventos(casa, id, tipo).length), [1, 1, 1, 1]);
+  });
+}));
+
+/** O que a leitura pelo item não pode mudar: as reservas locais e as do remoto. */
+const reservasDe = ({ projeto }: CasaDaLeitura): string[] =>
+  [projeto.dir, projeto.remoto!].map((dir) => exec('git', ['for-each-ref'], dir).stdout);
+
+/** O ensaio e o despacho de um GOAL, com a conferência de que a reserva, o item e `thread.json` ficam como estavam. */
+function recebe(casa: CasaDaLeitura, id: string): boolean {
+  const { projeto } = casa, arquivo = caminhoThread(projeto.dir, id), antes = chamadasDe(casa)[0];
+  const reservas = reservasDe(casa), thread = fs.readFileSync(arquivo, 'utf8');
+  const ensaio = goal(casa, id, { dryRun: true });
+  assert.deepEqual([ensaio.bloqueado, fs.readFileSync(arquivo, 'utf8')], [false, thread], ensaio.erro);
+  const r = goal(casa, id);
+  assert.equal(r.bloqueado, false, r.erro);
+  assert.deepEqual([lerThread(projeto.dir, id).roadmap, reservasDe(casa)], [(JSON.parse(thread) as { roadmap?: string }).roadmap, reservas]);
+  const prompt = textoDoPrompt(r), recebeu = prompt.includes('│ Título: A regra do time');
+  assert.equal(textoDoPrompt(ensaio), prompt);
+  assert.deepEqual([vezes(prompt, INICIO_DO_BLOCO), eventos(casa, id, 'memory_team_read').length, chamadasDe(casa)[0] - antes], recebeu ? [1, 1, 2] : [0, 0, 0]);
+  return recebeu;
+}
+
+test('RM121F6A-LEITURA item: recebem as obrigatórias a thread criada com --roadmap e a que um item reservado aponta, e a thread e a reserva não mudam', () => comCasaDaLeitura((casa) => {
+  const { projeto, thread, times: [time] } = casa;
+  casa.aprovar(time, '2026-12-30T10:00:00Z', { title: 'A regra do time' });
+  commitar(projeto.dir, 'docs/roadmap/RM-122-exemplo.md', '# RM-122\n', 'roadmap: RM-122');
+  const ligada = novaNoProjeto(casa, 'ligada depois'), solta = novaNoProjeto(casa, 'sem item');
+
+  casa.noProcesso(() => {
+    assert.equal(recebe(casa, thread.id), true, 'com --roadmap');
+    assert.equal(recebe(casa, solta), false, 'sem item');
+    assert.equal(goal(casa, ligada, { dryRun: true }).obrigatoriasDoTime, undefined, 'antes da reserva');
+
+    // A reserva é gravada no remoto de teste. A leitura usa só a cópia local dela.
+    const origem = exec('git', ['remote', 'get-url', 'origin'], projeto.dir).stdout.trim();
+    exec('git', ['remote', 'set-url', 'origin', projeto.remoto!], projeto.dir);
+    pegarItem(projeto.dir, 'RM-122', { por: 'Pessoa de teste', maquina: 'maquina-de-teste', thread: ligada });
+    exec('git', ['remote', 'set-url', 'origin', origem], projeto.dir);
+    assert.equal(recebe(casa, ligada), true, 'pela reserva');
+    assert.deepEqual([...reservasPorThread(projeto.dir)], [[ligada, 'RM-122']]);
+    assert.deepEqual([thread.id, ligada].map((id) => lerThread(projeto.dir, id).roadmap ?? null), [ITEM, null]);
+  });
+}));
+
+test('RM121F6A-LEITURA nome: recebe as obrigatórias a thread cujo nome cita um item que existe, com ou sem hífen, e ela não passa a ser do item', () => comCasaDaLeitura((casa) => {
+  casa.aprovar(casa.times[0], '2026-12-30T10:00:00Z', { title: 'A regra do time' });
+  const NOMES: [string, boolean][] = [
+    ['rm121f6a', true], ['leitura da RM-121', true], ['rm999 e rm121', true],
+    ['rm999', false], ['rm-1210', false], ['farm121', false], ['rm 121', false],
+  ];
+  casa.noProcesso(() => {
+    for (const [nome, esperado] of NOMES) {
+      const id = novaNoProjeto(casa, nome);
+      assert.equal(recebe(casa, id), esperado, nome);
+      assert.equal(lerThread(casa.projeto.dir, id).roadmap ?? null, null, nome);
+    }
+    assert.equal(reservasPorThread(casa.projeto.dir).size, 0);
+  });
+}));
+
+test('RM121F6A-LEITURA identidade: pessoa ou máquina recusada pela instância e falta local de identidade não param o GOAL, que diz o motivo e sai sem memória', async () => {
+  type Preparar = (casa: CasaDaLeitura, time: TimeDeTeste) => void;
+  /** Muda o que a instância sabe da pessoa da casa. */
+  const naInstancia = (mudar: (estado: ReturnType<TimeDeTeste['orkmind']['estado']>) => void): Preparar => (_, { orkmind }) => {
+    const estado = orkmind.estado();
+    mudar(estado);
+    orkmind.gravarEstado(estado);
+  };
+  const recusa = (motivo: string): Preparar => (_, { orkmind }) => orkmind.reagir({ padrao: { faz: 'recusa', motivo } });
+  const daCasa = <T extends { person_id: string }>(lista: T[]): T => lista.find((v) => v.person_id === DA_CASA)!;
+  const chave = ({ time }: CasaDaLeitura): string => path.join(time, ARQUIVO_DA_CHAVE);
+
+  // O motivo, o que muda e quantas vezes o orkmind é chamado.
+  const CASOS: [string, string | null, Preparar, number][] = [
+    ['nada muda', null, () => {}, 1],
+    ['pessoa desconhecida', 'memory.identity.person-unknown', naInstancia((e) => {
+      e.members = e.members.filter((v) => v.person_id !== DA_CASA);
+      e.machines = e.machines.filter((v) => v.person_id !== DA_CASA);
+    }), 1],
+    ['pessoa sem vínculo ativo', 'memory.access.forbidden', naInstancia((e) => { daCasa(e.members).active = false; }), 1],
+    ['máquina desconhecida', 'memory.identity.machine-unknown', naInstancia((e) => { daCasa(e.machines).machine_id = `ed25519:${'0'.repeat(64)}`; }), 1],
+    ['máquina revogada', 'memory.identity.machine-revoked', naInstancia((e) => { daCasa(e.machines).revoked = true; }), 1],
+    ['chave de outra máquina', 'memory.identity.signature-invalid', naInstancia((e) => {
+      daCasa(e.machines).public_key = e.machines.find((v) => v.person_id === AUTOR)!.public_key;
+    }), 1],
+    ...['person-missing', 'machine-missing', 'signature-missing', 'person-mismatch'].map((m): [string, string, Preparar, number] =>
+      [m, `memory.identity.${m}`, recusa(`memory.identity.${m}`), 1]),
+    ['sem a inscrição', 'memory.identity.enrollment-missing', ({ env }, { destino }) => gravarDestino({ ...destino, inscricaoId: 'nao-existe' }, env), 0],
+    ['inscrição revogada', 'memory.identity.enrollment-missing', (casa, time) => casa.mudarInscricao(time, { estado: 'revogada' }), 0],
+    ['conta de outro host', 'memory.identity.host-mismatch', (casa, time) =>
+      casa.mudarInscricao(time, { maestroRef: { forja: 'github', host: 'github.exemplo.invalid', accountId: 42 } }), 0],
+    ['sem a chave', 'memory.identity.key-missing', (casa) => fs.rmSync(chave(casa)), 0],
+    ['chave com permissão aberta', 'memory.identity.key-invalid', (casa) => fs.chmodSync(chave(casa), 0o644), 0],
+  ];
+  for (const [nome, motivo, preparar, chamadas] of CASOS) await comCasaDaLeitura((casa) => {
+    const { times: [time], thread: { id } } = casa;
+    casa.aprovar(time, '2026-12-30T10:00:00Z', { title: 'A regra do time', content: 'O texto da regra.' });
+    preparar(casa, time);
+    casa.noProcesso((runtime) => {
+      const r = goal(casa, id), prompt = textoDoPrompt(r), entrou = motivo === null;
+      assert.deepEqual([r.bloqueado, !!r.sessionId, runtime.chamadas().length, chamadasDe(casa)], [false, true, 1, [chamadas]], `${nome}: ${r.erro}`);
+      assert.deepEqual([prompt.includes('A regra do time'), prompt.includes('O texto da regra.'), vezes(prompt, INICIO_DO_BLOCO)], [entrou, entrou, 1], nome);
+      assert.equal(prompt.includes('As regras obrigatórias de 1 time não foram lidas'), !entrou, nome);
+      const motivos = entrou ? [] : [{ motivo, times: 1 }];
+      if (!entrou) assert.equal(vezes(prompt, `(${motivo})`), 1, nome);
+      assert.deepEqual([r.obrigatoriasDoTime?.obrigatorias, r.obrigatoriasDoTime?.motivos], [entrou ? 1 : 0, motivos], nome);
+      assert.deepEqual(eventos(casa, id, 'memory_team_read').map((e) => [e.obrigatorias, e.motivos]), [[entrou ? 1 : 0, motivos]], nome);
+    });
+  });
+});
+
+test('RM121F6A-LEITURA regravado: com memória fora pelos 96 KiB, o prompt, o evento e o resultado guardado dizem as mesmas quantidades', () => comCasaDaLeitura((casa) => {
+  const { env, times: [time] } = casa, lidaEm = '2026-12-31T12:00:00.000Z', arquivo = arquivoGuardado(casa, time);
+  // 5.000 letras acentuadas são 5.000 caracteres e 10.000 bytes.
+  for (const hora of [10, 11, 12, 13]) casa.aprovar(time, `2026-12-30T${hora}:00:00Z`, { content: 'é'.repeat(5_000) });
+  // Os dois primeiros limites aceitam as quatro, e é isso que a leitura guarda.
+  assert.equal(casa.ler().entraram.length, 4);
+  const guardado = () => { const g = leituraGuardada(time.destino, env); return g && [g.lidaEm, g.motivo, g.total, g.entraram, g.naoCouberam]; };
+  assert.deepEqual(guardado(), [lidaEm, null, 4, 4, 0]);
+
+  casa.noProcesso(() => {
+    const PEDIDOS: [string, string, number][] = [['longo', 'x'.repeat(64 * 1024), 2], ['curto', PEDIDO, 4]];
+    for (const [nome, prompt, entram] of PEDIDOS) for (const dryRun of [true, false]) {
+      const caso = `${nome}${dryRun ? ', no ensaio' : ''}`, id = novaNoProjeto(casa, `${nome} ${dryRun}`, ITEM), fora = 4 - entram;
+      fs.rmSync(arquivo);
+      const r = goal(casa, id, { prompt, dryRun, lerTime: (o) => casa.ler(o) }), texto = textoDoPrompt(r);
+      assert.equal(r.bloqueado, false, r.erro);
+      assert.ok(Buffer.byteLength(texto) <= 98_304, caso);
+      assert.deepEqual([...texto.matchAll(/^Regra obrigatória \d de (\d)$/gm)].map((m) => Number(m[1])), Array(entram).fill(entram), caso);
+      const naoCouberam = [...texto.matchAll(/^(\d) regras obrigatórias do time não couberam neste texto/gm)].map((m) => Number(m[1]));
+      assert.deepEqual(naoCouberam, fora ? [fora] : [], caso);
+      assert.deepEqual([r.obrigatoriasDoTime?.obrigatorias, r.obrigatoriasDoTime?.naoCouberam, r.obrigatoriasDoTime?.guardada], [entram, fora, true], caso);
+      // A hora é a da leitura, e não a da segunda gravação.
+      assert.deepEqual(guardado(), [lidaEm, null, 4, entram, fora], caso);
+      assert.deepEqual(eventos(casa, id, 'memory_team_read').map((e) => [e.obrigatorias, e.naoCouberam, (e.hashes as string[]).length]),
+        dryRun ? [] : [[entram, fora, entram]], caso);
+    }
+  });
+}));
+
+test('RM121F6A-LEITURA imprevisto: um erro que o ork não previu vira memory.list.unexpected, sem a mensagem, e o GOAL sai com o que os outros times deram', () => comCasaDaLeitura((casa) => {
+  const { env, projeto, times } = casa, [outro, exemplo] = times, segredo = `/caminho/${randomUUID()}`, MOTIVO = 'memory.list.unexpected';
+  casa.aprovar(outro, '2026-12-30T11:00:00Z', { title: 'do outro' });
+  casa.aprovar(exemplo, '2026-12-30T10:00:00Z', { title: 'do exemplo' });
+  const falhar = (): never => { throw new Error(`EIO: i/o error, open '${segredo}'`); };
+  const semOPrimeiro = (o: OpcoesDaLeitura) => casa.ler({ ...o, enviar: (bytes, destino, opcoes) =>
+    (destino.timeId === outro.destino.timeId ? falhar() : enviarAoOrkmind(bytes, destino, opcoes)) });
+
+  casa.noProcesso((runtime) => {
+    // O que o caso muda, os títulos que entram e a falta: quantos times foram pedidos e quantos têm o motivo.
+    const CASOS: [string, OpcoesRun['lerTime'], string[], number, number][] = [
+      ['um time', semOPrimeiro, ['do exemplo'], 2, 1],
+      ['a leitura inteira', falhar, [], 0, 0],
+    ];
+    for (const [nome, lerTime, entram, lidos, comMotivo] of CASOS) {
+      const id = novaNoProjeto(casa, nome, ITEM), antes = runtime.chamadas().length, r = goal(casa, id, { lerTime });
+      assert.deepEqual([r.bloqueado, !!r.sessionId, runtime.chamadas().length], [false, true, antes + 1], `${nome}: ${r.erro}`);
+      const prompt = textoDoPrompt(r);
+      assert.deepEqual([...prompt.matchAll(/^│ Título: (.*)$/gm)].map((m) => m[1]), entram, nome);
+      assert.deepEqual([vezes(prompt, INICIO_DO_BLOCO), vezes(prompt, `(${MOTIVO})`)], [1, 1], nome);
+      assert.ok(prompt.includes(`${comMotivo ? 'As regras obrigatórias de 1 time' : 'As regras obrigatórias do time'} não foram lidas (${MOTIVO})`), nome);
+      const motivos = [{ motivo: MOTIVO, times: comMotivo }], dito = [lidos, entram.length, motivos], doDespacho = r.obrigatoriasDoTime!;
+      assert.deepEqual([doDespacho.times, doDespacho.obrigatorias, doDespacho.motivos], dito, nome);
+      assert.deepEqual(eventos(casa, id, 'memory_team_read').map((e) => [e.times, e.obrigatorias, e.motivos]), [dito], nome);
+      // A mensagem do sistema não sai em lugar nenhum.
+      const ledger = fs.readFileSync(path.join(dirThread(projeto.dir, id), 'ledger.jsonl'), 'utf8');
+      for (const texto of [prompt, JSON.stringify(r), ledger, fs.readFileSync(arquivoGuardado(casa, outro), 'utf8')]) {
+        assert.ok(!texto.includes(segredo) && !texto.includes('EIO'), nome);
+      }
+      // A leitura que falhou inteira não guarda nada, então fica a anterior.
+      assert.deepEqual(times.map((t) => { const g = leituraGuardada(t.destino, env)!; return [g.motivo, g.total, g.entraram]; }), [[MOTIVO, 0, 0], [null, 1, 1]], nome);
+    }
+  });
+}, DOIS));
