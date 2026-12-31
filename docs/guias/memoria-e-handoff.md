@@ -157,6 +157,9 @@ O regime efetivo e sempre visível:
 ork memory status
 ```
 
+Com o time configurado, o comando mostra também a última leitura das obrigatórias, como em
+[Memória obrigatória no GOAL](#memória-obrigatória-no-goal-rm-121-f6a). Sem o time, a saída é esta:
+
 ```text
 Regime de memoria do projeto
 
@@ -334,8 +337,8 @@ bloco só vale nas worktrees depois de mesclado.
 Os três comandos:
 
 ```bash
-ork memory status --json            # estado sondado: chave, fallback, índices, universo da busca, fora da busca, cobertura
-ork memory status --sondar          # uma chamada real pelo caminho ativo, com a latência medida
+ork memory status --json            # estado sondado: chave, fallback, índices, universo da busca, fora da busca, cobertura, última leitura do time
+ork memory status --sondar          # uma chamada real pelo caminho ativo, com a latência medida, e a leitura das obrigatórias do time
 ork memory index --dry-run --json   # tokens e custo estimados, sem chave e sem chamar o provider
 ork memory index                    # indexa o tenant (idempotente); --modelo primario|fallback|todos
 ork memory search --texto "trocar de conta quando acaba a cota" --json
@@ -977,6 +980,122 @@ Nas outras importâncias, o dado privado gera só um aviso na prévia, porque na
 | `memory.member.unknown` | Conferir o `person_id`. Se a pessoa não está no time, pedir o vínculo ao operador |
 
 O que `revisar` lê da instância não é gravado em disco nem no ledger da thread.
+
+### Memória obrigatória no GOAL (RM-121 F6a)
+
+O GOAL de um item do roadmap recebe, com o conteúdo inteiro, as memórias obrigatórias que o time aprovou. O contrato está em
+[Leitura do time](../referencia/contratos/leitura-do-time-rm121.md), e todas as opções dos comandos, na
+[Referência do CLI](../referencia/cli.md).
+
+#### O que precisa estar pronto
+
+- O destino do time e a chave desta máquina, como em [Preparar a máquina](#preparar-a-máquina), e o cadastro dela na
+  instância. Qualquer perfil com vínculo ativo no time lê, inclusive Leitor.
+- O projeto na inscrição da rede da empresa. O `ork` compara a inscrição com o remoto `origin` do projeto.
+- Um `orkmind` com a operação `memory.list`, que o 0.6.0 ainda não tem, e uma instância em que o operador do time rodou
+  `declare` com essa versão. Numa instância já declarada, ele precisa rodar `declare` de novo.
+
+Sem isso, o GOAL segue sem as regras. A saída diz o motivo, menos em dois casos: quando nenhum time está configurado e quando a
+inscrição não inclui o projeto. No segundo, quem avisa é o `ork memory status`.
+
+#### Quando o GOAL recebe as regras
+
+O `ork` lê o time a cada `ork phase run <thread> GOAL` de uma thread de item do roadmap, em todo modo, menos #Fast. O
+`--dry-run` também lê. As outras fases não leem: elas seguem o que o GOAL registrou.
+
+A thread é de um item quando vale uma destas condições:
+
+- ela foi criada com `ork thread new <nome> --roadmap RM-NNN`;
+- o item foi reservado para ela com `ork roadmap pegar RM-NNN --thread <thread>`;
+- o nome dela cita um item que existe, como `rm121f6a`. O nome vale só para esta leitura e não reserva o item.
+
+Se o nome ou o pedido cita um item e nenhuma das três vale, a saída mostra o comando que liga a thread:
+
+```bash
+ork roadmap pegar RM-121 --thread <thread>
+```
+
+Depois de ligar, rode o GOAL de novo.
+
+#### O que vai no prompt
+
+As regras ficam no fim do prompt, entre uma linha de início e uma de fim. Cada uma traz título, origem `time`, contexto,
+camadas, documentação e conteúdo. O prompt pede que o agente siga cada regra, registre no GOAL como ela se aplica e cite a
+documentação, sem copiar o texto.
+
+Para a regra chegar com o link, quem escreve a memória põe no conteúdo uma linha assim:
+
+```text
+Documentação: https://docs.example.com/engenharia/chamadas-externas
+```
+
+`Documentacao:` e `Documentation:` também valem. Sem uma linha assim, o `ork` usa os endereços `https://` e `http://` do
+resto do conteúdo. Sem nenhum endereço, a regra entra do mesmo jeito, com o aviso de que não cita documentação. A prévia de
+`ork memory time confirmar` dá esse aviso antes do envio, e você ainda pode confirmar.
+
+| Limite | Valor |
+| --- | --- |
+| Memórias, somando os times | 50 |
+| Texto das memórias | 40.000 caracteres |
+| Prompt inteiro, com as regras | 96 KiB |
+| Espera pela instância | 15 segundos por time e 30 no total |
+
+As aprovadas há menos tempo entram primeiro. Nenhuma é cortada: a que não cabe fica fora, e as seguintes são tentadas. O
+prompt diz quantas ficaram fora e cita os títulos, até 2.000 caracteres. Um prompt que já passa de 96 KiB sozinho sai sem
+nenhuma regra e diz quantas ficaram fora.
+
+#### Quando o time falta
+
+O GOAL não para por causa do time. O que faltou aparece em quatro lugares:
+
+| Onde | O que mostra |
+| --- | --- |
+| No prompt | Quantos times ou memórias faltaram e o motivo, com o pedido de registrar isso no GOAL |
+| Na saída de `ork phase run` | Quantas regras entraram, quantas foram enviadas por outra pessoa, o que faltou e a próxima ação |
+| No `ork doctor` | O check `leitura do time`, com uma linha por time cuja última leitura falhou ou deixou memória fora por não conferir ou por ter um segredo. Ele só avisa |
+| No `ork memory status` | Por time: se a inscrição inclui o projeto, a hora e as quantidades da última leitura e o motivo |
+
+O `ork` não repete a leitura que falhou. Depois de corrigir a causa, teste sem despachar nada:
+
+```bash
+ork memory status --sondar
+```
+
+O comando lê agora os times do projeto e mostra as quantidades e os motivos, sem título nem conteúdo. Ele não depende do
+regime da memória local. Com `--json`, o resultado fica no campo `time`. Para o GOAL receber as regras, rode-o de novo.
+
+#### O que cada motivo da leitura pede
+
+| Motivo | O que fazer |
+| --- | --- |
+| `memory.query.invalid`, `memory.identity.operation-unsupported`, `memory.transport.invalid` e `memory.transport.mismatch` | Atualizar o `orkmind` desta máquina |
+| `memory.instance.undeclared` | Pedir ao operador que rode `declare` na instância com a versão atual do `orkmind` |
+| `memory.transport.timeout` | Conferir a rede até a instância |
+| `memory.transport.unavailable` | Instalar o `orkmind`, ou informar o caminho com `ork memory time configurar --orkmind` |
+| `memory.transport.secret` | Atualizar o `orkmind` e avisar o operador: a resposta trazia parte da conexão e foi descartada |
+| `memory.configuration.missing` | Conferir o arquivo do segredo: seu, em 0600 e com uma linha só |
+| `memory.destination.invalid` | Conferir `time-destinos.json`: seu, em 0600, sem link simbólico e no formato que `configurar` grava |
+| `memory.identity.enrollment-missing` | Conferir a inscrição com `ork network empresa status` e, se faltar o aceite, rodar `ork network empresa aceitar` |
+| `memory.identity.host-mismatch` | Pedir a quem administra a rede uma inscrição com a conta da mesma forja |
+| `memory.identity.key-missing` | Rodar `ork memory time declarar` e pedir o cadastro ao operador |
+| `memory.identity.key-invalid` | Conferir `time/maquina.key`: seu, em 0600, numa pasta em 0700. Se o conteúdo estiver danificado, rodar `declarar --nova-chave` e pedir outro cadastro |
+| `memory.identity.machine-unknown`, `memory.identity.person-unknown` e `memory.access.forbidden` | Pedir ao operador o cadastro da máquina, da pessoa ou do vínculo |
+| `memory.list.item-mismatch` | Avisar o operador: a memória não confere com o pedido assinado, a assinatura ou a evidência do merge. As outras não são afetadas |
+| `memory.list.item-secret` | Avisar quem aprovou a memória, para o time tirar o segredo dela. As outras não são afetadas |
+| `memory.list.unexpected` | Rodar `ork memory status --sondar`. Se o erro continuar, abrir uma issue no repositório do `ork`, sem o nome do time nem o texto de uma memória |
+| Qualquer outro | Fazer o que a saída diz ou falar com o operador do time |
+
+Só o operador tira uma memória do time, no banco da instância. O `ork` não tem comando para isso.
+
+#### Quem pode ler o texto
+
+- O prompt com as regras é gravado em `.orkastery/threads/<thread>/prompts/`, em 0600: só a sua conta nesta máquina lê o
+  arquivo. O texto também vai para o runtime da sessão, como o resto do prompt.
+- O `ork` não guarda outra cópia. O resultado da leitura, em `time/`, na pasta do usuário, tem só tenant, time, hora,
+  quantidades e motivo. O ledger da thread tem quantidades, motivos e os hashes dos pedidos.
+- A telemetria retira as regras do prompt antes de exportá-lo, como diz o
+  [guia de telemetria](telemetria-opentelemetry.pt-BR.md#conteúdo-de-prompts).
+- `ork retry run` e a retomada usam o prompt já gravado, sem ler o time de novo.
 
 ---
 

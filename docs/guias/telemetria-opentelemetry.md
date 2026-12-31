@@ -123,7 +123,9 @@ Official sources: [Claude Code monitoring](https://code.claude.com/docs/en/monit
 
 ## Prompt content
 
-Prompt content enters telemetry only after the opt-in performed by `ork telemetria ligar`. For each `phase_prompt_recorded`, the core opens the stamped file and checks, on the same descriptor, its type, the 4 MiB limit, its bytes, and the SHA-256 recorded in the event. A missing path or metadata, missing file, unsafe path, invalid type, excessive size, invalid UTF-8, or hash mismatch produces a permanent gap with one of the typed reasons `metadata_missing`, `file_missing`, `unsafe_path`, `invalid_type`, `too_large`, `invalid_encoding`, or `hash_mismatch`.
+Prompt content enters telemetry only after the opt-in performed by `ork telemetria ligar`. For each `phase_prompt_recorded`, the core opens the stamped file and checks, on the same descriptor, its type, the 4 MiB limit, its bytes, and the SHA-256 recorded in the event. A missing path or metadata, missing file, unsafe path, invalid type, excessive size, invalid UTF-8, hash mismatch, or a team block without its start or end produces a permanent gap with one of the typed reasons `metadata_missing`, `file_missing`, `unsafe_path`, `invalid_type`, `too_large`, `invalid_encoding`, `hash_mismatch`, or `team_block_unseparated`.
+
+The block of mandatory team rules, which a GOAL may receive, is not exported: a fixed line takes its place. See [Mandatory memory in the GOAL](memoria-e-handoff.md#memória-obrigatória-no-goal-rm-121-f6a) (in Portuguese).
 
 Before building the LogRecord, the secret detectors process the entire text, including literal and separated forms, Base64, Base64URL, and JSON strings nested up to 16 levels. Only then does the core apply `dado_privado` and check again that no secret remains. The log declares `orkastery.prompt.redaction.policy.version=ork.telemetria-redacao/v1`. A transient read or redaction failure fails closed before the event, with no content in the payload and no cursor advance.
 

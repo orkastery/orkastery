@@ -123,7 +123,9 @@ Fontes oficiais: [monitoramento do Claude Code](https://code.claude.com/docs/en/
 
 ## Conteúdo de prompts
 
-O conteúdo de prompts só entra na telemetria depois do opt-in feito por `ork telemetria ligar`. Para cada `phase_prompt_recorded`, o núcleo abre o arquivo carimbado e confere, no mesmo descritor, o tipo, o limite de 4 MiB, os bytes e o SHA-256 registrado no evento. Caminho ou metadados ausentes, arquivo ausente, caminho inseguro, tipo inválido, excesso de tamanho, UTF-8 inválido ou hash divergente produzem uma lacuna permanente com um dos motivos tipados `metadata_missing`, `file_missing`, `unsafe_path`, `invalid_type`, `too_large`, `invalid_encoding` ou `hash_mismatch`.
+O conteúdo de prompts só entra na telemetria depois do opt-in feito por `ork telemetria ligar`. Para cada `phase_prompt_recorded`, o núcleo abre o arquivo carimbado e confere, no mesmo descritor, o tipo, o limite de 4 MiB, os bytes e o SHA-256 registrado no evento. Caminho ou metadados ausentes, arquivo ausente, caminho inseguro, tipo inválido, excesso de tamanho, UTF-8 inválido, hash divergente ou bloco do time sem começo ou fim produzem uma lacuna permanente com um dos motivos tipados `metadata_missing`, `file_missing`, `unsafe_path`, `invalid_type`, `too_large`, `invalid_encoding`, `hash_mismatch` ou `team_block_unseparated`.
+
+O bloco das regras obrigatórias do time, que o GOAL pode receber, não é exportado: uma linha fixa fica no lugar dele. Veja [Memória obrigatória no GOAL](memoria-e-handoff.md#memória-obrigatória-no-goal-rm-121-f6a).
 
 Antes de montar o LogRecord, os detectores de segredo processam o texto inteiro, incluindo formas literais, separadas, Base64, Base64URL e strings JSON aninhadas por até 16 níveis. Só depois o núcleo aplica `dado_privado` e confere novamente que nenhum segredo permaneceu. O log declara `orkastery.prompt.redaction.policy.version=ork.telemetria-redacao/v1`. Falha de leitura transitória ou de remoção fecha o fluxo antes do evento, sem conteúdo no payload e sem avanço do cursor.
 
