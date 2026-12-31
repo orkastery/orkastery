@@ -23,7 +23,7 @@ import * as path from 'node:path';
 import { buscarBranch, exigirGit, git, gravarNaBranch, MudancaNaBranch } from './branch-de-estado';
 import { formatarDataHora, legendaDoFuso } from './horario';
 import { Host, HOSTS, lerRecibo, ORDEM_DOS_HOSTS } from './hosts';
-import { gravarConfigDaMaquina, lerConfigDaMaquina } from './maquina';
+import { gravarConfigDaMaquina, lerConfigDaMaquina, pastaDoUsuario } from './maquina';
 import { adquirirLockMonitor } from './monitor-lock';
 import { procurarSegredos } from './policies';
 import { Adesao, adesaoDaRede, ConfigDaRede, ehIdDeMaquina, gravarConfigDaRede, idDaMaquina, lerConfigDaRede, pastaDaRede,
@@ -512,10 +512,11 @@ function lerRetratos(cache: string, ponta: string | null): { retratos: RetratoDa
 // O cache da casa e o git sem prompt.
 // ---------------------------------------------------------------------------
 
-export function dirDoCache(casa: Pick<CasaDaRede, 'forja' | 'host' | 'dono' | 'repositorio'>): string {
+/** `env` diz de quem e a casa; sem ele, a do processo. */
+export function dirDoCache(casa: Pick<CasaDaRede, 'forja' | 'host' | 'dono' | 'repositorio'>, env: NodeJS.ProcessEnv = process.env): string {
   const nome = `${casa.forja}-${casa.host}-${casa.dono}-${casa.repositorio}`.replace(/[^A-Za-z0-9._-]+/g, '-');
   // O dono com subgrupo (`time/sub`) leva um resumo curto, para nao cair na pasta do dono `time-sub`; sem subgrupo, o nome de sempre.
-  return path.join(pastaDaRede(), casa.dono.includes('/') ? `${nome}-${createHash('sha256').update(casa.dono).digest('hex').slice(0, 8)}` : nome);
+  return path.join(pastaDoUsuario(env), 'rede', casa.dono.includes('/') ? `${nome}-${createHash('sha256').update(casa.dono).digest('hex').slice(0, 8)}` : nome);
 }
 
 /** O cache ja foi criado? */
@@ -528,12 +529,13 @@ export const cachePronto = (dir: string): boolean => fs.existsSync(path.join(dir
  * maquina; sem hook nem assinatura (roda em segundo plano); e, para HTTPS, o helper de credencial da
  * propria forja so aqui dentro (D4): o primeiro valor vazio zera os helpers da configuracao global.
  */
-export function prepararCache(casa: CasaDaRede, url: string, helper: string | null, maquina: string): string {
-  return comGitIsolado(() => configurarCache(casa, url, helper, maquina));
+export function prepararCache(casa: CasaDaRede, url: string, helper: string | null, maquina: string,
+  env: NodeJS.ProcessEnv = process.env): string {
+  return comGitIsolado(() => configurarCache(casa, url, helper, maquina, env));
 }
 
-function configurarCache(casa: CasaDaRede, url: string, helper: string | null, maquina: string): string {
-  const dir = dirDoCache(casa);
+function configurarCache(casa: CasaDaRede, url: string, helper: string | null, maquina: string, env: NodeJS.ProcessEnv): string {
+  const dir = dirDoCache(casa, env);
   if (!cachePronto(dir)) {
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     exigirGit(dir, ['init', '--quiet'], PREFIXO);
