@@ -8,16 +8,20 @@ import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
+import { lerLedger, TIPOS_DE_EVENTO } from '../src/ledger';
 import type { Locale } from '../src/locale';
 import { OpcoesRun, ResultadoRun, montarPrompt, rodarFase } from '../src/phase';
 import { procurarSegredos } from '../src/policies';
 import { TEMPLATE_FASE_PADRAO, threadDeExemplo } from '../src/prompts';
+import { prepararPromptDeRetomada } from '../src/retomada-checkpoint';
+import { executarRetry } from '../src/retry';
 import { ARQUIVO_DOS_DESTINOS } from '../src/team-destination';
 import { leituraGuardada } from '../src/team-list';
 import { LeituraDoTime, TimeLido, enderecosDaDocumentacao } from '../src/team-list-contract';
 import type { RegistroDeMemoria } from '../src/team-memory-contract';
 import { aplicarLimites, escreverMemoria, juntarBloco, retirarBloco } from '../src/team-prompt';
 import type { PedidoLido } from '../src/team-review-contract';
+import { ResultadoDoPrompt, prepararPrompt } from '../src/telemetria-prompt';
 import { dirThread, gravarThread, novaThread } from '../src/thread';
 import type { ProjetoDeTeste } from './apoio';
 import { CasaDaLeitura, ITEM, comCasaDaLeitura } from './apoio-leitura-do-time';
@@ -453,5 +457,94 @@ test('RM121F6A-PROMPT suspeita: com segredo_em_prompt em block, a memória com s
       for (const segredo of [noCru, antes, depois, noTitulo]) assert.ok(!texto.includes(segredo), onde);
       for (const titulo of ['Com quebra', 'Com espaço']) assert.ok(!texto.includes(titulo), `${onde}: ${titulo}`);
     }
+  });
+}));
+
+/** O que a telemetria exporta deste arquivo de prompt, com o sha256 dos bytes que estão nele agora. */
+const exportar = (raizProjeto: string, promptPath: string): ResultadoDoPrompt => prepararPrompt({
+  raizProjeto, raizPrompts: path.dirname(promptPath), promptPath, promptSha256: sha256(fs.readFileSync(promptPath, 'utf8')),
+  redigirPrivado: (texto) => ({ ok: true, texto }),
+});
+const NO_LUGAR = '[regras obrigatórias do time omitidas]';
+
+test('RM121F6A-PROMPT telemetria: o prompt sai sem o bloco do time, com uma linha no lugar, e não sai quando o bloco não pode ser separado', () => comCasaDaLeitura((casa) => {
+  const { projeto, thread, times: [time] } = casa;
+  const titulo = 'Prazo em chamada externa', conteudo = `Toda chamada tem prazo.\nDocumentação: ${LINK}`;
+  casa.aprovar(time, '2026-12-30T10:00:00Z', { title: titulo, content: conteudo });
+  const textoExportado = (nome: string, arquivo: string): string => {
+    const r = exportar(projeto.dir, arquivo);
+    if (r.estado !== 'conteudo') return assert.fail(`${nome}: ${JSON.stringify(r)}`);
+    assert.deepEqual([r.tamanhoOriginal, r.tamanhoExportado], [fs.statSync(arquivo).size, bytes(r.texto)], nome);
+    return r.texto;
+  };
+
+  casa.noProcesso(() => {
+    const despacho = goal(casa, thread.id), { promptPath } = despacho, prompt = textoDe(despacho);
+    const doTime = [titulo, ...conteudo.split('\n'), LINK, PT.comeco, PT.fim, 'Regra obrigatória 1 de 1'];
+    for (const parte of doTime) assert.ok(prompt.includes(parte), parte);
+    const semBloco = `${prompt.slice(0, prompt.indexOf(PT.comeco))}${NO_LUGAR}\n`;
+    assert.equal(textoExportado('GOAL', promptPath), semBloco);
+
+    // Na retomada com checkpoint, o ponto de parada vem antes do prompt gravado.
+    const retomada = prepararPromptDeRetomada(projeto.dir, thread, 'GOAL', { prompt, promptPath, promptSha256: despacho.promptSha256 });
+    assert.ok(retomada.prompt.endsWith(prompt) && retomada.prompt.length > prompt.length);
+    assert.equal(textoExportado('retomada', retomada.promptPath), retomada.prompt.replace(prompt, () => semBloco));
+    for (const parte of doTime) for (const arquivo of [promptPath, retomada.promptPath]) assert.ok(!textoExportado(parte, arquivo).includes(parte), parte);
+
+    // O bloco no meio do texto, nas duas línguas.
+    const arquivo = path.join(path.dirname(promptPath), 'outro.md');
+    const comBloco = (lingua: Locale): string => `${juntarBloco(PROMPT, leitura([exemplo]), lingua).prompt}Depois.\n`;
+    for (const lingua of ['pt-BR', 'en'] as const) {
+      fs.writeFileSync(arquivo, comBloco(lingua));
+      assert.equal(textoExportado(lingua, arquivo), `${PROMPT}\n${NO_LUGAR}\nDepois.\n`);
+      // Sem o começo ou sem o fim, nada sai, com o hash do arquivo refeito.
+      const { comeco, fim } = lingua === 'en' ? EN : PT;
+      for (const linha of [comeco, fim]) for (const danificada of ['', ` ${linha}`]) {
+        fs.writeFileSync(arquivo, comBloco(lingua).replace(linha, danificada));
+        assert.deepEqual(exportar(projeto.dir, arquivo), { estado: 'lacuna', motivo: 'team_block_unseparated' }, `${linha} trocada por "${danificada}"`);
+      }
+    }
+
+    // Sem o bloco, sai o arquivo inteiro.
+    const sem = goal(casa, nova(casa, 'sem item'), { dryRun: true });
+    assert.ok(!textoDe(sem).includes(PT.comeco));
+    assert.equal(textoExportado('sem o bloco', sem.promptPath), textoDe(sem));
+  });
+}));
+
+test('RM121F6A-PROMPT retomada: ork retry run repete o prompt gravado sem ler o time, e o bloco que vem no pedido dá lugar ao da leitura nova', () => comCasaDaLeitura((casa) => {
+  const { projeto, thread, times: [time] } = casa, chamadas = (): number => time.orkmind.chamadas().length;
+  casa.aprovar(time, '2026-12-30T10:00:00Z', { title: 'Regra antiga' });
+
+  casa.noProcesso((runtime) => {
+    const primeiro = goal(casa, thread.id), gravado = textoDe(primeiro);
+    assert.ok(gravado.includes('│ Título: Regra antiga'));
+    assert.equal(chamadas(), 1);
+
+    // O time muda depois do despacho. Uma leitura nova daria outro prompt.
+    const estado = time.orkmind.estado();
+    time.orkmind.gravarEstado({ ...estado, requests: [], decisions: [], memories: [] });
+    casa.aprovar(time, '2026-12-30T11:00:00Z', { title: 'Regra nova' });
+    runtime.estadoDaSessao('completed');
+    const sessoes = runtime.chamadas().length;
+    const r = comCredencialSimulada(() => executarRetry(projeto.carregado, thread.id, { motivo: 'runtime.silencio', fase: 'GOAL' }));
+    assert.equal(r.executada, true, r.detalhe);
+    assert.equal(runtime.chamadas().length, sessoes + 1, 'a sessão foi aberta de novo');
+    assert.equal(chamadas(), 1, 'o time não foi lido');
+    const despachos = lerLedger(dirThread(projeto.dir, thread.id)).filter((e) => e.tipo === TIPOS_DE_EVENTO.faseDespachada);
+    assert.deepEqual(despachos.map((e) => e.promptSha256), [primeiro.promptSha256, primeiro.promptSha256]);
+    assert.equal(textoDe(primeiro), gravado);
+
+    // O pedido traz o prompt de antes. No GOAL fica só o bloco da leitura nova.
+    const goalNovo = textoDe(goal(casa, nova(casa, 'GOAL de novo', ITEM), { prompt: gravado, dryRun: true }));
+    assert.deepEqual(miolo(goalNovo).filter((l) => /^(?:│ Título: |Regra obrigatória )/.test(l)), ['Regra obrigatória 1 de 1', '│ Título: Regra nova']);
+    assert.ok(!goalNovo.includes('Regra antiga'));
+    assert.equal(chamadas(), 2);
+    // No PLAN não fica nenhum, e o time não é lido.
+    const plan = textoDe(goal(casa, nova(casa, 'PLAN', ITEM), { fase: 'PLAN', prompt: gravado, dryRun: true }));
+    for (const parte of [PT.comeco, PT.fim, 'Regra antiga', 'Regra nova']) assert.ok(!plan.includes(parte), parte);
+    assert.equal(chamadas(), 2);
+    // O resto do pedido continua nos dois.
+    for (const prompt of [goalNovo, plan]) assert.ok(prompt.includes(gravado.slice(0, gravado.indexOf(PT.comeco)).trimEnd()));
   });
 }));
