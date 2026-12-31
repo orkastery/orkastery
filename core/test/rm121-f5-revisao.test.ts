@@ -8,12 +8,17 @@ import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
 import { createPublicKey, generateKeyPairSync, randomUUID, sign, verify } from 'node:crypto';
+import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { digest } from '../src/company-brain-contract';
 import { lerListaLocal } from '../src/dado-privado';
 import { formatarDataHoraRotulada } from '../src/horario';
 import { Locale, comLocale } from '../src/locale';
 import { textosDoEnvio } from '../src/locale-envio-ao-time';
+import { criarServidorMcp } from '../src/mcp-server';
+import { DependenciasCliDoTime, SaidaCliDoTime, executarCliDoTime } from '../src/team-cli';
 import { personIdDaInscricao } from '../src/team-destination';
 import { chavePublicaDaMaquina, hashDoPedido, machineIdDaChavePublica, montarPedido, textoAssinado } from '../src/team-identity-contract';
 import { lerChaveDaMaquina } from '../src/team-identity-machine';
@@ -25,6 +30,7 @@ import {
 } from '../src/team-review';
 import type { PedidoComMemoria } from '../src/team-review-contract';
 import { enviarAoOrkmind } from '../src/team-transport';
+import { projetoTemporario } from './apoio';
 import {
   COLETIVO, CONTA, ForjaDeTeste, HOSTS, Metodo, TipoDaForja, branchesDe, commitarNaForja, criarForjaDeTeste, gitDaForja, pontaDe,
 } from './apoio-forja-do-time';
@@ -860,4 +866,207 @@ test('RM121F5-PERFIL incerta: sem o aceite, o ork diz que não sabe se o perfil 
   orkmind.gravarEstado(inicial);
   const semProcesso = trocar(casa, PARA_ARQUITETO, ['trocar'], { enviar: () => ({ tipo: 'falha', motivo: 'memory.transport.unavailable' }) });
   assert.deepEqual([semProcesso.motivo, perfilDe(casa, AUTOR)], ['memory.transport.unavailable', 'builder']);
+}));
+
+/* ------------------------------------------------------------- comandos */
+
+type OpcoesDoComando = Record<string, string | boolean>;
+interface NoComando extends DependenciasCliDoTime { respostas?: (string | null)[]; locale?: Locale; env?: NodeJS.ProcessEnv }
+/** Uma ação de `ork memory time`, com os argumentos já separados e as linhas digitadas. Guarda o que o terminal mostrou. */
+function noCli({ env, relogio }: CasaDaMarcacao, acao: string, posicionais: string[] = [], opcoes: OpcoesDoComando = {},
+  { respostas = [], locale = 'pt-BR', env: outro = env, ...dependencias }: NoComando = {}): SaidaCliDoTime & { perguntas: string[] } {
+  const terminal = terminalCom(respostas);
+  return { ...executarCliDoTime(acao, posicionais, opcoes, locale, outro, { relogio, terminal, ...dependencias }), perguntas: terminal.perguntas };
+}
+
+test('RM121F5-REVISAO semdisco: depois de listar, ler, aprovar e recusar, nada do pedido está na pasta do usuário nem na do projeto', () => comCasaDaMarcacao((casa) => {
+  const { env, pasta, destino, orkmind } = casa, usuario = env.ORK_USUARIO_DIR!, projeto = path.join(pasta, 'projeto'), instancia = path.join(pasta, 'instancia');
+  const TITULO = 'Titulo-que-fica-na-instancia', CONTEUDO = 'Conteudo-que-fica-na-instancia', MOTIVO = 'Motivo-que-fica-na-instancia';
+  const autor = instanciaComAutor(casa), eu = personIdDaInscricao(destino.inscricaoId, env);
+  const [um, dois] = [1, 2].map(() => envioDe(casa, autor, { title: TITULO, content: CONTEUDO }));
+  const meu = envioDe(casa, lerChaveDaMaquina(env), { title: TITULO, content: CONTEUDO }, eu);
+  mudarEstado(casa, { requests: [um, dois, meu].map((p) => guardado(p)) });
+  fs.mkdirSync(path.join(projeto, '.orkastery'), { recursive: true });
+  fs.writeFileSync(path.join(projeto, 'orkastery.yaml'), 'project:\n  name: projeto-exemplo\n');
+
+  /** Os textos que aparecem no nome ou no conteúdo de algum arquivo da pasta. */
+  const achados = (p: string): string[] => {
+    const tudo = Object.entries(foto(p)).map(([nome, valor]) => `${nome}\n${Buffer.from(valor.slice(valor.indexOf(' ') + 1), 'base64').toString('utf8')}`).join('\n');
+    return [TITULO, CONTEUDO, MOTIVO].filter((texto) => tudo.includes(texto));
+  };
+  const antes = [foto(usuario), foto(projeto)], anterior = process.cwd();
+  process.chdir(projeto);
+  try {
+    const [doUm, doDois, doMeu] = [um, dois, meu].map((p) => hashDoPedido(p));
+    for (const json of [false, true]) {
+      const opcoes: OpcoesDoComando = json ? { json } : {};
+      assert.ok(noCli(casa, 'revisar', [], opcoes).stdout.includes(TITULO));
+      const lido = noCli(casa, 'revisar', [doUm], opcoes, { respostas: [null] });
+      assert.ok(lido.codigo === 1 && lido.perguntas[0].includes(TITULO) && lido.perguntas[0].includes(CONTEUDO));
+    }
+    assert.equal(noCli(casa, 'revisar', [doUm], {}, { respostas: ['aprovar'] }).codigo, 0);
+    for (const hash of [doDois, doMeu]) assert.equal(noCli(casa, 'revisar', [hash], {}, { respostas: ['recusar', MOTIVO] }).codigo, 0);
+    // O pedido decidido e a lista de quem enviou mostram também o motivo.
+    assert.ok(noCli(casa, 'revisar', [doDois]).stderr.includes(MOTIVO));
+    assert.ok(noCli(casa, 'pedidos').stdout.includes(MOTIVO));
+  } finally { process.chdir(anterior); }
+  assert.deepEqual(orkmind.estado().decisions.map((d) => d.reason), [null, MOTIVO, MOTIVO]);
+  assert.deepEqual([achados(usuario), achados(projeto)], [[], []]);
+  assert.deepEqual([foto(usuario), foto(projeto)], antes);
+  // A mesma busca acha os três onde eles estão.
+  assert.deepEqual(achados(instancia), [TITULO, CONTEUDO, MOTIVO]);
+}));
+
+test('RM121F5-REVISAO semmcp: nenhuma ferramenta do servidor cita as operações da revisão, e nenhum módulo do MCP alcança quem decide', async () => {
+  const projeto = projetoTemporario('rm121f5-mcp');
+  const servidor = criarServidorMcp({ projeto: projeto.dir, host: 'claude-code' }), cliente = new Client({ name: 'rm121f5', version: '1' });
+  try {
+    const [doCliente, doServidor] = InMemoryTransport.createLinkedPair();
+    await servidor.connect(doServidor);
+    await cliente.connect(doCliente);
+    const { tools } = await cliente.listTools();
+    // A lista é a do dono, com as três da memória do time.
+    assert.deepEqual(tools.map((t) => t.name).filter((nome) => nome.startsWith('ork_team_')).sort(),
+      ['ork_team_memory_confirm', 'ork_team_memory_draft', 'ork_team_memory_list']);
+    const citadas = /review[._](?:list|read|approve|refuse)|memory[._]write|profile[._]change|memory time (?:revisar|pedidos|perfil)/i;
+    for (const t of tools) assert.doesNotMatch(JSON.stringify(t), citadas, t.name);
+  } finally { await cliente.close(); await servidor.close(); projeto.limpar(); }
+
+  const fontes = path.resolve(__dirname, '../../../core/src'), nomes = fs.readdirSync(fontes);
+  const importa = (nome: string): boolean => /['"]\.\/team-(?:review|cli)(?:\.js)?['"]/.test(fs.readFileSync(path.join(fontes, nome), 'utf8'));
+  const doMcp = nomes.filter((nome) => /^mcp-.*\.ts$/.test(nome));
+  assert.ok(doMcp.includes('mcp-server.ts') && doMcp.includes('mcp-team-memory.ts'));
+  assert.deepEqual(doMcp.filter(importa), []);
+  // A mesma busca acha quem importa.
+  assert.ok(['team-cli.ts', 'index.ts'].every(importa));
+});
+
+test('RM121F5-CLI uso: argumento errado em revisar, pedidos e perfil sai 2, sem pergunta e sem chamada à instância', () => comCasaDaMarcacao((casa) => {
+  const { env, pasta, orkmind } = casa, c = comPedido(casa), { hash } = c, pessoa = AUTOR, perfil = 'arquiteto';
+  const errados: [string, string[], OpcoesDoComando][] = [
+    ...[hash.slice(1), `${hash}0`, hash.toUpperCase(), `${hash.slice(1)}g`, ` ${hash}`, '', c.pedido.request_id].map((h): [string, string[], OpcoesDoComando] => ['revisar', [h], {}]),
+    ['revisar', [hash, hash], {}], ['revisar', [], { time: true }], ['revisar', [hash], { tenant: ' ' }], ['revisar', [hash], { todos: true }],
+    // Nenhuma opção decide, com ou sem valor. A última é `--json <request_hash>`, que o leitor de argumentos junta.
+    ...['aprovar', 'recusar', 'motivo', 'confirmar'].flatMap((nome) => [true, 'Repetida.'].map((v): [string, string[], OpcoesDoComando] => ['revisar', [hash], { [nome]: v }])),
+    ['revisar', [], { json: hash }],
+    ['pedidos', ['sobra'], {}], ['pedidos', [], { tenant: true }], ['pedidos', [], { estado: 'pending' }],
+    ['perfil', [], {}], ['perfil', [], { pessoa }], ['perfil', [], { perfil }], ['perfil', [], { pessoa: true, perfil }], ['perfil', [], { pessoa, perfil: true }],
+    ['perfil', [pessoa], { perfil }], ['perfil', [], { pessoa, perfil, trocar: true }], ['perfil', [], { pessoa, perfil, confirmar: true }],
+    ...['43', 'pessoa-exemplo', 'github.com/43', 'github:github.com', 'github:github.com/0', 'github:GitHub.com/43', 'github:github.com/43/1', 'gitea:exemplo.invalid/43',
+      `github:github.com/${'9'.repeat(16)}`, `github:${'a'.repeat(160)}/43`].map((p): [string, string[], OpcoesDoComando] => ['perfil', [], { pessoa: p, perfil }]),
+    ...['chefe', 'admin', 'toString', 'arquiteto, lideranca'].map((p): [string, string[], OpcoesDoComando] => ['perfil', [], { pessoa, perfil: p }]),
+  ];
+  const estado = orkmind.estado();
+  for (const [acao, posicionais, opcoes] of errados) for (const locale of LINGUAS) {
+    const nome = JSON.stringify([locale, acao, posicionais, opcoes]), r = noCli(casa, acao, posicionais, opcoes, { locale, respostas: ['aprovar', 'trocar'] });
+    assert.deepEqual([r.codigo, r.perguntas], [2, []], nome);
+    if (opcoes.json !== undefined) { assert.equal(JSON.parse(r.stdout).motivo, 'memory.usage.invalid', nome); continue; }
+    assert.equal(r.stdout, '', nome);
+    assert.match(r.stderr, /^memory\.usage\.invalid: /, nome);
+    const usos = r.stderr.split('\n').filter((l) => /^(?:uso|usage): /.test(l));
+    assert.ok(usos.length === 1 && usos[0].includes(`: ork memory time ${acao} `), nome);
+    assert.doesNotMatch(usos[0], /--(?:aprovar|recusar|motivo|trocar|confirmar)/, nome);
+  }
+
+  // O comando de verdade, com os argumentos que a entrada do CLI separa e sem terminal.
+  const deVerdade = (...args: string[]) => {
+    const r = spawnSync(process.execPath, [require.resolve('../src/index'), 'memory', 'time', ...args], { env, cwd: pasta, encoding: 'utf8', input: 'aprovar\n' });
+    return [r.status, r.stdout, r.stderr.split(':')[0]];
+  };
+  assert.deepEqual(deVerdade('revisar', hash, '--aprovar'), [2, '', 'memory.usage.invalid']);
+  assert.deepEqual(deVerdade('revisar', hash), [1, '', 'memory.decision.terminal-required']);
+  assert.deepEqual([orkmind.chamadas().length, orkmind.estado()], [0, estado]);
+
+  // Os pares certos. O perfil vale com o nome em português, com ou sem acento, ou com o valor do contrato.
+  assert.equal(noCli(casa, 'revisar', [hash], {}, { respostas: ['aprovar'] }).codigo, 0);
+  assert.equal(noCli(casa, 'pedidos', [], { tenant: 'empresa-exemplo', time: 'time-exemplo' }).codigo, 0);
+  instanciaComAutor(casa, 'leadership');
+  const NOMES: Record<PerfilDoTime, string[]> = {
+    reader: ['leitor', 'reader'], builder: ['builder', 'Builder'], maintainer: ['mantenedor', 'maintainer'], architect: ['arquiteto', 'architect'],
+    leadership: ['liderança', 'lideranca', 'LIDERANÇA', 'leadership'],
+  };
+  for (const [esperado, nomes] of Object.entries(NOMES)) for (const nome of nomes) {
+    const r = noCli(casa, 'perfil', [], { pessoa, perfil: nome }, { respostas: ['trocar'] });
+    assert.deepEqual([r.codigo, perfilDe(casa, pessoa)], [0, esperado], nome);
+  }
+}));
+
+test('RM121F5-CLI json: o resultado e a recusa de cada ação são iguais em português e em inglês, e o texto separa o resultado do pedido lido', () => comCasaDaMarcacao((casa) => {
+  const { env, orkmind, destino, relogio, pasta } = casa, eu = personIdDaInscricao(destino.inscricaoId, env), autor = instanciaComAutor(casa);
+  const doTime = { tenantId: destino.tenantId, timeId: destino.timeId }, decided_at = '2026-12-28T11:45:00Z';
+  const aguarda = envioDe(casa, autor, { title: `a${char(0x202e)}b`, content: 'Conteúdo só do terminal' }), obrigatoria = envioDe(casa, autor, { importance: 'mandatory' });
+  const [vale, recusado] = [envioDe(casa, lerChaveDaMaquina(env), {}, eu), envioDe(casa, lerChaveDaMaquina(env), { importance: 'low' }, eu)];
+  const [doAguarda, daObrigatoria, doVale, doRecusado] = [aguarda, obrigatoria, vale, recusado].map((p) => hashDoPedido(p));
+  mudarEstado(casa, {
+    requests: [guardado(aguarda), guardado(obrigatoria, '2026-12-28T11:01:00Z'), guardado(vale, '2026-12-28T11:02:00Z'), guardado(recusado, '2026-12-28T11:03:00Z')],
+    decisions: [{ request_hash: doVale, person_id: AUTOR, decided_at, reason: null, evidence: null }, { request_hash: doRecusado, person_id: AUTOR, decided_at, reason: 'Repetida.', evidence: null }],
+  });
+  const inicial = orkmind.estado(), forja = criarForjaDeTeste(pasta, 'github', env).opcoes, HORA = 'a hora que a instância gravou';
+  const nasDuas = (acao: string, posicionais: string[] = [], opcoes: OpcoesDoComando = {}, mais: NoComando = {}): Valor => {
+    const [pt, en] = LINGUAS.map((locale) => {
+      orkmind.gravarEstado(inicial);
+      const { perguntas, ...r } = noCli(casa, acao, posicionais, { ...opcoes, json: true }, { forja, locale, ...mais });
+      // A instância data a decisão com o relógio do processo dela, e as duas rodadas podem cair em segundos diferentes.
+      const novas = orkmind.estado().decisions.slice(inicial.decisions.length);
+      return { ...r, stdout: novas.reduce((texto, d) => texto.split(d.decided_at).join(HORA), r.stdout) };
+    });
+    assert.deepEqual(en, pt, acao);
+    assert.equal(pt.stderr, '');
+    // O conteúdo só aparece no terminal, e o que não se vê sai como código.
+    assert.ok(!pt.stdout.includes('Conteúdo só') && !pt.stdout.includes(char(0x202e)));
+    const { contrato, operacao, ok, ...dados } = JSON.parse(pt.stdout) as Valor;
+    assert.deepEqual([contrato, operacao, ok], ['ork.time-cli/v1', acao, pt.codigo === 0]);
+    return { codigo: pt.codigo, ...dados };
+  };
+  const item = ({ payload: p, person_id }: PedidoComMemoria, requestHash: string, recebidoEm: string, estado = 'pending', decisao: Valor | null = null) =>
+    ({ requestHash, recebidoEm, estado, personId: person_id, titulo: p.title, importancia: p.importance, contexto: p.context, tags: p.layer_tags, decisao });
+  const decisaoDe = (personId: string, decididoEm: string, motivo: string | null) => ({ personId, decididoEm, motivo, evidencia: null });
+
+  // revisar, sem hash e com hash.
+  assert.deepEqual(nasDuas('revisar'), { codigo: 0, ...doTime, total: 2,
+    itens: [item(aguarda, doAguarda, '2026-12-28T11:00:05Z'), item(obrigatoria, daObrigatoria, '2026-12-28T11:01:00Z')] });
+  assert.deepEqual(nasDuas('revisar', [], {}, { env: { ...env, ORK_DISPATCH_ID: 'despacho-exemplo' } }), { codigo: 1, motivo: 'memory.decision.dispatched-session' });
+  const revisar = (hash: string, ...respostas: string[]): Valor => nasDuas('revisar', [hash], {}, { respostas });
+  // Cada língua digita as próprias linhas, porque `noCli` copia a lista.
+  assert.deepEqual(revisar(doAguarda, 'aprovar'), { codigo: 0, requestHash: doAguarda, situacao: 'decidido', estado: 'approved' });
+  assert.deepEqual(revisar(doAguarda, 'recusar', 'Repetida.'), { codigo: 0, requestHash: doAguarda, situacao: 'decidido', estado: 'refused' });
+  assert.deepEqual(revisar(doRecusado), { codigo: 0, requestHash: doRecusado, situacao: 'ja-decidido', estado: 'refused', decisao: decisaoDe(AUTOR, decided_at, 'Repetida.') });
+  assert.deepEqual(revisar(doAguarda, 'sim'), { codigo: 1, motivo: 'memory.decision.unconfirmed' });
+  assert.deepEqual(revisar(daObrigatoria, 'aprovar'), { codigo: 1, motivo: 'memory.decision.merge-missing' });
+  orkmind.reagir({ padrao: { faz: 'atende' }, porOperacao: { 'review.approve': { faz: 'guarda-e-cai' } } });
+  assert.deepEqual(revisar(doAguarda, 'aprovar'),
+    { codigo: 0, requestHash: doAguarda, situacao: 'resposta-perdida', estado: 'approved', decisao: decisaoDe(eu, HORA, null) });
+  orkmind.reagir({ padrao: { faz: 'atende' } });
+
+  // pedidos e perfil.
+  assert.deepEqual(nasDuas('pedidos'), { codigo: 0, ...doTime, total: 2, itens: [
+    item(recusado, doRecusado, '2026-12-28T11:03:00Z', 'refused', decisaoDe(AUTOR, decided_at, 'Repetida.')),
+    item(vale, doVale, '2026-12-28T11:02:00Z', 'approved', decisaoDe(AUTOR, decided_at, null)),
+  ] });
+  assert.deepEqual(nasDuas('pedidos', [], { time: 'outro-time' }), { codigo: 1, motivo: 'memory.destination.missing' });
+  const paraArquiteto = { pessoa: AUTOR, perfil: 'arquiteto' };
+  assert.deepEqual(nasDuas('perfil', [], paraArquiteto, { respostas: ['trocar'] }), { codigo: 1, motivo: 'memory.access.profile-forbidden' });
+  inicial.members = inicial.members.map((m) => (m.person_id === eu ? { ...m, profile: 'leadership' } : m));
+  assert.deepEqual(nasDuas('perfil', [], paraArquiteto, { respostas: ['trocar'] }), { codigo: 0, ...doTime, personId: AUTOR, perfil: 'architect' });
+
+  // Em texto, a saída padrão tem só o resultado, na língua pedida, e o pedido lido fica na de erro.
+  const agora = relogio();
+  for (const locale of LINGUAS) comLocale(locale, () => {
+    orkmind.gravarEstado(inicial);
+    const rodar = (acao: string, posicionais: string[] = [], opcoes: OpcoesDoComando = {}, respostas: string[] = []) => noCli(casa, acao, posicionais, opcoes, { locale, forja, respostas });
+    const feito = (stdout: string, stderr = '') => ({ codigo: 0, stdout: `${stdout}\n`, stderr: stderr && `${stderr}\n`, perguntas: [] });
+    const opcoes = { env, relogio };
+    assert.deepEqual(rodar('revisar'), feito(textoDosQueAguardam(lerPedidosQueAguardam(destino, opcoes), destino, agora)));
+    assert.deepEqual(rodar('pedidos'), feito(textoDosMeusPedidos(lerMeusPedidos(destino, opcoes), destino, agora)));
+    const { perguntas: daDecisao, ...aprovado } = rodar('revisar', [doAguarda], {}, ['aprovar']);
+    assert.ok(daDecisao.length === 1 && daDecisao[0].includes('Conteúdo só do terminal'));
+    assert.deepEqual(aprovado, { codigo: 0, stderr: '', stdout: locale === 'en' ? 'Memory approved. It is now valid for the team.\n' : 'Memória aprovada. Ela já vale para o time.\n' });
+    assert.deepEqual(rodar('revisar', [doAguarda]), feito(locale === 'en' ? 'This request was already decided, and the decision is final.'
+      : 'Este pedido já foi decidido, e a decisão é final.', textoDoPedido(lerPedidoDaRevisao(destino, doAguarda, opcoes), { agora })));
+    const { perguntas: daTroca, ...trocado } = rodar('perfil', [], paraArquiteto, ['trocar']);
+    assert.equal(daTroca.length, 1);
+    assert.deepEqual(trocado, { codigo: 0, stderr: '', stdout: `${textoDoPerfilTrocado(PARA_ARQUITETO, destino)}\n` });
+    const naoTrocado = rodar('perfil', [], paraArquiteto, ['aprovar']);
+    assert.deepEqual([naoTrocado.codigo, naoTrocado.stdout, naoTrocado.stderr.split(':')[0]], [1, '', 'memory.decision.unconfirmed']);
+  });
 }));

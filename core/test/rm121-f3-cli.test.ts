@@ -123,7 +123,7 @@ test('RM121F3-CLI uso: ação desconhecida, opção sem valor, marca com valor e
       assert.match(r.stderr, /^memory\.usage\.invalid: .+\n(?:Aviso: .+\n)*Ação: .+\nuso: ork memory time /, nome);
       // Com a ação certa, só o uso dela; sem ela, o de todas.
       const usos = r.stderr.split('\n').filter((l) => l.startsWith('uso: '));
-      assert.equal(usos.length, ACOES_DO_TIME.some((a) => a === acao) ? 1 : 16, nome);
+      assert.equal(usos.length, ACOES_DO_TIME.some((a) => a === acao) ? 1 : 19, nome);
     } else assert.equal(JSON.parse(r.stdout).motivo, 'memory.usage.invalid', nome);
   }
   assert.deepEqual(c.foto(), antes);
@@ -284,11 +284,11 @@ test('RM121F3-CLI json: a saída --json é a mesma em português e em inglês, s
   const doItem = (pedido: PedidoDeMemoria) => ({ requestId: pedido.request_id, legivel: true, tenantId: 'empresa-exemplo', timeId: 'time-exemplo', criadoEm: pedido.created_at });
   const { ultimaTentativaEm, proximaTentativaEm } = lerItem(incerto.request_id, c.env)!.estado!;
   assert.deepEqual(nasDuas('fila'), { codigo: 0, ok: true, itens: [
-    { ...doItem(recusado), tentativas: 1, motivo: 'memory.identity.signature-invalid', ultimaTentativaEm, proximaTentativaEm: null, esperaBuilder: true, incerta: false },
-    { ...doItem(incerto), tentativas: 1, motivo: 'memory.transport.invalid', ultimaTentativaEm, proximaTentativaEm, esperaBuilder: false, incerta: true },
-    { ...doItem(novo), tentativas: 0, motivo: null, ultimaTentativaEm: null, proximaTentativaEm: null, esperaBuilder: false, incerta: false },
+    { ...doItem(recusado), tentativas: 1, motivo: 'memory.identity.signature-invalid', ultimaTentativaEm, proximaTentativaEm: null, esperaBuilder: true, incerta: false, faltaPr: false },
+    { ...doItem(incerto), tentativas: 1, motivo: 'memory.transport.invalid', ultimaTentativaEm, proximaTentativaEm, esperaBuilder: false, incerta: true, faltaPr: false },
+    { ...doItem(novo), tentativas: 0, motivo: null, ultimaTentativaEm: null, proximaTentativaEm: null, esperaBuilder: false, incerta: false, faltaPr: false },
     { requestId: ilegivel, legivel: false, tenantId: null, timeId: null, criadoEm: null, tentativas: 0, motivo: 'memory.queue.item-unreadable',
-      ultimaTentativaEm: null, proximaTentativaEm: null, esperaBuilder: false, incerta: false },
+      ultimaTentativaEm: null, proximaTentativaEm: null, esperaBuilder: false, incerta: false, faltaPr: false },
   ] });
   assert.deepEqual(nasDuas('listar'), { codigo: 2, ok: false, motivo: 'memory.usage.invalid' });
   assert.deepEqual(nasDuas('refazer', [incerto.request_id]), { codigo: 1, ok: false, motivo: 'memory.queue.item-uncertain' });
@@ -325,7 +325,7 @@ test('RM121F3-CLI textos: todo motivo e todo texto existem nas duas línguas, co
   assert.deepEqual(en.map(([k]) => k), pt.map(([k]) => k));
   // Só estes são iguais nas duas línguas: a linha de comando sem palavra traduzida.
   const iguais = new Set(['declarar', 'cadastro', 'conferir', 'fila', 'reenviar', 'refazer', 'descartar', 'entregar',
-    'catalogo', 'rascunhos', 'previa', 'confirmar', 'apagar'].map((a) => `uso.${a}`));
+    'catalogo', 'rascunhos', 'previa', 'confirmar', 'apagar', 'revisar', 'pedidos'].map((a) => `uso.${a}`));
   pt.forEach(([chave, textos], i) => textos.forEach((texto, n) => {
     const ingles = en[i][1][n];
     for (const t of [texto, ingles]) {
@@ -350,7 +350,7 @@ test('RM121F3-CLI textos: todo motivo e todo texto existem nas duas línguas, co
     for (const motivo of escritos) assert.ok(Object.hasOwn(motivos, motivo), `${motivo} em ${locale}`);
     for (const acao of ACOES_DO_TIME) assert.ok(uso[acao].startsWith(`ork memory time ${acao} `), acao);
   }
-  assert.equal(ACOES_DO_TIME.length, 16);
+  assert.equal(ACOES_DO_TIME.length, 19);
 });
 
 test('RM121F3-CLI reenviar: manda os bytes do arquivo, e --todos envia cada um uma vez', () => comCasa((c) => {

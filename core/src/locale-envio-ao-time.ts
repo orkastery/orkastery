@@ -244,6 +244,9 @@ const PT = {
     previa: 'ork memory time previa <id> [--json]',
     confirmar: 'ork memory time confirmar <id>... | --todos [--json]',
     apagar: 'ork memory time apagar <id> --confirmar [--json]',
+    revisar: 'ork memory time revisar [<request_hash>] [--tenant T] [--time ID] [--json]',
+    pedidos: 'ork memory time pedidos [--tenant T] [--time ID] [--json]',
+    perfil: 'ork memory time perfil --pessoa ID --perfil NOME [--tenant T] [--time ID] [--json]',
   },
   cli: {
     destinoGravado: (timeId: string, tenantId: string) => `Destino gravado: time ${timeId} (tenant ${tenantId}).`,
@@ -489,6 +492,9 @@ const EN: TextosDoEnvio = {
     previa: 'ork memory time previa <id> [--json]',
     confirmar: 'ork memory time confirmar <id>... | --todos [--json]',
     apagar: 'ork memory time apagar <id> --confirmar [--json]',
+    revisar: 'ork memory time revisar [<request_hash>] [--tenant T] [--time ID] [--json]',
+    pedidos: 'ork memory time pedidos [--tenant T] [--time ID] [--json]',
+    perfil: 'ork memory time perfil --pessoa ID --perfil NAME [--tenant T] [--time ID] [--json]',
   },
   cli: {
     destinoGravado: (timeId, tenantId) => `Destination saved: team ${timeId} (tenant ${tenantId}).`,

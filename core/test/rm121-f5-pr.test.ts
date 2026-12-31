@@ -625,6 +625,8 @@ test('RM121F5-PR recebida: enquanto falta o PR, a rodada, reenviar e fila dizem 
     en: { falta: 'The instance received the memory, and the PR is missing', nao: 'Not sent', naFila: '; the instance received the memory, and the PR is missing',
       aberto: (id: string) => `PR opened: ${id}. The instance already had the memory.`, resumo: '1 received by the instance without the PR', acao: 'Action' },
   };
+  const naFilaEmJson = (locale: Locale): [string, boolean][] =>
+    (JSON.parse(noCli(c, 'fila', [], { json: true }, locale).stdout).itens as { requestId: string; faltaPr: boolean }[]).map((i) => [i.requestId, i.faltaPr]);
   for (const locale of LINGUAS) {
     const t = textos[locale], envio = enviar(c), linha = `${t.falta}: ${envio.id} (forja.indisponivel).\n`;
     forja.reagir('conta', 'cala');
@@ -640,6 +642,7 @@ test('RM121F5-PR recebida: enquanto falta o PR, a rodada, reenviar e fila dizem 
     for (const { stdout } of [rodada, um, todos, fila]) assert.ok(!stdout.includes(t.nao), stdout);
     const emJson = JSON.parse(noCli(c, 'reenviar', [envio.id], { json: true }, locale).stdout);
     assert.deepEqual([emJson.motivo, emJson.envio.faltaPr], ['forja.indisponivel', true]);
+    assert.deepEqual(naFilaEmJson(locale), [[envio.id, true]]);
 
     // Um envio que a instância não recebeu continua como não enviado, e o resumo não fala em PR.
     forja.reagir('conta', null);
@@ -648,6 +651,7 @@ test('RM121F5-PR recebida: enquanto falta o PR, a rodada, reenviar e fila dizem 
     const fora = enviar(c), semEnvio = noCli(c, 'entregar', [], {}, locale).stdout;
     assert.ok(semEnvio.startsWith(`${t.nao}: ${fora.id} (memory.transport.invalid).\n`) && !semEnvio.includes('PR'), semEnvio);
     assert.ok(!noCli(c, 'fila', [], {}, locale).stdout.includes('PR'));
+    assert.deepEqual(naFilaEmJson(locale), [[fora.id, false]]);
     assert.equal(noCli(c, 'reenviar', [fora.id], {}, locale).stdout, '');
     orkmind.reagir(ATENDE);
     assert.equal(noCli(c, 'reenviar', [], { todos: true }, locale).codigo, 0);
