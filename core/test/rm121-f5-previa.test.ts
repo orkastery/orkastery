@@ -11,16 +11,17 @@ import { randomUUID } from 'node:crypto';
 import { canonical, digest } from '../src/company-brain-contract';
 import { lerListaLocal } from '../src/dado-privado';
 import { Locale, comLocale } from '../src/locale';
-import { confirmarNoTerminal } from '../src/team-confirmation';
+import { adesaoRedeEmpresa, gravarAdesaoRedeEmpresa } from '../src/rede-empresa-config';
+import { confirmarNoDialogo, confirmarNoTerminal } from '../src/team-confirmation';
 import { MemoriaConfirmada, emitirProva } from '../src/team-confirmation-proof';
-import { conferirIdentidade, enfileirarMemoria, entregarFila, refazerItem } from '../src/team-delivery';
+import { conferirIdentidade, enfileirarMemoria, entregarFila, guardarPerfil, refazerItem } from '../src/team-delivery';
 import { personIdDaInscricao } from '../src/team-destination';
-import { CamposDaMarcacao, criarRascunho, montarRegistro } from '../src/team-draft';
+import { CamposDaMarcacao, RecusaDaMarcacao, criarRascunho, montarRegistro } from '../src/team-draft';
 import { DadosDoPedido, chavePublicaDaMaquina, montarPedido } from '../src/team-identity-contract';
 import { lerChaveDaMaquina } from '../src/team-identity-machine';
 import type { Importancia, ItemDoCatalogo } from '../src/team-memory-contract';
 import { textoDaPrevia } from '../src/team-preview';
-import { DestinoDoPr, PedidoDeMemoria, gravarPedido, lerItem, listarFila } from '../src/team-queue';
+import { DestinoDoPr, PedidoDeMemoria, gravarPedido, lerDestinoDoPr, lerItem, listarFila } from '../src/team-queue';
 import { documentoDoPr } from '../src/team-review-contract';
 import { CATALOGO, CasaDaMarcacao, comCasaDaMarcacao, foto, marcacao, recusa } from './apoio-marcacao-ao-time';
 
@@ -259,7 +260,41 @@ test('RM121F5-PREVIA leitores: diz quem lê antes e depois da aprovação, e na 
   }
 }));
 
-test('RM121F5-PREVIA pr: a obrigatória mostra o repositório, a conta e os campos do PR, no primeiro bloco, e a importante não fala em PR', () => comCasaDaMarcacao((casa) => {
+/** Muda a inscrição da casa. O repositório é o coletivo, no campo `empresa`, e o da pessoa fica em `rede`. */
+function mudarInscricao({ env }: CasaDaMarcacao, { forja, host, repositorio, contaId }: DestinoDoPr): void {
+  const empresa = { forja, host, caminho: repositorio };
+  gravarAdesaoRedeEmpresa({ ...adesaoRedeEmpresa('inscricao-exemplo', env)!, empresa, rede: { ...empresa, caminho: 'pessoa-exemplo/rede' },
+    projetos: [empresa], maestroRef: { forja, host, accountId: contaId } }, env);
+}
+
+/** A prévia da confirmação, no terminal e no diálogo, mostra o destino da inscrição, e é ele que o envio leva. */
+async function conferirPrNaConfirmacao(casa: CasaDaMarcacao, pr: DestinoDoPr, linhasDoPr: string[]): Promise<void> {
+  const { env, relogio } = casa, opcoes = { env, relogio, largura: 200 };
+  mudarInscricao(casa, pr);
+  casa.guardarCatalogo();
+  const rotas: Record<string, (id: string, previas: string[]) => ReturnType<typeof confirmarNoTerminal> | ReturnType<typeof confirmarNoDialogo>> = {
+    terminal: (id, previas) => confirmarNoTerminal([id],
+      { ...opcoes, terminal: { interativo: true, perguntar: (texto) => { previas.push(texto); return 'enviar'; } } }),
+    dialogo: (id, previas) => confirmarNoDialogo([id], { signal: new AbortController().signal, conferir: () => undefined,
+      abrir: ({ mensagem }) => { previas.push(mensagem); return Promise.resolve({ action: 'accept', content: { resposta: 'enviar' } }); } }, opcoes),
+  };
+  for (const [rota, confirmarPor] of Object.entries(rotas)) for (const importancia of ['mandatory', 'important']) {
+    const nome = `${pr.forja} ${rota} ${importancia}`, previas: string[] = [], { id } = criarRascunho(marcacao({ importancia }), { env, relogio });
+    const { memorias: [{ estado, requestId }], falha } = await confirmarPor(id, previas);
+    assert.deepEqual([estado, falha, previas.length], ['enviada', null, 1], nome);
+    const primeiro = previas[0].split('\n\n')[0].split('\n');
+    if (importancia === 'mandatory') {
+      assert.deepEqual(primeiro.slice(-linhasDoPr.length), linhasDoPr, nome);
+      assert.deepEqual(lerDestinoDoPr(requestId!, env), { ...pr, recebidoEm: null }, nome);
+    } else {
+      assert.doesNotMatch(previas[0], /\bPR\b/, nome);
+      assert.equal(lerDestinoDoPr(requestId!, env), null, nome);
+    }
+    assert.ok(!previas[0].includes('pessoa-exemplo/rede'), nome);
+  }
+}
+
+test('RM121F5-PREVIA pr: a obrigatória mostra o repositório, a conta e os campos do PR, no primeiro bloco, e a importante não fala em PR', () => comCasaDaMarcacao(async (casa) => {
   const github: DestinoDoPr = { forja: 'github', host: 'github.com', repositorio: 'empresa-exemplo/rede', contaId: 42 };
   const gitlab: DestinoDoPr = { forja: 'gitlab', host: 'gitlab.exemplo.invalid', repositorio: 'grupo-exemplo/subgrupo/rede', contaId: 77 };
   const esperadas: Record<Locale, (repositorio: string, conta: string) => string[]> = {
@@ -302,4 +337,57 @@ test('RM121F5-PREVIA pr: a obrigatória mostra o repositório, a conta e os camp
   const registro = montarRegistro({ ...marcacao({ importancia: 'mandatory' }), id: randomUUID() }, casa.destino, ITENS, casa.env);
   assert.deepEqual(Object.keys(documentoDoPr(registro, digest('um pedido'))),
     ['schema', 'tenant_id', 'team_id', 'title', 'importance', 'context', 'layer_tags', 'request_hash']);
+
+  for (const [pr, repositorio, conta] of destinos) await conferirPrNaConfirmacao(casa, pr, esperadas['pt-BR'](repositorio, conta));
 }));
+
+test('RM121F5-PREVIA mudou: perfil, repositório ou conta trocados entre a prévia e a resposta recusam o envio, e a fila fica igual', async () => {
+  const pr: DestinoDoPr = { forja: 'github', host: 'github.com', repositorio: 'empresa-exemplo/rede', contaId: 42 };
+  const perfil = (novo: string) => ({ destino, relogio, env }: CasaDaMarcacao): void => { guardarPerfil(destino, novo, relogio(), env); };
+  const inscricao = (mudanca: Partial<DestinoDoPr>) => (casa: CasaDaMarcacao): void => mudarInscricao(casa, { ...pr, ...mudanca });
+  const encerrar = ({ env }: CasaDaMarcacao): void => {
+    gravarAdesaoRedeEmpresa({ ...adesaoRedeEmpresa('inscricao-exemplo', env)!, estado: 'encerrada' }, env);
+  };
+  const semInscricao = 'memory.identity.enrollment-missing';
+  const mudancas: [nome: string, importancia: Importancia, mudar: (casa: CasaDaMarcacao) => void, causa?: string][] = [
+    ['perfil da obrigatória', 'mandatory', perfil('maintainer')], ['operação', 'important', perfil('architect')],
+    ['repositório', 'mandatory', inscricao({ repositorio: 'empresa-exemplo/outra' })], ['conta', 'mandatory', inscricao({ contaId: 43 })],
+    ['inscrição encerrada', 'mandatory', encerrar, semInscricao],
+  ];
+  for (const [nome, importancia, mudar, causa] of mudancas) await comCasaDaMarcacao((casa) => {
+    const { env, relogio, time } = casa;
+    mudarInscricao(casa, pr);
+    casa.guardarCatalogo();
+    // Um envio que já estava na fila, com o PR dele, também não muda.
+    confirmar(casa, { importancia: 'mandatory' });
+    const daFila = () => ['fila', 'estado', 'pr'].map((p) => path.join(time, p)).filter((p) => fs.existsSync(p)).map(foto);
+    const { id } = criarRascunho(marcacao({ importancia }), { env, relogio }), antes = daFila();
+    const responder = (naPergunta: () => void) => {
+      let perguntas = 0;
+      const executar = () => confirmarNoTerminal([id], { env, relogio, terminal: { interativo: true,
+        perguntar: () => { perguntas += 1; naPergunta(); return 'enviar'; } } });
+      return { executar, perguntas: () => perguntas };
+    };
+    const mudada = responder(() => mudar(casa));
+    assert.throws(mudada.executar, (e) => recusa('memory.confirmation.changed')(e)
+      && (e instanceof RecusaDaMarcacao ? e.detalhes.causa : undefined) === causa, nome);
+    assert.equal(mudada.perguntas(), 1, nome);
+    assert.deepEqual(daFila(), antes, nome);
+    assert.equal(antes.length, 3, nome);
+
+    if (causa) {
+      // Sem inscrição ativa não há destino, e a obrigatória nem chega à pergunta.
+      const sem = responder(() => undefined);
+      assert.throws(sem.executar, recusa(causa), nome);
+      assert.deepEqual([sem.perguntas(), daFila()], [0, antes], nome);
+      mudarInscricao(casa, pr);
+      gravarAdesaoRedeEmpresa({ ...adesaoRedeEmpresa('inscricao-exemplo', env)!, estado: 'ativa' }, env);
+    }
+    // Sem troca, o envio sai com o que a nova prévia mostrou.
+    const { memorias: [{ estado, requestId }] } = responder(() => undefined).executar();
+    const { empresa, maestroRef } = adesaoRedeEmpresa('inscricao-exemplo', env)!;
+    assert.equal(estado, 'enviada', nome);
+    assert.deepEqual(lerDestinoDoPr(requestId!, env), importancia !== 'mandatory' ? null
+      : { ...pr, repositorio: empresa.caminho, contaId: maestroRef.accountId, recebidoEm: null }, nome);
+  });
+});

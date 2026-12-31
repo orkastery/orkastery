@@ -18,10 +18,11 @@ import { CONTRATO_INSCRICAO_EMPRESA, CONTRATO_POLITICA_EMPRESA, ReferenciaDaForj
 import { publicarNaRedeEmpresa } from '../src/rede-empresa-publicacao';
 import { lerHistoriaDaEmpresa, portaGitDaRedeEmpresa } from '../src/rede-empresa-transporte';
 import { executarCliDoTime } from '../src/team-cli';
+import { OpcoesDaConfirmacao, confirmarNoTerminal } from '../src/team-confirmation';
 import { emitirProva } from '../src/team-confirmation-proof';
 import { OpcoesDaEntrega, descartarItem, enfileirarMemoria, entregarFila, refazerItem, reenviarItem } from '../src/team-delivery';
 import { personIdDaInscricao } from '../src/team-destination';
-import { montarRegistro } from '../src/team-draft';
+import { CamposDaMarcacao, RecusaDaMarcacao, criarRascunho, montarRegistro } from '../src/team-draft';
 import { hashDoPedido, montarPedido } from '../src/team-identity-contract';
 import { lerChaveDaMaquina } from '../src/team-identity-machine';
 import { abrirPrDaMemoria, destinoDoPr } from '../src/team-mandatory-pr';
@@ -32,7 +33,7 @@ import {
   COLETIVO, CONTA, ForjaDeTeste, HOSTS, Metodo, PESSOAL, TipoDaForja, branchesDe, commitarNaForja, criarDestinoPorOutraPessoa, criarForjaDeTeste,
   gitDaForja, pontaDe,
 } from './apoio-forja-do-time';
-import { CATALOGO, CasaDaMarcacao, comCasaDaMarcacao, foto, marcacao, recusa } from './apoio-marcacao-ao-time';
+import { CATALOGO, CasaDaMarcacao, comCasaDaMarcacao, foto, itemDoCatalogo, marcacao, recusa } from './apoio-marcacao-ao-time';
 
 const ITENS = CATALOGO as ItemDoCatalogo[];
 const FORJAS: readonly TipoDaForja[] = ['github', 'gitlab'], METODOS: readonly Metodo[] = ['merge', 'squash'];
@@ -845,4 +846,115 @@ test('RM121F5-PR doctor: a linha da fila diz quantas esperam só o PR e o motivo
   orkmind.reagir(FORA_DO_AR);
   reenviarItem(importante.id, opcoesDe(c));
   conferir(() => ({ motivo: 'memory.transport.invalid' }));
+}));
+
+/* A confirmação: o que ela recusa antes da pergunta e o destino que ela leva para a fila. */
+
+/** Confirma estes rascunhos com `enviar` e guarda as prévias mostradas. */
+function confirmar({ env, relogio }: CasaDoPr, ids: string[], mais: OpcoesDaConfirmacao = {}) {
+  const previas: string[] = [];
+  const executar = () => confirmarNoTerminal(ids, { env, relogio, largura: 200, ...mais,
+    terminal: { interativo: true, perguntar: (texto) => { previas.push(texto); return 'enviar'; } } });
+  return { previas, executar };
+}
+const rascunhoDe = ({ env, relogio }: CasaDoPr, campos: CamposDaMarcacao): string =>
+  criarRascunho(marcacao({ importancia: 'mandatory', ...campos }), { env, relogio }).id;
+const guardarTermos = ({ env }: CasaDoPr, termos: string[]): void =>
+  fs.writeFileSync(path.join(env.ORK_USUARIO_DIR!, 'termos-privados.txt'), termos.map((t) => `${t}\n`).join(''), { mode: 0o600 });
+
+/** O lote inteiro é recusado antes da primeira pergunta, com o campo e o tipo e sem o valor. */
+function conferirRecusaDoLote(c: CasaDoPr, id: string, valor: string, motivo: string, detalhes: RecusaDaMarcacao['detalhes']): void {
+  const limpa = rascunhoDe(c, { titulo: 'Sem dado privado', importancia: 'important' }), antes = foto(c.time), chamadas = c.forja.chamadas();
+  const { previas, executar } = confirmar(c, [limpa, id]), nome = JSON.stringify(detalhes);
+  assert.throws(executar, (e) => {
+    assert.ok(e instanceof RecusaDaMarcacao, String(e));
+    assert.deepEqual([e.message, e.detalhes], [motivo, { ...detalhes, memoria: id }]);
+    assert.ok(!`${e.stack}${JSON.stringify(e.detalhes)}`.toLowerCase().includes(valor.toLowerCase()), nome);
+    return true;
+  }, nome);
+  assert.deepEqual([previas, naFila(c), fs.existsSync(path.join(c.time, 'pr')), c.forja.chamadas()], [[], [], false, chamadas], nome);
+  const depois = foto(c.time);
+  // O pedido do catálogo grava de novo o que a instância respondeu. Os rascunhos não mudam.
+  for (const arquivo of Object.keys(antes).filter((a) => a.startsWith(c.rascunhos))) assert.equal(depois[arquivo], antes[arquivo], nome);
+}
+
+test('RM121F5-PR privado: dado privado ou segredo num campo do PR recusa o lote antes da pergunta, com o campo e o tipo', () => nasDuasForjas((c) => {
+  const { rascunhos } = c, termo = ['projeto', 'girassol'].join('-'), email = ['fulano', 'empresa-ficticia.com.br'].join('@');
+  const token = `gh${'p_'}${'a1B2'.repeat(9)}`, privado = 'memory.mandatory.private-data';
+  c.guardarCatalogo('builder', [...CATALOGO, itemDoCatalogo('system', termo), itemDoCatalogo('platform', termo), itemDoCatalogo('system', token)]);
+  guardarTermos(c, [termo]);
+  const tag = [{ layer: 'architecture', context: { kind: 'platform', id: termo } }], noContexto = (id: string) => ({ contexto: { kind: 'system', id } });
+  const casos: [CamposDaMarcacao, string, string][] = [
+    [{ titulo: `Avisar ${email}` }, email, 'title: email'],
+    [{ titulo: `O ${termo.toUpperCase()} começou` }, termo, 'title: lista-local'],
+    [noContexto(termo), termo, 'context: lista-local'],
+    [{ tags: tag }, termo, 'layer_tags: lista-local'],
+    [noContexto(token), token, 'context: token do GitHub'],
+    // Cada campo e tipo sai uma vez.
+    [{ titulo: `${termo} e ${termo}, ${email}`, tags: tag }, termo, 'title: lista-local, title: email, layer_tags: lista-local'],
+  ];
+  for (const [campos, valor, causa] of casos) conferirRecusaDoLote(c, rascunhoDe(c, campos), valor, privado, { causa });
+
+  // O segredo no título já é recusado em qualquer importância, com a posição dele.
+  const comSegredo = rascunhoDe(c, {}), arquivo = path.join(rascunhos, `${comSegredo}.json`);
+  fs.writeFileSync(arquivo, JSON.stringify({ ...JSON.parse(fs.readFileSync(arquivo, 'utf8')), titulo: `Usar ${token}` }));
+  conferirRecusaDoLote(c, comSegredo, token, 'memory.draft.secret', { segredos: [{ campo: 'title', tipo: 'token do GitHub', linha: 1 }] });
+
+  // O conteúdo não vai ao PR, e nas outras importâncias não há PR: nos dois casos, a prévia só avisa.
+  const passam: CamposDaMarcacao[] = [{ conteudo: `Fale com ${email} sobre o ${termo}` }, { titulo: `O ${termo} começou`, importancia: 'important' }];
+  for (const campos of passam) {
+    const { previas, executar } = confirmar(c, [rascunhoDe(c, campos)]);
+    assert.equal(executar().memorias[0].estado, 'enviada');
+    assert.match(previas[0], /^Aviso: /m);
+  }
+  assert.equal(naFila(c).length, 2);
+}));
+
+test('RM121F5-PR tenant: o termo da lista igual ao tenant ou ao time recusa a obrigatória, e o que não está no PR não', () => nasDuasForjas((c) => {
+  const { tenantId, timeId } = c.destino, id = rascunhoDe(c, { titulo: 'Usar a fila em disco' });
+  for (const [campo, valor] of [['tenant_id', tenantId], ['team_id', timeId]]) {
+    guardarTermos(c, [valor]);
+    conferirRecusaDoLote(c, id, valor, 'memory.mandatory.private-data', { causa: `${campo}: lista-local` });
+  }
+  guardarTermos(c, [['termo', 'ausente'].join('-')]);
+  const { memorias: [{ requestId }] } = confirmar(c, [id]).executar();
+  assert.deepEqual(lerDestinoDoPr(requestId!, c.env), { ...destinoDoPr(INSCRICAO, c.env), recebidoEm: null });
+}));
+
+test('RM121F5-PR aviso: a obrigatória só abre PR quando a prévia confirmada o mostrou', () => nasDuasForjas((c) => {
+  const { env, forja, orkmind } = c, doPr = /^Quando a instância receber a memória, será aberto um PR:$/m;
+  // Confirmada pela F4, sem PR na prévia: a instância a recebe, e a forja não é chamada.
+  const antiga = enviar(c, 'mandatory', null);
+  assert.deepEqual(entregarFila(opcoesDe(c)).tentativas.map(({ requestId, motivo, resultado, faltaPr }) => [requestId, motivo, resultado, faltaPr]),
+    [[antiga.id, null, 'recebido', undefined]]);
+  assert.ok(Object.hasOwn(orkmind.guardados(), antiga.id));
+  assert.deepEqual([naFila(c), forja.chamadas(), forja.prs(), branchesDe(forja.coletivo)], [[], [], [], ['main']]);
+
+  // Confirmada agora: a prévia mostra o PR, e ele é aberto depois do aceite.
+  const { previas, executar } = confirmar(c, [rascunhoDe(c, {})]), [{ requestId }] = executar().memorias;
+  assert.match(previas[0], doPr);
+  assert.deepEqual([naFila(c), forja.chamadas()], [[requestId], []]);
+  const hash = hashDoPedido(lerItem(requestId!, env)!.pedido!);
+  assert.equal(entregarFila(opcoesDe(c)).tentativas[0].motivo, null);
+  assert.deepEqual([naFila(c), forja.prs().map((p) => p.origem)], [[], [branchDe(hash)]]);
+
+  // A F4 pôs o pedido na fila e caiu antes do recibo. Confirmar de novo mostra o PR, e o mesmo pedido ganha o destino.
+  const id = rascunhoDe(c, {});
+  let trocas = 0;
+  const renomear = (de: string, para: string): void => {
+    trocas += 1;
+    if (trocas === 2) throw new Error('queda');
+    operacoesDeArquivoNoNode.renomear(de, para);
+  };
+  const parada = confirmar(c, [id], { injecao: { arquivos: { ...operacoesDeArquivoNoNode, renomear } } }).executar();
+  assert.deepEqual([parada.memorias[0].estado, parada.falha?.message, naFila(c).length], ['enviada', 'queda', 1]);
+  const [naoMudou] = naFila(c), bytes = fs.readFileSync(path.join(c.time, 'fila', `${naoMudou}.json`), 'utf8');
+  fs.rmSync(path.join(c.time, 'pr', `${naoMudou}.json`));
+  const denovo = confirmar(c, [id]);
+  assert.deepEqual(denovo.executar().memorias, [{ id, estado: 'enviada', requestId: naoMudou }]);
+  assert.match(denovo.previas[0], doPr);
+  assert.deepEqual([naFila(c), fs.readFileSync(path.join(c.time, 'fila', `${naoMudou}.json`), 'utf8')], [[naoMudou], bytes]);
+  assert.deepEqual(lerDestinoDoPr(naoMudou, env), { ...destinoDoPr(INSCRICAO, env), recebidoEm: null });
+  assert.equal(entregarFila(opcoesDe(c)).tentativas[0].motivo, null);
+  assert.equal(forja.prs().length, 2);
 }));

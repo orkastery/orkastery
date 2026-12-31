@@ -6,6 +6,9 @@
  * resposta, e nada entra na fila antes da última. Depois dela, tudo é lido de novo, e o que vai para a fila são os
  * registros que as prévias mostraram.
  *
+ * A obrigatória abre um PR no repositório da rede (F5). A prévia mostra o repositório e a conta, a prova os cobre, e dado
+ * privado num campo do PR recusa o lote antes da primeira pergunta.
+ *
  * O pedido de cada memória aprovada é guardado no rascunho antes de o primeiro entrar na fila. Depois de uma queda, uma
  * nova confirmação leva os mesmos bytes, e o que já estava na fila não entra de novo.
  *
@@ -28,9 +31,10 @@ import {
 import { hashDoPedido } from './team-identity-contract';
 import { lerChaveDaMaquina } from './team-identity-machine';
 import { TerminalDoBuilder, terminalDoProcesso } from './team-identity-publication';
+import { dadosPrivadosNoPr, destinoDoPr } from './team-mandatory-pr';
 import type { ItemDoCatalogo, RegistroDeMemoria } from './team-memory-contract';
 import { DadosDaPrevia, RESPOSTA_ENVIAR, RESPOSTA_TIRAR, textoDaPrevia } from './team-preview';
-import { PedidoDeMemoria, lerDaPastaDoTime, lerItem } from './team-queue';
+import { DestinoDoPr, PedidoDeMemoria, lerDaPastaDoTime, lerItem } from './team-queue';
 import { operacaoDoRegistro } from './team-review-contract';
 
 const LIMITE_DOS_PERFIS = 1024 * 1024;
@@ -108,8 +112,8 @@ function catalogoDaPrevia(destino: DestinoDoTime, opcoes: OpcoesDaConfirmacao): 
   }
 }
 
-/** Uma memória como está agora, com o registro que seria assinado. */
-interface MemoriaLida { rascunho: Rascunho; destino: DestinoDoTime; registro: RegistroDeMemoria; registroSha256: string }
+/** Uma memória como está agora, com o registro que seria assinado e, na obrigatória, onde o PR dela será aberto. */
+interface MemoriaLida { rascunho: Rascunho; destino: DestinoDoTime; registro: RegistroDeMemoria; registroSha256: string; pr: DestinoDoPr | null }
 /** A memória que a prévia mostra, com o catálogo usado nela. */
 interface MemoriaMostrada extends MemoriaLida { catalogo: CatalogoDaPrevia }
 
@@ -126,7 +130,16 @@ function montarMemoria(rascunho: Rascunho, destino: DestinoDoTime, itens: readon
   // O pedido guardado só pode ser repetido com o mesmo registro.
   if (rascunho.envio && rascunho.envio.registroSha256 !== registroSha256) recusar('memory.draft.uncertain');
   if (rascunho.envio) pedidoNaFila(rascunho.envio, registroSha256, env);
-  return { rascunho, destino, registro, registroSha256 };
+  const pr = registro.importance === 'mandatory' ? destinoDoPr(destino.inscricaoId, env) : null;
+  return { rascunho, destino, registro, registroSha256, pr };
+}
+
+/** O PR mostra os campos dele a quem lê o repositório da rede. Dado privado ou segredo em qualquer um recusa a memória. */
+function conferirCamposDoPr({ registro, pr }: MemoriaLida, lista: ListaLocal): void {
+  const achados = pr ? dadosPrivadosNoPr(registro, lista) : [];
+  if (achados.length > 0) {
+    throw new RecusaDaMarcacao('memory.mandatory.private-data', { causa: achados.map(({ campo, tipo }) => `${campo}: ${tipo}`).join(', ') });
+  }
 }
 
 /** Lê tudo de novo depois da resposta e recusa o que não for igual ao que a prévia mostrou. */
@@ -142,6 +155,7 @@ function relerMemoria(mostrada: MemoriaMostrada, env: NodeJS.ProcessEnv): Memori
     throw new RecusaDaMarcacao('memory.confirmation.changed', { causa });
   }
   if (atual.registroSha256 !== mostrada.registroSha256 || digest(atual.destino) !== digest(mostrada.destino)) recusar('memory.confirmation.changed');
+  if (digest(atual.pr) !== digest(mostrada.pr)) recusar('memory.confirmation.changed');
   return atual;
 }
 
@@ -150,7 +164,7 @@ function relerMemoria(mostrada: MemoriaMostrada, env: NodeJS.ProcessEnv): Memori
  * repetido vale uma vez.
  */
 function lerLote(quais: MemoriasDoLote, opcoes: OpcoesDaConfirmacao): MemoriaMostrada[] {
-  const { env = process.env } = opcoes;
+  const { env = process.env, lista = lerListaLocal(null, null, env) } = opcoes;
   const ids = quais === 'todos' ? listarRascunhos(env).filter((item) => !item.recibo).map((item) => item.id) : [...new Set(quais)];
   const lidas = ids.map((id) => daMemoria(id, () => {
     const rascunho = lerRascunho(id, env);
@@ -162,20 +176,25 @@ function lerLote(quais: MemoriasDoLote, opcoes: OpcoesDaConfirmacao): MemoriaMos
   }
   return lidas.map(({ rascunho, destino }) => {
     const catalogo = catalogos.get(digest(destino))!;
-    return { ...daMemoria(rascunho.id, () => montarMemoria(rascunho, destino, catalogo.itens, env)), catalogo };
+    return daMemoria(rascunho.id, () => {
+      const memoria = montarMemoria(rascunho, destino, catalogo.itens, env);
+      conferirCamposDoPr(memoria, lista);
+      return { ...memoria, catalogo };
+    });
   });
 }
 
 /* ------------------------------------------------------------------- envio */
 
 /** Põe uma memória na fila e devolve o hash do pedido. O que uma queda já deixou na fila conta como enviado. */
-function porNaFila({ destino, registro, registroSha256 }: MemoriaLida, envio: EnvioDoRascunho, itens: readonly ItemDoCatalogo[],
+function porNaFila({ destino, registro, registroSha256, pr }: MemoriaLida, envio: EnvioDoRascunho, itens: readonly ItemDoCatalogo[],
   env: NodeJS.ProcessEnv): string {
   const naFila = pedidoNaFila(envio, registroSha256, env);
-  if (naFila) return hashDoPedido(naFila);
+  // A obrigatória segue mesmo assim: `enfileirarMemoria` não repete o pedido e completa o destino do PR que falta.
+  if (naFila && !pr) return hashDoPedido(naFila);
   const { requestId, criadoEm } = envio, { tenantId, timeId } = destino;
-  const operacao = operacaoDoRegistro(registro), prova = emitirProva({ registroSha256, tenantId, timeId, operacao });
-  return enfileirarMemoria({ registro, catalogo: itens, destino, requestId, criadoEm, operacao, prova }, { env, iniciar: false }).requestHash;
+  const operacao = operacaoDoRegistro(registro), prova = emitirProva({ registroSha256, tenantId, timeId, operacao, pr });
+  return enfileirarMemoria({ registro, catalogo: itens, destino, requestId, criadoEm, operacao, pr, prova }, { env, iniciar: false }).requestHash;
 }
 
 /**
@@ -220,10 +239,10 @@ function fecharLote(lote: readonly MemoriaMostrada[], aprovadas: readonly Memori
 /** A prévia da memória número `i` do lote, com a pergunta. */
 function previaDoLote(lote: readonly MemoriaMostrada[], i: number, pergunta: 'terminal' | 'dialogo', opcoes: OpcoesDaConfirmacao): string {
   const { env = process.env, relogio = () => new Date(), lista = lerListaLocal(null, null, env), largura } = opcoes;
-  const { registro, destino, catalogo } = lote[i], total = lote.length;
+  const { registro, destino, catalogo, pr } = lote[i], total = lote.length;
   return textoDaPrevia({
     registro, destinos: [destino], catalogo: catalogo.itens, guardados: catalogo.guardados,
-    posicao: total > 1 ? { atual: i + 1, total } : undefined, pergunta, agora: relogio(), lista, largura,
+    posicao: total > 1 ? { atual: i + 1, total } : undefined, pergunta, agora: relogio(), lista, largura, pr,
   });
 }
 

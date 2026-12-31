@@ -11,6 +11,7 @@
 import * as os from 'node:os';
 import { buscarBranch, git, gravarNaBranch } from './branch-de-estado';
 import { canonical } from './company-brain-contract';
+import { ListaLocal, varrerTexto } from './dado-privado';
 import type { ChamadorDaApi, OpcoesDaApi } from './forja/api';
 import type { CodigoDeErroDaForja, RepositorioPrivadoNaForja } from './forja/contrato';
 import { ambienteReduzido, rodarCli } from './forja/executor';
@@ -18,6 +19,7 @@ import { pedidosDaBranchGithub } from './forja/github/pedidos';
 import { pedidosDaBranchGitlab, projetoNaApi } from './forja/gitlab/pedidos';
 import { adaptadorDaForja, exigirCapacidade } from './forja/registro';
 import type { ExecutorDoGh, PrDaForja } from './parado-no-condutor';
+import { procurarSegredos } from './policies';
 import { prepararCache } from './rede';
 import { adesaoRedeEmpresa } from './rede-empresa-config';
 import { lerRedeColetiva } from './rede-empresa-forja';
@@ -26,6 +28,7 @@ import { comGitIsolado, forjaPorNome } from './rede-forja';
 import { personIdDaInscricao } from './team-destination';
 import { hashDoPedido } from './team-identity-contract';
 import { MotivoDaPublicacao, SEM_RESPOSTA_CLARA, apiDaForja, valorDe } from './team-identity-publication';
+import type { RegistroDeMemoria } from './team-memory-contract';
 import type { DestinoDoPr } from './team-queue';
 import { BRANCH_DAS_MEMORIAS, DocumentoDoPr, PedidoComMemoria, arquivoDoPr, branchDoPr, documentoDoPr, textoDoDocumento } from './team-review-contract';
 
@@ -57,6 +60,30 @@ export function destinoDoPr(inscricaoId: string, env: NodeJS.ProcessEnv = proces
   const { empresa, maestroRef } = adesaoRedeEmpresa(inscricaoId, env)!;
   const { forja, host, caminho } = normalizarProjeto(empresa).referencia;
   return { forja, host, repositorio: caminho, contaId: maestroRef.accountId };
+}
+
+/** Um campo do PR com dado privado ou segredo, e o tipo dele. O valor nunca entra aqui. */
+export interface DadoPrivadoNoPr { campo: 'tenant_id' | 'team_id' | 'title' | 'context' | 'layer_tags'; tipo: string }
+
+/**
+ * O dado privado e o segredo reconhecidos nos campos de texto do documento. O título e o corpo do PR só repetem esses
+ * campos, o hash e texto fixo. As exceções do repositório não valem: elas não autorizam mandar o dado para a forja.
+ */
+export function dadosPrivadosNoPr(registro: RegistroDeMemoria, lista: ListaLocal): DadoPrivadoNoPr[] {
+  const contexto = { raiz: '', excecoes: { presente: false, emailsPermitidos: [], excecoes: [] }, lista };
+  const campos: [DadoPrivadoNoPr['campo'], string][] = [
+    ['tenant_id', registro.tenant_id],
+    ['team_id', registro.team_id],
+    ['title', registro.title],
+    ['context', registro.context.id],
+    ...registro.layer_tags.map(({ context }): ['layer_tags', string] => ['layer_tags', context.id]),
+  ];
+  const achados = campos.flatMap(([campo, texto]) => [
+    ...varrerTexto(contexto, campo, texto).achados.map(({ padrao }) => ({ campo, tipo: padrao as string })),
+    ...procurarSegredos(texto).map(({ nome }) => ({ campo, tipo: nome })),
+  ]);
+  // Cada campo e tipo conta uma vez.
+  return [...new Map(achados.map((achado) => [canonical(achado), achado])).values()];
 }
 
 /* ---------------------------------------------------------------- forja */
