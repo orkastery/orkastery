@@ -10,6 +10,11 @@ import type { EstadoDoPedido, PedidoComMemoria } from './team-review-contract';
 const ESTADOS_PT: Record<EstadoDoPedido, string> = { pending: 'aguardando', approved: 'valendo', refused: 'recusada' };
 const ENVIOS_PT: Record<PedidoComMemoria['operation'], string> = { 'memory.submit': 'para a revisão', 'memory.write': 'gravação direta' };
 
+const DECIDIDO_PT: Record<Exclude<EstadoDoPedido, 'pending'>, string> = {
+  approved: 'Memória aprovada. Ela já vale para o time.',
+  refused: 'Memória recusada. Ela não vale para o time, e o autor pode ler o motivo.',
+};
+
 const PT = {
   estados: ESTADOS_PT,
   /** Os pedidos que aguardam uma decisão. */
@@ -33,6 +38,21 @@ const PT = {
     },
     envios: ENVIOS_PT,
     foiAssinado: (contrato: string) => `Foi assinado, no contrato ${contrato}:`,
+  },
+  /** As perguntas da decisão. As palavras são as mesmas nas duas línguas. */
+  pergunta: {
+    decidir: (aprovar: string, recusar: string) => `Digite \`${aprovar}\` para a memória valer para o time ou \`${recusar}\` para ela não valer. ` +
+      'Qualquer outra resposta não decide nada.',
+    soRecusar: (recusar: string) => 'Esta memória é obrigatória e só pode ser aprovada depois do merge do PR dela. ' +
+      `Digite \`${recusar}\` para ela não valer. Qualquer outra resposta não decide nada.`,
+    motivo: (limite: number) => `Escreva numa linha o motivo da recusa, de 1 a ${limite} caracteres. O autor da memória o lê.`,
+  },
+  /** O que aconteceu com o pedido. */
+  resultado: {
+    decidido: DECIDIDO_PT,
+    jaDecidido: 'Este pedido já foi decidido, e a decisão é final.',
+    perdida: 'A instância não confirmou a decisão. O `ork` leu o pedido de novo, sem enviar outra decisão.',
+    semDecisao: 'Até esta leitura, nenhuma decisão foi gravada. Para decidir, rode o comando de novo.',
   },
 };
 
@@ -58,6 +78,22 @@ const EN: TextosDaRevisao = {
     },
     envios: { 'memory.submit': 'for review', 'memory.write': 'direct write' },
     foiAssinado: (contrato) => `Was signed, under contract ${contrato}:`,
+  },
+  pergunta: {
+    decidir: (aprovar, recusar) => `Type \`${aprovar}\` to make the memory valid for the team or \`${recusar}\` to refuse it. ` +
+      'Any other answer decides nothing.',
+    soRecusar: (recusar) => 'This memory is mandatory and can only be approved after its PR is merged. ' +
+      `Type \`${recusar}\` to refuse it. Any other answer decides nothing.`,
+    motivo: (limite) => `Write the reason for the refusal in one line, from 1 to ${limite} characters. The author of the memory reads it.`,
+  },
+  resultado: {
+    decidido: {
+      approved: 'Memory approved. It is now valid for the team.',
+      refused: 'Memory refused. It is not valid for the team, and the author can read the reason.',
+    },
+    jaDecidido: 'This request was already decided, and the decision is final.',
+    perdida: 'The instance did not confirm the decision. `ork` read the request again, without sending another decision.',
+    semDecisao: 'Up to this reading, no decision was recorded. To decide, run the command again.',
   },
 };
 

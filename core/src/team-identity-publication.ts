@@ -42,7 +42,8 @@ export interface TerminalDoBuilder {
   perguntar(texto: string): string | null;
 }
 
-const LIMITE_DA_LINHA = 1024;
+/** Cabe o motivo de uma recusa (F5): 500 caracteres de quatro bytes. O terminal do Linux aceita até 4.095 bytes por linha. */
+const LIMITE_DA_LINHA = 4096;
 
 function lerLinha(): string | null {
   const bytes = Buffer.alloc(LIMITE_DA_LINHA);

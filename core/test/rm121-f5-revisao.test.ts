@@ -5,6 +5,7 @@
  */
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
+import { spawnSync } from 'node:child_process';
 import { createPublicKey, generateKeyPairSync, randomUUID, sign, verify } from 'node:crypto';
 import { lerListaLocal } from '../src/dado-privado';
 import { formatarDataHoraRotulada } from '../src/horario';
@@ -14,10 +15,15 @@ import { chavePublicaDaMaquina, hashDoPedido, machineIdDaChavePublica, montarPed
 import { lerChaveDaMaquina } from '../src/team-identity-machine';
 import type { ItemDoCatalogo } from '../src/team-memory-contract';
 import { textoDaPrevia } from '../src/team-preview';
-import { lerPedidoDaRevisao, lerPedidosQueAguardam, textoDoPedido, textoDosQueAguardam } from '../src/team-review';
+import {
+  OpcoesDaDecisao, PedidoRevisado, lerPedidoDaRevisao, lerPedidosQueAguardam, listarNoTerminal, revisarNoTerminal, textoDoPedido, textoDoRevisado,
+  textoDosQueAguardam,
+} from '../src/team-review';
 import type { PedidoComMemoria } from '../src/team-review-contract';
+import { enviarAoOrkmind } from '../src/team-transport';
 import type { EstadoDaInstancia, PedidoGuardado } from './apoio-instancia-do-time';
 import { CATALOGO, CasaDaMarcacao, comCasaDaMarcacao, foto, recusa } from './apoio-marcacao-ao-time';
+import type { Reacao } from './apoio-orkmind-do-time';
 
 type Valor = Record<string, any>;
 const char = String.fromCodePoint;
@@ -225,3 +231,224 @@ test('RM121F5-REVISAO adulterado: hash, assinatura ou máquina que não confere 
   assert.deepEqual(recebidas(casa), ['review.read', 'review.read', 'review.read', 'review.read']);
   assert.deepEqual(foto(time), antes);
 }));
+
+/* --------------------------------------------------------------- decisão */
+
+/** Um terminal que responde estas linhas, na ordem, e depois o fim da entrada. Guarda o que foi mostrado. */
+function terminalCom(respostas: (string | null)[], interativo = true) {
+  const perguntas: string[] = [], fila = [...respostas];
+  return { interativo, perguntas, perguntar: (texto: string): string | null => { perguntas.push(texto); return fila.shift() ?? null; } };
+}
+
+/** A instância com um pedido do autor à espera, e a revisão dele com as linhas digitadas. */
+function comPedido(casa: CasaDaMarcacao, mudancas: Valor = {}) {
+  const autor = instanciaComAutor(casa), pedido = envioDe(casa, autor, mudancas), hash = hashDoPedido(pedido);
+  const { env, relogio, destino, orkmind } = casa;
+  mudarEstado(casa, { requests: [guardado(pedido)] });
+  const inicial = orkmind.estado();
+  const situacao = () => ({ decisoes: orkmind.estado().decisions.map((d) => [d.request_hash, d.reason, d.evidence]), valem: orkmind.estado().memories.map((m) => m.record) });
+  return {
+    autor, pedido, hash, situacao, voltar: () => orkmind.gravarEstado(inicial),
+    revisar: (respostas: (string | null)[], opcoes: OpcoesDaDecisao = {}) => {
+      const terminal = terminalCom(respostas), antes = orkmind.entradas().length;
+      let revisado: PedidoRevisado | undefined, motivo: string | null = null;
+      try { revisado = revisarNoTerminal(destino, hash, { env, relogio, terminal, ...opcoes }); } catch (e) { motivo = (e as Error).message; }
+      const pedidos = orkmind.entradas().slice(antes).map((bytes): Valor => JSON.parse(bytes.toString('utf8')));
+      return { revisado, motivo, perguntas: terminal.perguntas, pedidos, operacoes: pedidos.map((p) => p.operation) };
+    },
+  };
+}
+
+const NADA = { decisoes: [], valem: [] };
+
+test('RM121F5-REVISAO semterminal: entrada redirecionada não lista nem decide, mesmo com a palavra certa, e a instância não é chamada', () => comCasaDaMarcacao((casa) => {
+  const { env, relogio, destino, orkmind } = casa, c = comPedido(casa);
+  const semTerminal = terminalCom(['aprovar'], false);
+  assert.equal(c.revisar([], { terminal: semTerminal }).motivo, 'memory.decision.terminal-required');
+  assert.throws(() => listarNoTerminal(destino, { env, relogio, terminal: semTerminal }), recusa('memory.decision.terminal-required'));
+  assert.deepEqual(semTerminal.perguntas, []);
+
+  // O terminal de verdade, num processo com a entrada redirecionada.
+  const roteiro = 'const r=require(process.argv[1]),d=JSON.parse(process.argv[2]);' +
+    'for(const f of [()=>r.revisarNoTerminal(d,process.argv[3]),()=>r.listarNoTerminal(d)]){try{f();console.log("passou")}catch(e){console.log(e.message)}}';
+  for (const input of ['aprovar\n', 'recusar\nRepetida.\n', '']) {
+    const filho = spawnSync(process.execPath, ['-e', roteiro, require.resolve('../src/team-review'), JSON.stringify(destino), c.hash], { input, env, encoding: 'utf8' });
+    assert.deepEqual([filho.stdout, filho.stderr, filho.status], ['memory.decision.terminal-required\n'.repeat(2), '', 0], input);
+  }
+  assert.deepEqual([orkmind.chamadas().length, c.situacao()], [0, NADA]);
+
+  // A mesma palavra, num terminal, decide.
+  assert.equal(listarNoTerminal(destino, { env, relogio, terminal: terminalCom([]) }).total, 1);
+  const feito = c.revisar([' aprovar\r']);
+  assert.deepEqual([feito.motivo, feito.revisado], [null, { requestHash: c.hash, situacao: 'decidido', estado: 'approved' }]);
+  assert.deepEqual(feito.operacoes, ['review.read', 'review.approve']);
+  assert.deepEqual(feito.pedidos[1].payload, { request_hash: c.hash, evidence: null });
+  assert.deepEqual(c.situacao(), { decisoes: [[c.hash, null, null]], valem: [c.pedido.payload] });
+}));
+
+test('RM121F5-REVISAO despachada: sessão despachada não lista nem decide, e a instância não recebe nenhum pedido', () => comCasaDaMarcacao((casa) => {
+  const { relogio, destino, orkmind } = casa, c = comPedido(casa);
+  for (const nome of ['ORK_DISPATCH_ID', 'ORK_DISPATCH_THREAD']) {
+    const env = { ...casa.env, [nome]: 'despacho-exemplo' };
+    // Sem terminal, a sessão despachada ainda é o motivo: ela é conferida primeiro.
+    for (const terminal of [terminalCom(['aprovar']), terminalCom(['aprovar'], false)]) {
+      assert.equal(c.revisar([], { env, terminal }).motivo, 'memory.decision.dispatched-session', nome);
+      assert.throws(() => listarNoTerminal(destino, { env, relogio, terminal }), recusa('memory.decision.dispatched-session'), nome);
+      assert.deepEqual(terminal.perguntas, [], nome);
+    }
+  }
+  assert.deepEqual([orkmind.chamadas().length, c.situacao()], [0, NADA]);
+  // Fora do despacho, a mesma palavra decide.
+  assert.equal(c.revisar(['aprovar']).revisado?.situacao, 'decidido');
+  assert.equal(c.situacao().valem.length, 1);
+}));
+
+test('RM121F5-REVISAO recusa: sem motivo nada é enviado; com motivo, a memória não vale, e uma aprovação depois disso é recusada', () => comCasaDaMarcacao((casa) => {
+  const { env, relogio, destino, time } = casa, c = comPedido(casa), antes = foto(time), agora = relogio();
+  const emoji = char(0x1f600);
+  for (const motivo of ['', '   ', ` ${char(0x00a0)}\t`, null, 'x'.repeat(501), emoji.repeat(501)]) {
+    const r = c.revisar(['recusar', motivo]), nome = JSON.stringify(motivo)?.slice(0, 20);
+    assert.deepEqual([r.motivo, r.operacoes, r.perguntas.length], ['memory.decision.reason-missing', ['review.read'], 2], nome);
+  }
+  assert.deepEqual(c.situacao(), NADA);
+
+  // A pessoa lê o pedido inteiro antes da pergunta, nas duas línguas, e o motivo é pedido em outra linha.
+  const PERGUNTAS: Record<Locale, [string, string]> = {
+    'pt-BR': ['Digite `aprovar` para a memória valer para o time ou `recusar` para ela não valer. Qualquer outra resposta não decide nada.',
+      'Escreva numa linha o motivo da recusa, de 1 a 500 caracteres. O autor da memória o lê.'],
+    en: ['Type `aprovar` to make the memory valid for the team or `recusar` to refuse it. Any other answer decides nothing.',
+      'Write the reason for the refusal in one line, from 1 to 500 characters. The author of the memory reads it.'],
+  };
+  const lido = lerPedidoDaRevisao(destino, c.hash, { env, relogio });
+  for (const locale of LINGUAS) comLocale(locale, () => {
+    const { perguntas } = c.revisar(['recusar', ''], { largura: 200 }), [decidir, motivo] = PERGUNTAS[locale];
+    assert.deepEqual(perguntas, [`${textoDoPedido(lido, { largura: 200, agora })}\n\n${decidir}\n> `, `${motivo}\n> `], locale);
+  });
+
+  const motivo = emoji.repeat(500), feito = c.revisar(['recusar', `  ${motivo} \r`]);
+  assert.deepEqual([feito.motivo, feito.revisado], [null, { requestHash: c.hash, situacao: 'decidido', estado: 'refused' }]);
+  assert.deepEqual(feito.operacoes, ['review.read', 'review.refuse']);
+  assert.deepEqual(feito.pedidos[1].payload, { request_hash: c.hash, reason: motivo });
+  const recusada = { decisoes: [[c.hash, motivo, null]], valem: [] };
+  assert.deepEqual(c.situacao(), recusada);
+  assert.equal(textoDoRevisado(feito.revisado!), 'Memória recusada. Ela não vale para o time, e o autor pode ler o motivo.');
+  assert.equal(comLocale('en', () => textoDoRevisado(feito.revisado!)), 'Memory refused. It is not valid for the team, and the author can read the reason.');
+
+  // O pedido decidido é mostrado com a decisão, e ninguém é perguntado.
+  const depois = c.revisar(['aprovar']);
+  assert.deepEqual([depois.motivo, depois.operacoes, depois.perguntas], [null, ['review.read'], []]);
+  assert.deepEqual([depois.revisado?.situacao, depois.revisado?.estado], ['ja-decidido', 'refused']);
+  const texto = textoDoRevisado(depois.revisado!, { agora });
+  assert.ok(texto.includes('\n  estado: recusada\n') && texto.includes(c.pedido.payload.id));
+  assert.ok(texto.endsWith('\n\nEste pedido já foi decidido, e a decisão é final.'));
+
+  // Quem já estava com a pergunta aberta quando outra pessoa recusou não consegue aprovar.
+  c.voltar();
+  const comRecusaNoMeio = { interativo: true, perguntar: () => {
+    assert.equal(c.revisar(['recusar', 'Repetida.']).revisado?.estado, 'refused');
+    return 'aprovar';
+  } };
+  assert.equal(c.revisar([], { terminal: comRecusaNoMeio }).motivo, 'memory.review.already-decided');
+  assert.deepEqual(c.situacao(), { decisoes: [[c.hash, 'Repetida.', null]], valem: [] });
+
+  // A obrigatória sem a evidência do merge só pode ser recusada, e a pergunta diz isso.
+  const obrigatoria = comPedido(casa, { importance: 'mandatory' }), aprovada = obrigatoria.revisar(['aprovar'], { largura: 200 });
+  assert.deepEqual([aprovada.motivo, aprovada.operacoes], ['memory.decision.unconfirmed', ['review.read']]);
+  assert.ok(aprovada.perguntas[0].endsWith('\n\nEsta memória é obrigatória e só pode ser aprovada depois do merge do PR dela. ' +
+    'Digite `recusar` para ela não valer. Qualquer outra resposta não decide nada.\n> '));
+  assert.equal(obrigatoria.revisar(['recusar', 'Repetida.']).revisado?.estado, 'refused');
+  assert.deepEqual(obrigatoria.situacao(), { decisoes: [[obrigatoria.hash, 'Repetida.', null]], valem: [] });
+  assert.deepEqual(foto(time), antes);
+}));
+
+test('RM121F5-REVISAO incerta: sem o aceite, o ork lê o pedido de novo e mostra o estado, e a decisão é enviada uma vez só', () => comCasaDaMarcacao((casa) => {
+  const { env, relogio, destino, orkmind } = casa, c = comPedido(casa), quem = personIdDaInscricao(destino.inscricaoId, env);
+  const PERDIDA = 'A instância não confirmou a decisão. O `ork` leu o pedido de novo, sem enviar outra decisão.';
+  const DECISOES = [
+    { operacao: 'review.approve', respostas: ['aprovar'], motivo: null, estado: 'approved', nome: 'valendo' },
+    { operacao: 'review.refuse', respostas: ['recusar', 'Repetida.'], motivo: 'Repetida.', estado: 'refused', nome: 'recusada' },
+  ] as const;
+  const REACOES: [Reacao, boolean][] = [
+    [{ faz: 'guarda-e-cai' }, true],
+    [{ faz: 'guarda-e-responde', texto: 'nada\n', codigo: 0 }, true],
+    [{ faz: 'guarda-e-cala' }, true],
+    [{ faz: 'responde', texto: 'nada\n', codigo: 0 }, false],
+    [{ faz: 'cala' }, false],
+    // A instância usa este motivo também para o erro no fim da transação.
+    [{ faz: 'recusa', motivo: 'memory.instance.unavailable' }, false],
+    [{ faz: 'recusa', motivo: 'memory.motivo.desconhecido' }, false],
+  ];
+  const reagirA = (operacao: string, reacao: Reacao, leitura: Reacao = { faz: 'atende' }): void =>
+    orkmind.reagir({ padrao: { faz: 'atende' }, porOperacao: { [operacao]: reacao, 'review.read': leitura } });
+
+  for (const { operacao, respostas, motivo, estado, nome } of DECISOES) for (const [reacao, gravada] of REACOES) {
+    const caso = `${operacao} ${JSON.stringify(reacao)}`, calado = reacao.faz === 'cala' || reacao.faz === 'guarda-e-cala';
+    reagirA(operacao, reacao);
+    // O prazo dobra até o processo calado ter lido o pedido. Só a decisão tem prazo menor.
+    let r: ReturnType<typeof c.revisar>;
+    for (let prazoMs = 1_000; ; prazoMs *= 2) {
+      assert.ok(prazoMs <= 64_000, 'o orkmind de teste não chegou a ler o pedido');
+      c.voltar();
+      const calados = orkmind.calados().length;
+      r = c.revisar([...respostas], calado ? { enviar: (bytes, d, o) =>
+        enviarAoOrkmind(bytes, d, JSON.parse(bytes.toString('utf8')).operation === operacao ? { ...o, prazoMs } : o) } : {});
+      if (!calado || orkmind.calados().length > calados) break;
+    }
+    assert.deepEqual([r.motivo, r.operacoes], [null, ['review.read', operacao, 'review.read']], caso);
+    assert.deepEqual([r.revisado?.situacao, r.revisado?.estado], ['resposta-perdida', gravada ? estado : 'pending'], caso);
+    assert.equal(orkmind.estado().decisions.length, gravada ? 1 : 0, caso);
+
+    const texto = textoDoRevisado(r.revisado!, { largura: 200, agora: relogio() }).split('\n');
+    assert.deepEqual([texto[0], texto[1]], [PERDIDA, `Pedido ${c.hash}`], caso);
+    assert.ok(texto.includes(`  estado: ${gravada ? nome : 'aguardando'}`), caso);
+    assert.equal(texto.includes(`  decidido por: ${quem}`), gravada, caso);
+    assert.equal(texto.includes(`  motivo: ${motivo}`), gravada && motivo !== null, caso);
+    assert.equal(texto.at(-1) === 'Até esta leitura, nenhuma decisão foi gravada. Para decidir, rode o comando de novo.', !gravada, caso);
+    assert.ok(comLocale('en', () => textoDoRevisado(r.revisado!)).startsWith('The instance did not confirm the decision.'), caso);
+
+    // Rodar de novo decide o que não foi gravado, e só mostra o que foi.
+    reagirA(operacao, { faz: 'atende' });
+    const deNovo = c.revisar([...respostas]);
+    assert.deepEqual([deNovo.revisado?.situacao, deNovo.revisado?.estado], [gravada ? 'ja-decidido' : 'decidido', estado], caso);
+    assert.equal(orkmind.estado().decisions.length, 1, caso);
+  }
+
+  for (const { operacao, respostas } of DECISOES) {
+    // A leitura seguinte também falha: ninguém sabe o estado, e nada é enviado de novo.
+    for (const leitura of [{ faz: 'guarda-e-cai' }, { faz: 'recusa', motivo: 'memory.instance.unavailable' }] as const) {
+      c.voltar();
+      reagirA(operacao, { faz: 'atende' });
+      const fila: (string | null)[] = [...respostas];
+      const terminal = { interativo: true, perguntar: () => { reagirA(operacao, { faz: 'guarda-e-cai' }, leitura); return fila.shift() ?? null; } };
+      const r = c.revisar([], { terminal });
+      assert.deepEqual([r.motivo, r.operacoes], ['memory.decision.uncertain', ['review.read', operacao, 'review.read']], leitura.faz);
+      assert.equal(orkmind.estado().decisions.length, 1, leitura.faz);
+    }
+    // Uma recusa clara e um processo que nem abriu provam que nada foi gravado: o motivo sobe, sem outra leitura.
+    c.voltar();
+    reagirA(operacao, { faz: 'recusa', motivo: 'memory.access.profile-forbidden' });
+    const recusado = c.revisar([...respostas]);
+    assert.deepEqual([recusado.motivo, recusado.operacoes], ['memory.access.profile-forbidden', ['review.read', operacao]]);
+    reagirA(operacao, { faz: 'atende' });
+    const semProcesso = c.revisar([...respostas], { enviar: (bytes, d, o) => (JSON.parse(bytes.toString('utf8')).operation === operacao
+      ? { tipo: 'falha', motivo: 'memory.transport.unavailable' } : enviarAoOrkmind(bytes, d, o)) });
+    assert.deepEqual([semProcesso.motivo, semProcesso.operacoes], ['memory.transport.unavailable', ['review.read']]);
+    assert.deepEqual(c.situacao(), NADA);
+  }
+}));
+
+test('RM121F5-REVISAO linha: o terminal lê inteiro um motivo de 500 caracteres de quatro bytes', () => {
+  const roteiro = 'process.stdout.write(JSON.stringify(require(process.argv[1]).terminalDoProcesso().perguntar("motivo? ")))';
+  const lerNoFilho = (linha: string): string | null => {
+    const filho = spawnSync(process.execPath, ['-e', roteiro, require.resolve('../src/team-identity-publication')],
+      { input: linha, encoding: 'utf8', env: { PATH: process.env.PATH } });
+    assert.deepEqual([filho.stderr, filho.status], ['motivo? ', 0]);
+    return JSON.parse(filho.stdout);
+  };
+  const motivo = char(0x1f600).repeat(500);
+  assert.equal(Buffer.byteLength(motivo), 2_000);
+  assert.equal(lerNoFilho(`${motivo}\n`), motivo);
+  // Só a primeira linha é a resposta. Sem a quebra de linha, a entrada acabou e não há resposta.
+  assert.equal(lerNoFilho('recusar\nRepetida.\n'), 'recusar');
+  assert.equal(lerNoFilho(motivo), null);
+});
