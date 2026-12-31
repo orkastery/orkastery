@@ -219,7 +219,10 @@ import { gravarAutorizacao, lerAutorizacao, linhaDaAutorizacao, textoDaAutorizac
 import { atualizarBranchDaThread, textoDaAtualizacao } from './atualizar-branch';
 import { baterConducao, textoDaBatida } from './conducao-batida';
 import { entregarPeloTransporte } from './pulse-delivery';
-import { descreverSlug, hashDoPrompt, montarPrompt, rodarFase, tabelaDoLedger, valoresDoPrompt } from './phase';
+import { descreverSlug, hashDoPrompt, montarPrompt, ObrigatoriasNoDespacho, rodarFase, tabelaDoLedger, valoresDoPrompt } from './phase';
+import { itemParaLerOTime } from './item-da-thread';
+import { textoDoMotivoDaLeitura, textosDaLeitura } from './locale-leitura-do-time';
+import { MotivoDaLeitura, situacaoDosTimes } from './team-list';
 import {
   avisosDeLingua,
   carregarTemplates,
@@ -1282,6 +1285,51 @@ function comandoSetup(args: Args): number {
   return 0;
 }
 
+/**
+ * RM-121 F6a: o que o GOAL recebeu dos times e o que faltou, na lingua de quem le. So quantidades e motivos: o detalhe por
+ * time fica no `ork memory status`.
+ */
+function linhasDasObrigatorias(o: ObrigatoriasNoDespacho): string[] {
+  const { saida: t, bloco: { faltou } } = textosDaLeitura();
+  const falta = (oQue: string, motivo: string) => `  ${t.motivo(oQue, motivo, textoDoMotivoDaLeitura(motivo))}`;
+  const deFora: [MotivoDaLeitura, number][] = [['memory.list.item-mismatch', o.naoConferem], ['memory.list.item-secret', o.comSegredo]];
+  return [
+    `  ${t.rotulo.padEnd(14)} : ${[t.noPrompt(o.obrigatorias), ...(o.deOutraPessoa > 0 ? [t.deOutraPessoa(o.deOutraPessoa)] : [])].join(', ')}`,
+    ...(o.naoCouberam > 0 ? [`  ${t.naoCouberam(o.naoCouberam)}`] : []),
+    // Zero times e a falta que nao e de um time so.
+    ...o.motivos.map(({ motivo, times }) => falta(times === 0 ? faltou.semTime : faltou.times(times), motivo)),
+    ...deFora.filter(([, n]) => n > 0).map(([motivo, n]) => falta(faltou.memorias(n), motivo)),
+    `  ${o.guardada ? t.detalhe : t.naoGuardada}`,
+  ];
+}
+
+/** `rm`, com ou sem hifen, e tres digitos, como em `item-da-thread.ts`. Aqui a busca e tambem no texto do pedido. */
+const ITEM_CITADO = /(?<![\p{L}\p{Nd}])rm-?(\d{3})(?!\p{Nd})/giu;
+
+/**
+ * RM-121 F6a: o item que o nome ou o pedido cita num GOAL que nao recebeu as obrigatorias porque a thread nao tem item.
+ * Vale o primeiro citado que existe ou, sem nenhum, o primeiro citado. Nada e lido do time. Sem time no projeto, ou sem
+ * como saber, `null`: um erro daqui nunca muda o despacho.
+ */
+function itemCitadoSemAssociacao({ raiz, manifesto }: ManifestoCarregado, thread: ReturnType<typeof lerThread>, pedido: string): string | null {
+  try {
+    if (!situacaoDosTimes({ raiz, manifesto }).some(({ noProjeto }) => noProjeto) || itemParaLerOTime(raiz, thread) !== null) return null;
+    const citados = [...`${thread.nome}\n${pedido}`.matchAll(ITEM_CITADO)].map(([, numero]) => `RM-${numero}`);
+    const existe = (item: string): boolean => { try { exigirItem(raiz, item); return true; } catch { return false; } };
+    return citados.find(existe) ?? citados[0] ?? null;
+  } catch { return null; }
+}
+
+/** RM-121 F6a: as linhas do time na saida do despacho e do ensaio. Sem o Time no projeto, nenhuma. */
+function linhasDoTime(carregado: ManifestoCarregado, thread: ReturnType<typeof lerThread>, fase: Fase, pedido: string,
+  lidas: ObrigatoriasNoDespacho | undefined): string[] {
+  if (lidas) return linhasDasObrigatorias(lidas);
+  // Em #Fast nao ha GOAL: o comando ja recusou.
+  if (fase !== 'GOAL') return [];
+  const item = itemCitadoSemAssociacao(carregado, thread, pedido);
+  return item === null ? [] : [`  ${textosDaLeitura().saida.semItem(item, thread.id)}`];
+}
+
 function comandoPhase(args: Args): number {
   const sub = args.posicionais[1];
   const carregado = exigirManifesto();
@@ -1365,6 +1413,7 @@ function comandoPhase(args: Args): number {
       // O prompt inteiro nao cabe na tela: o argumento longo aparece mascarado.
       console.log(campo(rt.comando, r.comando.map((c) => (c.length > 80 ? '"<prompt>"' : c)).join(' ')));
       for (const l of linhasDeAviso(r.violacoes ?? [])) console.log(l);
+      for (const l of linhasDoTime(carregado, thread, fase, prompt, r.obrigatoriasDoTime)) console.log(l);
       return 0;
     }
     if (r.bloqueado) {
@@ -1396,6 +1445,7 @@ function comandoPhase(args: Args): number {
     console.log(campo(rt.modelo, m.modeloGravado(`${r.model}`, `${r.effort}`)));
     console.log(m.verificada(!!r.verificada));
     console.log(m.pausaNoFim(!!r.pausaAoFim));
+    for (const l of linhasDoTime(carregado, thread, fase, prompt, r.obrigatoriasDoTime)) console.log(l);
     console.log('');
     if (r.runtime === 'claude-bg') {
       console.log(m.acompanheClaude(r.sessionId, id));

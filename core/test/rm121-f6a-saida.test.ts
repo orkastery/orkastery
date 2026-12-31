@@ -3,17 +3,20 @@
  * `docs/referencia/contratos/leitura-do-time-rm121.md`. Nenhum caso fala com forja, banco ou `orkmind` reais, nem usa a
  * casa do usuário. O runtime é falso.
  */
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { digest } from '../src/company-brain-contract';
+import { main } from '../src/index';
 import { lerLedger } from '../src/ledger';
 import { OpcoesRun, ResultadoRun, rodarFase } from '../src/phase';
 import { ARQUIVO_DOS_DESTINOS } from '../src/team-destination';
+import { hashDoPedido } from '../src/team-identity-contract';
 import { dirThread, gravarThread, lerThread, novaThread } from '../src/thread';
 import type { Fase, Modo, Thread } from '../src/types';
-import type { RuntimeFalso } from './apoio';
+import { RuntimeFalso, ajustarManifesto } from './apoio';
 import { CasaDaLeitura, ITEM, comCasaDaLeitura } from './apoio-leitura-do-time';
 import { aprovarSimulado, comCredencialSimulada } from './hitl-simulado';
 
@@ -145,5 +148,128 @@ test('RM121F6A-SAIDA fora: #Fast, as outras fases, o GOAL sem item e o GOAL à e
     assert.equal(r.bloqueado, false, r.erro);
     assert.equal(chamadas(casa), 3);
     assert.equal(r.obrigatoriasDoTime?.obrigatorias, 1);
+  });
+}));
+
+/** O `ork phase run` de verdade, neste processo. Roda dentro de `noProcesso`. Devolve a saída e o código. */
+function phaseRun({ projeto }: CasaDaLeitura, args: string[], ambiente: Record<string, string> = {}): { codigo: number; linhas: string[] } {
+  const cwd = process.cwd(), lingua = { LC_ALL: 'pt_BR.UTF-8', ...ambiente }, antes = process.env.LC_ALL, linhas: string[] = [];
+  const guardar = (texto: unknown = ''): void => { linhas.push(...String(texto).split('\n')); };
+  const saidas = [mock.method(console, 'log', guardar), mock.method(console, 'error', guardar)];
+  try {
+    process.chdir(projeto.dir);
+    Object.assign(process.env, lingua);
+    return { codigo: comCredencialSimulada(() => main(['phase', 'run', ...args])), linhas };
+  } finally {
+    process.chdir(cwd);
+    if (antes === undefined) delete process.env.LC_ALL; else process.env.LC_ALL = antes;
+    for (const saida of saidas) saida.mock.restore();
+  }
+}
+
+test('RM121F6A-SAIDA foradoar: com o Time fora do ar, a recusar ou mal configurado, a sessão abre com a memória local, e o motivo sai no prompt, na saída e no ledger', () => comCasaDaLeitura((casa) => {
+  const { projeto, times: [time] } = casa, { orkmind } = time, DECISAO = 'Decisão local que o GOAL sempre recebe.';
+  const destinos = path.join(path.dirname(casa.time), ARQUIVO_DOS_DESTINOS), bons = fs.readFileSync(destinos), interno = `/caminho/${randomUUID()}`;
+  casa.aprovar(time, '2026-12-30T10:00:00Z', { title: 'Regra do time', content: 'O texto da regra.' });
+  ajustarManifesto(projeto, /max_parallel_threads: \d+/, 'max_parallel_threads: 99');
+  // O módulo que a leitura chama. Trocado aqui, ele vale para o comando inteiro.
+  const transporte = require('../src/team-transport') as typeof import('../src/team-transport'), enviar = transporte.enviarAoOrkmind;
+  const comEnvio = (trocado: typeof enviar) => () => { const m = mock.method(transporte, 'enviarAoOrkmind', trocado); return () => m.mock.restore(); };
+  const reagindo = (reacao: Parameters<typeof orkmind.reagir>[0]['padrao']) => () => {
+    orkmind.reagir({ padrao: reacao });
+    return () => orkmind.reagir({ padrao: { faz: 'atende' } });
+  };
+  const nova = (nome: string): string => {
+    const thread = criar(casa, nome, 'auto', ITEM);
+    thread.decisoes = [{ id: 'D1', texto: DECISAO, locked: true, decididaEm: '2026-12-30T09:00:00.000Z', decididaPor: 'dono' }];
+    gravarThread(projeto.dir, thread);
+    return thread.id;
+  };
+  const promptDe = (linhas: string[]): string => fs.readFileSync(/: (.+)$/.exec(linhas.find((l) => /^ {2}prompt +: /.test(l))!)![1], 'utf8');
+  const doTime = (linhas: string[]): string[] => linhas.filter((l) => /obrigat|Detalhe por time|mandatory|Details per team|resultado desta leitura/i.test(l));
+
+  // O motivo, o que a saída diz dele e o que muda. Cada um desfaz o que mudou.
+  const CASOS: [string, string, string, () => () => void][] = [
+    ['orkmind ausente', 'memory.transport.unavailable', 'o `orkmind` não foi encontrado ou não abriu. ' +
+      'Próxima ação: instale o `orkmind` ou informe o caminho com `ork memory time configurar --orkmind`.', () => {
+      fs.renameSync(orkmind.caminho, `${orkmind.caminho}.fora`);
+      return () => fs.renameSync(`${orkmind.caminho}.fora`, orkmind.caminho);
+    }],
+    ['sem resposta', 'memory.transport.timeout', 'o `orkmind` não respondeu no prazo. Próxima ação: confira a rede até a instância e repita.', () => {
+      const desfazer = [reagindo({ faz: 'cala' })(), comEnvio((bytes, destino, opcoes) => enviar(bytes, destino, { ...opcoes, prazoMs: 300 }))()];
+      return () => { for (const f of desfazer) f(); };
+    }],
+    ['recusa', 'memory.instance.motivo-novo', 'a instância recusou o pedido. ' +
+      'Próxima ação: peça ao operador do time que confira o cadastro da pessoa e da máquina.', reagindo({ faz: 'recusa', motivo: 'memory.instance.motivo-novo' })],
+    ['resposta inválida', 'memory.transport.invalid', 'a resposta do `orkmind` está fora do formato. ' +
+      'Próxima ação: atualize o `orkmind` desta máquina e repita.', reagindo({ faz: 'responde', texto: 'nada disso\n', codigo: 0 })],
+    ['erro não previsto', 'memory.list.unexpected', 'o `ork` teve um erro que não previu ao ler as obrigatórias do time. ' +
+      'Próxima ação: rode `ork memory status --sondar`; se o erro continuar, abra uma issue no repositório do `ork`, sem o nome do time nem o texto de uma memória.',
+      comEnvio(() => { throw new Error(`EIO: i/o error, open '${interno}'`); })],
+    ['destinos danificados', 'memory.destination.invalid', 'o destino ou o arquivo `time-destinos.json` não está no formato aceito. ' +
+      'Próxima ação: confira os identificadores e o nome do segredo; o `orkmind` precisa ser o caminho absoluto de um executável, e o arquivo, seu, em 0600 e sem link simbólico.', () => {
+      fs.writeFileSync(destinos, '{');
+      return () => fs.writeFileSync(destinos, bons);
+    }],
+  ];
+  casa.noProcesso((runtime) => {
+    for (const [i, [nome, motivo, texto, preparar]] of CASOS.entries()) {
+      const id = nova(`fora ${i + 1}`), semTime = motivo === 'memory.destination.invalid', desfazer = preparar();
+      const oQue = semTime ? 'As regras obrigatórias do time não foram lidas' : 'As regras obrigatórias de 1 time não foram lidas';
+      const esperadas = ['  obrigatórias   : nenhuma regra do time no prompt', `  ${oQue} (${motivo}): ${texto}`, '  Detalhe por time: `ork memory status`'];
+      try {
+        // O ensaio diz o mesmo e não grava evento. Com `--json`, os dois continuam em texto.
+        const ensaio = phaseRun(casa, [id, 'GOAL', '--prompt', PEDIDO, '--dry-run', ...(i % 2 ? ['--json'] : [])]);
+        assert.deepEqual([ensaio.codigo, ensaio.linhas[0], doTime(ensaio.linhas)], [0, 'Simulacao (--dry-run), nada foi despachado.', esperadas], nome);
+        assert.deepEqual(eventos(casa, id, 'memory_team_read'), [], nome);
+
+        const antes = runtime.chamadas().length;
+        runtime.proximaSessao(`${String(i + 1).repeat(8)}-2222-3333-4444-555555555555`);
+        const real = phaseRun(casa, [id, 'GOAL', '--prompt', PEDIDO, ...(i % 2 ? ['--json'] : [])]);
+        assert.deepEqual([real.codigo, real.linhas[0], doTime(real.linhas)], [0, 'Fase GOAL despachada como background agent.', esperadas], nome);
+        assert.equal(runtime.chamadas().length, antes + 1, `${nome}: a sessão abre`);
+
+        const prompt = promptDe(real.linhas);
+        assert.equal(prompt, promptDe(ensaio.linhas), nome);
+        assert.ok(prompt.includes(DECISAO) && !prompt.includes('Regra do time'), `${nome}: só a memória local`);
+        assert.equal(prompt.split('\n').filter((l) => l.startsWith(`${oQue} (${motivo}): `)).length, 1, nome);
+        assert.deepEqual(eventos(casa, id, 'memory_team_read').map((e) => [e.promptSha256, e.obrigatorias, e.motivos]),
+          [[sha256(prompt), 0, [{ motivo, times: semTime ? 0 : 1 }]]], nome);
+        assert.ok(![...real.linhas, ...ensaio.linhas].some((l) => l.includes(interno) || l.includes('time-exemplo')), nome);
+      } finally { desfazer(); }
+    }
+
+    // O par que passa: com o Time de volta, a regra entra, e a saída diz de quem ela é.
+    const id = nova('de volta'), ensaiar = (ambiente = {}) => phaseRun(casa, [id, 'GOAL', '--prompt', PEDIDO, '--dry-run'], ambiente);
+    const bom = ensaiar(), contagem = '  obrigatórias   : 1 regra do time no prompt, 1 enviada por outra pessoa';
+    assert.deepEqual([bom.codigo, doTime(bom.linhas)], [0, [contagem, '  Detalhe por time: `ork memory status`']]);
+    assert.ok(promptDe(bom.linhas).includes('│ Título: Regra do time') && promptDe(bom.linhas).includes(DECISAO));
+    // A saída segue a língua de quem roda. O prompt segue a do projeto.
+    const en = ensaiar({ LC_ALL: 'en_US.UTF-8' });
+    assert.deepEqual(doTime(en.linhas), ['  mandatory      : 1 team rule in the prompt, 1 submitted by another person', '  Details per team: `ork memory status`']);
+    assert.equal(promptDe(en.linhas), promptDe(bom.linhas));
+
+    // Só a gravação do resultado falha: uma pasta com o nome do arquivo impede a troca.
+    const { tenantId, timeId } = time.destino, guardado = path.join(casa.time, `leitura-${digest([tenantId, timeId]).slice(0, 32)}.json`);
+    fs.rmSync(guardado);
+    fs.mkdirSync(path.join(guardado, 'dentro'), { recursive: true });
+    const semGravar = ensaiar();
+    assert.deepEqual([semGravar.codigo, doTime(semGravar.linhas)], [0, [contagem,
+      '  O resultado desta leitura não foi gravado nesta máquina, e o `ork memory status` pode mostrar uma leitura anterior.']]);
+    assert.equal(promptDe(semGravar.linhas), promptDe(bom.linhas));
+    fs.rmSync(guardado, { recursive: true });
+
+    // O que ficou fora sai com a quantidade: duas não cabem, uma não confere e uma tem segredo.
+    for (const hora of [11, 12, 13, 14]) casa.aprovar(time, `2026-12-30T${hora}:00:00Z`, { content: 'x'.repeat(15_000) });
+    casa.aprovar(time, '2026-12-30T15:00:00Z', { content: `${['sen', 'ha'].join('')}: "${'v4l0r'.repeat(4)}"` });
+    const trocada = hashDoPedido(casa.aprovar(time, '2026-12-30T16:00:00Z').request), estado = orkmind.estado();
+    orkmind.gravarEstado({ ...estado, decisions: estado.decisions.map((d) =>
+      (d.request_hash === trocada ? { ...d, evidence: { ...d.evidence!, sha256: '0'.repeat(64) } } : d)) });
+    const [quantas, naoCouberam, naoConfere, comSegredo, detalhe, ...resto] = doTime(ensaiar().linhas);
+    assert.equal(quantas, '  obrigatórias   : 3 regras do time no prompt, 3 enviadas por outras pessoas');
+    assert.equal(naoCouberam, '  2 regras obrigatórias do time não couberam no prompt e ficaram fora.');
+    assert.match(naoConfere, /^ {2}1 regra obrigatória do time ficou fora \(memory\.list\.item-mismatch\): .+\. Próxima ação: .+\.$/);
+    assert.match(comSegredo, /^ {2}1 regra obrigatória do time ficou fora \(memory\.list\.item-secret\): .+\. Próxima ação: .+\.$/);
+    assert.deepEqual([detalhe, resto], ['  Detalhe por time: `ork memory status`', []]);
   });
 }));

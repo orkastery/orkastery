@@ -37,6 +37,21 @@ const PT = {
         `${oQue} (${motivo}): ${mensagem}. Registre isso no GOAL. Próxima ação do builder: ${acao}.`,
     },
   },
+  /** As linhas do `ork phase run`, no despacho e no `--dry-run`. A parte do que faltou é a do bloco. */
+  saida: {
+    /** Até 14 letras, a largura dos rótulos do despacho. */
+    rotulo: 'obrigatórias',
+    noPrompt: (n: number) => (n === 0 ? 'nenhuma regra do time no prompt' : n === 1 ? '1 regra do time no prompt' : `${n} regras do time no prompt`),
+    deOutraPessoa: (n: number) => (n === 1 ? '1 enviada por outra pessoa' : `${n} enviadas por outras pessoas`),
+    naoCouberam: (n: number) => (n === 1
+      ? '1 regra obrigatória do time não coube no prompt e ficou fora.'
+      : `${n} regras obrigatórias do time não couberam no prompt e ficaram fora.`),
+    motivo: (oQue: string, motivo: string, { mensagem, acao }: TextoDoMotivo) => `${oQue} (${motivo}): ${mensagem}. Próxima ação: ${acao}.`,
+    detalhe: 'Detalhe por time: `ork memory status`',
+    naoGuardada: 'O resultado desta leitura não foi gravado nesta máquina, e o `ork memory status` pode mostrar uma leitura anterior.',
+    semItem: (item: string, thread: string) => 'As regras obrigatórias do time não entraram neste GOAL, porque a thread não está ligada a um item do roadmap. ' +
+      `Para ligar: \`ork roadmap pegar ${item} --thread ${thread}\``,
+  },
   /** As ações que, em `textosDoEnvio`, falam do envio que está na fila. A leitura não usa a fila. */
   acoes: {
     'memory.identity.operation-unsupported': 'atualize o `orkmind` desta máquina',
@@ -67,6 +82,19 @@ const EN: TextosDaLeitura = {
       motivo: (oQue, motivo, { mensagem, acao }) =>
         `${oQue} (${motivo}): ${mensagem}. Record this in the GOAL. Next action for the builder: ${acao}.`,
     },
+  },
+  saida: {
+    rotulo: 'mandatory',
+    noPrompt: (n) => (n === 0 ? 'no team rules in the prompt' : n === 1 ? '1 team rule in the prompt' : `${n} team rules in the prompt`),
+    deOutraPessoa: (n) => (n === 1 ? '1 submitted by another person' : `${n} submitted by other people`),
+    naoCouberam: (n) => (n === 1
+      ? '1 mandatory team rule did not fit in the prompt and was left out.'
+      : `${n} mandatory team rules did not fit in the prompt and were left out.`),
+    motivo: (oQue, motivo, { mensagem, acao }) => `${oQue} (${motivo}): ${mensagem}. Next action: ${acao}.`,
+    detalhe: 'Details per team: `ork memory status`',
+    naoGuardada: 'The result of this read was not saved on this machine, and `ork memory status` may show an earlier read.',
+    semItem: (item, thread) => 'The mandatory team rules are not in this GOAL, because the thread is not linked to a roadmap item. ' +
+      `To link it: \`ork roadmap pegar ${item} --thread ${thread}\``,
   },
   acoes: {
     'memory.identity.operation-unsupported': 'update `orkmind` on this machine',

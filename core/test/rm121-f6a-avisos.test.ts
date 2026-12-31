@@ -3,14 +3,20 @@
  * `docs/referencia/contratos/leitura-do-time-rm121.md`. Nenhum caso fala com forja, banco ou `orkmind` reais, nem usa a
  * casa do usuário. O runtime é falso.
  */
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { main } from '../src/index';
 import { caminhoLedger, lerLedger } from '../src/ledger';
 import { OpcoesRun, ResultadoRun, rodarFase } from '../src/phase';
+import { ARQUIVO_DOS_DESTINOS } from '../src/team-destination';
 import { hashDoPedido } from '../src/team-identity-contract';
-import { dirThread, novaThread } from '../src/thread';
-import { AUTOR, DA_CASA, ITEM, REVISOR, comCasaDaLeitura } from './apoio-leitura-do-time';
+import { caminhoThread, dirThread, lerThread, novaThread } from '../src/thread';
+import type { Modo } from '../src/types';
+import { ajustarManifesto } from './apoio';
+import { AUTOR, CasaDaLeitura, DA_CASA, ITEM, REVISOR, comCasaDaLeitura } from './apoio-leitura-do-time';
+import { comCredencialSimulada } from './hitl-simulado';
 
 const DOIS = ['outro-time', 'time-exemplo'];
 
@@ -80,3 +86,82 @@ test('RM121F6A-AVISOS ledger: cada GOAL que lê o time grava um evento com quant
     assert.ok(fs.readFileSync(cheio.r.promptPath, 'utf8').includes('Título da nova'));
   });
 }, DOIS));
+
+/** O `ork phase run` de verdade, neste processo. Roda dentro de `noProcesso`. Devolve a saída e o código. */
+function phaseRun({ projeto }: CasaDaLeitura, args: string[], ambiente: Record<string, string> = {}): { codigo: number; linhas: string[] } {
+  const cwd = process.cwd(), lingua = { LC_ALL: 'pt_BR.UTF-8', ...ambiente }, antes = process.env.LC_ALL, linhas: string[] = [];
+  const guardar = (texto: unknown = ''): void => { linhas.push(...String(texto).split('\n')); };
+  const saidas = [mock.method(console, 'log', guardar), mock.method(console, 'error', guardar)];
+  try {
+    process.chdir(projeto.dir);
+    Object.assign(process.env, lingua);
+    return { codigo: comCredencialSimulada(() => main(['phase', 'run', ...args])), linhas };
+  } finally {
+    process.chdir(cwd);
+    if (antes === undefined) delete process.env.LC_ALL; else process.env.LC_ALL = antes;
+    for (const saida of saidas) saida.mock.restore();
+  }
+}
+
+test('RM121F6A-AVISOS semitem: o GOAL de thread sem item que cita RM-NNN no nome ou no pedido diz que as obrigatórias não entraram e como ligar, e o prompt é o mesmo', () => comCasaDaLeitura((casa) => {
+  const { projeto, times: [time] } = casa, destinos = path.join(path.dirname(casa.time), ARQUIVO_DOS_DESTINOS);
+  ajustarManifesto(projeto, /max_parallel_threads: \d+/, 'max_parallel_threads: 99');
+  const nova = (nome: string, roadmap?: string, modo: Modo = 'auto'): string =>
+    novaThread(projeto.carregado, { nome, modo, ...(roadmap ? { roadmap } : {}) }).thread.id;
+  const avisos = (linhas: string[]): string[] => linhas.filter((l) => /roadmap pegar|não entraram neste GOAL|are not in this GOAL/.test(l));
+  const aviso = (item: string, id: string): string => '  As regras obrigatórias do time não entraram neste GOAL, porque a thread não está ligada a um item do roadmap. ' +
+    `Para ligar: \`ork roadmap pegar ${item} --thread ${id}\``;
+  const textoDoPrompt = (linhas: string[]): string => fs.readFileSync(/: (.+)$/.exec(linhas.find((l) => /^ {2}prompt +: /.test(l))!)![1], 'utf8');
+  const semOTime = <T>(executar: () => T): T => {
+    fs.renameSync(destinos, `${destinos}.guardado`);
+    try { return executar(); } finally { fs.renameSync(`${destinos}.guardado`, destinos); }
+  };
+  /** O ensaio com este item esperado no aviso. O prompt é o da máquina sem o Time, que também não avisa. */
+  const conferir = (nome: string, id: string, pedido: string, item: string | null, fase = 'GOAL'): void => {
+    const args = [id, fase, '--prompt', pedido, '--dry-run'], r = phaseRun(casa, args), sem = semOTime(() => phaseRun(casa, args));
+    assert.deepEqual([r.codigo, sem.codigo], [0, 0], `${nome}: ${r.linhas.join('\n')}`);
+    assert.deepEqual([avisos(r.linhas), avisos(sem.linhas)], [item === null ? [] : [aviso(item, id)], []], nome);
+    assert.equal(textoDoPrompt(r.linhas), textoDoPrompt(sem.linhas), nome);
+  };
+  const NADA = 'Arrume o que falta.';
+
+  casa.noProcesso((runtime) => {
+    // Com item, não há o que avisar. O time ainda não tem obrigatória, então o prompt é o mesmo.
+    conferir('com item', nova('thread com item', ITEM), `Faça a ${ITEM}.`, null);
+    assert.equal(time.orkmind.chamadas().length, 1);
+
+    casa.aprovar(time, '2026-12-30T10:00:00Z');
+    const semItem = nova('arrumar a saída');
+    const CASOS: [string, string, string, string | null][] = [
+      ['nome com item que não existe', nova('RM-999 que ninguém criou'), NADA, 'RM-999'],
+      ['item só no pedido', semItem, `Faça a ${ITEM}.`, ITEM],
+      ['item no pedido, em minúsculas e sem hífen', semItem, 'faça a rm121', ITEM],
+      ['o que existe vale antes do primeiro', nova('RM-998 e depois'), `Siga a RM-997 e a ${ITEM}.`, ITEM],
+      ['sem nenhum que existe, o primeiro', nova('rm-996 e depois'), 'Siga a RM-995.', 'RM-996'],
+      ['nada citado', semItem, NADA, null],
+      ['quatro dígitos', semItem, 'Veja RM-1210.', null],
+      ['letra colada antes', semItem, 'Veja FARM-121.', null],
+    ];
+    for (const [nome, id, pedido, item] of CASOS) conferir(nome, id, pedido, item);
+    // Só o GOAL recebe as obrigatórias, e em #Fast não há GOAL.
+    conferir('PLAN', semItem, `Faça a ${ITEM}.`, null, 'PLAN');
+    conferir('#Fast', nova('direto ao ponto', undefined, 'fast'), `Faça a ${ITEM}.`, null, 'GO');
+
+    // No despacho de verdade, o aviso sai, a sessão abre, e nada é lido, gravado ou reservado.
+    const antes = fs.readFileSync(caminhoThread(projeto.dir, semItem), 'utf8'), abertas = runtime.chamadas().length;
+    const en = phaseRun(casa, [semItem, 'GOAL', '--prompt', `Faça a ${ITEM}.`, '--dry-run'], { LC_ALL: 'en_US.UTF-8' });
+    assert.deepEqual(avisos(en.linhas), ['  The mandatory team rules are not in this GOAL, because the thread is not linked to a roadmap item. ' +
+      `To link it: \`ork roadmap pegar ${ITEM} --thread ${semItem}\``]);
+    assert.equal(fs.readFileSync(caminhoThread(projeto.dir, semItem), 'utf8'), antes);
+    const real = phaseRun(casa, [semItem, 'GOAL', '--prompt', `Faça a ${ITEM}.`]);
+    assert.deepEqual([real.codigo, avisos(real.linhas), runtime.chamadas().length], [0, [aviso(ITEM, semItem)], abertas + 1], real.linhas.join('\n'));
+    assert.equal(textoDoPrompt(real.linhas), textoDoPrompt(en.linhas));
+    assert.deepEqual(lerLedger(dirThread(projeto.dir, semItem)).filter((e) => e.tipo === 'memory_team_read'), []);
+    assert.equal(lerThread(projeto.dir, semItem).roadmap, undefined);
+
+    // O mesmo pedido num projeto que a inscrição do time não inclui.
+    casa.mudarInscricao(time, { projetos: [{ forja: 'github', host: 'github.com', caminho: 'empresa-exemplo/outro' }] });
+    conferir('projeto fora da inscrição', nova('fora da inscrição'), `Faça a ${ITEM}.`, null);
+    assert.equal(time.orkmind.chamadas().length, 1, 'só a thread com item chama o orkmind');
+  });
+}));

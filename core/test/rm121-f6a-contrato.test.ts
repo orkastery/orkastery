@@ -3,7 +3,7 @@
  * página do contrato, `docs/referencia/contratos/leitura-do-time-rm121.md`, e o corpus comum é o que o OrkMind copia.
  * Nenhum caso fala com forja, banco ou `orkmind` reais, nem usa a casa do usuário.
  */
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -14,11 +14,17 @@ import {
   DadosDoPedido, chavePublicaDaMaquina, conferirFormaDoPedido, conferirPedido, hashDoPedido, machineIdDaChavePublica, montarPedido,
   textoAssinado,
 } from '../src/team-identity-contract';
+import { main } from '../src/index';
+import { lerLedger } from '../src/ledger';
 import { conferirRespostaDaLista, memoriaConfere } from '../src/team-list-contract';
 import { IMPORTANCIAS, PERFIS_DO_TIME } from '../src/team-memory-contract';
 import { RespostaDoOrkmind, enviarAoOrkmind } from '../src/team-transport';
+import { dirThread, gravarThread, novaThread } from '../src/thread';
+import { ajustarManifesto } from './apoio';
 import { EstadoDaInstancia, responderPelaInstancia } from './apoio-instancia-do-time';
+import { CasaDaLeitura, ITEM, comCasaDaLeitura } from './apoio-leitura-do-time';
 import { OrkmindDeTeste, criarOrkmindDeTeste } from './apoio-orkmind-do-time';
+import { comCredencialSimulada } from './hitl-simulado';
 
 type Valor = Record<string, any>;
 const raiz = path.resolve(__dirname, '../../..');
@@ -360,5 +366,71 @@ test('RM121F6A-CONTRATO corpus: a lista do OrkMind falso para em 50 memórias e 
     orkmind.gravarEstado(instance);
     assert.deepEqual(enviarExemplo(), { tipo: 'ok', resultado: 'listado', perfil: null, memorias: { total: 1, items: resposta.items } });
     assert.deepEqual(orkmind.estado(), instance);
+  });
+});
+
+/** O `ork phase run` de verdade, neste processo. Roda dentro de `noProcesso`. Devolve a saída e o código. */
+function phaseRun({ projeto }: CasaDaLeitura, args: string[], ambiente: Record<string, string> = {}): { codigo: number; linhas: string[] } {
+  const cwd = process.cwd(), lingua = { LC_ALL: 'pt_BR.UTF-8', ...ambiente }, antes = process.env.LC_ALL, linhas: string[] = [];
+  const guardar = (texto: unknown = ''): void => { linhas.push(...String(texto).split('\n')); };
+  const saidas = [mock.method(console, 'log', guardar), mock.method(console, 'error', guardar)];
+  try {
+    process.chdir(projeto.dir);
+    Object.assign(process.env, lingua);
+    return { codigo: comCredencialSimulada(() => main(['phase', 'run', ...args])), linhas };
+  } finally {
+    process.chdir(cwd);
+    if (antes === undefined) delete process.env.LC_ALL; else process.env.LC_ALL = antes;
+    for (const saida of saidas) saida.mock.restore();
+  }
+}
+
+test('RM121F6A-CONTRATO antiga: orkmind antigo pede atualização, e instância sem o declare novo pede declare, no prompt e na saída, nas duas línguas, e o GOAL sai', async () => {
+  const MOTIVOS = {
+    'memory.identity.operation-unsupported': {
+      'pt-BR': 'o `orkmind` desta máquina ainda não conhece esta operação|atualize o `orkmind` desta máquina',
+      'en-US': 'the `orkmind` on this machine does not know this operation yet|update `orkmind` on this machine',
+    },
+    'memory.query.invalid': {
+      'pt-BR': 'o `orkmind` desta máquina ainda não atende o pedido do time|atualize o `orkmind` e repita',
+      'en-US': 'the `orkmind` on this machine does not handle the team request yet|update `orkmind` and try again',
+    },
+    'memory.instance.undeclared': {
+      'pt-BR': 'a instância do time ainda não foi preparada para esta operação|peça ao operador do time que rode `declare` na instância com a versão atual do `orkmind`',
+      'en-US': 'the team instance was not prepared for this operation yet|ask the team operator to run `declare` on the instance with the current version of `orkmind`',
+    },
+  };
+  const FRASES = {
+    'pt-BR': { oQue: 'As regras obrigatórias de 1 time não foram lidas', noPrompt: 'Registre isso no GOAL. Próxima ação do builder', naSaida: 'Próxima ação' },
+    'en-US': { oQue: 'The mandatory rules of 1 team were not read', noPrompt: 'Record this in the GOAL. Next action for the builder', naSaida: 'Next action' },
+  };
+  const DECISAO = 'Decisão local que o GOAL sempre recebe.';
+  for (const lingua of ['pt-BR', 'en-US'] as const) await comCasaDaLeitura((casa) => {
+    const { projeto, times: [{ orkmind }] } = casa, { oQue, noPrompt, naSaida } = FRASES[lingua];
+    ajustarManifesto(projeto, /max_parallel_threads: \d+/, 'max_parallel_threads: 99');
+    ajustarManifesto(projeto, 'owner:\n', `owner:\n  language: ${lingua}\n`);
+    casa.aprovar(casa.times[0], '2026-12-30T10:00:00Z');
+    casa.noProcesso((runtime) => {
+      for (const [i, [motivo, textos]] of Object.entries(MOTIVOS).entries()) {
+        const caso = `${lingua}: ${motivo}`, [mensagem, acao] = textos[lingua].split('|');
+        const { thread } = novaThread(projeto.carregado, { nome: `antiga ${i + 1}`, modo: 'auto', roadmap: ITEM });
+        thread.decisoes = [{ id: 'D1', texto: DECISAO, locked: true, decididaEm: '2026-12-30T09:00:00.000Z', decididaPor: 'dono' }];
+        gravarThread(projeto.dir, thread);
+        orkmind.reagir({ padrao: { faz: 'recusa', motivo } });
+        runtime.proximaSessao(`${String(i + 1).repeat(8)}-2222-3333-4444-555555555555`);
+        const { codigo, linhas } = phaseRun(casa, [thread.id, 'GOAL', '--prompt', 'Faça o que o item pede.']);
+        assert.deepEqual([codigo, runtime.chamadas().length], [0, i + 1], `${caso}: ${linhas.join('\n')}`);
+
+        const [lido, ...outros] = lerLedger(dirThread(projeto.dir, thread.id)).filter((e) => e.tipo === 'memory_team_read');
+        assert.deepEqual([lido.motivos, outros], [[{ motivo, times: 1 }], []], caso);
+        const { promptPath } = lerLedger(dirThread(projeto.dir, thread.id)).find((e) => e.tipo === 'phase_prompt_recorded')!;
+        const prompt = fs.readFileSync(path.join(projeto.dir, String(promptPath)), 'utf8');
+        assert.ok(prompt.includes(DECISAO), caso);
+        const ditas = [prompt.split('\n'), linhas].map((texto) => texto.filter((l) => l.includes(`(${motivo})`)));
+        assert.deepEqual(ditas, [[`${oQue} (${motivo}): ${mensagem}. ${noPrompt}: ${acao}.`], [`  ${oQue} (${motivo}): ${mensagem}. ${naSaida}: ${acao}.`]], caso);
+        // A leitura não usa a fila, então nada fala dela nem de um envio.
+        assert.ok(!ditas.flat().some((l) => /\b(?:fila|envio|reenviar|queue|submission)\b/i.test(l)), caso);
+      }
+    });
   });
 });
