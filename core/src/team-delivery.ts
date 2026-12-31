@@ -18,11 +18,12 @@ import { ProvaDaConfirmacao, consumirProva } from './team-confirmation-proof';
 import { DestinoDoTime, escolherDestino, personIdDaInscricao } from './team-destination';
 import { EfeitoDaRecusa, RECUSA_DESCONHECIDA, efeitoDaRecusa, hashDoPedido, montarPedido } from './team-identity-contract';
 import { PASTA_DO_TIME, lerChaveDaMaquina } from './team-identity-machine';
-import type { RegistroDeMemoria } from './team-memory-contract';
+import type { PerfilDoTime, RegistroDeMemoria } from './team-memory-contract';
 import {
-  EstadoDoItem, ItemDaFila, ItemLegivel, acrescentarNoLog, bytesDoPedido, gravarEstado, gravarNaPastaDoTime, gravarPedido,
-  lerDaPastaDoTime, lerItem, limparFila, listarFila, removerItem, temFila, terminarTrocas,
+  DestinoDoPr, EstadoDoItem, ItemDaFila, ItemLegivel, PedidoDeMemoria, acrescentarNoLog, bytesDoPedido, gravarEstado,
+  gravarNaPastaDoTime, gravarPedido, lerDaPastaDoTime, lerItem, limparFila, listarFila, removerItem, temFila, terminarTrocas,
 } from './team-queue';
+import { operacaoDoRegistro } from './team-review-contract';
 import { MotivoDoTransporte, enviarAoOrkmind } from './team-transport';
 import { ErroDaTravaPortatil, adquirirTravaPortatil, comTravaPortatil } from './trava-portatil';
 
@@ -254,6 +255,9 @@ export interface Enfileirado { requestId: string; requestHash: string; entregaIn
 /**
  * Troca um item recusado por outro pedido, com a data, a chave e o perfil de agora. Item incerto é recusado, porque a
  * instância pode já ter a memória. Repetir depois de uma queda usa o mesmo substituto.
+ *
+ * Uma gravação direta de quem não pode mais gravar assim vira envio para a revisão. O contrário não acontece: a pessoa
+ * confirmou que a memória passaria pela revisão.
  */
 export function refazerItem(requestId: string, opcoes: OpcoesDaEntrega & OpcoesDoInicio = {}): Enfileirado {
   const o = contexto(opcoes);
@@ -272,10 +276,11 @@ export function refazerItem(requestId: string, opcoes: OpcoesDaEntrega & OpcoesD
     const perfil = perfilGuardado(destino, o.env) ?? recusar('memory.identity.profile-missing');
     const personId = personIdDaInscricao(destino.inscricaoId, o.env), maquina = lerChaveDaMaquina(o.env);
     const substituto = estado.substituto ?? randomUUID();
+    const registro = { ...antigo.payload, author: { person_id: personId, machine_id: maquina.machineId, profile: perfil as PerfilDoTime } };
+    const operacao = antigo.operation === 'memory.write' ? operacaoDoRegistro(registro) : 'memory.submit';
     const pedido = montarPedido({
       requestId: substituto, tenantId: destino.tenantId, teamId: destino.timeId, personId, maquina, hora: o.relogio(),
-      operacao: 'memory.submit', catalogo: catalogoCitado(antigo.payload),
-      registro: { ...antigo.payload, author: { person_id: personId, machine_id: maquina.machineId, profile: perfil } },
+      operacao, registro, catalogo: catalogoCitado(antigo.payload),
     });
     bytesDoPedido(pedido);
     // A ordem importa: o antigo aponta o substituto antes de ele existir, e só sai depois de ele estar no disco.
@@ -351,23 +356,27 @@ export interface MemoriaParaAFila {
   registro: unknown; catalogo: readonly unknown[]; destino: DestinoDoTime;
   /** Guardados por quem confirma antes de chamar: repetir depois de uma queda leva os mesmos bytes. */
   requestId: string; criadoEm: string;
+  /** O que a prévia mostrou. Sem ela, `memory.submit`. */
+  operacao?: PedidoDeMemoria['operation'];
+  /** O PR da obrigatória que a prévia mostrou. Sem ele, nenhum. */
+  pr?: DestinoDoPr | null;
   prova: ProvaDaConfirmacao;
 }
 
 /**
- * Põe uma memória na fila do time. A prova da confirmação deste registro, para este destino, é consumida antes de tudo.
- * O registro passa pela F1 com o catálogo recebido, e autor, time ou tenant diferente do destino é recusado antes de
- * assinar. Não espera a instância. Num lote, `iniciar: false` deixa quem chama abrir uma entrega só no fim, com
- * `iniciarEntrega`.
+ * Põe uma memória na fila do time. A prova da confirmação deste registro, para este destino, com esta operação e este PR,
+ * é consumida antes de tudo. O registro passa pela F1 com o catálogo recebido, e autor, time ou tenant diferente do
+ * destino é recusado antes de assinar. Não espera a instância. Num lote, `iniciar: false` deixa quem chama abrir uma
+ * entrega só no fim, com `iniciarEntrega`.
  */
 export function enfileirarMemoria(memoria: MemoriaParaAFila, opcoes: OpcoesDoInicio & { iniciar?: boolean } = {}): Enfileirado {
-  const { env = process.env, iniciar = true } = opcoes, { destino, requestId, criadoEm, prova } = memoria;
+  const { env = process.env, iniciar = true } = opcoes, { destino, requestId, criadoEm, operacao = 'memory.submit', pr = null, prova } = memoria;
   const registroSha256 = digest(memoria.registro ?? null);
-  consumirProva(prova, { registroSha256, tenantId: destino.tenantId, timeId: destino.timeId });
+  consumirProva(prova, { registroSha256, tenantId: destino.tenantId, timeId: destino.timeId, operacao, pr });
   const pedido = montarPedido({
     requestId, tenantId: destino.tenantId, teamId: destino.timeId, hora: new Date(criadoEm),
     personId: personIdDaInscricao(destino.inscricaoId, env), maquina: lerChaveDaMaquina(env),
-    operacao: 'memory.submit', registro: memoria.registro, catalogo: memoria.catalogo,
+    operacao, registro: memoria.registro, catalogo: memoria.catalogo,
   });
   gravarPedido(pedido, env);
   return { requestId: pedido.request_id, requestHash: hashDoPedido(pedido), entregaIniciada: iniciar && iniciarEntrega(opcoes) };

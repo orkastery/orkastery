@@ -31,6 +31,7 @@ import { TerminalDoBuilder, terminalDoProcesso } from './team-identity-publicati
 import type { ItemDoCatalogo, RegistroDeMemoria } from './team-memory-contract';
 import { DadosDaPrevia, RESPOSTA_ENVIAR, RESPOSTA_TIRAR, textoDaPrevia } from './team-preview';
 import { PedidoDeMemoria, lerDaPastaDoTime, lerItem } from './team-queue';
+import { operacaoDoRegistro } from './team-review-contract';
 
 const LIMITE_DOS_PERFIS = 1024 * 1024;
 
@@ -173,8 +174,8 @@ function porNaFila({ destino, registro, registroSha256 }: MemoriaLida, envio: En
   const naFila = pedidoNaFila(envio, registroSha256, env);
   if (naFila) return hashDoPedido(naFila);
   const { requestId, criadoEm } = envio, { tenantId, timeId } = destino;
-  const prova = emitirProva({ registroSha256, tenantId, timeId });
-  return enfileirarMemoria({ registro, catalogo: itens, destino, requestId, criadoEm, prova }, { env, iniciar: false }).requestHash;
+  const operacao = operacaoDoRegistro(registro), prova = emitirProva({ registroSha256, tenantId, timeId, operacao });
+  return enfileirarMemoria({ registro, catalogo: itens, destino, requestId, criadoEm, operacao, prova }, { env, iniciar: false }).requestHash;
 }
 
 /**

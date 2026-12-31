@@ -20,6 +20,7 @@ import { canonical } from './company-brain-contract';
 import { pastaDoUsuario } from './maquina';
 import { LIMITE_DO_PEDIDO_EM_BYTES, PedidoIdentificado, conferirFormaDoPedido } from './team-identity-contract';
 import { PASTA_DO_TIME } from './team-identity-machine';
+import type { PedidoComMemoria } from './team-review-contract';
 
 export const PASTA_DA_FILA = 'fila';
 export const PASTA_DO_ESTADO = 'estado';
@@ -36,8 +37,11 @@ const SEM_HARD_LINK: ReadonlySet<string | undefined> = new Set(['EPERM', 'ENOTSU
 /** O `request_id` do contrato: UUID v4 em minúsculas. */
 const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-/** A fila só guarda memórias. `identity.check` espera a resposta na hora. */
-export type PedidoDeMemoria = Extract<PedidoIdentificado, { operation: 'memory.submit' }>;
+/** A fila só guarda memórias, para a revisão ou direto para o time. As outras operações esperam a resposta na hora. */
+export type PedidoDeMemoria = PedidoComMemoria;
+
+/** Onde o PR de uma memória obrigatória é aberto, e com qual conta. `repositorio` é o caminho na forja. */
+export interface DestinoDoPr { forja: 'github' | 'gitlab'; host: string; repositorio: string; contaId: number }
 
 export type MotivoDaFila =
   | 'memory.queue.too-large'
@@ -72,6 +76,8 @@ const ESTADO_PERDIDO: Readonly<EstadoDoItem> = {
 const recusar = (motivo: MotivoDaFila): never => { throw new Error(motivo); };
 const codigoDe = (e: unknown): string | undefined => (e as NodeJS.ErrnoException | null)?.code;
 const ehObjeto = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+const ehDeMemoria = (pedido: PedidoIdentificado): pedido is PedidoDeMemoria =>
+  pedido.operation === 'memory.submit' || pedido.operation === 'memory.write';
 
 /** O nome do arquivo de um item. Só um `request_id` do contrato vira nome, então nada sai da pasta. */
 const nomeDoItem = (requestId: string): string =>
@@ -159,7 +165,7 @@ const lerArquivoDaFila = (pasta: AcessoDiretorioValidado, nome: string, limite: 
 /** O pedido destes bytes, só quando eles são o JSON canônico de um envio de memória com este `request_id`. */
 function pedidoDosBytes(bytes: Buffer, requestId: string): PedidoDeMemoria {
   const pedido = conferirFormaDoPedido(JSON.parse(bytes.toString('utf8')));
-  if (pedido.operation !== 'memory.submit' || pedido.request_id !== requestId ||
+  if (!ehDeMemoria(pedido) || pedido.request_id !== requestId ||
     !Buffer.from(canonical(pedido), 'utf8').equals(bytes)) return recusar('memory.queue.item-unreadable');
   return pedido;
 }
@@ -201,11 +207,11 @@ function lerDasPastas({ fila, estado }: Pastas, requestId: string): ItemDaFila |
 
 /** Os bytes que vão para a fila. Recusa forma errada e tamanho acima do limite, sem gravar nada. */
 export function bytesDoPedido(pedido: PedidoIdentificado): Buffer {
-  const { request_id: requestId, operation } = conferirFormaDoPedido(pedido);
-  if (operation !== 'memory.submit') throw new Error('memory.identity.operation-unsupported');
+  const conferido = conferirFormaDoPedido(pedido);
+  if (!ehDeMemoria(conferido)) throw new Error('memory.identity.operation-unsupported');
   const bytes = Buffer.from(canonical(pedido), 'utf8');
   if (bytes.length > LIMITE_DO_PEDIDO_EM_BYTES) recusar('memory.queue.too-large');
-  pedidoDosBytes(bytes, requestId);
+  pedidoDosBytes(bytes, conferido.request_id);
   return bytes;
 }
 
