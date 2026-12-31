@@ -4,7 +4,7 @@
   "por": "Julio Pessoa",
   "projeto": "orkastery",
   "versaoOrk": "0.6.28",
-  "publicadoEm": "2026-12-31T00:30:03.416Z",
+  "publicadoEm": "2026-12-31T00:35:17.036Z",
   "threads": [
     {
       "id": "ork-rm121f3",
@@ -28,11 +28,11 @@
       "id": "ork-rm121f5entre",
       "nome": "RM-121 F5 entrega e revisao",
       "modo": "#Auto",
-      "fase": "PLAN",
+      "fase": "CHECK",
       "status": "aberta",
       "roadmap": null,
       "branch": "ork/ork-rm121f5entre-full",
-      "atualizadaEm": "2026-12-31T00:24:56.777Z",
+      "atualizadaEm": "2026-12-31T00:35:16.555Z",
       "entregue": null,
       "esperaVoce": false,
       "pergunta": null,
