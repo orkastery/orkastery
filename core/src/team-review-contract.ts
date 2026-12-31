@@ -9,7 +9,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { digest, matchesSchema } from './company-brain-contract';
 import {
-  EvidenciaDoMerge, PedidoIdentificado, conferirPedido, hashDoPedido, machineIdDaChavePublica,
+  EvidenciaDoMerge, OperacaoDoPedido, PedidoIdentificado, conferirPedido, hashDoPedido, machineIdDaChavePublica,
 } from './team-identity-contract';
 import type { Importancia, ReferenciaDoCatalogo, RegistroDeMemoria, TagDeCamada } from './team-memory-contract';
 
@@ -133,6 +133,39 @@ export function conferirFormaDoPedidoLido(valor: unknown): PedidoLido | null {
   if (!confere('Lido', valor)) return null;
   const lido = structuredClone(valor) as PedidoLido;
   return datasExistem(lido) && matchesSchema(RESPOSTAS, lido.request.payload, { $ref: '#/$defs/Record' }) ? lido : null;
+}
+
+/** O que `result` pode dizer em cada operação da revisão. */
+const RESULTADOS: Partial<Record<OperacaoDoPedido, readonly string[]>> = {
+  'review.list': ['listado'],
+  'review.read': ['lido'],
+  'review.approve': ['aprovado', 'igual'],
+  'review.refuse': ['recusado', 'igual'],
+  'memory.write': ['gravado', 'igual'],
+  'profile.change': ['atualizado', 'igual'],
+};
+
+/** O que o aceite traz além do `result`: a lista em `review.list`, o pedido em `review.read` e nada nas que gravam. */
+export interface ConteudoDaResposta { lista?: ListaDaRevisao; lido?: PedidoLido }
+
+/** A operação é da revisão, e a resposta dela passa por `conferirResposta`. */
+export const ehDaRevisao = (pedido: PedidoIdentificado): boolean => Object.hasOwn(RESULTADOS, pedido.operation);
+
+/**
+ * O aceite de uma operação da revisão, ou `null` quando ele está fora da forma. `campos` são os da resposta sem os cinco
+ * que toda resposta tem, e um campo que a página não define a recusa inteira.
+ */
+export function conferirResposta(pedido: PedidoIdentificado, resultado: string, campos: Valor): ConteudoDaResposta | null {
+  if (!RESULTADOS[pedido.operation]?.includes(resultado)) return null;
+  if (pedido.operation === 'review.list') {
+    const lista = conferirLista(campos, { scope: pedido.payload.scope, personId: pedido.person_id });
+    return lista && { lista };
+  }
+  if (pedido.operation === 'review.read') {
+    const lido = conferirFormaDoPedidoLido(campos);
+    return lido && { lido };
+  }
+  return Object.keys(campos).length === 0 ? {} : null;
 }
 
 const assinadoPelaMaquina = ({ request, public_key }: PedidoLido): boolean => {

@@ -11,14 +11,22 @@ import * as os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { PREFIXO_DO_ARQUIVO_DA_DSN, contemFragmentoDaDsn, resolverDsn } from './dsn-da-memoria';
 import type { DestinoDoTime } from './team-destination';
-import { conferirFormaDoPedido, hashDoPedido } from './team-identity-contract';
+import { OperacaoDoPedido, conferirFormaDoPedido, hashDoPedido } from './team-identity-contract';
+import { ConteudoDaResposta, conferirResposta, ehDaRevisao } from './team-review-contract';
 
 export const SCHEMA_DA_RESPOSTA = 'orkmind.team-memory-operation/v1';
 /** Quanto o `ork` espera a resposta antes de encerrar o processo. */
 export const PRAZO_DO_ORKMIND_MS = 15_000;
 const LIMITE_DA_RESPOSTA = 64 * 1024;
-/** Só a resposta de `catalog.read` pode ser maior, com a quebra de linha incluída na conta. */
+/** O limite das respostas de leitura, com a quebra de linha incluída na conta. */
 export const LIMITE_DA_RESPOSTA_DO_CATALOGO = 1_048_576;
+/** Só estas operações passam de `LIMITE_DA_RESPOSTA`. */
+const LIMITES_MAIORES: Partial<Record<OperacaoDoPedido, number>> = {
+  'catalog.read': LIMITE_DA_RESPOSTA_DO_CATALOGO,
+  'review.list': LIMITE_DA_RESPOSTA_DO_CATALOGO,
+  'review.read': LIMITE_DA_RESPOSTA_DO_CATALOGO,
+};
+const CAMPOS_DE_TODA_RESPOSTA = ['schema', 'state', 'result', 'request_id', 'request_hash'];
 const MOTIVO_DA_INSTANCIA = /^memory\.[a-z0-9.-]{1,190}$/;
 const PERFIL = /^[a-z][a-z0-9-]{0,63}$/;
 
@@ -37,9 +45,10 @@ export type MotivoDoTransporte =
 export type RespostaDoOrkmind =
   /**
    * A instância aceitou este pedido. `perfil` só vem em `identity.check` e em `catalog.read`, e `catalogo`, só na
-   * segunda. Os itens dele ainda não foram conferidos.
+   * segunda. Os itens dele ainda não foram conferidos. `lista` só vem em `review.list`, e `lido`, só em `review.read`,
+   * com a forma já conferida. O hash e a assinatura do pedido lido são de `pedidoLidoConfere`.
    */
-  | { tipo: 'ok'; resultado: string; perfil: string | null; catalogo?: unknown[] }
+  | { tipo: 'ok'; resultado: string; perfil: string | null; catalogo?: unknown[] } & ConteudoDaResposta
   /** Recusa da instância, ou `memory.configuration.missing` quando a conexão não pôde ser lida aqui. */
   | { tipo: 'recusa'; motivo: string }
   | { tipo: 'falha'; motivo: MotivoDoTransporte };
@@ -73,7 +82,7 @@ export function enviarAoOrkmind(bytes: Buffer, destino: DestinoDoTime, opcoes: O
   const r = executar(destino.orkmind, ['team-memory', 'request'], {
     cwd: (env.HOME ?? '').trim() || os.homedir(), input: bytes, stdio: ['pipe', 'pipe', 'ignore'], shell: false,
     timeout: prazoMs, killSignal: 'SIGKILL',
-    maxBuffer: pedido.operation === 'catalog.read' ? LIMITE_DA_RESPOSTA_DO_CATALOGO : LIMITE_DA_RESPOSTA,
+    maxBuffer: LIMITES_MAIORES[pedido.operation] ?? LIMITE_DA_RESPOSTA,
     env: { PATH: env.PATH ?? '/usr/bin:/bin', PYTHONDONTWRITEBYTECODE: '1',
       ORKMIND_TEAM_DATABASE_URL: dsn, ORKMIND_TEAM_TENANT: destino.tenantId },
   });
@@ -97,6 +106,11 @@ export function enviarAoOrkmind(bytes: Buffer, destino: DestinoDoTime, opcoes: O
     return falha('memory.transport.mismatch');
   }
   if (pedido.operation === 'memory.submit') return { tipo: 'ok', resultado: resposta.result, perfil: null };
+  if (ehDaRevisao(pedido)) {
+    const campos = Object.fromEntries(Object.entries(resposta).filter(([nome]) => !CAMPOS_DE_TODA_RESPOSTA.includes(nome)));
+    const conteudo = conferirResposta(pedido, resposta.result, campos);
+    return conteudo ? { tipo: 'ok', resultado: resposta.result, perfil: null, ...conteudo } : falha('memory.transport.invalid');
+  }
   if (typeof resposta.profile !== 'string' || !PERFIL.test(resposta.profile)) return falha('memory.transport.invalid');
   const aceite = { tipo: 'ok' as const, resultado: resposta.result, perfil: resposta.profile };
   if (pedido.operation === 'identity.check') return aceite;

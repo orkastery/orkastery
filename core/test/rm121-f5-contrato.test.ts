@@ -9,7 +9,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { KeyObject, createPrivateKey, sign } from 'node:crypto';
+import { KeyObject, createPrivateKey, randomUUID, sign } from 'node:crypto';
 import { canonical, digest, matchesSchema } from '../src/company-brain-contract';
 import {
   DadosDoPedido, OPERACOES_DO_PEDIDO, chavePublicaDaMaquina, conferirFormaDoPedido, conferirPedido, hashDoPedido,
@@ -20,6 +20,7 @@ import {
   BRANCH_DAS_MEMORIAS, arquivoDoPr, branchDoPr, conferirFormaDoPedidoLido, conferirLista, documentoDoPr, evidenciaDoMerge,
   operacaoDoRegistro, pedidoLidoConfere, textoDoDocumento,
 } from '../src/team-review-contract';
+import { enviarAoOrkmind } from '../src/team-transport';
 import { EstadoDaInstancia, responderPelaInstancia } from './apoio-instancia-do-time';
 import { criarOrkmindDeTeste } from './apoio-orkmind-do-time';
 
@@ -372,3 +373,136 @@ test('RM121F5-CONTRATO corpus: o OrkMind falso dá a resposta e o estado de cada
     assert.equal(orkmind.estado().requests.length, 2);
   } finally { fs.rmSync(pasta, { recursive: true, force: true }); }
 });
+
+/** Um `orkmind` de teste com o destino e a conexão dele, que é montada na execução. */
+function comTransporte(executar: (t: {
+  senha: string; conexao: string; orkmind: ReturnType<typeof criarOrkmindDeTeste>;
+  /** Envia o pedido pelo transporte do produto. Com `texto`, essa é a saída do `orkmind`. */
+  enviar(pedido: Valor, texto?: string): ReturnType<typeof enviarAoOrkmind>;
+}) => void): void {
+  const pasta = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ork-rm121f5-')));
+  try {
+    const senha = `s-${randomUUID()}`, conexao = `postgresql:${'//'}pessoa:${senha}@banco.invalid:5432/time`;
+    const segredo = path.join(pasta, '.orkastery', 'segredos', 'time-exemplo');
+    fs.mkdirSync(path.dirname(segredo), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(segredo, `${conexao}\n`, { mode: 0o600 });
+    const orkmind = criarOrkmindDeTeste(pasta);
+    const destino = { inscricaoId: 'inscricao-exemplo', tenantId: 'empresa-exemplo', timeId: 'time-exemplo', orkmind: orkmind.caminho, segredo: 'time-exemplo' };
+    executar({ senha, conexao, orkmind, enviar: (pedido, texto) => {
+      if (texto !== undefined) orkmind.reagir({ padrao: { faz: 'responde', texto, codigo: 0 } });
+      return enviarAoOrkmind(Buffer.from(canonical(pedido)), destino, { env: { HOME: pasta, PATH: process.env.PATH } });
+    } });
+  } finally { fs.rmSync(pasta, { recursive: true, force: true }); }
+}
+
+test('RM121F5-CONTRATO respostas: a lista e o pedido lido saem do transporte só na forma da página e no limite de tamanho, e nada da resposta recusada aparece', () => comTransporte(({ senha, conexao, orkmind, enviar }) => {
+  const invalida = { tipo: 'falha', motivo: 'memory.transport.invalid' };
+  const aceite = (pedido: Valor, result: string, campos: Valor = {}): Valor =>
+    ({ ...resposta, result, request_id: pedido.request_id, request_hash: hashDoPedido(pedido), ...campos });
+  const linha = (v: Valor): string => `${JSON.stringify(v)}\n`;
+  const doTime = montar('review.list', { scope: 'team' }), proprios = montar('review.list', { scope: 'own' });
+  const leitura = montar('review.read', { request_hash: item.request_hash });
+  const listada = (pedido: Valor, total: number, items: unknown) => enviar(pedido, linha(aceite(pedido, 'listado', { total, items })));
+  const comLista = (total: number, items: Valor[]) => ({ tipo: 'ok', resultado: 'listado', perfil: null, lista: { total, items } });
+
+  // Todo aceite do corpus nas seis operações passa, com o conteúdo inteiro e sem perfil.
+  for (const c of corpus.cases.filter((x) => x.response.state === 'ok' && Object.hasOwn(PAYLOADS, x.request.operation))) {
+    const { schema: _, state: __, result, request_id: ___, request_hash: ____, ...campos } = c.response;
+    const conteudo = result === 'listado' ? { lista: campos } : result === 'lido' ? { lido: campos } : {};
+    assert.deepEqual(enviar(c.request, linha(c.response)), { tipo: 'ok', resultado: result, perfil: null, ...conteudo }, c.name);
+  }
+
+  // A lista: vazia, com 1, com 50 e com mais pedidos do que os itens que vieram.
+  const itens = Array.from({ length: 51 }, (_, i) => ({ ...item, request_hash: String(i).padStart(64, '0') }));
+  for (const [total, quantos] of [[0, 0], [1, 1], [50, 50], [51, 50]]) {
+    assert.deepEqual(listada(doTime, total, itens.slice(0, quantos)), comLista(total, itens.slice(0, quantos)), `${quantos} de ${total}`);
+  }
+
+  // O pedido nos três estados, na lista da própria pessoa e na leitura.
+  const decisao = { person_id: aprovacao.person_id, decided_at: aprovacao.created_at, reason: null, evidence: aprovacao.payload.evidence };
+  const recusada = { ...decisao, reason: 'Já existe uma memória com este texto.', evidence: null };
+  const lido = { received_at: item.received_at, status: 'pending', decision: null, request: envio, public_key: autor.publicKey };
+  const meu = { ...item, person_id: aprovacao.person_id };
+  const ler = (campos: Valor) => enviar(leitura, linha(aceite(leitura, 'lido', campos)));
+  for (const estado of [{ status: 'pending', decision: null }, { status: 'approved', decision: decisao }, { status: 'refused', decision: recusada }]) {
+    assert.deepEqual(listada(proprios, 1, [{ ...meu, ...estado }]), comLista(1, [{ ...meu, ...estado }]), estado.status);
+    assert.deepEqual(ler({ ...lido, ...estado }), { tipo: 'ok', resultado: 'lido', perfil: null, lido: { ...lido, ...estado } }, estado.status);
+  }
+
+  // Fora da forma, a volta é só o motivo. O que as duas leituras têm em comum é provado nas duas.
+  const situacoes: [string, Valor][] = [
+    ['estado desconhecido', { status: 'waiting' }], ['decisão em pending', { decision: recusada }],
+    ['aprovado sem decisão', { status: 'approved' }], ['recusado sem motivo', { status: 'refused', decision: { ...recusada, reason: null } }],
+    ['aprovado com motivo', { status: 'approved', decision: { ...decisao, reason: 'x' } }],
+    ['decisão com campo a mais', { status: 'approved', decision: { ...decisao, extra: 'x' } }],
+    ['decisão sem a data', { status: 'approved', decision: sem(decisao, 'decided_at') }],
+    ['data que não existe', { received_at: '2026-02-30T12:00:00Z' }], ['data com milésimos', { received_at: '2026-12-29T12:00:05.000Z' }],
+  ];
+  const daLista: [string, Valor][] = [
+    ['51 itens', { total: 51, items: itens }], ['total menor que os itens', { total: 1, items: itens.slice(0, 2) }],
+    ['total em texto', { total: '1', items: [meu] }], ['itens nulos', { total: 0, items: null }], ['pedido repetido', { total: 2, items: [meu, meu] }],
+    ['sem total', { items: [meu] }], ['sem itens', { total: 1 }], ['campo a mais', { total: 1, items: [meu], extra: 'x' }],
+    ['perfil a mais', { total: 1, items: [meu], profile: 'leadership' }], ['item de outra pessoa', { total: 1, items: [item] }],
+    ['item com o conteúdo', { total: 1, items: [{ ...meu, content: envio.payload.content }] }],
+    ...Object.keys(item).map((campo): [string, Valor] => [`item sem ${campo}`, { total: 1, items: [sem(meu, campo)] }]),
+    ...situacoes.map(([nome, m]): [string, Valor] => [nome, { total: 1, items: [{ ...meu, ...m }] }]),
+  ];
+  for (const [nome, campos] of daLista) assert.deepEqual(enviar(proprios, linha(aceite(proprios, 'listado', campos))), invalida, `lista: ${nome}`);
+  assert.deepEqual(listada(doTime, 1, [{ ...item, status: 'approved', decision: decisao }]), invalida, 'pedido decidido na lista do time');
+  const doPedido: [string, Valor][] = [
+    ['campo a mais', { ...lido, extra: 'x' }], ['perfil a mais', { ...lido, profile: 'leadership' }],
+    ...Object.keys(lido).map((campo): [string, Valor] => [`sem ${campo}`, sem(lido, campo)]),
+    ['chave curta', { ...lido, public_key: autor.publicKey.slice(4) }], ['pedido que não é de memória', { ...lido, request: aprovacao }],
+    ['pedido sem assinatura', { ...lido, request: sem(envio, 'signature') }],
+    ['registro sem conteúdo', { ...lido, request: { ...envio, payload: sem(envio.payload, 'content') } }],
+    ['registro com campo a mais', { ...lido, request: { ...envio, payload: { ...envio.payload, extra: 'x' } } }],
+    ...situacoes.map(([nome, m]): [string, Valor] => [nome, { ...lido, ...m }]),
+  ];
+  for (const [nome, campos] of doPedido) assert.deepEqual(ler(campos), invalida, `leitura: ${nome}`);
+
+  // O `result` é o da operação, e as que gravam não trazem mais nada.
+  assert.deepEqual(enviar(doTime, linha(aceite(doTime, 'lido', { total: 0, items: [] }))), invalida);
+  assert.deepEqual(enviar(leitura, linha(aceite(leitura, 'listado', lido))), invalida);
+  for (const [operacao, result] of [['review.approve', 'aprovado'], ['review.refuse', 'recusado'], ['memory.write', 'gravado'], ['profile.change', 'atualizado']]) {
+    const pedido = montar(operacao, PAYLOADS[operacao]);
+    for (const aceito of [result, 'igual']) {
+      assert.deepEqual(enviar(pedido, linha(aceite(pedido, aceito))), { tipo: 'ok', resultado: aceito, perfil: null }, `${operacao} ${aceito}`);
+    }
+    assert.deepEqual(enviar(pedido, linha(aceite(pedido, 'recebido'))), invalida, operacao);
+    assert.deepEqual(enviar(pedido, linha(aceite(pedido, result, { profile: 'leadership' }))), invalida, operacao);
+  }
+
+  // O tamanho conta a linha inteira, com a quebra. O espaço no fim do JSON não muda o valor.
+  const comTamanho = (v: Valor, tamanho: number): string => {
+    const texto = JSON.stringify(v);
+    return `${texto}${' '.repeat(tamanho - Buffer.byteLength(texto) - 1)}\n`;
+  };
+  const vazia = aceite(doTime, 'listado', { total: 0, items: [] }), inteiro = aceite(leitura, 'lido', lido);
+  const aprovado = montar('review.approve', aprovacao.payload);
+  for (const [pedido, valor, limite, esperado] of [
+    [doTime, vazia, 1_048_576, comLista(0, [])], [leitura, inteiro, 1_048_576, { tipo: 'ok', resultado: 'lido', perfil: null, lido }],
+    [aprovado, aceite(aprovado, 'aprovado'), 64 * 1024, { tipo: 'ok', resultado: 'aprovado', perfil: null }],
+  ] as const) {
+    assert.deepEqual(enviar(pedido, comTamanho(valor, limite)), esperado, `${pedido.operation}: ${limite}`);
+    assert.deepEqual(enviar(pedido, comTamanho(valor, limite + 1)), invalida, `${pedido.operation}: ${limite + 1}`);
+  }
+
+  // Um trecho da conexão em qualquer item recusa a resposta inteira.
+  const comTitulo = (title: string) => [itens[0], { ...itens[1], title }];
+  for (const trecho of [senha, conexao]) {
+    assert.deepEqual(listada(doTime, 2, comTitulo(trecho)), { tipo: 'falha', motivo: 'memory.transport.secret' });
+    assert.deepEqual(ler({ ...lido, request: { ...envio, payload: { ...envio.payload, content: `erro em ${trecho}` } } }),
+      { tipo: 'falha', motivo: 'memory.transport.secret' });
+  }
+  assert.deepEqual(listada(doTime, 2, comTitulo('nada')), comLista(2, comTitulo('nada')));
+
+  // A recusa da instância chega como veio, e a resposta de verdade da instância de teste também.
+  orkmind.reagir({ padrao: { faz: 'recusa', motivo: 'memory.access.profile-forbidden' } });
+  assert.deepEqual(enviar(doTime), { tipo: 'recusa', motivo: 'memory.access.profile-forbidden' });
+  orkmind.reagir({ padrao: { faz: 'atende' } });
+  orkmind.gravarEstado({ ...corpus.instance, requests: [], decisions: [], memories: [] });
+  assert.equal(enviar(envio).tipo, 'ok');
+  const { received_at } = orkmind.estado().requests[0];
+  assert.deepEqual(enviar(doTime), comLista(1, [{ ...item, received_at }]));
+  assert.deepEqual(enviar(leitura), { tipo: 'ok', resultado: 'lido', perfil: null, lido: { ...lido, received_at } });
+}));
