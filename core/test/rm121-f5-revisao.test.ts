@@ -109,7 +109,8 @@ test('RM121F5-REVISAO inteira: a lista mostra os que aguardam, e a leitura mostr
   // 20.000 caracteres, com linhas maiores que a tela, linhas vazias e texto que imita as marcas da tela.
   const trecho = ['Uma linha comum, com acento: ação.', '', '  recuo, e espaço no fim  ', 'x'.repeat(300), `${char(0x65e5).repeat(90)} ${char(0x1f600)}`,
     `${MARGEM}margem escrita pelo autor`, `${CONTINUACAO}continuação escrita pelo autor`, 'palavra '.repeat(40), '', ''].join('\n');
-  const cheio = [...trecho.repeat(40)];
+  // Com a documentação, para a prévia da obrigatória não ganhar o aviso de que falta o link.
+  const cheio = [...`Documentação: https://docs.example.com/fila\n${trecho.repeat(40)}`];
   while (cheio.join('').length > 20_000) cheio.pop();
   const conteudo = cheio.join('').padEnd(20_000, '.');
   const tags = [['architecture', 'platform', 'plataforma-exemplo'], ['engineering', 'component', 'componente-exemplo'], ['factory', 'team', 'time-exemplo']]

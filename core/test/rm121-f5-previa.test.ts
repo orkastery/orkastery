@@ -30,6 +30,8 @@ import { documentoDoPr } from '../src/team-review-contract';
 import { CATALOGO, CasaDaMarcacao, comCasaDaMarcacao, foto, marcacao, recusa } from './apoio-marcacao-ao-time';
 
 const ITENS = CATALOGO as ItemDoCatalogo[];
+/** A linha que a obrigatória leva no conteúdo. Sem ela, a prévia avisa que falta o link, e o aviso é mais um bloco. */
+const DOCUMENTACAO = 'Documentação: https://docs.example.com/fila';
 
 /** Põe a instância de teste no lugar das respostas fixas, com a máquina da casa cadastrada, e dá um perfil à pessoa. */
 function instanciaCom(casa: CasaDaMarcacao, perfil: string): void {
@@ -346,19 +348,20 @@ test('RM121F5-PREVIA pr: a obrigatória mostra o repositório, a conta e os camp
   // O id do registro é sorteado a cada prévia.
   const semId = (linhas: string[]): string[] => linhas.filter((linha) => !linha.startsWith('  id: '));
   const blocos = (linhas: string[]): number => linhas.join('\n').split('\n\n').length;
+  const obrigatoria: CamposDaMarcacao = { importancia: 'mandatory', conteudo: `A fila guarda o pedido.\n${DOCUMENTACAO}` };
   for (const perfil of ['builder', 'architect']) {
     casa.guardarCatalogo(perfil);
     for (const locale of LINGUAS) {
-      const semPr = previaDe(casa, { importancia: 'mandatory' }, { locale }), fim = semPr.indexOf('');
+      const semPr = previaDe(casa, obrigatoria, { locale }), fim = semPr.indexOf('');
       const importante = previaDe(casa, { importancia: 'important' }, { locale });
       for (const [pr, repositorio, conta] of destinos) {
-        const nome = `${perfil} ${locale} ${pr.forja}`, linhas = previaDe(casa, { importancia: 'mandatory' }, { locale, pr });
+        const nome = `${perfil} ${locale} ${pr.forja}`, linhas = previaDe(casa, obrigatoria, { locale, pr });
         const doPr = esperadas[locale](repositorio, conta);
         // As linhas do PR vêm logo depois de quem lê, e o resto da prévia não muda.
         assert.deepEqual(semId(linhas), semId([...semPr.slice(0, fim), ...doPr, ...semPr.slice(fim)]), nome);
         assert.equal(blocos(linhas), blocos(importante), nome);
         // Com 80 colunas, nenhuma das linhas de texto fixo quebra.
-        const estreita = previaDe(casa, { importancia: 'mandatory' }, { locale, pr, largura: 80 });
+        const estreita = previaDe(casa, obrigatoria, { locale, pr, largura: 80 });
         for (const linha of doPr) assert.ok(estreita.includes(linha), `${nome}: ${linha}`);
       }
       assert.doesNotMatch(importante.join('\n'), /\bPR\b|repositório|repository/, `${perfil} ${locale}`);
@@ -482,8 +485,8 @@ test('RM121F5-PREVIA ferramenta: ork_team_memory_draft mostra o PR na obrigatór
     en: [/e-?mail/i, /catalog/i, /profile/i],
   };
   for (const locale of LINGUAS) for (const importancia of ['mandatory', 'important'] as const) {
-    const nome = `${importancia} ${locale}`;
-    const { ok, avisos, previa } = await rascunho(locale, marcacao({ importancia, conteudo: `Fale com ${email}.` }));
+    const nome = `${importancia} ${locale}`, conteudo = `Fale com ${email}.${importancia === 'mandatory' ? `\n${DOCUMENTACAO}` : ''}`;
+    const { ok, avisos, previa } = await rascunho(locale, marcacao({ importancia, conteudo }));
     assert.equal(ok, true, nome);
     conferirPrNaPrevia(previa, importancia, locale);
     // Só os três avisos, cada um no seu lugar. Uma linha do PR aqui mudaria a contagem.
