@@ -1,0 +1,599 @@
+{
+  "contrato": "ork.mutantes/v1",
+  "mutantes": [
+    {
+      "id": "importancia-repetida",
+      "descricao": "pedido memory.list com importância repetida é aceito",
+      "modulo": "team-identity-contract",
+      "de": "return new Set(pedido.payload.importance).size === pedido.payload.importance.length;",
+      "para": "return true;",
+      "teste": "rm121-f6a-contrato",
+      "nome": "^RM121F6A-CONTRATO pedido:"
+    },
+    {
+      "id": "lista-campo-a-mais",
+      "descricao": "resposta com campo a mais é aceita",
+      "modulo": "team-list-contract",
+      "de": "if (Object.keys(resposta).some((nome) => !CAMPOS_DA_RESPOSTA.includes(nome)))",
+      "para": "if (false)",
+      "teste": "rm121-f6a-contrato",
+      "nome": "^RM121F6A-CONTRATO resposta:"
+    },
+    {
+      "id": "lista-acima-de-50",
+      "descricao": "lista com 51 memórias é aceita",
+      "modulo": "team-list-contract",
+      "de": "if (items.length > exports.LIMITE_DE_MEMORIAS)",
+      "para": "if (false)",
+      "teste": "rm121-f6a-contrato",
+      "nome": "^RM121F6A-CONTRATO resposta:"
+    },
+    {
+      "id": "lista-repetida",
+      "descricao": "memória repetida é aceita",
+      "modulo": "team-list-contract",
+      "de": "if (new Set(lidas.map(({ request }) => (0, team_identity_contract_1.hashDoPedido)(request))).size !== lidas.length)",
+      "para": "if (false)",
+      "teste": "rm121-f6a-contrato",
+      "nome": "^RM121F6A-CONTRATO resposta:"
+    },
+    {
+      "id": "lista-total-menor",
+      "descricao": "total menor que a lista é aceito",
+      "modulo": "team-list-contract",
+      "de": "if (total < items.length)",
+      "para": "if (false)",
+      "teste": "rm121-f6a-contrato",
+      "nome": "^RM121F6A-CONTRATO resposta:"
+    },
+    {
+      "id": "memoria-sem-conferencia",
+      "descricao": "o hash e a assinatura do pedido da memória não são conferidos",
+      "modulo": "team-list-contract",
+      "de": "if (!(0, team_review_contract_1.pedidoLidoConfere)(memoria,",
+      "para": "if (false && !(0, team_review_contract_1.pedidoLidoConfere)(memoria,",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA conferida:"
+    },
+    {
+      "id": "memoria-sem-evidencia",
+      "descricao": "o documento do PR não é comparado com a evidência",
+      "modulo": "team-list-contract",
+      "de": "&& !evidenciaConfere(memoria))",
+      "para": "&& false)",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA conferida:"
+    },
+    {
+      "id": "memoria-outra-importancia",
+      "descricao": "importância que não foi pedida é aceita",
+      "modulo": "team-list-contract",
+      "de": "if (!importancias.includes(request.payload.importance))",
+      "para": "if (false)",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA conferida:"
+    },
+    {
+      "id": "memoria-nao-aprovada",
+      "descricao": "pedido que não foi aprovado é aceito",
+      "modulo": "team-list-contract",
+      "de": "if (status !== 'approved')",
+      "para": "if (status !== 'approved') return true; if (false)",
+      "teste": "rm121-f6a-saida",
+      "nome": "^RM121F6A-SAIDA aprovada:"
+    },
+    {
+      "id": "link-so-na-linha",
+      "descricao": "endereço fora da linha Documentação: é ignorado",
+      "modulo": "team-list-contract",
+      "de": "return enderecos(linhas);",
+      "para": "return [];",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT link:"
+    },
+    {
+      "id": "lista-64k",
+      "descricao": "o limite da resposta de memory.list é 64 KiB",
+      "modulo": "team-transport",
+      "de": "'memory.list': exports.LIMITE_DA_RESPOSTA_DO_CATALOGO,",
+      "para": "'memory.list': LIMITE_DA_RESPOSTA,",
+      "teste": "rm121-f6a-contrato",
+      "nome": "^RM121F6A-CONTRATO resposta:"
+    },
+    {
+      "id": "rede-nao-passa",
+      "descricao": "as três variáveis de rede não chegam ao orkmind",
+      "modulo": "team-transport",
+      "de": ", ...redeDaEmpresa(env)",
+      "para": "",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA rede:"
+    },
+    {
+      "id": "rede-a-mais",
+      "descricao": "uma quarta variável de rede chega ao orkmind",
+      "modulo": "team-transport",
+      "de": "const REDE_DA_EMPRESA = ['HTTPS_PROXY',",
+      "para": "const REDE_DA_EMPRESA = ['HTTP_PROXY', 'HTTPS_PROXY',",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA rede:"
+    },
+    {
+      "id": "conexao-na-resposta",
+      "descricao": "resposta que repete a conexão é aceita",
+      "modulo": "team-transport",
+      "de": "if ((0, dsn_da_memoria_1.contemFragmentoDaDsn)(resposta, dsn))",
+      "para": "if (false)",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA segredo:"
+    },
+    {
+      "id": "falso-lista-recusado",
+      "descricao": "o OrkMind falso lista pedido recusado",
+      "arquivo": "core/dist-test/test/apoio-instancia-do-time.js",
+      "de": "(g) => g.status === 'approved'",
+      "para": "(g) => g.status !== 'pending'",
+      "teste": "rm121-f6a-contrato",
+      "nome": "^RM121F6A-CONTRATO corpus:"
+    },
+    {
+      "id": "falso-sem-desempate",
+      "descricao": "o OrkMind falso não desempata pelo hash as aprovações do mesmo segundo",
+      "arquivo": "core/dist-test/test/apoio-instancia-do-time.js",
+      "de": "return a.request_hash < b.request_hash ? -1 : 1;",
+      "para": "return 0;",
+      "teste": "rm121-f6a-contrato",
+      "nome": "^RM121F6A-CONTRATO corpus:"
+    },
+    {
+      "id": "item-sem-reserva",
+      "descricao": "a reserva local não conta",
+      "modulo": "item-da-thread",
+      "de": "thread.roadmap ?? reservas.get(thread.id) ?? null",
+      "para": "thread.roadmap ?? null",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA item:"
+    },
+    {
+      "id": "nome-sem-conferir",
+      "descricao": "o item do nome não é conferido no roadmap",
+      "modulo": "item-da-thread",
+      "de": "citados.find((item) => existeNoRoadmap(raiz, item)) ?? null",
+      "para": "citados[0] ?? null",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA nome:"
+    },
+    {
+      "id": "nome-pela-metade",
+      "descricao": "quatro dígitos valem como item",
+      "modulo": "item-da-thread",
+      "de": "(\\d{3})(?!\\p{Nd})",
+      "para": "(\\d{3})",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA regra:"
+    },
+    {
+      "id": "projeto-sem-espelho",
+      "descricao": "o espelho da inscrição é ignorado",
+      "modulo": "rede-empresa-projeto",
+      "de": "inscricao.politicaCache?.espelhos ?? []",
+      "para": "[]",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA inscricao:"
+    },
+    {
+      "id": "canal-do-projeto",
+      "descricao": "a leitura chama o orkmind do projeto",
+      "modulo": "team-list",
+      "de": "destino, { env, prazoMs: Math.min(",
+      "para": "{ ...destino, orkmind: opcoes.manifesto.memory?.cli ?? destino.orkmind }, { env, prazoMs: Math.min(",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA canal:"
+    },
+    {
+      "id": "time-de-fora",
+      "descricao": "time cuja inscrição não inclui o projeto é chamado",
+      "modulo": "team-list",
+      "de": "for (const { destino, noProjeto } of destinosDoProjeto(opcoes, env)) {",
+      "para": "for (const { destino } of destinosDoProjeto(opcoes, env)) { const noProjeto = true;",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA projeto:"
+    },
+    {
+      "id": "motivo-generico",
+      "descricao": "o motivo da instância vira um genérico",
+      "modulo": "team-list",
+      "de": "throw new Error(resposta.motivo);",
+      "para": "throw new Error('memory.list.unexpected');",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA motivos:"
+    },
+    {
+      "id": "uma-derruba-todas",
+      "descricao": "uma memória que não confere tira as outras",
+      "modulo": "team-list",
+      "de": "const conferidas = items.filter((memoria) => (0, team_list_contract_1.memoriaConfere)(memoria, { tenantId, teamId: timeId, importancias }));",
+      "para": "const conferidas = items.every((memoria) => (0, team_list_contract_1.memoriaConfere)(memoria, { tenantId, teamId: timeId, importancias })) ? items : [];",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA conferida:"
+    },
+    {
+      "id": "prazo-sem-total",
+      "descricao": "os 30 segundos de todos os times não são aplicados",
+      "modulo": "team-list",
+      "de": "const restam = exports.PRAZO_DA_LEITURA_MS - (relogio().getTime() - comecou);",
+      "para": "const restam = Infinity;",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA prazo:"
+    },
+    {
+      "id": "mudo-para-a-leitura",
+      "descricao": "um time sem resposta para a leitura dos outros",
+      "modulo": "team-list",
+      "de": "times.push({ tenantId, timeId, motivo: motivoDoErro(e), total: 0, naoConferem: 0, comSegredo: 0 });",
+      "para": "times.push({ tenantId, timeId, motivo: motivoDoErro(e), total: 0, naoConferem: 0, comSegredo: 0 }); if (motivoDoErro(e) === 'memory.transport.timeout') break;",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA prazo:"
+    },
+    {
+      "id": "segredo-entra",
+      "descricao": "memória com segredo é aceita",
+      "modulo": "team-list",
+      "de": "conferidas.filter((memoria) => !temSegredo(memoria, lingua))",
+      "para": "conferidas",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT suspeita:"
+    },
+    {
+      "id": "segredo-so-no-cru",
+      "descricao": "o texto escrito para o bloco não passa pela busca de segredo",
+      "modulo": "team-list",
+      "de": "return (0, policies_1.procurarSegredos)((0, team_prompt_1.escreverMemoria)(memoria, lingua)).length > 0;",
+      "para": "return false;",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT suspeita:"
+    },
+    {
+      "id": "segredo-so-no-escrito",
+      "descricao": "o texto cru não passa pela busca de segredo",
+      "modulo": "team-list",
+      "de": "if ([title, content].some((texto) => (0, policies_1.procurarSegredos)(texto).length > 0))",
+      "para": "if (false)",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT suspeita:"
+    },
+    {
+      "id": "guardado-com-titulo",
+      "descricao": "o arquivo guardado leva os títulos",
+      "modulo": "team-list",
+      "de": "{ contrato: exports.CONTRATO_DA_LEITURA_GUARDADA, ...resultado }",
+      "para": "{ contrato: exports.CONTRATO_DA_LEITURA_GUARDADA, ...resultado, titulos: entraram.map(({ request }) => request.payload.title) }",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA guardado:"
+    },
+    {
+      "id": "guardado-sem-limite",
+      "descricao": "os números guardados contam como se nenhum limite existisse",
+      "modulo": "team-list",
+      "de": "guardarLeitura(leitura, entraram, lidaEm, env)",
+      "para": "guardarLeitura(leitura, leitura.memorias, lidaEm, env)",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA guardado:"
+    },
+    {
+      "id": "identidade-para-a-fase",
+      "descricao": "falta de identidade lança erro em vez de virar motivo",
+      "modulo": "team-list",
+      "de": "const leitura = { memorias: naOrdem(memorias), times, faltas },",
+      "para": "for (const { motivo } of times) if (motivo?.startsWith('memory.identity.')) throw new Error(motivo); const leitura = { memorias: naOrdem(memorias), times, faltas },",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA identidade:"
+    },
+    {
+      "id": "imprevisto-para-a-leitura",
+      "descricao": "um erro não previsto num time impede a leitura dos outros",
+      "modulo": "team-list",
+      "de": "times.push({ tenantId, timeId, motivo: motivoDoErro(e), total: 0, naoConferem: 0, comSegredo: 0 });",
+      "para": "times.push({ tenantId, timeId, motivo: motivoDoErro(e), total: 0, naoConferem: 0, comSegredo: 0 }); if (motivoDoErro(e) === 'memory.list.unexpected') break;",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA imprevisto:"
+    },
+    {
+      "id": "bloco-sem-marca",
+      "descricao": "as linhas da memória saem sem a marca",
+      "modulo": "team-prompt",
+      "de": "MARCA + (i === 0",
+      "para": "(i === 0",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT regra:"
+    },
+    {
+      "id": "quebra-rara-passa",
+      "descricao": "só a quebra \\n conta como quebra de linha",
+      "modulo": "team-prompt",
+      "de": "const QUEBRA_DE_LINHA = /\\r\\n|[\\n\\r\\u2028\\u2029]/;",
+      "para": "const QUEBRA_DE_LINHA = /\\n/;",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT regra:"
+    },
+    {
+      "id": "invisivel-no-bloco",
+      "descricao": "caractere invisível sai como veio",
+      "modulo": "team-prompt",
+      "de": "(0, team_preview_1.visivel)(linha)",
+      "para": "linha",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT regra:"
+    },
+    {
+      "id": "bloco-sem-teto-de-texto",
+      "descricao": "os 40.000 caracteres não são aplicados",
+      "modulo": "team-prompt",
+      "de": "if (soma + daMemoria > exports.LIMITE_DE_CARACTERES)",
+      "para": "if (false)",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT limites:"
+    },
+    {
+      "id": "bloco-sem-teto-de-bytes",
+      "descricao": "os 96 KiB não são aplicados",
+      "modulo": "team-prompt",
+      "de": "if (Buffer.byteLength(comEla, 'utf8') > exports.LIMITE_DO_PROMPT_EM_BYTES)",
+      "para": "if (false)",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT limites:"
+    },
+    {
+      "id": "sobra-calada",
+      "descricao": "a linha do que não coube não é escrita",
+      "modulo": "team-prompt",
+      "de": "if (quantas === 0)",
+      "para": "if (true)",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT limites:"
+    },
+    {
+      "id": "sobra-sem-titulo",
+      "descricao": "a linha do que não coube não cita os títulos",
+      "modulo": "team-prompt",
+      "de": "return [naoCouberam(quantas), ...titulos, ...(titulos.length > 0 && resto > 0 ? [eMais(resto)] : [])];",
+      "para": "return [naoCouberam(quantas)];",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT limites:"
+    },
+    {
+      "id": "sobra-sem-corte",
+      "descricao": "os títulos passam de 2.000 caracteres",
+      "modulo": "team-prompt",
+      "de": "if (caracteres(comMais.join('\\n')) > exports.LIMITE_DOS_TITULOS)",
+      "para": "if (false)",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT limites:"
+    },
+    {
+      "id": "falta-calada",
+      "descricao": "o prompt não diz o que faltou",
+      "modulo": "team-prompt",
+      "de": "faltou = linhasDoQueFaltou(leitura, lingua);",
+      "para": "faltou = [];",
+      "teste": "rm121-f6a-saida",
+      "nome": "^RM121F6A-SAIDA foradoar:"
+    },
+    {
+      "id": "bloco-vazio",
+      "descricao": "o bloco é escrito sem memória e sem falta",
+      "modulo": "team-prompt",
+      "de": "if (partes.length === 0)",
+      "para": "if (false)",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT semtime:"
+    },
+    {
+      "id": "comeco-sem-par",
+      "descricao": "começo sem fim vale como bloco até o fim do texto",
+      "modulo": "team-prompt",
+      "de": "aberto = par.fim;",
+      "para": "aberto = par.fim; if (!texto.split('\\n').includes(par.fim)) return [...resto, ...(noLugar === undefined ? [] : [noLugar])].join('\\n');",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT bloco:"
+    },
+    {
+      "id": "antiga-sem-acao",
+      "descricao": "orkmind ou instância de versão antiga sai sem a próxima ação",
+      "modulo": "locale-leitura-do-time",
+      "de": "acao: acoes[motivo] ?? texto.acao",
+      "para": "acao: acoes[motivo] ? '' : texto.acao",
+      "teste": "rm121-f6a-contrato",
+      "nome": "^RM121F6A-CONTRATO antiga:"
+    },
+    {
+      "id": "bloco-em-portugues",
+      "descricao": "o bloco do prompt em inglês sai em português",
+      "modulo": "locale-leitura-do-time",
+      "de": "const TEXTOS = { 'pt-BR': PT, en: EN };",
+      "para": "const TEXTOS = { 'pt-BR': PT, en: { ...EN, bloco: PT.bloco } };",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT linguas:"
+    },
+    {
+      "id": "previa-sem-link",
+      "descricao": "a falta do link da documentação não é avisada",
+      "modulo": "team-preview",
+      "de": "if (registro.importance === 'mandatory' && (0, team_list_contract_1.enderecosDaDocumentacao)(registro.content).length === 0)",
+      "para": "if (false)",
+      "teste": "rm121-f6a-avisos",
+      "nome": "^RM121F6A-AVISOS previa:"
+    },
+    {
+      "id": "fast-le-o-time",
+      "descricao": "#Fast lê o time",
+      "modulo": "phase",
+      "de": "if (thread.modo === 'fast' || !temTimeConfigurado())",
+      "para": "if (!temTimeConfigurado())",
+      "teste": "rm121-f6a-saida",
+      "nome": "^RM121F6A-SAIDA fora:"
+    },
+    {
+      "id": "plan-le-o-time",
+      "descricao": "PLAN lê o time",
+      "modulo": "phase",
+      "de": "if (opcoes.fase !== 'GOAL')",
+      "para": "if (opcoes.fase !== 'GOAL' && opcoes.fase !== 'PLAN')",
+      "teste": "rm121-f6a-saida",
+      "nome": "^RM121F6A-SAIDA fora:"
+    },
+    {
+      "id": "goal-sem-bloco",
+      "descricao": "o bloco não entra no prompt",
+      "modulo": "phase",
+      "de": "return { prompt: time?.prompt ?? prompt, injecao, time, comBloco:",
+      "para": "return { prompt, injecao, time, comBloco:",
+      "teste": "rm121-f6a-saida",
+      "nome": "^RM121F6A-SAIDA goal:"
+    },
+    {
+      "id": "leitura-na-trava",
+      "descricao": "a leitura roda também dentro da trava, em cada passada",
+      "modulo": "phase",
+      "de": "() => rodarFaseSobLock(carregado, threadId, opcoes, time, retida));",
+      "para": "() => { time = lerTimeParaODespacho(carregado, threadId, opcoes); return rodarFaseSobLock(carregado, threadId, opcoes, time, retida); });",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA trava:"
+    },
+    {
+      "id": "bloco-antigo-fica",
+      "descricao": "o bloco antigo que vem no pedido não é retirado",
+      "modulo": "phase",
+      "de": "(0, team_prompt_1.retirarBloco)(pedido) ?? pedido",
+      "para": "pedido",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT retomada:"
+    },
+    {
+      "id": "bloco-vira-template",
+      "descricao": "{{pedido}} no texto da memória é trocado pelo pedido",
+      "modulo": "phase",
+      "de": "(0, team_prompt_1.juntarBloco)(prompt, doTime, locale) : null;",
+      "para": "(0, team_prompt_1.juntarBloco)(prompt, doTime, locale) : null; if (time) time.prompt = time.prompt.split('{{pedido}}').join(semBloco);",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT template:"
+    },
+    {
+      "id": "prompt-aberto",
+      "descricao": "o arquivo com o bloco usa a permissão padrão",
+      "modulo": "phase",
+      "de": "if (comBloco)",
+      "para": "if (false)",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT arquivo:"
+    },
+    {
+      "id": "ledger-com-titulo",
+      "descricao": "o evento leva os títulos",
+      "modulo": "phase",
+      "de": "hashes: noPrompt.entraram.map(",
+      "para": "titulos: noPrompt.entraram.map(({ request }) => request.payload.title), hashes: noPrompt.entraram.map(",
+      "teste": "rm121-f6a-avisos",
+      "nome": "^RM121F6A-AVISOS ledger:"
+    },
+    {
+      "id": "ledger-sem-autor",
+      "descricao": "memória de outra pessoa não é contada",
+      "modulo": "phase",
+      "de": "deOutraPessoa: entraram.filter(({ request }) => !eu.has(request.person_id)).length,",
+      "para": "deOutraPessoa: 0,",
+      "teste": "rm121-f6a-avisos",
+      "nome": "^RM121F6A-AVISOS ledger:"
+    },
+    {
+      "id": "guardado-sem-regravar",
+      "descricao": "o despacho não grava de novo os números do prompt",
+      "modulo": "phase",
+      "de": "if (noPrompt.entraram.length < leitura.entraram.length)",
+      "para": "if (false)",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA regravado:"
+    },
+    {
+      "id": "imprevisto-para-a-fase",
+      "descricao": "um erro não previsto da leitura para o GOAL",
+      "modulo": "phase",
+      "de": "const imprevisto = 'memory.list.unexpected';",
+      "para": "throw new Error('memory.list.unexpected'); const imprevisto = 'memory.list.unexpected';",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA imprevisto:"
+    },
+    {
+      "id": "semitem-calado",
+      "descricao": "thread sem item não é avisada",
+      "modulo": "index",
+      "de": "const item = itemCitadoSemAssociacao(carregado, thread, pedido);",
+      "para": "const item = null;",
+      "teste": "rm121-f6a-avisos",
+      "nome": "^RM121F6A-AVISOS semitem:"
+    },
+    {
+      "id": "sondar-so-com-orkmind",
+      "descricao": "--sondar só lê o time com a memória local no OrkMind",
+      "modulo": "index",
+      "de": "estadoDoTime(candidate, args.opcoes.sondar === true)",
+      "para": "estadoDoTime(candidate, args.opcoes.sondar === true && memoria.ativo)",
+      "teste": "rm121-f6a-avisos",
+      "nome": "^RM121F6A-AVISOS sondar:"
+    },
+    {
+      "id": "status-sem-motivo",
+      "descricao": "o --json não traz o motivo da última leitura",
+      "modulo": "index",
+      "de": "...(time ? { time } : {}) }, null, 2));",
+      "para": "...(time ? { time: { ...time, times: time.times.map((t) => ({ ...t, ultimaLeitura: t.ultimaLeitura && { ...t.ultimaLeitura, motivo: undefined } })) } } : {}) }, null, 2));",
+      "teste": "rm121-f6a-avisos",
+      "nome": "^RM121F6A-AVISOS status:"
+    },
+    {
+      "id": "telemetria-com-bloco",
+      "descricao": "o prompt é exportado com o bloco",
+      "modulo": "telemetria-prompt",
+      "de": "redigirRepresentacoesDeSegredo)(semTime, '[segredo omitido]', teto)",
+      "para": "redigirRepresentacoesDeSegredo)(texto, '[segredo omitido]', teto)",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT telemetria:"
+    },
+    {
+      "id": "telemetria-bloco-partido",
+      "descricao": "começo ou fim sem o par não impede a exportação",
+      "modulo": "telemetria-prompt",
+      "de": "(0, team_prompt_1.retirarBloco)(texto, exports.LINHA_NO_LUGAR_DO_TIME)",
+      "para": "(0, team_prompt_1.retirarBloco)(texto, exports.LINHA_NO_LUGAR_DO_TIME) ?? texto",
+      "teste": "rm121-f6a-prompt",
+      "nome": "^RM121F6A-PROMPT telemetria:"
+    },
+    {
+      "id": "doctor-leitura-reprova",
+      "descricao": "a leitura que falhou reprova o doctor",
+      "modulo": "doctor-leitura-do-time",
+      "de": "nivel: 'warn'",
+      "para": "nivel: 'fail'",
+      "teste": "rm121-f6a-avisos",
+      "nome": "^RM121F6A-AVISOS doctor:"
+    },
+    {
+      "id": "doctor-leitura-sem-motivo",
+      "descricao": "a linha do doctor sai sem o motivo",
+      "modulo": "doctor-leitura-do-time",
+      "de": "`${oQue} (${motivo}): ${texto.mensagem}`",
+      "para": "`${oQue}: ${texto.mensagem}`",
+      "teste": "rm121-f6a-avisos",
+      "nome": "^RM121F6A-AVISOS doctor:"
+    },
+    {
+      "id": "repetido-como-igual",
+      "descricao": "dois pedidos com respostas diferentes do time valem como iguais",
+      "modulo": "conducao",
+      "de": "&& !!pedido.promptSha256 && atual.promptSha256 === pedido.promptSha256;",
+      "para": "&& !!pedido.promptSha256;",
+      "teste": "rm121-f6a-leitura",
+      "nome": "^RM121F6A-LEITURA repetido:"
+    }
+  ]
+}
