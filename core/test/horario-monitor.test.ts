@@ -3,6 +3,7 @@
  * ledger e fila) continua em ISO. Os esperados valem com `TZ=UTC` e `TZ=America/Sao_Paulo`.
  */
 import { test } from 'node:test';
+import './sem-aviso-mocktimers';
 import * as assert from 'node:assert/strict';
 import { projetoTemporario } from './apoio';
 import { novaThread, dirThread } from '../src/thread';
@@ -51,7 +52,9 @@ test('monitor: desde, detalhe e evidência no fuso do dono; JSON com ISO', () =>
   } finally { definirFusoDoDono(undefined); p.limpar(); }
 });
 
-test('board: fila de lease com desde local e reap com evidência localizada', () => {
+test('board: fila de lease com desde local e reap com evidência localizada', (t) => {
+  // O reap lê o relógio para saber o ano corrente. Com ele fixo em AGORA, o texto esperado vale em qualquer ano.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse(AGORA) });
   definirFusoDoDono(SP);
   try {
     const plano = textoDoPlano({ maxParalelas: 3, emAndamento: 1, vagas: [], decididoEm: AGORA,
@@ -69,5 +72,5 @@ test('board: fila de lease com desde local e reap com evidência localizada', ()
     assert.doesNotMatch(reap, /\(Horários/);
     assert.match(reap, /evidencia: ledger parado desde 19\/09 11:00; sessao 0123abcd state=idle/);
     assert.doesNotMatch(reap, ISO);
-  } finally { definirFusoDoDono(undefined); }
+  } finally { t.mock.timers.reset(); definirFusoDoDono(undefined); }
 });

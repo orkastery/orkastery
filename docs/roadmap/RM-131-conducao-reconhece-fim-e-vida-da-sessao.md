@@ -6,7 +6,7 @@ categoria: melhoria
 pai: null
 features: []
 owner: Manutenção do núcleo
-atualizado_em: 2026-12-29T01:47:49-03:00
+atualizado_em: 2026-12-31T12:25:57-03:00
 estado:
   ciclo: Em desenvolvimento
   documentacao: Em revisão
@@ -18,7 +18,7 @@ estado:
 evidencias:
   codigo:
     commit: 67bfecf
-    pr: null
+    pr: 395
 sdlc:
   thread: ork-conducao2212
   modo: "#Auto"
@@ -126,7 +126,7 @@ A regra completa, estado por estado, está em [verificação](../guias/verificac
 
 ## Estado com evidências
 
-O estado `Mesclado`, quando gravado pelo `ork docs sincronizar` antes do merge, só vale depois que o PR desta thread entrar na `main`. Esta página não afirma deploy, publicação nem resultado do CHECK.
+A entrega entrou na `main` pelo PR #395 e saiu na 0.6.29. Esta página não afirma deploy nem resultado do CHECK.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -134,13 +134,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-29 | Manutenção do núcleo |
-| Documentação | Em revisão | sem registro | 2026-12-29 | Manutenção do núcleo |
-| Código | Mesclado | commit `67bfecf` | 2026-12-29 | Manutenção do núcleo |
-| Testes | Em execução | sem registro | 2026-12-29 | Manutenção do núcleo |
-| Deploy | Não implantado | sem registro | 2026-12-29 | Manutenção do núcleo |
-| Exposição | Flag desligada | sem registro | 2026-12-29 | Manutenção do núcleo |
-| Habilitação | Pendente | sem registro | 2026-12-29 | Manutenção do núcleo |
+| Ciclo do item | Em desenvolvimento | sem registro | 2026-12-31 | Manutenção do núcleo |
+| Documentação | Em revisão | sem registro | 2026-12-31 | Manutenção do núcleo |
+| Código | Mesclado | commit `67bfecf` · PR #395 | 2026-12-31 | Manutenção do núcleo |
+| Testes | Em execução | sem registro | 2026-12-31 | Manutenção do núcleo |
+| Deploy | Não implantado | sem registro | 2026-12-31 | Manutenção do núcleo |
+| Exposição | Flag desligada | sem registro | 2026-12-31 | Manutenção do núcleo |
+| Habilitação | Pendente | sem registro | 2026-12-31 | Manutenção do núcleo |
 
 <!-- ork-docs:estado:fim -->
 
@@ -148,8 +148,9 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: sessão GO; A: Manutenção do núcleo; C: CHECK independente; I: pessoas que conduzem threads com Claude Code ou Codex.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** a sessão GO implementa o PLAN no modo `#Auto`; o CHECK independente revisa o resultado.
-- **Próxima ação, responsável e prazo:** rodar o verify oficial; responsável: condução da thread; sem prazo declarado.
+- **Próxima ação, responsável e prazo:** acompanhar relatos sobre o fim e a vida da sessão na condução; responsável: Manutenção do núcleo; sem prazo público declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
 | 2026-12-23 | Item criado com o fim de turno provado, a vida da sessão pelo controller e a reserva liberada pela prova | medição local, GOAL e PLAN | condução #Auto da thread |
+| 2026-12-31 | Entrega entrou na main pelo PR #395 e saiu na 0.6.29 | PR #395 e seção 0.6.29 do CHANGELOG | versão 0.6.29 |

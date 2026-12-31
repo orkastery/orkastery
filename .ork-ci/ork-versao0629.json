@@ -1,0 +1,693 @@
+{
+  "schema": "ork.ci-bundle/v1",
+  "thread": "ork-versao0629",
+  "branch": "ork/ork-versao0629-full",
+  "base": "main",
+  "claims": [
+    {
+      "id": "C1",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "core/package.json",
+      "alegacao": "A propriedade version do pacote do núcleo é 0.6.29.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const p=JSON.parse(require(\"fs\").readFileSync(\"core/package.json\",\"utf8\"));if(p.version!==\"0.6.29\")process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-23T18:10:35.140Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C2",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "core/package-lock.json",
+      "alegacao": "As duas propriedades version do pacote raiz no lockfile são 0.6.29.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const p=JSON.parse(require(\"fs\").readFileSync(\"core/package-lock.json\",\"utf8\"));if([...new Set([p.version,p.packages[\"\"].version])].join()!==\"0.6.29\")process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-23T18:10:36.728Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C3",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "adapters/openclaw/package.json",
+      "alegacao": "A propriedade version do pacote do adaptador OpenClaw é 0.6.29.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const p=JSON.parse(require(\"fs\").readFileSync(\"adapters/openclaw/package.json\",\"utf8\"));if(p.version!==\"0.6.29\")process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-23T18:10:38.250Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C4",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "adapters/openclaw/openclaw.plugin.json",
+      "alegacao": "A propriedade version do manifesto do plugin OpenClaw é 0.6.29.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const p=JSON.parse(require(\"fs\").readFileSync(\"adapters/openclaw/openclaw.plugin.json\",\"utf8\"));if(p.version!==\"0.6.29\")process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-23T18:10:39.840Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C5",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "marketplaces/claude-code/orkastery/.claude-plugin/plugin.json",
+      "alegacao": "O manifesto Claude Code do marketplace está em 0.6.29, e as pastas dos marketplaces são iguais ao que o catálogo gera com a versão do núcleo.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const p=JSON.parse(require(\"fs\").readFileSync(\"marketplaces/claude-code/orkastery/.claude-plugin/plugin.json\",\"utf8\"));if(p.version!==\"0.6.29\")process.exit(1)'",
+        "node core/scripts/gerar-marketplaces.cjs --verificar"
+      ],
+      "criadoEm": "2026-12-23T18:10:41.889Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C6",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "marketplaces/codex/orkastery/.codex-plugin/plugin.json",
+      "alegacao": "A propriedade version do manifesto Codex do marketplace é 0.6.29.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const p=JSON.parse(require(\"fs\").readFileSync(\"marketplaces/codex/orkastery/.codex-plugin/plugin.json\",\"utf8\"));if(p.version!==\"0.6.29\")process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-23T18:10:43.606Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C7",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "templates/gitlab/ork-verify.yml",
+      "alegacao": "ORK_VERSAO do modelo GitLab é 0.6.29, numa única linha.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const q=String.fromCharCode(34),n=require(\"fs\").readFileSync(\"templates/gitlab/ork-verify.yml\",\"utf8\").split(/\\r?\\n/).filter(l=>l.trim()===\"ORK_VERSAO: \"+q+\"0.6.29\"+q).length;if(n!==1)process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-23T18:10:45.485Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C8",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "templates/ork-verify/template.yml",
+      "alegacao": "O valor padrão da versão no componente ork-verify é 0.6.29, numa única linha.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const q=String.fromCharCode(34),n=require(\"fs\").readFileSync(\"templates/ork-verify/template.yml\",\"utf8\").split(/\\r?\\n/).filter(l=>l.trim()===\"default: \"+q+\"0.6.29\"+q).length;if(n!==1)process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-23T18:10:47.098Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C9",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "core/package.json",
+      "alegacao": "Todo arquivo que trazia o valor \"0.6.28\" entre aspas na base, fora do CHANGELOG, do roadmap, dos bundles e dos testes, é igual ao da base com \"0.6.29\" no lugar, sem nenhuma outra mudança.",
+      "negativa": true,
+      "verificar": [
+        "b=$(git rev-list --first-parent origin/main ^HEAD | tail -n 1); b=$(git rev-parse --verify --quiet \"${b:-origin/main}${b:+^}\") && git grep -l -F '\"0.6.28\"' \"$b\" -- . \":(exclude)CHANGELOG.md\" \":(exclude)docs/roadmap\" \":(exclude).ork-ci\" \":(exclude)core/test\" | node -e 'const fs=require(\"fs\"),cp=require(\"child_process\"),b=process.argv[1],q=String.fromCharCode(34),fs0=fs.readFileSync(0,\"utf8\").split(String.fromCharCode(10)).filter(Boolean).map(l=>l.slice(b.length+1));if(!fs0.length||fs0.some(f=>cp.execFileSync(\"git\",[\"show\",b+\":\"+f],{encoding:\"utf8\",maxBuffer:67108864}).split(q+\"0.6.28\"+q).join(q+\"0.6.29\"+q)!==fs.readFileSync(f,\"utf8\")))process.exit(1)' \"$b\""
+      ],
+      "criadoEm": "2026-12-23T18:10:53.328Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C10",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "core/test/fixtures/locale-f3b-pt-BR.json",
+      "alegacao": "Contra a base, a fixture F3b muda somente os três hashes de manifesto que trazem a versão, sem fixar o valor de nenhum hash.",
+      "negativa": true,
+      "verificar": [
+        "b=$(git rev-list --first-parent origin/main ^HEAD | tail -n 1); b=$(git rev-parse --verify --quiet \"${b:-origin/main}${b:+^}\") && git show \"$b:core/test/fixtures/locale-f3b-pt-BR.json\" | node -e 'const fs=require(\"fs\"),base=fs.readFileSync(0,\"utf8\"),N=String.fromCharCode(92)+\"n\",ks=[\".claude-plugin/marketplace.json sha:\",N+\".claude-plugin/plugin.json sha:\",N+\"hermes.plugin.json sha:\"];let r=fs.readFileSync(\"core/test/fixtures/locale-f3b-pt-BR.json\",\"utf8\");for(const k of ks){const i=r.indexOf(k)+k.length,j=base.indexOf(k)+k.length,a=r.slice(i,i+16),z=base.slice(j,j+16);if(r.split(k).length!==2||base.split(k).length!==2||!/^[0-9a-f]{16}$/.test(a)||a===z)process.exit(1);r=r.slice(0,i)+z+r.slice(i+16)}if(r!==base)process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-23T18:10:57.150Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C11",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "core/test/fixtures/locale-f3b-pt-BR.json",
+      "alegacao": "Com o núcleo em 0.6.29, a fixture F3b coincide com o retrato do CLI lido em casa temporária.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const p=JSON.parse(require(\"fs\").readFileSync(\"core/package.json\",\"utf8\"));if(p.version!==\"0.6.29\")process.exit(1)'",
+        "TZ=UTC npm --prefix core run build",
+        "TZ=UTC npm --prefix core run build:test",
+        "TZ=UTC node core/scripts/casa-temporaria.cjs node --test core/dist-test/test/locale-f3b-snapshot.test.js"
+      ],
+      "criadoEm": "2026-12-23T18:10:59.356Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C15",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "As seções do CHANGELOG a partir da 0.6.28 são iguais às da tag v0.6.28: nenhuma entrada entra numa versão que já foi publicada.",
+      "negativa": true,
+      "verificar": [
+        "git show \"v0.6.28:CHANGELOG.md\" | node -e 'const fs=require(\"fs\"),f=s=>{const i=s.indexOf(\"## [0.6.28]\");return i<0?\"\":s.slice(i)},a=f(fs.readFileSync(0,\"utf8\")),z=f(fs.readFileSync(\"CHANGELOG.md\",\"utf8\"));if(!a||a!==z)process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-23T18:11:12.038Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C19",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-131-conducao-reconhece-fim-e-vida-da-sessao.md",
+      "alegacao": "O verificador de documentação aceita as páginas e os índices, com as tabelas geradas em dia com o frontmatter.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build",
+        "TZ=UTC node core/dist/index.js docs verificar"
+      ],
+      "criadoEm": "2026-12-23T18:11:36.806Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C21",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "As conferências de texto do CI passam: links relativos, texto do #Noctum e linha no CHANGELOG contra a base.",
+      "negativa": false,
+      "verificar": [
+        "node core/scripts/checar-links.cjs",
+        "node core/scripts/checar-release-noctum.cjs --texto",
+        "TZ=UTC npm --prefix core run build",
+        "b=$(git rev-list --first-parent origin/main ^HEAD | tail -n 1); b=$(git rev-parse --verify --quiet \"${b:-origin/main}${b:+^}\") && node core/scripts/checar-changelog.cjs --base \"$b\""
+      ],
+      "criadoEm": "2026-12-23T18:11:45.710Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C22",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A varredura de dado privado aprova o diff da versão contra a base.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build",
+        "b=$(git rev-list --first-parent origin/main ^HEAD | tail -n 1); b=$(git rev-parse --verify --quiet \"${b:-origin/main}${b:+^}\") && TZ=UTC node core/dist/index.js privado varrer --base \"$b\" --json"
+      ],
+      "criadoEm": "2026-12-23T18:11:47.435Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C23",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "Nenhuma linha acrescentada pela versão, fora do bundle e da fixture F3b, traz caminho de usuário, e-mail, as palavras hostname, cliente, empresa ou hardware, menção a autor de issue, número de ganho, de tempo ou de núcleos, ou travessão.",
+      "negativa": true,
+      "verificar": [
+        "b=$(git rev-list --first-parent origin/main ^HEAD | tail -n 1); b=$(git rev-parse --verify --quiet \"${b:-origin/main}${b:+^}\") && git diff --unified=0 \"$b\" HEAD -- . \":(exclude).ork-ci\" \":(exclude)core/test/fixtures\" | node -e 'const N=String.fromCharCode(10),x=require(\"fs\").readFileSync(0,\"utf8\").split(N).filter(l=>l.startsWith(\"+\")&&!l.startsWith(\"+++ b/\")).map(l=>l.slice(1)).join(N);if(/[/]home[/]|[/]Users[/]|[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}|hostname|\\bclientes?\\b|\\bempresas?\\b|\\bhardware\\b|autora?\\s+(?:da|de)\\s+issue|ganho\\s+(?:de\\s+)?[0-9]|[0-9]+\\s*(?:minutos?|segundos?|núcleos?|cores)\\b|[\\u2013\\u2014]/i.test(x))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-23T18:11:51.327Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C24",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "O CHANGELOG é o da base com um só bloco inserido logo abaixo de \"Não publicado\": o título \"## [0.6.29] - 2026-12-31\", uma abertura de um parágrafo e a linha do #Noctum. \"Não publicado\" fica vazio, os grupos e itens passam para a versão sem mudança de texto além de marcador de alvo, e as seções a partir da 0.6.28 não mudam.",
+      "negativa": false,
+      "verificar": [
+        "b=$(git rev-list --first-parent origin/main ^HEAD | tail -n 1); b=$(git rev-parse --verify --quiet \"${b:-origin/main}${b:+^}\") && git show \"$b:CHANGELOG.md\" | node -e 'const fs=require(\"fs\"),N=String.fromCharCode(10),D=N+N,base=fs.readFileSync(0,\"utf8\"),cur=fs.readFileSync(\"CHANGELOG.md\",\"utf8\"),h=\"## Não publicado\"+D,v=\"## [0.6.29] - 2026-12-31\"+D,nt=\"O #Noctum segue **em desenvolvimento, não anunciado**.\"+D,i=base.indexOf(h),f=base.indexOf(\"## [0.6.28]\"),p=i+h.length+v.length,k=cur.indexOf(nt,p),ab=cur.slice(p,k),itens=base.slice(i+h.length,f).split(\"alvo próxima versão\").join(\"alvo 0.6.29\");if(i<0||f<i||k<0||!itens.includes(N+\"- **\")||!ab.endsWith(D)||!ab.trim()||ab.trim().includes(N)||cur!==base.slice(0,i)+h+v+ab+nt+itens+base.slice(f))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-31T12:11:36.663Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C25",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A abertura da 0.6.29 é um parágrafo de uma ou duas frases, com até 300 caracteres. Ela cita exatamente os itens RM que têm entrada na seção, traz \"RM-121 F3 a F5\" e diz que o lado do OrkMind sai na versão 0.7.0 dele.",
+      "negativa": false,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),N=String.fromCharCode(10),c=fs.readFileSync(\"CHANGELOG.md\",\"utf8\"),i=c.indexOf(\"## [0.6.29] - \"),j=c.indexOf(\"## [0.6.28]\"),x=i<0||j<i?\"\":c.slice(i,j),ids=[...new Set([...x.matchAll(/^- [*][*][^*]*?[(](RM-[0-9]+)/gm)].map(m=>m[1]))],ab=x.split(\"O #Noctum\")[0].split(N).slice(1).join(N).trim(),u=a=>JSON.stringify([...new Set(a)].sort()),fr=(ab.match(/[.!?](?= |$)/g)||[]).length;if(!ids.length||ab.includes(N)||fr<1||fr>2||ab.length>300||!ab.startsWith(\"A 0.6.29 \")||!ab.endsWith(\".\")||!ab.includes(\"(RM-121 F3 a F5)\")||!ab.includes(\"o lado do OrkMind sai na versão 0.7.0 dele\")||u(ab.match(/RM-[0-9]+/g)||[])!==u(ids))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-31T12:11:47.744Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C26",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "A seção 0.6.29 traz RM-121 F3, RM-121 F4 e RM-121 F5 no grupo Adicionado e RM-131 no grupo Corrigido, cada uma em um único item, e nenhum marcador \"alvo próxima versão\".",
+      "negativa": true,
+      "verificar": [
+        "node -e 'const fs=require(\"fs\"),N=String.fromCharCode(10),c=fs.readFileSync(\"CHANGELOG.md\",\"utf8\"),i=c.indexOf(\"## [0.6.29] - \"),j=c.indexOf(\"## [0.6.28]\"),x=i<0||j<i?\"\":c.slice(i,j),gs=x.split(N+\"### \").slice(1),n=(s,m)=>s.split(N).filter(l=>l.startsWith(\"- **\")&&l.split(\":**\")[0].endsWith(\"(\"+m+\")\")).length,g=t=>gs.filter(s=>s.startsWith(t+N));if(x.includes(\"alvo próxima versão\")||[[\"Adicionado\",\"RM-121 F3\"],[\"Adicionado\",\"RM-121 F4\"],[\"Adicionado\",\"RM-121 F5\"],[\"Corrigido\",\"RM-131\"]].some(([t,m])=>g(t).length!==1||n(g(t)[0],m)!==1||n(x,m)!==1))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-31T12:11:51.630Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C27",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-131-conducao-reconhece-fim-e-vida-da-sessao.md",
+      "alegacao": "A página da RM-131 é a da base com mudança só na data, no pr, na tabela gerada, no parágrafo de estado, na próxima ação e em uma linha nova no fim do histórico. Ela traz pr: 395, com qualquer recuo, e diz no estado e no histórico que a entrega entrou na main pelo PR #395 e saiu na 0.6.29. A data de atualização e a do histórico são a da versão, e a hora usa o fuso de Brasília.",
+      "negativa": false,
+      "verificar": [
+        "b=$(git rev-list --first-parent origin/main ^HEAD | tail -n 1); b=$(git rev-parse --verify --quiet \"${b:-origin/main}${b:+^}\") && git show \"$b:docs/roadmap/RM-131-conducao-reconhece-fim-e-vida-da-sessao.md\" | node -e 'const fs=require(\"fs\"),N=String.fromCharCode(10),sai=()=>process.exit(1),ls=s=>s.trimEnd().split(N),B=ls(fs.readFileSync(0,\"utf8\")),A=ls(fs.readFileSync(\"docs/roadmap/RM-131-conducao-reconhece-fim-e-vida-da-sessao.md\",\"utf8\")),d=(/^## \\[0[.]6[.]29\\] - (\\S+)$/m.exec(fs.readFileSync(\"CHANGELOG.md\",\"utf8\"))||[])[1],livre=[/^atualizado_em: /,/^[|] (?:Ciclo do item|Documentação|Código|Testes|Deploy|Exposição|Habilitação) [|]/,/^- [*][*]Próxima ação, responsável e prazo:[*][*]/,/^\\s*pr: /,/^O estado .Mesclado., quando gravado/];if(!d||A.length!==B.length+1)sai();const h=A.pop(),de=r=>{const k=B.findIndex(l=>r.test(l));if(k<0||A[k]===B[k])sai();return A[k]};if(B.some((l,k)=>l!==A[k]&&!livre.some(r=>r.test(l))))sai();if(!new RegExp(\"^atualizado_em: \"+d+\"T[0-9]{2}:[0-9]{2}:[0-9]{2}-03:00$\").test(de(/^atualizado_em: /))||!h.startsWith(\"| \"+d+\" | \"))sai();de(/^- [*][*]Próxima ação/);const s=/entrou na .?main.? pelo PR #395 e saiu na 0[.]6[.]29/;if(!/^\\s*pr: 395$/.test(de(/^\\s*pr: /))||!s.test(de(/^O estado .Mesclado., quando gravado/))||!s.test(h))sai()'"
+      ],
+      "criadoEm": "2026-12-31T12:11:58.339Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C28",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md",
+      "alegacao": "A página da RM-121 é a da base com mudança só na data, na tabela gerada, nos parágrafos que abrem as seções F3, F4 e F5, na linha da F5 sobre o OrkMind, no parágrafo de estado, na próxima ação e em uma linha nova no fim do histórico. O estado e o histórico dizem que a F3, a F4 e a F5 do lado do ork entraram na main pelos PR #397, #399 e #400 e saíram na 0.6.29. Fora do histórico, a página não traz \"não saiu em versão\", \"PR #N aberto\", \"em andamento na thread\" nem \"termina as seis operações\". O item segue em Refinamento, e o estado diz que falta a F6.",
+      "negativa": false,
+      "verificar": [
+        "b=$(git rev-list --first-parent origin/main ^HEAD | tail -n 1); b=$(git rev-parse --verify --quiet \"${b:-origin/main}${b:+^}\") && git show \"$b:docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md\" | node -e 'const fs=require(\"fs\"),N=String.fromCharCode(10),sai=()=>process.exit(1),ls=s=>s.trimEnd().split(N),B=ls(fs.readFileSync(0,\"utf8\")),A=ls(fs.readFileSync(\"docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md\",\"utf8\")),d=(/^## \\[0[.]6[.]29\\] - (\\S+)$/m.exec(fs.readFileSync(\"CHANGELOG.md\",\"utf8\"))||[])[1],livre=[/^atualizado_em: /,/^[|] (?:Ciclo do item|Documentação|Código|Testes|Deploy|Exposição|Habilitação) [|]/,/^- [*][*]Próxima ação, responsável e prazo:[*][*]/,/^A thread ork-rm121f(?:3|4|5entre), no modo #Auto, /,/^- [*][*]Falta no OrkMind:[*][*] as seis operações/,/^O item está em Refinamento[.]/];if(!d||A.length!==B.length+1)sai();const h=A.pop(),de=r=>{const k=B.findIndex(l=>r.test(l));if(k<0||A[k]===B[k])sai();return A[k]};if(B.some((l,k)=>l!==A[k]&&!livre.some(r=>r.test(l))))sai();if(!new RegExp(\"^atualizado_em: \"+d+\"T[0-9]{2}:[0-9]{2}:[0-9]{2}-03:00$\").test(de(/^atualizado_em: /))||!h.startsWith(\"| \"+d+\" | \"))sai();de(/^- [*][*]Próxima ação/);const e=de(/^O item está em Refinamento[.]/),t=/F3, (?:a )?F4 e (?:a )?F5 do lado do .ork. entraram na .?main.? pelos PR #397, #399 e #400 e saíram na 0[.]6[.]29/;[\"3\",\"4\",\"5entre\"].forEach(f=>de(new RegExp(\"^A thread ork-rm121f\"+f+\", \")));if(!t.test(e)||!t.test(h)||!e.startsWith(\"O item está em Refinamento.\")||!/Falta a F6/.test(e)||!A.includes(\"  ciclo: Refinamento\")||A.some(l=>!l.startsWith(\"| 2026-\")&&/não saiu em versão|PR #[0-9]+ aberto|em andamento na thread|termina as seis operações/.test(l)))sai()'"
+      ],
+      "criadoEm": "2026-12-31T12:12:07.084Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C29",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/RM-121-memoria-do-orkmind-compartilhada-por-time.md",
+      "alegacao": "O pr da RM-131 e os PR que abrem as seções F3, F4 e F5 da RM-121 são os merges que levaram essas threads à main depois da 0.6.28. O commit citado na RM-131 entrou pelo PR dela, e cada uma das três seções diz que a entrega saiu na 0.6.29.",
+      "negativa": false,
+      "verificar": [
+        "b=$(git rev-list --first-parent origin/main ^HEAD | tail -n 1); b=$(git rev-parse --verify --quiet \"${b:-origin/main}${b:+^}\") && node -e 'const fs=require(\"fs\"),cp=require(\"child_process\"),b=process.argv[1],N=String.fromCharCode(10),git=(...a)=>cp.spawnSync(\"git\",a,{encoding:\"utf8\",maxBuffer:67108864}),dir=\"docs/roadmap/\",ler=id=>fs.readFileSync(dir+fs.readdirSync(dir).find(f=>f.startsWith(id+\"-\")),\"utf8\"),z=ler(\"RM-131\"),g=r=>(r.exec(z)||[])[1],ms=git(\"log\",\"--first-parent\",\"--merges\",\"--format=%H %s\",\"v0.6.28..\"+b).stdout.split(N).map(l=>/^(\\S+) Merge pull request #([0-9]+) from [^ /]+[/]ork[/](\\S+)$/.exec(l)).filter(Boolean),merge=(t,p)=>ms.find(m=>m[2]===p&&m[3].startsWith(t+\"-\")),dentro=(a,d)=>git(\"merge-base\",\"--is-ancestor\",a,d).status,f=[...ler(\"RM-121\").matchAll(/^A thread (ork-rm121f[0-9a-z]+), no modo #Auto, .*?pelo PR #([0-9]+) e saiu na 0[.]6[.]29[.]/gm)],m=merge(g(/^\\s*thread: (\\S+)$/m),g(/^\\s*pr: ([0-9]+)$/m)),co=g(/^\\s*commit: \"?([0-9a-f]+)\"?$/m);if(!m||!co||dentro(co,m[1])!==0||dentro(co,m[1]+\"^1\")!==1||[\"3\",\"4\",\"5entre\"].some(n=>f.filter(q=>q[1]===\"ork-rm121f\"+n).length!==1)||f.some(q=>!merge(q[1],q[2])))process.exit(1)' \"$b\""
+      ],
+      "criadoEm": "2026-12-31T12:12:13.459Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C30",
+      "thread": "ork-versao0629",
+      "fase": "GOAL",
+      "arquivo": "docs/roadmap/README.md",
+      "alegacao": "O índice do roadmap é o da base, com as linhas dos itens da 0.6.29 iguais ao que o frontmatter das páginas diz e nenhuma outra linha mudada.",
+      "negativa": true,
+      "verificar": [
+        "b=$(git rev-list --first-parent origin/main ^HEAD | tail -n 1); b=$(git rev-parse --verify --quiet \"${b:-origin/main}${b:+^}\") && git show \"$b:docs/roadmap/README.md\" | node -e 'const fs=require(\"fs\"),N=String.fromCharCode(10),base=fs.readFileSync(0,\"utf8\").split(N),cur=fs.readFileSync(\"docs/roadmap/README.md\",\"utf8\"),c=fs.readFileSync(\"CHANGELOG.md\",\"utf8\"),i=c.indexOf(\"## [0.6.29] - \"),j=c.indexOf(\"## [0.6.28]\"),x=i<0||j<i?\"\":c.slice(i,j),ids=[...new Set([...x.matchAll(/^- [*][*][^*]*?[(](RM-[0-9]+)/gm)].map(m=>m[1]))],dir=\"docs/roadmap/\",pgs=ids.map(id=>[id,fs.readdirSync(dir).find(f=>f.startsWith(id+\"-\"))]).filter(p=>p[1]);for(const [id,f] of pgs){const z=fs.readFileSync(dir+f,\"utf8\"),g=k=>(new RegExp(\"^ *\"+k+\": (.+)$\",\"m\").exec(z)||[])[1],p=\"| [\"+id+\"](\"+f+\") | \",k=base.findIndex(l=>l.startsWith(p));if(k<0)process.exit(1);base[k]=p+[g(\"titulo\"),g(\"ciclo\"),g(\"codigo\"),g(\"testes\"),g(\"deploy\"),g(\"atualizado_em\").slice(0,10)].join(\" | \")+\" |\"}if(!pgs.length||pgs.length!==ids.length||base.join(N)!==cur)process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-31T12:12:18.842Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C32",
+      "thread": "ork-versao0629",
+      "fase": "PLAN",
+      "arquivo": "core/test/horario-monitor.test.ts",
+      "alegacao": "Os dois casos do teste horario-monitor rodam e passam com o relógio em 31/12/2026 23:50 e em 01/01/2027 00:10 de Brasília, com TZ=UTC e com TZ=America/Sao_Paulo. As linhas do arquivo que contêm \"assert.\" são as da base, na mesma ordem.",
+      "negativa": false,
+      "verificar": [
+        "TZ=UTC npm --prefix core run build",
+        "TZ=UTC npm --prefix core run build:test",
+        "for t in 2027-01-01T02:50Z 2027-01-01T03:10Z; do for z in UTC America/Sao_Paulo; do o=$(ALVO=$t TZ=$z node core/scripts/casa-temporaria.cjs node --test-reporter=tap --import 'data:text/javascript,const R=Date,d=R.parse(process.env.ALVO)-R.now();globalThis.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+d)}static now(){return R.now()+d}}' core/dist-test/test/horario-monitor.test.js) || exit 1; test \"$(echo \"$o\" | grep -c '^ok [12] - [^#]*$')\" = 2 || exit 1; done; done",
+        "b=$(git rev-list --first-parent origin/main ^HEAD | tail -n 1); b=$(git rev-parse --verify --quiet \"${b:-origin/main}${b:+^}\") && git show \"$b:core/test/horario-monitor.test.ts\" | node -e 'const fs=require(\"fs\"),N=String.fromCharCode(10),f=s=>s.split(N).filter(l=>l.includes(\"assert.\")).join(N),a=f(fs.readFileSync(0,\"utf8\"));if(!a||a!==f(fs.readFileSync(\"core/test/horario-monitor.test.ts\",\"utf8\")))process.exit(1)'"
+      ],
+      "criadoEm": "2026-12-31T13:49:53.393Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    },
+    {
+      "id": "C33",
+      "thread": "ork-versao0629",
+      "fase": "PLAN",
+      "arquivo": "CHANGELOG.md",
+      "alegacao": "Contra a base, o diff tem todos os arquivos que traziam o valor \"0.6.28\" entre aspas fora do CHANGELOG, do roadmap, dos bundles e dos testes, a fixture F3b, o CHANGELOG e as páginas dos itens da 0.6.29. Além deles, só pode ter o índice do roadmap, o teste core/test/horario-monitor.test.ts, o bundle desta thread em .ork-ci e teste de core/test que leia o CHANGELOG ou o roadmap.",
+      "negativa": true,
+      "verificar": [
+        "b=$(git rev-list --first-parent origin/main ^HEAD | tail -n 1); b=$(git rev-parse --verify --quiet \"${b:-origin/main}${b:+^}\") && git diff --name-only \"$b\" HEAD | node -e 'const fs=require(\"fs\"),cp=require(\"child_process\"),b=process.argv[1],N=String.fromCharCode(10),ls=s=>s.split(N).filter(Boolean),d=ls(fs.readFileSync(0,\"utf8\")),c=fs.readFileSync(\"CHANGELOG.md\",\"utf8\"),i=c.indexOf(\"## [0.6.29] - \"),j=c.indexOf(\"## [0.6.28]\"),x=i<0||j<i?\"\":c.slice(i,j),ids=[...new Set([...x.matchAll(/^- [*][*][^*]*?[(](RM-[0-9]+)/gm)].map(m=>m[1]))],dir=\"docs/roadmap/\",pgs=ids.map(id=>[id,fs.readdirSync(dir).find(f=>f.startsWith(id+\"-\"))]).filter(p=>p[1]),ver=ls(cp.execFileSync(\"git\",[\"grep\",\"-l\",\"-F\",JSON.stringify(\"0.6.28\"),b,\"--\",\".\",\":(exclude)CHANGELOG.md\",\":(exclude)docs/roadmap\",\":(exclude).ork-ci\",\":(exclude)core/test\"],{encoding:\"utf8\"})).map(l=>l.slice(b.length+1)),req=[...ver,\"CHANGELOG.md\",\"core/test/fixtures/locale-f3b-pt-BR.json\",...pgs.map(p=>dir+p[1])],ok=f=>req.includes(f)||f===dir+\"README.md\"||f===\"core/test/horario-monitor.test.ts\"||/^[.]ork-ci[/]ork-versao0629[.]json$/.test(f)||/^core[/]test[/][^/]+[.]test[.]ts$/.test(f)&&fs.existsSync(f)&&/CHANGELOG[.]md|docs[/]roadmap/.test(fs.readFileSync(f,\"utf8\"));if(!pgs.length||pgs.length!==ids.length||ver.length<8||req.some(f=>!d.includes(f))||d.some(f=>!ok(f)))process.exit(1)' \"$b\""
+      ],
+      "criadoEm": "2026-12-31T13:50:02.888Z",
+      "estado": "verificado",
+      "lint": [],
+      "regrasDoLint": [
+        "suite-inteira",
+        "sha-intermediario",
+        "contagem-de-commits",
+        "binario-rg",
+        "ork-fora-do-path",
+        "estado-local",
+        "aspas-escapadas",
+        "contexto-artificial",
+        "artefato-de-fechamento",
+        "ref-local-do-ramo-base"
+      ]
+    }
+  ],
+  "deferredClaims": [],
+  "commands": [
+    {
+      "name": "ci",
+      "command": "npm --prefix core run test:ci"
+    },
+    {
+      "name": "security_scan",
+      "command": "ORK_SECURITY_SCAN_REQUIRED=1 node core/dist/index.js security-scan"
+    }
+  ],
+  "derivacao": {
+    "contrato": "ork.ci-bundle-derivacao/v1",
+    "thread": "ork-versao0629",
+    "head": "2c159baa15b2c2267996ee1f1ad432c4a75b47c0",
+    "verifyRun": "2fff956e-a891-4558-a4ab-61329300dfa1",
+    "claimsSha256": "c5611ac227cc0c382aec0e0e1c5793e6c7213307164f92be7874eb63771e216a"
+  },
+  "recibo": {
+    "contrato": "ork.recibo-prova/v1",
+    "head": "2c159baa15b2c2267996ee1f1ad432c4a75b47c0",
+    "sha256": "39c818ffdf540c36061bacfda745832f1938ea5957de9b8b11e9cdd8c73d93a9"
+  }
+}
