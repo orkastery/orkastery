@@ -8,10 +8,14 @@ import { strict as assert } from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { canonical, digest } from '../src/company-brain-contract';
 import { lerListaLocal } from '../src/dado-privado';
 import { Locale, comLocale } from '../src/locale';
+import type { ManifestoCarregado } from '../src/manifest';
+import { registrarFerramentasDaMemoriaDoTime } from '../src/mcp-team-memory';
 import { adesaoRedeEmpresa, gravarAdesaoRedeEmpresa } from '../src/rede-empresa-config';
+import { executarCliDoTime } from '../src/team-cli';
 import { confirmarNoDialogo, confirmarNoTerminal } from '../src/team-confirmation';
 import { MemoriaConfirmada, emitirProva } from '../src/team-confirmation-proof';
 import { conferirIdentidade, enfileirarMemoria, entregarFila, guardarPerfil, refazerItem } from '../src/team-delivery';
@@ -391,3 +395,72 @@ test('RM121F5-PREVIA mudou: perfil, repositório ou conta trocados entre a prév
       : { ...pr, repositorio: empresa.caminho, contaId: maestroRef.accountId, recebidoEm: null }, nome);
   });
 });
+
+/* ---------------------------------------------- comando e ferramenta MCP */
+
+/** O PR da inscrição, diferente do que a casa já tem, e as linhas dele no fim do primeiro bloco. */
+const PR_DA_INSCRICAO: DestinoDoPr = { forja: 'gitlab', host: 'gitlab.exemplo.invalid', repositorio: 'grupo-exemplo/subgrupo/rede', contaId: 77 };
+const LINHAS_DO_PR: Record<Locale, string[]> = {
+  'pt-BR': ['Quando a instância receber a memória, será aberto um PR:',
+    '  repositório: GitLab, gitlab.exemplo.invalid/grupo-exemplo/subgrupo/rede', '  conta: gitlab:gitlab.exemplo.invalid/77'],
+  en: ['Once the instance receives the memory, a PR will be opened:',
+    '  repository: GitLab, gitlab.exemplo.invalid/grupo-exemplo/subgrupo/rede', '  account: gitlab:gitlab.exemplo.invalid/77'],
+};
+/** Confere que a prévia traz o PR no primeiro bloco e só nele, ou que não fala em PR. */
+function conferirPrNaPrevia(previa: string, importancia: Importancia, locale: Locale): void {
+  const nome = `${importancia} ${locale}`, [primeiro, ...outros] = previa.split('\n\n'), linhas = primeiro.split('\n');
+  if (importancia === 'mandatory') {
+    const inicio = linhas.indexOf(LINHAS_DO_PR[locale][0]);
+    assert.deepEqual(linhas.slice(inicio, inicio + 3), LINHAS_DO_PR[locale], nome);
+    assert.doesNotMatch(outros.join('\n'), /\bPR\b/, nome);
+  } else assert.doesNotMatch(previa, /\bPR\b|grupo-exemplo/, nome);
+  assert.ok(!previa.includes('pessoa-exemplo/rede'), nome);
+}
+
+test('RM121F5-PREVIA comando: ork memory time previa mostra o repositório e a conta do PR na obrigatória, e não fala em PR na importante', () => comCasaDaMarcacao((casa) => {
+  const { env, relogio } = casa;
+  mudarInscricao(casa, PR_DA_INSCRICAO);
+  casa.guardarCatalogo();
+  for (const importancia of ['mandatory', 'important'] as const) for (const locale of LINGUAS) {
+    const { id } = criarRascunho(marcacao({ importancia }), { env, relogio });
+    const { codigo, stdout, stderr } = executarCliDoTime('previa', [id], {}, locale, env, { relogio });
+    assert.deepEqual([codigo, stderr], [0, ''], `${importancia} ${locale}`);
+    conferirPrNaPrevia(stdout, importancia, locale);
+  }
+}));
+
+test('RM121F5-PREVIA ferramenta: ork_team_memory_draft mostra o PR na obrigatória, e avisos traz o dado privado do conteúdo sem linha do PR', () => comCasaDaMarcacao(async (casa) => {
+  const { env, relogio, pasta } = casa, raiz = path.join(pasta, 'projeto');
+  fs.mkdirSync(raiz);
+  mudarInscricao(casa, PR_DA_INSCRICAO);
+  casa.guardarCatalogo();
+  type Resposta = { ok: boolean; avisos: string[]; previa: string };
+  /** Chama a ferramenta como o servidor a chama, na língua do dono do projeto. */
+  const rascunho = async (locale: Locale, args: object): Promise<Resposta> => {
+    let resposta: Promise<CallToolResult> | undefined;
+    registrarFerramentasDaMemoriaDoTime((nome, { inputSchema }, executar) => {
+      if (nome === 'ork_team_memory_draft') resposta = executar(inputSchema.parse(args), { signal: new AbortController().signal });
+    }, {
+      carregar: () => ({ raiz, manifesto: { owner: { language: locale } } }) as unknown as ManifestoCarregado,
+      elicitar: () => assert.fail('o rascunho não abre diálogo'), temFormulario: () => false, opcoes: { env, relogio },
+    });
+    const [{ text }] = (await resposta!).content as { text: string }[];
+    return JSON.parse(text) as Resposta;
+  };
+  // Montado aqui, para este arquivo não ter um e-mail. A regra não acusa domínio reservado para exemplo.
+  const email = ['pessoa', 'empresa-exemplo.com'].join('@');
+  const avisosEsperados: Record<Locale, RegExp[]> = {
+    'pt-BR': [/e-mail/, /^O catálogo é o guardado nesta máquina/, /^O perfil é o guardado nesta máquina/],
+    en: [/e-?mail/i, /catalog/i, /profile/i],
+  };
+  for (const locale of LINGUAS) for (const importancia of ['mandatory', 'important'] as const) {
+    const nome = `${importancia} ${locale}`;
+    const { ok, avisos, previa } = await rascunho(locale, marcacao({ importancia, conteudo: `Fale com ${email}.` }));
+    assert.equal(ok, true, nome);
+    conferirPrNaPrevia(previa, importancia, locale);
+    // Só os três avisos, cada um no seu lugar. Uma linha do PR aqui mudaria a contagem.
+    assert.equal(avisos.length, 3, `${nome}: ${avisos.join(' / ')}`);
+    avisosEsperados[locale].forEach((aviso, i) => assert.match(avisos[i], aviso, nome));
+    for (const linha of [...LINHAS_DO_PR[locale], 'gitlab.exemplo.invalid']) assert.ok(!avisos.join('\n').includes(linha.trim()), nome);
+  }
+}));

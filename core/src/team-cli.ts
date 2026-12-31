@@ -42,6 +42,7 @@ import { efeitoDaRecusa } from './team-identity-contract';
 import { declararMaquina } from './team-identity-machine';
 import { CONFIRMACAO_DA_PUBLICACAO, TerminalDoBuilder, publicarDeclaracao, terminalDoProcesso } from './team-identity-publication';
 import { cadastrarMaquina } from './team-identity-registration';
+import { destinoDoPr } from './team-mandatory-pr';
 import { CAMADAS, IMPORTANCIAS, TIPOS_DO_CATALOGO } from './team-memory-contract';
 import { textoDaPrevia } from './team-preview';
 import { ItemDaFila, lerItem, listarFila } from './team-queue';
@@ -405,8 +406,9 @@ function previa(pedido: Pedido): Feito {
   if (!guardado) throw new Recusa('memory.catalog.missing');
   const registro = montarRegistro(rascunho, destino, guardado.itens, env), perfilEm = perfilConferidoEm(destino, env);
   const { tenantId, timeId } = destino, { lidoEm } = guardado;
+  const pr = registro.importance === 'mandatory' ? destinoDoPr(destino.inscricaoId, env) : null;
   return { dados: { registro, destinos: [{ tenantId, timeId }], catalogoLidoEm: lidoEm, perfilConferidoEm: perfilEm ?? null }, saida: [textoDaPrevia({
-    registro, destinos: [destino], catalogo: guardado.itens, lista: listaDaPrevia(pedido), agora, largura: process.stdout.columns,
+    registro, destinos: [destino], catalogo: guardado.itens, lista: listaDaPrevia(pedido), pr, agora, largura: process.stdout.columns,
     guardados: { catalogo: lidoEm, perfil: perfilEm },
   })] };
 }
