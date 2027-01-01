@@ -149,7 +149,7 @@ Gerado por `ork docs sincronizar` a partir do frontmatter de cada item.
 | [RM-118](RM-118-testes-instaveis-com-causa-provada.md) | Testes instáveis com causa provada | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
 | [RM-119](RM-119-adaptadores-e-git-mcp-compativeis-com-configuracoes-do-projeto.md) | Adaptadores e Git do MCP compatíveis com configurações do projeto | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
 | [RM-120](RM-120-pausa-humana-no-despacho-e-nova-janela-de-retry.md) | Pausa humana no despacho e nova janela de retry | Em desenvolvimento | Mesclado | Em execução | Produção | 2026-12-18 |
-| [RM-121](RM-121-memoria-do-orkmind-compartilhada-por-time.md) | Memória do OrkMind compartilhada por time | Refinamento | Não iniciado | Não iniciados | Não implantado | 2026-12-31 |
+| [RM-121](RM-121-memoria-do-orkmind-compartilhada-por-time.md) | Memória do OrkMind compartilhada por time | Refinamento | Não iniciado | Não iniciados | Não implantado | 2027-01-01 |
 | [RM-124](RM-124-git-da-apple-no-mcp.md) | Git da Apple no MCP sem configuração de sistema | Em desenvolvimento | Mesclado | Aprovados | Não implantado | 2026-12-21 |
 | [RM-125](RM-125-claim-lint-suite-inteira-por-comando.md) | Lint da suíte inteira avalia o comando que roda | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-22 |
 | [RM-126](RM-126-nomes-estaveis-no-fallback-do-verify.md) | Nomes estáveis no fallback do verify | Em desenvolvimento | Mesclado | Em execução | Não implantado | 2026-12-21 |

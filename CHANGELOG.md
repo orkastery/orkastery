@@ -6,9 +6,15 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+## [0.6.30] - 2027-01-01
+
+A 0.6.30 leva as memórias obrigatórias aprovadas do time ao GOAL de item do roadmap (RM-121 F6a). O lado do OrkMind sai na versão 0.8.0 dele, que pede outro `declare` na instância do Time.
+
+O #Noctum segue **em desenvolvimento, não anunciado**.
+
 ### Adicionado
 
-- **Memória obrigatória do time no GOAL (RM-121 F6a):** o GOAL de uma thread de item do roadmap recebe no prompt, com o conteúdo inteiro, as memórias obrigatórias aprovadas de cada time do projeto, com o pedido de registrar como cada regra se aplica. O `ork` confere a assinatura e a evidência do merge de cada memória e deixa fora a que não confere ou tem um segredo. Entram até 50 memórias e 40.000 caracteres, num prompt de até 96 KiB, e o que não coube é citado. Se o time não responde, o GOAL segue, e o motivo aparece no prompt, na saída do despacho, no `ork doctor` e no `ork memory status`. `ork memory status --sondar` testa a leitura. O arquivo desse prompt só pode ser lido pela conta que rodou o `ork`, e a telemetria não exporta as regras. A prévia de uma obrigatória avisa quando ela não cita documentação. A leitura depende da operação `memory.list`, que o OrkMind 0.7.0 ainda não tem e que chega na versão seguinte dele.
+- **Memória obrigatória do time no GOAL (RM-121 F6a):** o GOAL de uma thread de item do roadmap recebe no prompt, com o conteúdo inteiro, as memórias obrigatórias aprovadas de cada time do projeto, com o pedido de registrar como cada regra se aplica. O `ork` confere a assinatura e a evidência do merge de cada memória e deixa fora a que não confere ou tem um segredo. Entram até 50 memórias e 40.000 caracteres, num prompt de até 96 KiB, e o que não coube é citado. Se o time não responde, o GOAL segue, e o motivo aparece no prompt, na saída do despacho, no `ork doctor` e no `ork memory status`. `ork memory status --sondar` testa a leitura. O arquivo desse prompt só pode ser lido pela conta que rodou o `ork`, e a telemetria não exporta as regras. A prévia de uma obrigatória avisa quando ela não cita documentação. A leitura depende da operação `memory.list`, que o OrkMind 0.7.0 ainda não tem e que chega na versão 0.8.0 dele.
 
 ## [0.6.29] - 2026-12-31
 

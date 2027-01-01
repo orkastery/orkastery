@@ -6,7 +6,7 @@ categoria: iniciativa
 pai: null
 features: []
 owner: Julio
-atualizado_em: 2026-12-31T17:16:27-03:00
+atualizado_em: 2027-01-01T00:31:31-03:00
 estado:
   ciclo: Refinamento
   documentacao: Rascunho
@@ -175,7 +175,7 @@ A thread ork-rm121f5entre, no modo #Auto, entregou o lado do `ork`, que entrou n
 
 ### F6a no núcleo
 
-A thread ork-rm121f6a, no modo #Auto, implementou o lado do `ork` numa branch, com o PR por abrir. A operação `memory.list` do OrkMind é de outra thread e sai depois da versão 0.7.0 dele.
+A thread ork-rm121f6a, no modo #Auto, entregou o lado do `ork`, que entrou na `main` pelo PR #402 e saiu na 0.6.30. No OrkMind, a operação `memory.list` é da thread okm-rm121f6aleit, entrou na `main` de lá pelo PR #15 e sai na versão 0.8.0.
 
 - **Contrato:** `memory.list`, a décima operação de `orkmind.team-identity/v1`, na [referência da leitura do time](../referencia/contratos/leitura-do-time-rm121.md), com corpus comum em `core/test/fixtures/team-list-v1.json`.
 - **Quando:** ao despachar o GOAL de uma thread com item do roadmap, fora de #Fast, o `ork` pede as obrigatórias a cada time configurado cuja inscrição na rede inclui o projeto.
@@ -184,7 +184,7 @@ A thread ork-rm121f6a, no modo #Auto, implementou o lado do `ork` numa branch, c
 - **Sem o Time:** o GOAL é despachado mesmo assim, com o motivo no prompt, na saída e no ledger. O `ork doctor` e o `ork memory status` mostram a última leitura de cada time.
 - **Privacidade:** só a conta do builder lê o arquivo de prompt que tem o bloco, e a telemetria exporta o prompt sem ele.
 - **Critério de saída:** provado pelos testes `rm121-f6a-saida`, `rm121-f6a-leitura` e `rm121-f6a-prompt`, em `core/test`, com um `orkmind` de teste.
-- **Falta no OrkMind:** a operação `memory.list`. Depois da versão que a trouxer, o operador roda `declare` de novo na instância.
+- **No OrkMind:** depois de atualizar para a 0.8.0, o operador roda `declare` de novo na instância.
 - **Falta provar:** o uso com uma instância do Time real.
 - **Uso:** os passos estão no [guia de memória](../guias/memoria-e-handoff.md#memória-obrigatória-no-goal-rm-121-f6a).
 
@@ -217,7 +217,7 @@ A thread ork-rm121f6a, no modo #Auto, implementou o lado do `ork` numa branch, c
 
 ## Estado com evidências
 
-O item está em Refinamento. A F1, com contrato, validação e teste, entrou na `main` pelo PR #384 e saiu na 0.6.27. A F2 saiu no OrkMind 0.6.0. A F3, a F4 e a F5 do lado do `ork` entraram na `main` pelos PR #397, #399 e #400 e saíram na 0.6.29. O lado do OrkMind das três sai na versão 0.7.0 dele. A F6a do lado do `ork` está numa branch, com o PR por abrir, e a operação `memory.list` falta no OrkMind. Falta também a F6b. O estado do frontmatter descreve o item inteiro e muda com as próximas fatias.
+O item está em Refinamento. A F1, com contrato, validação e teste, entrou na `main` pelo PR #384 e saiu na 0.6.27. A F2 saiu no OrkMind 0.6.0. A F3, a F4 e a F5 do lado do `ork` entraram na `main` pelos PR #397, #399 e #400 e saíram na 0.6.29. O lado do OrkMind das três saiu na versão 0.7.0 dele. A F6a do lado do `ork` entrou na `main` pelo PR #402 e saiu na 0.6.30. O lado do OrkMind da F6a sai na versão 0.8.0 dele. Falta a F6b. O estado do frontmatter descreve o item inteiro e muda com as próximas fatias.
 
 O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincronizar`.
 
@@ -225,13 +225,13 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 | Dimensão | Estado | Evidência | Data | Responsável |
 | --- | --- | --- | --- | --- |
-| Ciclo do item | Refinamento | sem registro | 2026-12-31 | Julio |
-| Documentação | Rascunho | sem registro | 2026-12-31 | Julio |
-| Código | Não iniciado | sem registro | 2026-12-31 | Julio |
-| Testes | Não iniciados | sem registro | 2026-12-31 | Julio |
-| Deploy | Não implantado | sem registro | 2026-12-31 | Julio |
-| Exposição | Flag desligada | sem registro | 2026-12-31 | Julio |
-| Habilitação | Pendente | sem registro | 2026-12-31 | Julio |
+| Ciclo do item | Refinamento | sem registro | 2027-01-01 | Julio |
+| Documentação | Rascunho | sem registro | 2027-01-01 | Julio |
+| Código | Não iniciado | sem registro | 2027-01-01 | Julio |
+| Testes | Não iniciados | sem registro | 2027-01-01 | Julio |
+| Deploy | Não implantado | sem registro | 2027-01-01 | Julio |
+| Exposição | Flag desligada | sem registro | 2027-01-01 | Julio |
+| Habilitação | Pendente | sem registro | 2027-01-01 | Julio |
 
 <!-- ork-docs:estado:fim -->
 
@@ -239,7 +239,7 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 
 - **RACI (R / A / C / I):** R: futuras threads de cada fatia; A: Julio; C: responsáveis pelo OrkMind e pela rede da RM-089; I: builders dos times afetados.
 - **Agentes envolvidos, atuação, autonomia e revisor humano:** o agente da thread ork-orkmindtime, no modo #Auto, redigiu a página; o agente da thread ork-rm121pergunt acrescentou as perguntas 7 a 10; o agente da thread ork-rm121refino, no modo #Auto, registrou as decisões do dono, o desenho e as fatias, sem criar código; o agente da thread ork-rm121f1, no modo #Auto, fez a F1 no `ork` e propôs os perfis e a métrica; os agentes da thread ork-rm121f3, no modo #Auto, definiram o contrato de identidade e fizeram a F3 no `ork`; os agentes da thread ork-rm121f4, no modo #Auto, definiram a operação do catálogo e fizeram a F4 no `ork`; os agentes da thread ork-rm121f5entre, no modo #Auto, definiram o contrato da revisão e fizeram a F5 no `ork`; os agentes da thread ork-rm121f6a, no modo #Auto, definiram o contrato da leitura e fizeram a F6a no `ork`.
-- **Próxima ação, responsável e prazo:** o dono revisa os perfis e a métrica propostos e decide quando o piloto começa; no OrkMind, uma nova thread faz o comando que grava o catálogo, e outra faz a operação `memory.list`; com a versão 0.7.0 dele, a prova da F3 à F5 com os dois lados juntos e a medição do diálogo com uma pessoa; depois, o PLAN da F6b; responsável: Julio; sem prazo declarado.
+- **Próxima ação, responsável e prazo:** o dono revisa os perfis e a métrica propostos e decide quando o piloto começa; no OrkMind, uma nova thread faz o comando que grava o catálogo; com a versão 0.8.0 dele, a prova da F3 à F6a com os dois lados juntos e a medição do diálogo com uma pessoa; depois, o PLAN da F6b; responsável: Julio; sem prazo declarado.
 
 | Data | Mudança de plano, escopo ou status | Motivo e evidência | Decisor |
 | --- | --- | --- | --- |
@@ -254,3 +254,4 @@ O estado se edita no frontmatter; esta tabela é gerada por `ork docs sincroniza
 | 2026-12-31 | F4 no `ork` entrou na `main` pelo PR #399, e `catalog.read` entrou na `main` do OrkMind pelo PR #12 dele. F5 no `ork`: revisão, gravação direta, PR da obrigatória e troca de perfil numa branch, com o PR #400 aberto | PR #399, PR #12 do OrkMind e thread ork-rm121f5entre, decisões no ledger dela | O agente da thread ork-rm121f5entre (#Auto) decidiu e redigiu; o dono revisa |
 | 2026-12-31 | F3, F4 e F5 do lado do `ork` entraram na main pelos PR #397, #399 e #400 e saíram na 0.6.29 | PR #397, #399 e #400 e seção 0.6.29 do CHANGELOG | versão 0.6.29 |
 | 2026-12-31 | F6 dividida em F6a e F6b. F6a no `ork`: contrato da leitura do time, obrigatórias no GOAL e última leitura no `ork doctor` e no `ork memory status`, numa branch, com o PR por abrir | Thread ork-rm121f6a, decisões no ledger dela | O agente da thread ork-rm121f6a (#Auto) decidiu e redigiu; o dono revisa |
+| 2027-01-01 | F6a do lado do `ork` entrou na main pelo PR #402 e saiu na 0.6.30 | PR #402 e seção 0.6.30 do CHANGELOG | versão 0.6.30 |
