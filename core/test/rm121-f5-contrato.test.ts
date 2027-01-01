@@ -130,7 +130,7 @@ test('RM121F5-CONTRATO pedidos: os exemplos da página saem com os mesmos bytes,
   // As seis operações, com a ida e a volta do pedido. O schema aceita cada uma só pela forma dela.
   const formas = (v: unknown) => schema.anyOf.filter((regra: Valor) => matchesSchema(schema, v, regra)).map((r: Valor) => r.$ref.slice(8));
   const FORMAS = ['ReviewList', 'ReviewRead', 'ReviewApprove', 'ReviewRefuse', 'MemoryWrite', 'ProfileChange'];
-  assert.deepEqual(OPERACOES_DO_PEDIDO.slice(3), Object.keys(PAYLOADS));
+  assert.deepEqual(OPERACOES_DO_PEDIDO.slice(3, 9), Object.keys(PAYLOADS));
   Object.entries(PAYLOADS).forEach(([operacao, payload], i) => {
     const pedido = montar(operacao, payload);
     assert.equal(pedido.operation, operacao);

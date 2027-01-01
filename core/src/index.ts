@@ -219,7 +219,11 @@ import { gravarAutorizacao, lerAutorizacao, linhaDaAutorizacao, textoDaAutorizac
 import { atualizarBranchDaThread, textoDaAtualizacao } from './atualizar-branch';
 import { baterConducao, textoDaBatida } from './conducao-batida';
 import { entregarPeloTransporte } from './pulse-delivery';
-import { descreverSlug, hashDoPrompt, montarPrompt, rodarFase, tabelaDoLedger, valoresDoPrompt } from './phase';
+import { descreverSlug, hashDoPrompt, montarPrompt, ObrigatoriasNoDespacho, rodarFase, tabelaDoLedger, valoresDoPrompt } from './phase';
+import { itemParaLerOTime } from './item-da-thread';
+import { textosDoEnvio } from './locale-envio-ao-time';
+import { textoDoMotivoDaLeitura, textosDaLeitura } from './locale-leitura-do-time';
+import { LeituraGuardada, leituraGuardada, lerObrigatoriasDoTime, MotivoDaLeitura, situacaoDosTimes } from './team-list';
 import {
   avisosDeLingua,
   carregarTemplates,
@@ -1282,6 +1286,51 @@ function comandoSetup(args: Args): number {
   return 0;
 }
 
+/**
+ * RM-121 F6a: o que o GOAL recebeu dos times e o que faltou, na lingua de quem le. So quantidades e motivos: o detalhe por
+ * time fica no `ork memory status`.
+ */
+function linhasDasObrigatorias(o: ObrigatoriasNoDespacho): string[] {
+  const { saida: t, bloco: { faltou } } = textosDaLeitura();
+  const falta = (oQue: string, motivo: string) => `  ${t.motivo(oQue, motivo, textoDoMotivoDaLeitura(motivo))}`;
+  const deFora: [MotivoDaLeitura, number][] = [['memory.list.item-mismatch', o.naoConferem], ['memory.list.item-secret', o.comSegredo]];
+  return [
+    `  ${t.rotulo.padEnd(14)} : ${[t.noPrompt(o.obrigatorias), ...(o.deOutraPessoa > 0 ? [t.deOutraPessoa(o.deOutraPessoa)] : [])].join(', ')}`,
+    ...(o.naoCouberam > 0 ? [`  ${t.naoCouberam(o.naoCouberam)}`] : []),
+    // Zero times e a falta que nao e de um time so.
+    ...o.motivos.map(({ motivo, times }) => falta(times === 0 ? faltou.semTime : faltou.times(times), motivo)),
+    ...deFora.filter(([, n]) => n > 0).map(([motivo, n]) => falta(faltou.memorias(n), motivo)),
+    `  ${o.guardada ? t.detalhe : t.naoGuardada}`,
+  ];
+}
+
+/** `rm`, com ou sem hifen, e tres digitos, como em `item-da-thread.ts`. Aqui a busca e tambem no texto do pedido. */
+const ITEM_CITADO = /(?<![\p{L}\p{Nd}])rm-?(\d{3})(?!\p{Nd})/giu;
+
+/**
+ * RM-121 F6a: o item que o nome ou o pedido cita num GOAL que nao recebeu as obrigatorias porque a thread nao tem item.
+ * Vale o primeiro citado que existe ou, sem nenhum, o primeiro citado. Nada e lido do time. Sem time no projeto, ou sem
+ * como saber, `null`: um erro daqui nunca muda o despacho.
+ */
+function itemCitadoSemAssociacao({ raiz, manifesto }: ManifestoCarregado, thread: ReturnType<typeof lerThread>, pedido: string): string | null {
+  try {
+    if (!situacaoDosTimes({ raiz, manifesto }).some(({ noProjeto }) => noProjeto) || itemParaLerOTime(raiz, thread) !== null) return null;
+    const citados = [...`${thread.nome}\n${pedido}`.matchAll(ITEM_CITADO)].map(([, numero]) => `RM-${numero}`);
+    const existe = (item: string): boolean => { try { exigirItem(raiz, item); return true; } catch { return false; } };
+    return citados.find(existe) ?? citados[0] ?? null;
+  } catch { return null; }
+}
+
+/** RM-121 F6a: as linhas do time na saida do despacho e do ensaio. Sem o Time no projeto, nenhuma. */
+function linhasDoTime(carregado: ManifestoCarregado, thread: ReturnType<typeof lerThread>, fase: Fase, pedido: string,
+  lidas: ObrigatoriasNoDespacho | undefined): string[] {
+  if (lidas) return linhasDasObrigatorias(lidas);
+  // Em #Fast nao ha GOAL: o comando ja recusou.
+  if (fase !== 'GOAL') return [];
+  const item = itemCitadoSemAssociacao(carregado, thread, pedido);
+  return item === null ? [] : [`  ${textosDaLeitura().saida.semItem(item, thread.id)}`];
+}
+
 function comandoPhase(args: Args): number {
   const sub = args.posicionais[1];
   const carregado = exigirManifesto();
@@ -1365,6 +1414,7 @@ function comandoPhase(args: Args): number {
       // O prompt inteiro nao cabe na tela: o argumento longo aparece mascarado.
       console.log(campo(rt.comando, r.comando.map((c) => (c.length > 80 ? '"<prompt>"' : c)).join(' ')));
       for (const l of linhasDeAviso(r.violacoes ?? [])) console.log(l);
+      for (const l of linhasDoTime(carregado, thread, fase, prompt, r.obrigatoriasDoTime)) console.log(l);
       return 0;
     }
     if (r.bloqueado) {
@@ -1396,6 +1446,7 @@ function comandoPhase(args: Args): number {
     console.log(campo(rt.modelo, m.modeloGravado(`${r.model}`, `${r.effort}`)));
     console.log(m.verificada(!!r.verificada));
     console.log(m.pausaNoFim(!!r.pausaAoFim));
+    for (const l of linhasDoTime(carregado, thread, fase, prompt, r.obrigatoriasDoTime)) console.log(l);
     console.log('');
     if (r.runtime === 'claude-bg') {
       console.log(m.acompanheClaude(r.sessionId, id));
@@ -4446,6 +4497,67 @@ function comandoRecall(args: Args): number {
   return r.falhas.length > 0 ? 1 : 0;
 }
 
+/** RM-121 F6a: o campo `time` do `ork memory status --json`. So quantidades, horas em ISO e motivos. */
+interface EstadoDoTime {
+  /** A falta que nao e de um time, como o arquivo de destinos danificado. */
+  motivo: string | null;
+  /** So com `--sondar`: o resultado da leitura foi gravado. Sem isso, `ultimaLeitura` pode ser de uma leitura anterior. */
+  leituraGuardada?: boolean;
+  times: {
+    tenantId: string; timeId: string; noProjeto: boolean;
+    /** O que falta agora, nesta maquina, para ler o time. O motivo da ultima leitura fica em `ultimaLeitura`. */
+    falta: string | null;
+    ultimaLeitura: Omit<LeituraGuardada, 'tenantId' | 'timeId'> | null;
+  }[];
+}
+
+/**
+ * RM-121 F6a: a situacao de cada time configurado e a ultima leitura dele, do disco. Com `sondar`, le antes os times do
+ * projeto pelo mesmo caminho do GOAL e na lingua do prompt dele, sem olhar thread nem item. Sem o Time, `null`. Um erro
+ * daqui vira motivo, sem a mensagem, que pode ter caminho ou conexao.
+ */
+function estadoDoTime({ raiz, manifesto }: ManifestoCarregado, sondar: boolean): EstadoDoTime | null {
+  const estado: EstadoDoTime = { motivo: null, times: [] };
+  try {
+    if (sondar) {
+      const lingua = idiomaDoTemplate(templateDaFase('GOAL', raiz, linguaDeclaradaDoDono(manifesto.owner?.language)));
+      const { faltas, guardada } = lerObrigatoriasDoTime({ raiz, manifesto, lingua });
+      Object.assign(estado, { motivo: faltas[0] ?? null, leituraGuardada: guardada });
+    }
+    estado.times = situacaoDosTimes({ raiz, manifesto }).map(({ destino, noProjeto, motivo: falta }) => {
+      const { tenantId, timeId } = destino, lida = leituraGuardada(destino);
+      if (!lida) return { tenantId, timeId, noProjeto, falta, ultimaLeitura: null };
+      const { lidaEm, motivo, total, entraram, naoCouberam, naoConferem, comSegredo } = lida;
+      return { tenantId, timeId, noProjeto, falta, ultimaLeitura: { lidaEm, motivo, total, entraram, naoCouberam, naoConferem, comSegredo } };
+    });
+  } catch (e) {
+    const imprevisto: MotivoDaLeitura = 'memory.list.unexpected', danificado = 'memory.destination.invalid';
+    estado.motivo = e instanceof Error && e.message === danificado ? danificado : imprevisto;
+  }
+  return estado.motivo === null && estado.times.length === 0 ? null : estado;
+}
+
+/** RM-121 F6a: a parte do time no texto do `ork memory status`, na lingua de quem le. */
+function linhasDoEstadoDoTime({ motivo, leituraGuardada: guardada, times }: EstadoDoTime): string[] {
+  const { status: t, saida, bloco: { faltou } } = textosDaLeitura();
+  const falta = (oQue: string, porque: string) => saida.motivo(oQue, porque, textoDoMotivoDaLeitura(porque));
+  const campo = (rotulo: string, valor: string) => `    ${rotulo.padEnd(15)} ${valor}`;
+  return ['', t.titulo,
+    ...(motivo === null ? [] : ['', `  ${falta(faltou.semTime, motivo)}`]),
+    ...times.flatMap(({ tenantId, timeId, noProjeto, falta: agora, ultimaLeitura: lida }) => {
+      const deFora: [MotivoDaLeitura, number][] = [['memory.list.item-mismatch', lida?.naoConferem ?? 0], ['memory.list.item-secret', lida?.comSegredo ?? 0]];
+      return ['', `  ${textosDoEnvio().doctor.destino(timeId, tenantId)}`,
+        campo(t.projeto.rotulo, noProjeto ? t.projeto.dentro : t.projeto.fora),
+        campo(t.ultima.rotulo, lida ? formatarDataHoraRotulada(lida.lidaEm) : t.ultima.nenhuma),
+        ...(lida && lida.motivo === null ? [campo(t.obrigatorias.rotulo, t.obrigatorias.quantas(lida.total, lida.entraram, lida.naoCouberam))] : []),
+        ...(lida && lida.motivo !== null ? [`    ${falta(faltou.semTime, lida.motivo)}`] : []),
+        ...deFora.filter(([, n]) => n > 0).map(([porque, n]) => `    ${falta(faltou.memorias(n), porque)}`),
+        // O mesmo motivo da ultima leitura ja esta dito.
+        ...(agora !== null && agora !== lida?.motivo ? [`    ${falta(t.semLeitura, agora)}`] : [])];
+    }),
+    ...(guardada === false ? ['', `  ${t.naoGuardada}`] : [])];
+}
+
 /** `ork memory`: o regime, a publicacao e a busca deterministica por tag. */
 function comandoMemory(args: Args): number {
   // RM-121 F3: o destino, a chave e a fila do time ficam na pasta do usuário, então `memory time` roda sem projeto.
@@ -4493,11 +4605,15 @@ function comandoMemory(args: Args): number {
       memoria.estado.embeddings.sonda = sondarEmbeddings(carregado.manifesto, memoria.estado.embeddings,
         (p, o) => driver.embeddar(p, o), configDoManifesto(carregado.manifesto).timeoutMs);
     }
+    // RM-121 F6a: a leitura do time nao depende do regime da memoria local nem dos embeddings.
+    const time = estadoDoTime(candidate, args.opcoes.sondar === true);
     if (args.opcoes.json === true) {
-      console.log(JSON.stringify({ ...memoria.estado, configSource: memoria.configSource, configDivergent: memoria.configDivergent }, null, 2));
+      console.log(JSON.stringify({ ...memoria.estado, configSource: memoria.configSource, configDivergent: memoria.configDivergent,
+        ...(time ? { time } : {}) }, null, 2));
       return 0;
     }
     console.log(textoDoEstado(memoria.estado));
+    if (time) console.log(linhasDoEstadoDoTime(time).join('\n'));
     return 0;
   }
 

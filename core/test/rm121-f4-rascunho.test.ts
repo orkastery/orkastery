@@ -527,7 +527,9 @@ test('RM121F4-PREVIA linguas: os textos têm as mesmas chaves, e a prévia traz 
   casa.guardarCatalogo();
   definirFusoDoDono('America/Sao_Paulo');
   try {
-    const dados = dadosDe(casa, { importancia: 'mandatory' }, { largura: 200, posicao: { atual: 2, total: 3 }, pergunta: 'terminal',
+    // Com a documentação, para a obrigatória não ganhar o aviso de que falta o link.
+    const documentacao = 'Documentação: https://docs.example.com/fila', conteudo = `A fila guarda o pedido.\nO envio vem depois.\n${documentacao}`;
+    const dados = dadosDe(casa, { importancia: 'mandatory', conteudo }, { largura: 200, posicao: { atual: 2, total: 3 }, pergunta: 'terminal',
       guardados: { catalogo: '2026-12-27T15:30:00.000Z', perfil: '2025-12-31T12:00:00.000Z' } });
     const { registro } = dados, na = (locale: Locale, mais: Partial<DadosDaPrevia> = {}): string[] =>
       comLocale(locale, () => textoDaPrevia({ ...dados, ...mais })).split('\n');
@@ -551,6 +553,7 @@ test('RM121F4-PREVIA linguas: os textos têm as mesmas chaves, e a prévia traz 
       '  conteúdo:',
       `${MARGEM}A fila guarda o pedido.`,
       `${MARGEM}O envio vem depois.`,
+      `${MARGEM}${documentacao}`,
       '',
       'O catálogo é o guardado nesta máquina, lido em 27/12 12:30 (horário de Brasília).',
       'O perfil é o guardado nesta máquina, conferido em 31/12/2025 09:00 (horário de Brasília).',
@@ -578,6 +581,7 @@ test('RM121F4-PREVIA linguas: os textos têm as mesmas chaves, e a prévia traz 
       '  content:',
       `${MARGEM}A fila guarda o pedido.`,
       `${MARGEM}O envio vem depois.`,
+      `${MARGEM}${documentacao}`,
       '',
       'The catalog is the one saved on this machine, read on 2026-12-27 12:30 (Brasília time).',
       'The profile is the one saved on this machine, checked on 2025-12-31 09:00 (Brasília time).',

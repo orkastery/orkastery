@@ -25,11 +25,12 @@ import { raizDoEstado } from './estado-thread';
 import { ResumoDeMaquina } from './hitl-resumo';
 import { formatarDataHora, legendaDoFuso } from './horario';
 import { lerLedger, TIPOS_DE_EVENTO } from './ledger';
+import { itemDaThread, reservasPorThread } from './item-da-thread';
 import { ManifestoCarregado } from './manifest';
 import { tagDoModo } from './modos';
 import { montarMonitor } from './orquestracao';
 import { esperaDoCondutor } from './parado-no-condutor';
-import { quemSouEu, reservasLocais } from './roadmap-reservas';
+import { quemSouEu } from './roadmap-reservas';
 import { dirThread, lerThread, listarIds } from './thread';
 import { Thread } from './types';
 import { agora as agoraIso } from './util';
@@ -181,7 +182,7 @@ export function retratoDaMaquina(carregado: ManifestoCarregado,
   const monitor = montarMonitor(carregado, { semRuntime: true, agora: quando });
   const linhas = new Map(monitor.linhas.map((l) => [l.thread, l]));
   const entregas = entregasNaBase(raiz, carregado.manifesto.worktree.base_branch, remoto);
-  const itemDaThread = new Map(reservasLocais(raiz, remoto).filter((r) => r.thread).map((r) => [r.thread as string, r.item]));
+  const reservas = reservasPorThread(raiz, remoto);
   let leitura: LeituraDoRuntime | undefined;
   const lerUmaVez = (): LeituraDoRuntime => (leitura ??= (opcoes.runtime ?? (() => lerRuntime(raiz)))());
   const threads = itens.map(({ thread: t, raiz: raizDoPerfil }): ThreadNaFabrica => {
@@ -204,7 +205,7 @@ export function retratoDaMaquina(carregado: ManifestoCarregado,
     const esperaVoce = !entregue && pausas.some((p) => p.sessaoViva !== true);
     return {
       id: t.id, nome: curto(t.nome, 100), modo: tagDoModo(t.modo), fase: t.faseAtual, status: t.status,
-      roadmap: t.roadmap ?? itemDaThread.get(t.id) ?? null, branch: t.base?.branch ?? null,
+      roadmap: itemDaThread(t, reservas), branch: t.base?.branch ?? null,
       atualizadaEm: t.atualizadaEm ?? null, entregue,
       esperaVoce, pergunta: esperaVoce && pausa ? curto(pausa.pausaSobre || pausa.detalhe) : null,
       paradaDesde: esperaVoce && pausa ? pausa.desdeEm : null,
@@ -418,7 +419,8 @@ export function painelDaFabricaEmMarkdown(maquinas: readonly EstadoDaMaquina[]):
     // RM-037 (sugestao 6 do CHECK 1): a celula sem despacho diz isso, sem travessao novo.
     const runtime = t.runtime || t.modelo ? runtimeDaThread(t).replace(/\|/g, '/') : 'sem despacho';
     const sessao = sessaoNaFabrica(t, 80).replace(/\|/g, '/').replace(/^-$/, '—');
-    linhas.push(`| ${m.maquina} | ${t.id} | ${t.modo} | ${t.fase} | ${runtime} | ${t.roadmap ?? '—'} | ${pergunta} | ${formatarDataHora(m.publicadoEm)} | ${sessao} |`);
+    const { roadmap: item } = t;
+    linhas.push(`| ${m.maquina} | ${t.id} | ${t.modo} | ${t.fase} | ${runtime} | ${item ?? '\u2014'} | ${pergunta} | ${formatarDataHora(m.publicadoEm)} | ${sessao} |`);
   }
   return [...linhas, '', legendaDoFuso(), ''].join('\n');
 }

@@ -73,3 +73,18 @@ export function segmentoDaProjectKey(projectKey: string): string {
 export function mesmaProjectKey(a: ReferenciaDaForja, b: ReferenciaDaForja, espelhos: readonly EspelhoDeProjeto[] = []): boolean {
   return normalizarProjeto(a, { espelhos }).projectKey === normalizarProjeto(b, { espelhos }).projectKey;
 }
+
+/** O que a comparação lê de uma inscrição. A inscrição inteira é a de `rede-empresa-config`, que já importa este módulo. */
+export interface ProjetosDaInscricao {
+  projetos: readonly ReferenciaDaForja[];
+  politicaCache?: { espelhos?: readonly EspelhoDeProjeto[] };
+}
+
+/** A inscrição inclui o projeto deste remoto? Um projeto que não pode ser lido vale como diferente, e os outros seguem. */
+export function projetoNaInscricao(inscricao: ProjetosDaInscricao, remoto: string, forja: Manifesto['forja']): boolean {
+  const espelhos = inscricao.politicaCache?.espelhos ?? [];
+  return inscricao.projetos.some((projeto) => {
+    try { return normalizarProjeto(projeto, { espelhos }).projectKey === normalizarProjeto(remoto, { forja, espelhos }).projectKey; }
+    catch { return false; }
+  });
+}

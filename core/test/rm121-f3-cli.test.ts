@@ -341,10 +341,11 @@ test('RM121F3-CLI textos: todo motivo e todo texto existem nas duas línguas, co
   // Todo motivo que o código do envio escreve e que não é da referência tem texto.
   const fontes = fs.readdirSync(path.join(raiz, 'core/src')).filter((nome) => /^(?:team-(?!memory-contract).*|mcp-team-memory)\.ts$/.test(nome));
   const escritos = new Set(fontes.flatMap((nome) =>
-    [...fs.readFileSync(path.join(raiz, 'core/src', nome), 'utf8').matchAll(/'(memory\.(?:destination|queue|publication|registration|transport|usage|draft|confirmation|candidate|catalog|mandatory|decision)\.[a-z-]+)'/g)].map((m) => m[1])));
+    [...fs.readFileSync(path.join(raiz, 'core/src', nome), 'utf8').matchAll(/'(memory\.(?:destination|queue|publication|registration|transport|usage|draft|confirmation|candidate|catalog|mandatory|decision|list)\.[a-z-]+)'/g)].map((m) => m[1])));
   for (const motivo of ['enrollment-missing', 'host-mismatch', 'key-missing', 'key-invalid', 'text-invalid', 'profile-missing']) escritos.add(`memory.identity.${motivo}`);
-  // Os 32 da F3, o perfil que falta, o uso errado, os 19 da F4 e os 6 do PR da F5. Menos que isso é a varredura que deixou de achar.
-  assert.ok(escritos.size >= 59, String(escritos.size));
+  // Os 32 da F3, o perfil que falta, o uso errado, os 19 da F4, os 6 do PR da F5 e os 3 da leitura da F6a. Menos que isso é a varredura que deixou de achar.
+  assert.ok(escritos.size >= 62, String(escritos.size));
+  assert.equal([...escritos].filter((motivo) => motivo.startsWith('memory.list.')).length, 3);
   for (const locale of LINGUAS) {
     const { motivos, uso } = textosDoEnvio(locale);
     for (const motivo of escritos) assert.ok(Object.hasOwn(motivos, motivo), `${motivo} em ${locale}`);

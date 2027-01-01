@@ -920,6 +920,7 @@ const EN: Mensagens = {
       'onboarding fuso': 'onboarding time zone',
       'rede': 'network',
       'fila do time': 'team queue',
+      'leitura do time': 'team reading',
       'sandbox do codex': 'codex sandbox',
       'trava portátil': 'portable lock',
       'shell do verify': 'verify shell',

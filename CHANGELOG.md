@@ -6,6 +6,10 @@ nova para a mais antiga. O detalhe de cada item, com a evidência de merge, est�
 
 ## Não publicado
 
+### Adicionado
+
+- **Memória obrigatória do time no GOAL (RM-121 F6a):** o GOAL de uma thread de item do roadmap recebe no prompt, com o conteúdo inteiro, as memórias obrigatórias aprovadas de cada time do projeto, com o pedido de registrar como cada regra se aplica. O `ork` confere a assinatura e a evidência do merge de cada memória e deixa fora a que não confere ou tem um segredo. Entram até 50 memórias e 40.000 caracteres, num prompt de até 96 KiB, e o que não coube é citado. Se o time não responde, o GOAL segue, e o motivo aparece no prompt, na saída do despacho, no `ork doctor` e no `ork memory status`. `ork memory status --sondar` testa a leitura. O arquivo desse prompt só pode ser lido pela conta que rodou o `ork`, e a telemetria não exporta as regras. A prévia de uma obrigatória avisa quando ela não cita documentação. A leitura depende da operação `memory.list`, que o OrkMind 0.7.0 ainda não tem e que chega na versão seguinte dele.
+
 ## [0.6.29] - 2026-12-31
 
 A 0.6.29 completa no `ork` o envio da memória ao time com revisão (RM-121 F3 a F5), e o lado do OrkMind sai na versão 0.7.0 dele. Também corrige como a condução reconhece o fim e a vida da sessão (RM-131).

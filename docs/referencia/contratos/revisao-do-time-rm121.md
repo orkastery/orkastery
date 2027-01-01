@@ -37,7 +37,8 @@ Quando a memória passa a valer depende da importância e do perfil de quem envi
 - Revogar a máquina ou desativar o autor depois do envio não muda o pedido. Quem revisa decide.
 
 Na F3, só o autor e quem opera a instância leem um pedido recebido. Com estas operações, Arquiteto e Liderança do time
-também leem, porque são eles que decidem. Os outros membros continuam sem ler.
+também leem, porque são eles que decidem. Os outros membros só leem um pedido aprovado cuja memória vale, pela
+[leitura do time](leitura-do-time-rm121.md), da F6a.
 
 ## As operações
 
@@ -200,8 +201,10 @@ o `payload` é conferido inteiro, menos o registro de `memory.write`, que fica p
 
 Quem tem o login pode gravar direto no banco, como na F3. A regra por linha da instância garante sozinha que:
 
-- só Arquiteto e Liderança com vínculo ativo no time leem os pedidos de outra pessoa, as decisões e a chave da máquina que
-  assinou; o autor lê os próprios pedidos e as decisões deles;
+- os pedidos de outra pessoa, as decisões e a chave da máquina que assinou só são lidos por Arquiteto e Liderança com vínculo
+  ativo no time, com uma exceção: quem tem vínculo ativo no time lê o pedido aprovado cuja memória vale, a decisão dele e a
+  chave da máquina que o assinou, pela [leitura do time](leitura-do-time-rm121.md#o-que-muda-no-postgresql) da F6a;
+- o autor lê os próprios pedidos e as decisões deles;
 - só Arquiteto e Liderança do time gravam decisão, em nome do próprio login e com máquina ativa, uma por pedido, sem alterar
   nem apagar depois;
 - memória só entra se o pedido dela foi aprovado ou é um `memory.write` de Arquiteto ou Liderança, com o registro igual ao do

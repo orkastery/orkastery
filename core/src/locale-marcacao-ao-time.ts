@@ -57,6 +57,9 @@ const PT = {
     listaRecusada: 'Aviso: a lista local de termos privados não pôde ser lida, e os termos dela podem não ter sido procurados.',
     invisiveis: (n: number) => `Aviso: ${n} ${n === 1 ? 'caractere invisível ou de controle aparece' : 'caracteres invisíveis ou de controle aparecem'} ` +
       'acima como código, na forma <U+XXXX>.',
+    /** Só na obrigatória. O rótulo é um dos que `enderecosDaDocumentacao` procura. */
+    semDocumentacao: 'Aviso: esta memória obrigatória não cita documentação. Para citar, ponha no conteúdo uma linha na forma ' +
+      'Documentação: https://...',
     catalogoGuardado: (quando: string) => `O catálogo é o guardado nesta máquina, lido em ${quando}.`,
     perfilGuardado: (quando: string) => `O perfil é o guardado nesta máquina, conferido em ${quando}.`,
     /** A pergunta da memória que vai para a revisão e a da que vale assim que chega. No diálogo, cada uma cabe em 79 colunas. */
@@ -135,6 +138,8 @@ const EN: TextosDaMarcacao = {
     listaRecusada: 'Warning: the local list of private terms could not be read, and its terms may not have been searched for.',
     invisiveis: (n) => `Warning: ${n} ${n === 1 ? 'invisible or control character is' : 'invisible or control characters are'} ` +
       'shown above as a code, in the form <U+XXXX>.',
+    semDocumentacao: 'Warning: this mandatory memory cites no documentation. To cite it, add a line to the content in the form ' +
+      'Documentation: https://...',
     catalogoGuardado: (quando) => `The catalog is the one saved on this machine, read on ${quando}.`,
     perfilGuardado: (quando) => `The profile is the one saved on this machine, checked on ${quando}.`,
     perguntas: {

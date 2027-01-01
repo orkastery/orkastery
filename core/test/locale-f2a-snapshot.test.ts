@@ -64,6 +64,17 @@ function semMemoryTime(texto: string): string {
   return partes.join('');
 }
 
+const RECUO_DA_AJUDA = ' '.repeat(44);
+const SONDAR_DA_BASE = `${RECUO_DA_AJUDA}(--sondar: uma chamada real de embedding, com a latencia)\n`;
+const SONDAR_COM_TIME = `${RECUO_DA_AJUDA}(--sondar: uma chamada real de embedding, com a latencia, e a leitura das obrigatorias do time)\n`;
+
+/** A RM-121 F6a muda só a linha de `--sondar` em `memory status`; a base congelada da F2a continua com a linha antiga. */
+function comSondarDaBase(texto: string): string {
+  const partes = texto.split(SONDAR_COM_TIME);
+  assert.equal(partes.length, 2, 'ajuda de --sondar com o time existe uma vez, com os bytes esperados');
+  return partes.join(SONDAR_DA_BASE);
+}
+
 /** A RM-105 acrescenta um check local; a base congelada da F2a continua sem essa linha. */
 function semTemporarioEfetivo(texto: string): string {
   const linhas = texto.split('\n');
@@ -95,7 +106,7 @@ test('locale pt-BR F2a: doctor, onboarding, experiencia, thread, phase e ajuda i
     const ajuda = nome.startsWith('ajuda cli:');
     const semTemporario = semTemporarioEfetivo(obtido[nome]);
     const semTelemetria = ajuda ? semAdicaoDaTelemetria(semTemporario) : semTemporario;
-    const semFamiliasNovas = ajuda ? semMemoryTime(semNetworkEmpresa(semTelemetria)) : semTelemetria;
+    const semFamiliasNovas = ajuda ? comSondarDaBase(semMemoryTime(semNetworkEmpresa(semTelemetria))) : semTelemetria;
     if (ajuda) {
       comRoadmapFluxo(semFamiliasNovas, `${nome} gerada`);
       comRoadmapFluxo(esperado[nome], `${nome} na fixture`);

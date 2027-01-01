@@ -233,7 +233,7 @@ Uso: ork [--projeto <nome|caminho>] <comando> [argumentos]
   conhecimento colecoes [--json]            As colecoes e os documentos de cada uma
   conhecimento verificar [--json]           Confere a pasta inteira, ids do Brain por get; sai != 0 com lacuna
   memory status [--json] [--sondar]         Regime efetivo (files|orkmind), tenant, degradacao e embeddings
-                                            (--sondar: uma chamada real de embedding, com a latencia)
+                                            (--sondar: uma chamada real de embedding, com a latencia, e a leitura das obrigatorias do time)
   memory sync [<thread-id>] [--json]        Publica decisoes, policies, handoff, licao e roadmap
   memory inventory --escopo <threads> [--json]                 Inventaria fontes canonicas e tenants excluidos, sem gravar
   memory migrate --operadora <thread> --escopo <threads> [--dry-run] [--json]                   Migra handoffs por G3, com pacote integral e readback
@@ -688,7 +688,7 @@ Usage: ork [--projeto <name|path>] <command> [arguments]
   conhecimento colecoes [--json]            The collections and the documents of each one
   conhecimento verificar [--json]           Checks the whole folder, Brain ids by get; exits != 0 with a gap
   memory status [--json] [--sondar]         Effective regime (files|orkmind), tenant, degradation and embeddings
-                                            (--sondar: one real embedding call, with the latency)
+                                            (--sondar: one real embedding call, with the latency, and a read of the mandatory team memories)
   memory sync [<thread-id>] [--json]        Publishes decisions, policies, handoff, lesson and roadmap
   memory inventory --escopo <threads> [--json]                 Inventories canonical sources and excluded tenants, without writing
   memory migrate --operadora <thread> --escopo <threads> [--dry-run] [--json]                   Migrates handoffs through G3, with a full package and readback

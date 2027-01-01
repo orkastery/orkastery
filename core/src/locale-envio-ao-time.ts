@@ -1,5 +1,6 @@
 /**
  * RM-121 F3, F4 e F5: os textos do envio de memória ao time, com o uso e os motivos de todas as ações de `ork memory time`.
+ * Os motivos da leitura das obrigatórias (F6a) também ficam aqui.
  * O pt-BR é a fonte, e o inglês tem o mesmo tipo.
  *
  * Tenant, time, motivo e nome de comando são dados e saem iguais nas duas línguas. Nenhum texto leva título, conteúdo
@@ -16,6 +17,7 @@ import type { MotivoDoRascunho } from './team-draft';
 import type { MotivoDaChave } from './team-identity-machine';
 import type { MotivoDaPublicacao, PreviaDaPublicacao } from './team-identity-publication';
 import type { MotivoDoCadastro } from './team-identity-registration';
+import type { MotivoDaLeitura } from './team-list';
 import type { MotivoDoPr } from './team-mandatory-pr';
 import type { MotivoDoCatalogo, MotivoDoRegistro } from './team-memory-contract';
 import type { MotivoDaFila } from './team-queue';
@@ -25,7 +27,7 @@ import type { MotivoDoTransporte } from './team-transport';
 /** Os motivos criados no `ork`. Um motivo novo num destes tipos sem texto aqui não compila. */
 export type MotivoLocal = MotivoDoDestino | MotivoDaChave | MotivoDaFila | MotivoDaEntrega | MotivoDaPublicacao |
   MotivoDoCadastro | MotivoDoTransporte | MotivoDoCatalogoDoTime | MotivoDoRascunho | MotivoDaCandidata | MotivoDaProva |
-  MotivoDaConfirmacao | MotivoDoPr | MotivoDaDecisao | 'memory.identity.text-invalid' | 'memory.usage.invalid';
+  MotivoDaConfirmacao | MotivoDoPr | MotivoDaDecisao | MotivoDaLeitura | 'memory.identity.text-invalid' | 'memory.usage.invalid';
 /** Motivos da referência em que a próxima ação é conhecida. Os outros usam o texto de `daInstancia`. */
 type MotivoComAcaoPropria = 'memory.configuration.missing' | 'memory.query.invalid' | 'memory.identity.machine-unknown';
 /** As recusas da revisão, menos as do registro, e os dois motivos de `orkmind` ou instância de versão antiga. */
@@ -157,6 +159,12 @@ const MOTIVOS_PT: TextosPorMotivo = {
   'memory.decision.uncertain': { mensagem: 'a resposta da decisão se perdeu, e o pedido não pôde ser lido de novo',
     acao: 'a decisão pode já estar gravada: veja o estado do pedido com `ork memory time revisar <request_hash>`' },
   'memory.decision.profile-uncertain': { mensagem: 'a resposta da troca se perdeu, e não se sabe se o perfil mudou', acao: 'rode o mesmo comando de novo; repetir é seguro' },
+  'memory.list.item-mismatch': { mensagem: 'a memória não confere com o pedido assinado, a assinatura ou a evidência do merge',
+    acao: 'avise o operador do time' },
+  'memory.list.item-secret': { mensagem: 'o `ork` reconheceu um segredo na memória',
+    acao: 'avise quem aprovou a memória, para o time tirar o segredo dela' },
+  'memory.list.unexpected': { mensagem: 'o `ork` teve um erro que não previu ao ler as obrigatórias do time',
+    acao: 'rode `ork memory status --sondar`; se o erro continuar, abra uma issue no repositório do `ork`, sem o nome do time nem o texto de uma memória' },
   'memory.identity.operation-unsupported': { mensagem: 'o `orkmind` desta máquina ainda não conhece esta operação',
     acao: 'atualize o `orkmind`; depois, mande o envio que ficou na fila com `ork memory time reenviar <request_id>`' },
   'memory.instance.undeclared': { mensagem: 'a instância do time ainda não foi preparada para esta operação',
@@ -412,6 +420,12 @@ const MOTIVOS_EN: TextosPorMotivo = {
   'memory.decision.uncertain': { mensagem: 'the answer to the decision was lost, and the request could not be read again',
     acao: 'the decision may already be recorded: check the state of the request with `ork memory time revisar <request_hash>`' },
   'memory.decision.profile-uncertain': { mensagem: 'the answer to the change was lost, and it is not known whether the profile changed', acao: 'run the same command again; repeating it is safe' },
+  'memory.list.item-mismatch': { mensagem: 'the memory does not match the signed request, the signature or the merge evidence',
+    acao: 'tell the team operator' },
+  'memory.list.item-secret': { mensagem: '`ork` recognized a secret in the memory',
+    acao: 'tell whoever approved the memory, so that the team removes the secret from it' },
+  'memory.list.unexpected': { mensagem: "`ork` had an error it did not foresee while reading the team's mandatory memories",
+    acao: 'run `ork memory status --sondar`; if the error continues, open an issue in the `ork` repository, without the team name or the text of any memory' },
   'memory.identity.operation-unsupported': { mensagem: 'the `orkmind` on this machine does not know this operation yet',
     acao: 'update `orkmind`; then send the submission left in the queue with `ork memory time reenviar <request_id>`' },
   'memory.instance.undeclared': { mensagem: 'the team instance was not prepared for this operation yet',

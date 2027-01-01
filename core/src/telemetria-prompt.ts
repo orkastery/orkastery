@@ -5,12 +5,15 @@ import { createHash } from 'node:crypto';
 import { redigirRepresentacoesDeSegredo } from './policies';
 import { AcessoDiretorioValidado, ArquivoRelativoAberto, operacoesDeArquivoNoNode,
   OperacoesDeArquivoRelativo } from './acesso-diretorio-validado';
+import { retirarBloco } from './team-prompt';
 
 export const MAXIMO_DO_PROMPT_TELEMETRIA = 4 * 1024 * 1024;
 export const VERSAO_DA_REMOCAO_DO_PROMPT = 'ork.telemetria-redacao/v1' as const;
+/** RM-121 F6a: a linha que fica no lugar das regras obrigatórias do time, que não saem da máquina. */
+export const LINHA_NO_LUGAR_DO_TIME = '[regras obrigatórias do time omitidas]';
 
 export type MotivoDaLacunaDoPrompt = 'metadata_missing' | 'file_missing' | 'unsafe_path' |
-  'invalid_type' | 'too_large' | 'invalid_encoding' | 'hash_mismatch';
+  'invalid_type' | 'too_large' | 'invalid_encoding' | 'hash_mismatch' | 'team_block_unseparated';
 export type MotivoRetentavelDoPrompt = 'prompt_io_transient' | 'prompt_redaction_failed';
 
 export type ResultadoDoPrompt =
@@ -177,7 +180,9 @@ export function prepararPrompt(entrada: EntradaDoPrompt): ResultadoDoPrompt {
         if (sha.toLowerCase() !== promptSha256.toLowerCase()) return { estado: 'lacuna', motivo: 'hash_mismatch' };
         const texto = decodificarUtf8(bytes);
         if (texto === null) return { estado: 'lacuna', motivo: 'invalid_encoding' };
-        const semSegredo = redigirRepresentacoesDeSegredo(texto, '[segredo omitido]', teto);
+        const semTime = retirarBloco(texto, LINHA_NO_LUGAR_DO_TIME);
+        if (semTime === null) return { estado: 'lacuna', motivo: 'team_block_unseparated' };
+        const semSegredo = redigirRepresentacoesDeSegredo(semTime, '[segredo omitido]', teto);
         if (!semSegredo.ok) return { estado: 'bloqueio', motivo: 'prompt_redaction_failed' };
         let privado: RedacaoPrivadaDoPrompt;
         try { privado = entrada.redigirPrivado(semSegredo.texto); }

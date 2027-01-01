@@ -12,6 +12,7 @@ import { ListaLocal, varrerTexto } from './dado-privado';
 import { formatarDataHoraRotulada } from './horario';
 import { textosDaMarcacao } from './locale-marcacao-ao-time';
 import type { DestinoDoTime } from './team-destination';
+import { enderecosDaDocumentacao } from './team-list-contract';
 import type { ItemDoCatalogo, ReferenciaDoCatalogo, RegistroDeMemoria } from './team-memory-contract';
 import type { DestinoDoPr } from './team-queue';
 import { operacaoDoRegistro } from './team-review-contract';
@@ -58,7 +59,8 @@ const SEM_FORMA = /(?! )[\p{Cc}\p{Cf}\p{Z}\p{Default_Ignorable_Code_Point}\u2800
 /** O começo de um código que alguém digitou. Trocado, ele não se confunde com um caractere invisível. */
 const CODIGO_DIGITADO = /<(?=[Uu]\+[0-9A-Fa-f]{4,6}>)/g;
 const codigo = (c: string): string => `<U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}>`;
-const visivel = (texto: string): string => texto.replace(CODIGO_DIGITADO, codigo).replace(SEM_FORMA, codigo);
+/** O texto com um código no lugar de cada caractere que não se vê. */
+export const visivel = (texto: string): string => texto.replace(CODIGO_DIGITADO, codigo).replace(SEM_FORMA, codigo);
 const quantosSemForma = (texto: string): number => texto.match(SEM_FORMA)?.length ?? 0;
 
 /** Conta a mais quando há dúvida: a partir de U+1100, muitos caracteres ocupam duas colunas. */
@@ -179,6 +181,8 @@ export function textoDaPrevia(dados: DadosDaPrevia): string {
   const avisos = dadosPrivados(registro, lista).map((d) => t.dadoPrivado(campos[d.campo], d.linha, t.tiposDeDado[d.padrao]));
   if (lista.recusada) avisos.push(t.listaRecusada);
   if (invisiveis > 0) avisos.push(t.invisiveis(invisiveis));
+  // O GOAL dos projetos do time recebe a obrigatória com o link. A falta dele só avisa.
+  if (registro.importance === 'mandatory' && enderecosDaDocumentacao(registro.content).length === 0) avisos.push(t.semDocumentacao);
   if (guardados.catalogo) avisos.push(t.catalogoGuardado(formatarDataHoraRotulada(guardados.catalogo, { agora })));
   if (guardados.perfil) avisos.push(t.perfilGuardado(formatarDataHoraRotulada(guardados.perfil, { agora })));
   if (avisos.length > 0) linhas.push('');

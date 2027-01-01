@@ -34,6 +34,9 @@
     },
     {
       "$ref": "#/$defs/ProfileChange"
+    },
+    {
+      "$ref": "#/$defs/MemoryList"
     }
   ],
   "$defs": {
@@ -863,7 +866,91 @@
         "payload",
         "signature"
       ]
+    },
+    "MemoryList": {
+      "title": "MemoryList",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "type": "string",
+          "const": "orkmind.team-identity-request/v1"
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "tenant_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$"
+        },
+        "team_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$"
+        },
+        "person_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^(github|gitlab):[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[1-9][0-9]{0,4})?/[1-9][0-9]{0,15}$"
+        },
+        "machine_id": {
+          "type": "string",
+          "pattern": "^ed25519:[0-9a-f]{64}$"
+        },
+        "operation": {
+          "type": "string",
+          "const": "memory.list"
+        },
+        "created_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "importance": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "important",
+                  "mandatory"
+                ]
+              }
+            }
+          },
+          "required": [
+            "importance"
+          ]
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]{85}[AQgw]==$"
+        }
+      },
+      "required": [
+        "schema",
+        "request_id",
+        "tenant_id",
+        "team_id",
+        "person_id",
+        "machine_id",
+        "operation",
+        "created_at",
+        "payload",
+        "signature"
+      ]
     }
   },
-  "x-semantic-validation": "machine_id of the key, signature, evidence, author, text and account id; RM-121 F3. Refusal reason; RM-121 F5"
+  "x-semantic-validation": "machine_id of the key, signature, evidence, author, text and account id; RM-121 F3. Refusal reason; RM-121 F5. Repeated importance; RM-121 F6a"
 }
