@@ -992,8 +992,8 @@ O GOAL de um item do roadmap recebe, com o conteúdo inteiro, as memórias obrig
 - O destino do time e a chave desta máquina, como em [Preparar a máquina](#preparar-a-máquina), e o cadastro dela na
   instância. Qualquer perfil com vínculo ativo no time lê, inclusive Leitor.
 - O projeto na inscrição da rede da empresa. O `ork` compara a inscrição com o remoto `origin` do projeto.
-- Um `orkmind` com a operação `memory.list`. A versão 0.7.0 ainda não a tem, e ela chega na versão seguinte do OrkMind.
-- Uma instância em que o operador do time rodou `declare` com essa versão seguinte. Numa instância já declarada, ele
+- Um `orkmind` na versão 0.8.0 ou mais nova, que tem a operação `memory.list`. A 0.7.0 não a tem.
+- Uma instância em que o operador do time rodou `declare` com a 0.8.0 ou mais nova. Numa instância já declarada, ele
   precisa rodar `declare` de novo.
 
 Sem isso, o GOAL segue sem as regras. A saída diz o motivo, menos em dois casos: quando nenhum time está configurado e quando a

@@ -7,7 +7,8 @@ GOAL. A operação completa a tabela de [Identidade do time](identidade-do-time-
 
 **Estado:** o lado do `ork` está implementado, com a leitura em `core/src/team-list.ts`, a forma da resposta e a conferência de
 cada memória em `core/src/team-list-contract.ts`, o bloco do prompt em `core/src/team-prompt.ts` e o corpus comum em
-`core/test/fixtures/team-list-v1.json`. O lado do OrkMind é de outra thread, a partir desta página; a operação ainda falta nele.
+`core/test/fixtures/team-list-v1.json`. O lado do OrkMind é da thread okm-rm121f6aleit, a partir desta página, e sai na versão
+0.8.0 dele.
 
 ## Por que ela existe
 
